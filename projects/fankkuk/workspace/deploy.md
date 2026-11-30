@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 415ae4aaa168
+basis: 85a8b251e42b
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (2) — 검색 제목·설명 문구 교체
+
+- 순서: DB 변경 없음 → review 39절 사인오프 → main push 6f1d4ec2.
+- 배포 뒤 확인(운영 HTML, curl): / → title·og:title 「팬꾹 - 주소 공개 없이 주고받는 팬 선물」, description·og:description 새 설명 · /faq → 「자주 묻는 질문 | 팬꾹」, 설명은 사이트 설명을 물려받아 새 값 · /jaemdeng → 자기 설명 그대로.
 
 ## 2026-12-01 — 검색 결과 제목·og:site_name·WebSite JSON-LD
 
