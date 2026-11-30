@@ -151,12 +151,15 @@ export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch 
       if (r.state !== "signed") return { state: r.state };
       // 이 창구가 돌려줄 수 있는 방식은 kakao 하나 — 다른 방식이 오면 받지 않는다
       if (r.method !== "kakao") return { state: "mismatch" };
-      // INV-P4 (a): 확인 도장이 없으면 그 서명으로는 송장을 뽑을 수 없다 — 받지 않고 다음 확인에서 다시 묻는다(게이트웨이를 고치면 같은 결과에 도장이 붙어 온다)
-      if (!r.attestation) {
-        console.error("서명 게이트웨이 결과에 확인 도장이 없음");
-        return { state: "unavailable" };
-      }
-      return { state: "signed", method: "kakao", signedPlaintext: r.signedPlaintext, signature: r.signature, signedAt: r.signedAt, attestation: r.attestation };
+      // INV-P4 (a): 확인 도장은 있으면 옮긴다. 도장이 꼭 있어야 하는 것은 승인 흐름뿐이라 거기서 거부한다(approval-sign) — 가입·연결·주소 등록은 쓰지 않는다
+      return {
+        state: "signed",
+        method: "kakao",
+        signedPlaintext: r.signedPlaintext,
+        signature: r.signature,
+        signedAt: r.signedAt,
+        ...(r.attestation ? { attestation: r.attestation } : {}),
+      };
     },
   };
 }
