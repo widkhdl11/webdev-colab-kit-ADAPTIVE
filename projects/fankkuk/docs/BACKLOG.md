@@ -6,6 +6,10 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **[운영 배포 대기] 승인 서명 연결 도장 — 브랜치 `fix/signature-link-attestation`(fcd2d199)** (2026-11-30) — 구현·단위 3873·게이트웨이 159·관련 통합 79 통과, main 에 합치지 않음(앱이 운영 SQL 보다 먼저 배포되면 팬 결제는 들어오고 승인이 멈춘다) · 남은 순서: 사용자가 DB 변이 확인(`supabase/manual/mutate-0041-local.py`, 브랜치에 있음) → security-reviewer → 사용자 manual/0041 운영 적용 → 브랜치 합쳐 push → 사용자 게이트웨이 재설치 → 잼댕 재연결 안내 → 실기기 선물 승인 확인
+- [ ] **통합 시험 전체에서 연결 도장과 무관한 실패 15건** (2026-11-30, 전체 2717 중 20 실패 → 도장 관련 5건은 고침) — ① 크리에이터 이름 변경 기록 칸 빈 값(9건: creator-channel-create·creator-signup·signup-db·signup-nickname) = **로컬 DB 에만** 옛 `creators_follow_nickname`(빈 이름 막기 없는 판)이 남음, 운영은 막기 있는 판(읽기 전용 확인) — 로컬에 20261111000040 의 그 함수를 다시 넣으면 풀릴 것 ② 개인정보 노출 검사 1건 = 대표 사무실 주소 칸(office_address_setting·office_address_changes)을 개인정보로 잡음, 11-14 마이그레이션이 오늘 로컬에 처음 들어가 드러남 — 회사 주소라 검사 예외로 넣을지 정함 ③ 처리할 일 시간 초과 2·알림 본문 1·선물함 동시 처리 1·링크 로그인 1(다시 돌리니 통과) — 다시 돌려 한 번만 나는 실패인지 가린다
+- [ ] **정정 기록 2026-11-30 (연결 도장·robots 세션)** (2026-11-30) — ① 0041 로컬 적용 명령을 파일이 생기기 전에 보여 줘 사용자가 먼저 실행함 ② robots 를 처음에 「/me」처럼 앞부분 규칙으로 써서 /meow 같은 크리에이터 주소까지 막을 뻔함(사용자 지적 뒤 $·/ 두 줄로) ③ 점검용 파이썬 임시 폴더가 브랜치 커밋에 섞였다가 빠짐 ④ 운영 db push 는 자동 모드 안전장치가 막아 사용자가 직접 실행
+- [x] **크리에이터 개인 페이지를 sitemap 에 실을지** (닫음 2026-11-30 — 사용자 「크리에이터도 넣는게 낫지않나」, 크리에이터 찾기와 같은 사람만 0f2be406) (2026-11-30, robots·sitemap 추가 때)
 - [ ] **선 두께 옛 값 네 곳 · 화살표 마스크** (2026-11-27 ui 리뷰 낮음) — `src/widgets/home/ui/creator-welcome.module.css` 47(2.2) · `src/widgets/gift-status/ui/gift-status.module.css` 121(1.6)·186(2) · `src/widgets/home/ui/home.module.css` 38(2) 은 지금 icon-duotone.css 가 덮어 안 보이지만 49절을 되돌리거나 data-icon 이 빠지면 살아난다 — 지우거나 `var(--icon-stroke)` · creator-welcome 110 화살표 마스크는 CSS 그림이라 두께 2 로 남는다
 - [ ] **하늘 채움 칸 안의 듀오톤 아이콘 확인** (2026-11-27 ui 리뷰 낮음) — `--primary` 로 채운 칸(register-form.module.css 98 `.pick-ok` · send-form.module.css 35 `.sz` · 채움 버튼) 안에 `data-duo` 아이콘이 있으면 닫힌 모양 안이 바탕과 같은 색이 된다 · 그런 조합이 실제로 있는지 화면에서 본다
 - [ ] **「접기 하나만 열림」을 기준 문서에** (2026-11-27 ux 리뷰 낮음) — 4f431b17 의 동작이 `docs/ux/document-pages.md` 에 없다 · 규칙으로 굳히려면 한 줄
