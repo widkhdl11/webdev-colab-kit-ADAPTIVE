@@ -23,6 +23,7 @@ vi.mock("@/shared/ui/sealed-address-form", async (orig) => {
       onSaved: (l: string) => void;
       onCancel?: () => void;
       submitContent: (busy: boolean) => React.ReactNode;
+      submitClassName: string;
     }) => {
       const [err, setErr] = useState<string | null>(null);
       return (
@@ -36,6 +37,7 @@ vi.mock("@/shared/ui/sealed-address-form", async (orig) => {
           <button
             type="button"
             data-submit=""
+            className={p.submitClassName}
             onClick={async () => {
               const o = await p.send(ENVELOPE, "studio", "jeju");
               if (o.kind === "ok") p.onSaved("studio");
@@ -103,6 +105,24 @@ async function advance(ms: number) {
     await vi.advanceTimersByTimeAsync(ms);
   });
 }
+
+describe("가입 4단계 버튼 (2026-11-30 사용자 지시)", () => {
+  it("submitText 를 주면 일반 버튼 「배송지 등록」 — 카카오 버튼 모양이 아니다(가입 직후 10분은 카카오톡 없이 바로 저장된다, INV-P22 ④)", () => {
+    act(() =>
+      root.render(<AddressChangeForm creatorId="c1" sealingKeyPem="PEM" onSaved={onSaved} onLoginExpired={onLoginExpired} submitText="배송지 등록" />),
+    );
+    const b = host.querySelector("[data-submit]")!;
+    expect(b.textContent).toBe("배송지 등록");
+    expect(b.className).toBe("btn");
+  });
+
+  it("submitText 가 없으면(설정·승인) 그대로 노란 「카카오톡 서명」", () => {
+    render();
+    const b = host.querySelector("[data-submit]")!;
+    expect(b.textContent).toContain("카카오톡 서명");
+    expect(b.className).toContain("btn--kakao");
+  });
+});
 
 describe("주소 저장 서명 — 기다림 (INV-P22 ①·②)", () => {
   it("INV-P22 ① S22: 「카카오톡 서명」을 누르면 봉인 값·이름표·구분으로 요청하고, 저장됨이 아니라 기다림 — 카카오톡 안내·남은 시간·다시 보내기·취소", async () => {

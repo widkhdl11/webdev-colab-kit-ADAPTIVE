@@ -59,9 +59,14 @@ export type AddressChangeFormProps = {
   onLoginExpired: () => void;
   /** 승인 안내 뒷문장을 붙일지 — 반송 주소 확인 창에서는 승인과 관계가 없어 뺀다 */
   approvalHint?: boolean;
+  /**
+   * 주면 노란 「카카오톡 서명」 대신 이 글자의 일반 버튼(가입 4단계 「배송지 등록」, 2026-11-30 사용자 지시).
+   * 가입 직후 10분은 카카오톡 없이 바로 저장되므로(INV-P22 ④) 카카오 버튼이면 누른 사람이 인증을 기다린다. 10분이 지나면 누른 뒤 서명 기다림으로 간다.
+   */
+  submitText?: string;
 };
 
-export function AddressChangeForm({ creatorId, sealingKeyPem, initialLabel = null, autoFocusFirst = false, onSaved, onCancel, onLoginExpired, approvalHint = true }: AddressChangeFormProps) {
+export function AddressChangeForm({ creatorId, sealingKeyPem, initialLabel = null, autoFocusFirst = false, onSaved, onCancel, onLoginExpired, approvalHint = true, submitText }: AddressChangeFormProps) {
   const [phase, setPhase] = useState<Phase>({ kind: "input" });
   const [sealed, setSealed] = useState<Sealed | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -271,13 +276,17 @@ export function AddressChangeForm({ creatorId, sealingKeyPem, initialLabel = nul
       labelHint={approvalHint ? "등록한 주소는 다시 조회할 수 없습니다. 선물 승인 시 주소 별칭과 등록일로 확인해 주세요. 제주·도서 지역 주소면 팬의 결제 화면에 할증이 표시됩니다." : "등록한 주소는 다시 조회할 수 없습니다. 제주·도서 지역 주소면 팬의 결제 화면에 할증이 표시됩니다."}
       classify={(zip) => surchargeRegionOf(zip)}
       send={(envelope, label, region) => send({ envelope, label, region })}
-      submitClassName="btn btn--kakao"
-      submitContent={(sending) => (
-        <>
-          <KakaoBubble />
-          {sending ? "요청 중…" : "카카오톡 서명"}
-        </>
-      )}
+      submitClassName={submitText ? "btn" : "btn btn--kakao"}
+      submitContent={(sending) =>
+        submitText ? (
+          sending ? "등록 중…" : submitText
+        ) : (
+          <>
+            <KakaoBubble />
+            {sending ? "요청 중…" : "카카오톡 서명"}
+          </>
+        )
+      }
       autoFocusFirst={autoFocusFirst}
       onSaved={onSaved}
       onCancel={onCancel}

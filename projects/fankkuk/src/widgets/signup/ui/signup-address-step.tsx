@@ -29,6 +29,7 @@ export function SignupAddressStep({ creatorId, sealingKeyPem }: { creatorId: str
               creatorId={creatorId}
               sealingKeyPem={sealingKeyPem}
               approvalHint={false}
+              submitText="배송지 등록"
               onSaved={() => router.refresh()}
               onLoginExpired={() => router.push(`/login?next=${encodeURIComponent(STEP_PATH)}`)}
             />

@@ -140,7 +140,9 @@ describe("address_new (signup INV-U22)", () => {
     expect(steps.map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "채널 만들기"]);
     expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("배송지 등록");
     const texts = [...host.querySelectorAll(".card a, .card button")].map((b) => b.textContent ?? "");
-    expect(texts.some((t) => t.includes("카카오톡 서명"))).toBe(true);
+    // 2026-11-30 사용자 지시: 가입 직후엔 카카오톡 없이 바로 저장되므로(INV-P22 ④) 노란 「카카오톡 서명」이 아니라 일반 「배송지 등록」
+    expect(texts).toContain("배송지 등록");
+    expect(texts.some((t) => t.includes("카카오톡 서명"))).toBe(false);
     for (const banned of ["다음", "나중에 하기", "이전", "취소"]) expect(texts).not.toContain(banned);
     expect(host.querySelector("form")).not.toBeNull();
   });
