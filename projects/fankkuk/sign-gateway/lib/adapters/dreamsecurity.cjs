@@ -120,6 +120,8 @@ function createDreamsecurityAdapter(config, deps) {
   const settings = config.dreamsecurity;
   const now = deps.now ?? (() => Date.now());
   const loadModule = deps.loadModule ?? ((file) => require(file));
+  // 딜러사 결과 코드만 남긴다(원문·서명자 정보 없음) — 기다림 코드(1014)가 추정이라 실제 코드를 운영 로그로 확인한다(BACKLOG 「드림시큐리티 추정 다섯」 ①)
+  const log = deps.log ?? ((line) => console.log(line));
   const host = HOSTS[settings.env] ?? null;
 
   /** @type {Map<string, any>} */
@@ -379,6 +381,7 @@ function createDreamsecurityAdapter(config, deps) {
     const { module: mod, anchors } = state;
     const res = await post("auth-result", { userToken: tx.userToken });
     const code = String(res.resultCode);
+    log(`auth-result ${/^[0-9A-Za-z_-]{1,16}$/.test(code) ? code : "odd_code"}`);
     if (PENDING_CODES.has(code)) return { state: "pending" };
     if (EXPIRED_CODES.has(code)) return { state: "expired", final: true };
     if (REJECTED_CODES.has(code)) return { state: "rejected", final: true };
@@ -402,7 +405,10 @@ function createDreamsecurityAdapter(config, deps) {
     requireReady();
     prune(now());
     const tx = transactions.get(txId);
-    if (!tx) return { state: "expired" }; // 만료로 지웠거나 재시작으로 사라진 거래
+    if (!tx) {
+      log("auth-result tx_missing");
+      return { state: "expired" }; // 만료로 지웠거나 재시작으로 사라진 거래
+    }
     if (tx.requestId !== requestId) throw new UnknownTransactionError("모르는 거래 번호");
 
     while (tx.inflight) await tx.inflight.catch(() => {});

@@ -186,6 +186,7 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
       unwrapReady: () => ({ ok: true }),
       loadModule: () => mod,
       now: () => ctx.clock,
+      log: (line) => ctx.logs.push(line),
     });
     server = http.createServer(createHandler({ config, adapter, log: () => {} }));
     await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -199,6 +200,7 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
     ctx.clock = Date.now();
     ctx.scenario = { codes: [] };
     ctx.kmsDown = false;
+    ctx.logs = [];
   });
 
   const call = (p, body) =>
@@ -281,6 +283,15 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
     const before = fake.calls.length;
     assert.deepEqual(await (await result(created.txId)).json(), signed);
     assert.equal(fake.calls.length, before);
+  });
+
+  it("결과 조회마다 딜러사 결과 코드를 로그에 남긴다(코드만 — 원문·서명자 정보 없음) · 모르는 거래는 tx_missing", async () => {
+    ctx.scenario.codes = ["1014", "1012"];
+    const { txId } = await (await start()).json();
+    await result(txId);
+    await result(txId);
+    await result("tx_unknown");
+    assert.deepEqual(ctx.logs.filter((l) => l.startsWith("auth-result")), ["auth-result 1014", "auth-result 1012", "auth-result tx_missing"]);
   });
 
   it("1012(결과 시간 초과) → expired", async () => {
