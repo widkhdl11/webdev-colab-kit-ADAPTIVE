@@ -13,7 +13,7 @@
 //         ③ encUserReqInfo = RSAServerEncrypt(publicKey, JSON(대상자 세 값·원문·요청 구분 문구 …))
 //         ④ POST auth-enc-request
 //   결과  ⑤ 앱이 결과 경로를 부를 때마다 POST auth-result. 2000 이면 hubToken → getResult
-//         ⑥ 거래 ID·발급 시각(10분)·대상자 세 값(INV-S4) → 전자서명문 직접 검증(INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2)
+//         ⑥ 거래 ID·발급 시각(10분)·(가입이면) 지정한 생년월일로 만 나이 → 전자서명문 직접 검증(INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2)
 //
 // 진행 중 거래는 메모리 Map 에만 둔다(디스크에 쓰지 않는다). 만든 때부터 5분이 지나면 지운다 — 재시작해도 사라지고, 그 txId 의 결과는 expired.
 // 로그·오류 메시지에 키 비밀번호·키 내용·원문·이름·번호를 넣지 않는다. 오류에는 결과 코드나 짧은 이유 코드만.
@@ -229,13 +229,13 @@ function createDreamsecurityAdapter(config, deps) {
     if (typeof signer.creatorId !== "string" || signer.creatorId.length === 0 || signer.creatorId !== identity.creatorId) {
       throw new TypeError("signer.creatorId");
     }
-    // 가입 3단계(signup INV-U19 ②): 앱이 계정에 쓸 번호를 같이 보낸다 — 봉투 속 지정 번호와 같아야 한다(서명 결과 번호와는 결과 조회에서 대조)
+    // 가입 3단계(signup INV-U19 ②): 앱이 계정에 쓸 번호를 같이 보낸다 — 봉투 속 지정 번호와 같아야 한다(그 번호로 대상을 지정하고, 카카오 정보와 다르면 인증사업자가 5003 으로 거절)
     if (signer.phone !== undefined) {
       if (typeof signer.phone !== "string" || signer.phone.replace(/\D/g, "") !== identity.phone.replace(/\D/g, "")) throw new TypeError("signer.phone");
     }
     // 가입 요청(지정 번호가 있음)은 최소 나이가 꼭 있어야 한다 — 가입 경로에서 나이 확인을 건너뛰는 길이 없게
     if (signer.phone !== undefined && signer.minAge === undefined) throw new TypeError("signer.minAge");
-    // 가입 3단계(INV-U16 정함)·설정 연결(INV-S16): 서명 결과의 생년월일로 볼 최소 나이
+    // 가입 3단계(INV-U16 정함)·설정 연결(INV-S16): 요청 때 지정한 생년월일로 볼 최소 나이
     if (signer.minAge !== undefined && !(Number.isInteger(signer.minAge) && signer.minAge >= 0 && signer.minAge <= 150)) {
       throw new TypeError("signer.minAge");
     }
@@ -251,7 +251,8 @@ function createDreamsecurityAdapter(config, deps) {
 
     const createdAt = now();
     const clientTxId = `${settings.txPrefix}${crypto.randomUUID().replace(/-/g, "")}`;
-    const siteUrl = mod.getSiteUrl() || settings.siteUrl;
+    // 연동 모듈에서는 확인된 여섯 함수(keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult)만 쓴다 — 2026-11-13 서버에서 가이드 예제로 확인
+    const siteUrl = settings.siteUrl;
 
     const token = await post("get-token", {
       serviceId: mod.getServiceId(),
@@ -268,7 +269,8 @@ function createDreamsecurityAdapter(config, deps) {
       username: identity.name,
       userphone: identity.phone,
       userbirthday: identity.birth,
-      browserType: "MB",
+      browserType: "WB",
+      telcoTycd: "",
       signTargetType: "PlainText",
       signContents: plaintext,
       signRequestMessage: requestMessage,
@@ -318,23 +320,12 @@ function createDreamsecurityAdapter(config, deps) {
       throw new SignatureInvalidError("issue_date");
     }
 
-    // INV-S4: 이름·휴대폰·생년월일 세 값 모두. CI(encCi)는 풀지 않는다.
-    // 테스트 키로 확인 필요: 풀린 번호·생년월일 꼴(하이픈·국가번호 여부). 숫자만 남겨 비교한다.
-    const { module: mod } = state;
-    let name;
-    let phone;
-    let birth;
-    try {
-      name = String(mod.aesDecode("kakao", result.encUsername ?? "")).trim();
-      phone = String(mod.aesDecode("kakao", result.encUserphone ?? "")).replace(/\D/g, "");
-      birth = String(mod.aesDecode("kakao", result.encUserbirthday ?? "")).replace(/\D/g, "");
-    } catch {
-      throw new SignerMismatchError("identity_decode");
-    }
+    // INV-S4: 대상자는 요청 때 이름·휴대폰·생년월일 세 값으로 지정했다 — 인증사업자가 그 세 값과 카카오 사용자 정보를 대조하고,
+    // 다르면 서명 요청 자체를 5003 으로 거절한다. 결과는 위의 거래 ID 로 이 거래에 묶는다.
+    // 결과 속 암호화된 이름·전화·생년월일·CI(encUsername·encUserphone·encUserbirthday·encCi)는 풀지 않는다(2026-11-30 확정 규격).
     const id = tx.identity;
-    if (!(sameUtf8(name, id.name) && phone === id.phone && birth === id.birth)) throw new SignerMismatchError("identity");
-    // INV-U16 정함: 가입 요청이면 검증된 생년월일로 만 나이를 본다 — 모자라면 계정이 생기지 않게 대상자 불일치로 끝낸다
-    if (id.minAge !== undefined && ageOn(birth, at) < id.minAge) throw new SignerMismatchError("min_age");
+    // INV-U16 정함: 가입 요청이면 생년월일(요청 때 지정해 인증사업자가 대조한 값)로 만 나이를 본다 — 모자라면 계정이 생기지 않게 대상자 불일치로 끝낸다
+    if (id.minAge !== undefined && ageOn(id.birth, at) < id.minAge) throw new SignerMismatchError("min_age");
 
     // INV-S3: 전자서명문을 직접 검증
     if (typeof result.signedData !== "string" || result.signedData.length === 0) throw new SignatureInvalidError("signed_data_missing");

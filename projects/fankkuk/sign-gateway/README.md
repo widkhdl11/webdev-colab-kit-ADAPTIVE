@@ -148,6 +148,6 @@ cd sign-gateway && node --test test/*.test.mjs
 | 딜러사가 준 키 정보 파일(`eziok_keyInfo.dat`) | `DREAM_KEY_FILE` (비밀번호는 `DREAM_KEY_PASSWORD`) |
 | 카카오 인증기관 인증서 PEM(여러 장이면 이어 붙임) | `DREAM_CA_FILE` |
 
-검증 순서(`lib/adapters/dreamsecurity.cjs`): 결과의 거래 ID → 발급 시각 10분 → 이름·휴대폰·생년월일 세 값(INV-S4, CI 는 풀지 않음)
+검증 순서(`lib/adapters/dreamsecurity.cjs`): 결과의 거래 ID → 발급 시각 10분 → (가입 요청이면) 요청 때 지정한 생년월일로 만 나이
 → 전자서명문 직접 검증(서명 값·인증서 체인·유효 기간·OCSP 폐기 확인, INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2).
 OCSP 주소가 없거나 허용 목록 밖이거나 `http://` 이거나 응답이 안 오면 서명을 거부한다.

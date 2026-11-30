@@ -30,28 +30,27 @@ const IDENTITY = { v: 1, name: "김하루", birth: "19990101", phone: "010123456
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 
-/** 연동 모듈 대역 — 실제 모듈의 공개 함수와 같은 이름. 암호화는 표시만 붙인 base64 다. */
+/**
+ * 연동 모듈 대역 — 2026-11-13 서버에서 가이드 예제로 확인한 여섯 함수만 둔다(keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult).
+ * 그 밖의 함수(예: aesDecode·getSiteUrl)를 어댑터가 부르면 TypeError 로 시험이 깨진다. 암호화는 표시만 붙인 base64 다.
+ */
+const MODULE_FUNCTIONS = ["keyInit", "setSiteUrl", "getServiceId", "RSAEncrypt", "RSAServerEncrypt", "getResult"];
 function fakeModule() {
-  let siteUrl = null;
   return {
     initCalls: [],
+    siteUrls: [],
     keyInit(file, password) {
       this.initCalls.push({ file, password });
     },
     setSiteUrl(v) {
-      siteUrl = v;
+      this.siteUrls.push(v);
     },
-    getSiteUrl: () => siteUrl,
     getServiceId: () => "service-1",
     RSAEncrypt: (s) => `enc:${b64(s)}`,
     RSAServerEncrypt: (publicKey, s) => `srv:${publicKey}:${b64(s)}`,
     getResult: (hub) => {
       if (!hub.startsWith("hub:")) throw new Error("bad hub");
       return unb64(hub.slice(4));
-    },
-    aesDecode: (provider, value) => {
-      if (provider !== "kakao" || !value.startsWith("aes:")) throw new Error("bad aes");
-      return unb64(value.slice(4));
     },
   };
 }
@@ -216,7 +215,7 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     assert.equal(created.requestId, "req_1");
     assert.equal(Date.parse(created.expiresAt), ctx.clock + TX_TTL_MS);
 
-    // 딜러사로 간 값: 개발 주소, 거래 ID 는 「한국시간|clientTxId」, 서명 요청은 카카오·sign·PlainText·hubtoken·MB
+    // 딜러사로 간 값: 개발 주소, 거래 ID 는 「한국시간|clientTxId」, 서명 요청은 카카오·sign·PlainText·hubtoken·WB(가이드 v1.2.8 확정 규격)
     const tx = [...fake.tokens.values()].find((t) => t.clientTxId === created.txId);
     assert.equal(tx.stamp, kstStamp(ctx.clock));
     assert.match(tx.stamp, /^\d{14}$/);
@@ -229,7 +228,8 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
       username: "김하루",
       userphone: "01012345678",
       userbirthday: "19990101",
-      browserType: "MB",
+      browserType: "WB",
+      telcoTycd: "",
       signTargetType: "PlainText",
       signContents: PLAINTEXT,
       signRequestMessage: REQUEST_MESSAGE,
@@ -238,6 +238,8 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     });
     assert.ok(fake.calls.every((c) => c.url.startsWith("https://scert-dir.ez-iok.com/agent/") || c.url.startsWith("https://ocsp.kakao.com/")));
     assert.deepEqual(mod.initCalls.at(-1), { file: env.DREAM_KEY_FILE, password: "pw-secret" });
+    assert.deepEqual(mod.siteUrls, ["www.fankkuk.com"]);
+    assert.deepEqual(Object.keys(mod).filter((k) => typeof mod[k] === "function").sort(), [...MODULE_FUNCTIONS].sort());
 
     const pending = await (await result(created.txId)).json();
     assert.deepEqual(pending, { requestId: "req_1", state: "pending" });
@@ -279,21 +281,23 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     assert.equal((await (await result(txId)).json()).state, "signed");
   });
 
-  for (const [label, who] of [
-    ["이름", { name: "김하로" }],
-    ["휴대폰", { phone: "010-1234-5679" }],
-    ["생년월일", { birth: "19990102" }],
-  ]) {
-    it(`대상자 세 값 중 ${label}만 달라도 422 signer_mismatch`, async () => {
-      ctx.scenario.who = who;
-      const { txId } = await (await start()).json();
-      const res = await result(txId);
-      assert.equal(res.status, 422);
-      assert.deepEqual(await res.json(), { error: "signer_mismatch" });
-      // 끝난 결과로 남는다
-      assert.equal((await result(txId)).status, 422);
-    });
-  }
+  it("INV-S4: 대상자는 요청의 이름·휴대폰·생년월일로 지정한다 — 결과의 암호화된 이름·전화·CI 는 풀지 않는다(풀 함수를 부르지 않음)", async () => {
+    // 결과 속 암호화 값이 무엇이든 판정에 쓰지 않는다 — 대상자 불일치는 인증사업자가 5003 으로 거절한다(아래 시험)
+    ctx.scenario.who = { name: "김하로", phone: "010-1234-5679" };
+    const { txId } = await (await start()).json();
+    const res = await result(txId);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).state, "signed");
+  });
+
+  it("INV-S4 (실패경로): 요청한 대상자와 카카오 사용자 정보가 다르면(5003) rejected — 끝난 결과로 남는다", async () => {
+    ctx.scenario.codes = ["5003"];
+    const { txId } = await (await start()).json();
+    assert.deepEqual(await (await result(txId)).json(), { requestId: "req_1", state: "rejected" });
+    const before = fake.calls.length;
+    assert.deepEqual(await (await result(txId)).json(), { requestId: "req_1", state: "rejected" });
+    assert.equal(fake.calls.length, before);
+  });
 
   it("결과의 거래 ID 가 이 거래 것이 아니면 422 signer_mismatch", async () => {
     ctx.scenario.clientTxId = "FANKKUKother";
@@ -441,6 +445,18 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     // 경계 — 오늘 태어남(0세)·만 120세는 꼴로는 받는다(나이 판정은 minAge 가 한다)
     assert.equal((await start({ ...IDENTITY, birth: birthAged(0) })).status, 201);
     assert.equal((await start({ ...IDENTITY, birth: birthAged(MAX_AGE) })).status, 201);
+  });
+
+  it("INV-U16 정함: 나이는 요청 때 지정한 생년월일로 본다 — 결과 속 생년월일(풀지 않음)이 달라도 판정이 바뀌지 않는다", async () => {
+    const young = { ...IDENTITY, birth: birthAged(14, 1) };
+    ctx.scenario.who = { birth: birthAged(30) };
+    const y = await (await start(young, { phone: young.phone, minAge: 14 })).json();
+    assert.equal((await result(y.txId)).status, 422);
+
+    const adult = { ...IDENTITY, birth: birthAged(14) };
+    ctx.scenario.who = { birth: birthAged(10) };
+    const a = await (await start(adult, { phone: adult.phone, minAge: 14 })).json();
+    assert.equal((await (await result(a.txId)).json()).state, "signed");
   });
 
   it("INV-U19 ②·U16 (실패경로): 가입 요청(지정 번호 있음)에 minAge 가 없으면 400 — 나이 확인을 건너뛰는 길이 없다", async () => {
