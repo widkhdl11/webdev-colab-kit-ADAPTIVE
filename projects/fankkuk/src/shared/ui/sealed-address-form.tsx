@@ -58,6 +58,9 @@ const FIELD_ORDER: readonly AddressFieldName[] = [
   "phone",
 ];
 
+/** 받는 사람 이름·번호 칸 아래 안내 — 쓰임새(택배 배송 연락)와 저장 방식(브라우저에서 봉인해 암호문으로만 저장) */
+const RECIPIENT_NOTE = "받는 사람 이름과 휴대폰 번호는 택배 기사님이 배송할 때 연락용으로 씁니다. 주소와 함께 암호화해 저장합니다.";
+
 const FIELD_ERROR: Record<AddressFieldName, string> = {
   zipCode: "우편번호는 숫자 5자리로 입력해 주세요",
   address1: "기본 주소를 입력해 주세요",
@@ -167,6 +170,7 @@ export function useSealedAddressEntry<C>({
 }) {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<AddressFieldName[]>([]);
+  const recipientNoteId = `${idPrefix}-recipient-note`;
   const fieldRefs = useRef<
     Partial<Record<AddressFieldName, HTMLInputElement | null>>
   >({});
@@ -318,6 +322,9 @@ export function useSealedAddressEntry<C>({
   ) => {
     const invalid = errors.includes(name);
     const errId = `${idPrefix}-${name}-err`;
+    // 받는 사람 두 칸은 아래 안내 한 줄(쓰임새·암호화 저장)을 설명으로 가리킨다 — 오류가 있으면 오류 먼저
+    const noteId = name === "recipientName" || name === "phone" ? (fixedRecipientName === undefined ? recipientNoteId : undefined) : undefined;
+    const describedBy = [invalid ? errId : null, noteId ?? null].filter(Boolean).join(" ") || undefined;
     return (
       <div className="field">
         <label htmlFor={`${idPrefix}-${name}`}>{text}</label>
@@ -331,7 +338,7 @@ export function useSealedAddressEntry<C>({
           value={values[name]}
           onChange={(e) => set(name, e.target.value)}
           aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? errId : undefined}
+          aria-describedby={describedBy}
           {...extra}
         />
         {invalid ? (
@@ -405,16 +412,22 @@ export function useSealedAddressEntry<C>({
   const personFields = fixedRecipientName !== undefined ? (
     <div className={s.one}>{phoneField}</div>
   ) : (
-    <div className={s.two}>
-      {field("recipientName", "받는 사람 이름", {
-        type: "text",
-        autoComplete: "name",
-        maxLength: 30,
-        placeholder: "송장에 표시할 이름",
-        required: true,
-      })}
-      {phoneField}
-    </div>
+    <>
+      <div className={s.two}>
+        {field("recipientName", "받는 사람 이름", {
+          type: "text",
+          autoComplete: "name",
+          maxLength: 30,
+          placeholder: "송장에 표시할 이름",
+          required: true,
+        })}
+        {phoneField}
+      </div>
+      {/* 2026-11-30 사용자 지시 — 가입에서 번호 인증까지 했는데 받는 사람 이름·번호를 또 쓰라니 헷갈린다: 쓰임새와 저장 방식을 칸 아래에 */}
+      <p className="hint" id={recipientNoteId}>
+        {RECIPIENT_NOTE}
+      </p>
+    </>
   );
 
   const focusFirst = (group: AddressFieldGroup) =>
