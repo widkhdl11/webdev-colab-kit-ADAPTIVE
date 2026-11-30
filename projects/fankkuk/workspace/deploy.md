@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: be322149b952
+basis: 8f1535c40d51
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (4) — 옛 주소 넷 next.config 308 넘김
+
+- 순서: DB 변경 없음 → review 41절 사인오프 → main push 358b32e9.
+- 배포 뒤 확인(운영, 넘김을 따라가지 않는 curl): /notice → `HTTP/1.1 308 Permanent Redirect`·`Location: /notices` · /notice?page=2 → 308 /notices?page=2 · /creator/customize → 308 /creator/profile?tab=channel#preview-image · /creator/revgifts/new → 308 /creator/revgift-boxes/new · /me/revgifts/RG-4F8K2A → 308 /gifts/RG-4F8K2A · /me/revgifts/a/b → 404 · /notices → 200.
 
 ## 2026-12-01 (3) — 공개 페이지 제목 7개
 
