@@ -53,7 +53,8 @@ describe("INV-S16: 연결 요청 시작", () => {
       { fn: "start_signature_link", args: { p_actor_id: HARU.userId, p_envelope: identity, p_method: "fake", p_ip_hash: IP } },
       { fn: "record_signature_link_tx", args: { p_actor_id: HARU.userId, p_request_id: REQ, p_tx_id: "tx_link" } },
     ]);
-    expect(asked).toEqual([{ requestId: REQ, plaintext: PAYLOAD, requestMessage: "팬꾹 승인 서명 연결", envelope: identity, creatorId: "c0000000-0000-4000-8000-000000000001", minAge: 14 }]);
+    // INV-S16 S16h: 용도 link — 게이트웨이가 결과에 연결 도장을 찍는다
+    expect(asked).toEqual([{ requestId: REQ, plaintext: PAYLOAD, requestMessage: "팬꾹 승인 서명 연결", envelope: identity, creatorId: "c0000000-0000-4000-8000-000000000001", minAge: 14, purpose: "link" }]);
   });
 
   it("INV-S16 (실패경로): 평문 이름·번호·봉인 형식이 아닌 값은 거부 — DB 를 부르지 않는다", async () => {
@@ -104,7 +105,7 @@ describe("INV-S16: 연결 요청 시작", () => {
     expect(await startSignatureLink({ admin: f.admin, viewer: HARU, signer: spy }, { identity }, IP)).toMatchObject({ ok: false, status: 503 });
     expect(f.calls.at(-1)).toEqual({
       fn: "settle_signature_link",
-      args: { p_actor_id: HARU.userId, p_request_id: REQ, p_outcome: "failed", p_signed_content: null, p_method: "fake" },
+      args: { p_actor_id: HARU.userId, p_request_id: REQ, p_outcome: "failed", p_signed_content: null, p_method: "fake", p_link_attestation: null },
     });
     expect(f.calls.map((c) => c.fn)).not.toContain("record_signature_link_tx");
   });
@@ -125,8 +126,33 @@ describe("INV-S16: 연결 결과 확인", () => {
     expect(await checkSignatureLink({ admin: f.admin, viewer: HARU, signer }, { requestId: REQ })).toEqual({ ok: true, state: "linked", linkedAt: "2026-10-29T01:03:00Z" });
     expect(f.calls).toEqual([
       { fn: "signature_link_request", args: { p_actor_id: HARU.userId, p_request_id: REQ } },
-      { fn: "settle_signature_link", args: { p_actor_id: HARU.userId, p_request_id: REQ, p_outcome: "signed", p_signed_content: PAYLOAD, p_method: "fake" } },
+      {
+        fn: "settle_signature_link",
+        // INV-S16 S16h: 연결 도장을 연결 기록과 한 처리에서 적게 같이 넘긴다(가짜 창구도 같은 꼴의 시험용 도장)
+        args: { p_actor_id: HARU.userId, p_request_id: REQ, p_outcome: "signed", p_signed_content: PAYLOAD, p_method: "fake", p_link_attestation: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) },
+      },
     ]);
+  });
+
+  it("INV-S16 S16h: 창구가 돌려준 연결 도장을 그대로 DB 에 넘긴다", async () => {
+    const f = fakeAdmin({ ...pending, settle_signature_link: { data: [{ result: "linked", linked_at: "2026-10-29T01:03:00Z" }] } });
+    const stamp = "S".repeat(43);
+    const spy: ApprovalSigner = {
+      ...signer!,
+      signatureResult: async () => ({ state: "signed", method: "fake", signedPlaintext: PAYLOAD, signature: "s", signedAt: "2026-10-29T01:02:03Z", linkAttestation: stamp }),
+    };
+    expect(await checkSignatureLink({ admin: f.admin, viewer: HARU, signer: spy }, { requestId: REQ })).toMatchObject({ state: "linked" });
+    expect(f.calls.at(-1)?.args).toMatchObject({ p_outcome: "signed", p_signed_content: PAYLOAD, p_link_attestation: stamp });
+  });
+
+  it("INV-S16 S16h (실패경로): 서명은 됐어도 연결 도장이 없으면(옛 게이트웨이·재시작) 연결로 넘기지 않는다 — failed 로 적는다", async () => {
+    const f = fakeAdmin({ ...pending, settle_signature_link: { data: [{ result: "failed", linked_at: null }] } });
+    const spy: ApprovalSigner = {
+      ...signer!,
+      signatureResult: async () => ({ state: "signed", method: "fake", signedPlaintext: PAYLOAD, signature: "s", signedAt: "2026-10-29T01:02:03Z" }),
+    };
+    expect(await checkSignatureLink({ admin: f.admin, viewer: HARU, signer: spy }, { requestId: REQ })).toMatchObject({ state: "failed" });
+    expect(f.calls.at(-1)?.args).toMatchObject({ p_outcome: "failed", p_signed_content: null, p_link_attestation: null });
   });
 
   it("INV-S16 S16c (실패경로): 브라우저가 「연결됨」·서명 값을 꾸며 보내도 쓰지 않는다 — DB 가 failed 면 failed", async () => {

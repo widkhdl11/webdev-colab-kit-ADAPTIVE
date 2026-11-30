@@ -6,6 +6,9 @@ import { TEST_SITE_ORIGINS } from "@/shared/lib/env/test-site";
 const identity = { v: 1, alg: "RSA-OAEP-256+A256GCM", wrappedKey: "A".repeat(344), iv: "c2VlZC1zaWctbG5r", ciphertext: "B".repeat(24) } as const;
 const TOKEN = "t".repeat(40);
 const GW = { SIGN_GATEWAY_URL: "https://sign.fankkuk.com", SIGN_GATEWAY_TOKEN: TOKEN };
+const LINK = { requestId: "22222222-3333-4444-8555-666666666666", attestation: "L".repeat(43) };
+/** 승인 요청의 용도와 그 연결의 연결 도장(approval-signature INV-S16) */
+const APPROVAL = { purpose: "approval", link: LINK } as const;
 const PLAIN = "주문번호: FC-7K3M9\n보낸 팬: 별빛\n선물 종류: 꽃\n개수: 2";
 
 describe("INV-S11: 가짜 서명 창구는 운영에서 켜질 수 없다", () => {
@@ -43,11 +46,32 @@ describe("INV-S11: 가짜 서명 창구는 운영에서 켜질 수 없다", () =
 describe("INV-S17: 가짜 창구 — 첫 결과 확인에서 바로 서명", () => {
   it("INV-S17·S11: 요청을 받고, 첫 확인에서 저장된 원문 그대로 서명해 돌려준다(방식 fake)", async () => {
     const s = chooseApprovalSigner({ NODE_ENV: "development" })!;
-    const req = await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: identity, creatorId: "c1" });
+    const req = await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: identity, creatorId: "c1", ...APPROVAL });
     expect(req.ok).toBe(true);
     if (!req.ok) return;
     const r = await s.signatureResult({ requestId: "r1", txId: req.txId, plaintext: PLAIN });
     expect(r).toMatchObject({ state: "signed", method: "fake", signedPlaintext: PLAIN });
+  });
+});
+
+describe("INV-S16: 가짜 창구의 연결 도장", () => {
+  const s = chooseApprovalSigner({ NODE_ENV: "development" })!;
+  const base = { plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1" };
+
+  it("INV-S16 S16h: 서명 결과에 게이트웨이와 같은 꼴(base64url 43자)의 시험용 연결 도장을 싣는다", async () => {
+    const req = await s.requestSignature({ ...base, requestId: "r-link", purpose: "link" });
+    expect(req.ok).toBe(true);
+    if (!req.ok) return;
+    const r = await s.signatureResult({ requestId: "r-link", txId: req.txId, plaintext: PLAIN });
+    expect(r).toMatchObject({ state: "signed", linkAttestation: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) });
+  });
+
+  it("INV-S16 S16g (실패경로): 승인·주소 등록 요청에 연결 도장이 없거나 꼴이 틀리면 받지 않는다(4xx 와 같은 답)", async () => {
+    for (const link of [{ requestId: "", attestation: LINK.attestation }, { requestId: LINK.requestId, attestation: "short" }, { requestId: LINK.requestId, attestation: "" }]) {
+      for (const purpose of ["approval", "address"] as const) {
+        expect(await s.requestSignature({ ...base, requestId: "r1", purpose, link }), JSON.stringify(link)).toEqual({ ok: false, down: false, retry: false });
+      }
+    }
   });
 });
 
@@ -79,14 +103,47 @@ function fakeFetch(replies: { status: number; body: unknown }[]) {
 describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => {
   const cfg = { url: "https://sign.fankkuk.com", token: TOKEN };
 
-  it("INV-S4: 요청은 POST /v1/sign/requests, Bearer 토큰, 본문은 요청 ID·원문·요청 구분 문구·봉투 그대로", async () => {
+  it("INV-S4·INV-S16 S16g: 요청은 POST /v1/sign/requests, Bearer 토큰, 본문은 요청 ID·원문·요청 구분 문구·용도·봉투 그대로 + 승인이면 연결 도장", async () => {
     const f = fakeFetch([{ status: 201, body: { requestId: "r1", txId: "tx_1", expiresAt: "2026-10-29T01:05:00Z" } }]);
     const s = createGatewaySigner(cfg, f.impl);
-    expect(await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: identity, creatorId: "c1" })).toEqual({ ok: true, txId: "tx_1" });
+    expect(await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: identity, creatorId: "c1", ...APPROVAL })).toEqual({ ok: true, txId: "tx_1" });
     expect(f.calls[0]!.url).toBe("https://sign.fankkuk.com/v1/sign/requests");
     expect(f.calls[0]!.init.method).toBe("POST");
     expect((f.calls[0]!.init.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
-    expect(JSON.parse(String(f.calls[0]!.init.body))).toEqual({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", signer: { envelope: identity, creatorId: "c1" } });
+    expect(JSON.parse(String(f.calls[0]!.init.body))).toEqual({
+      requestId: "r1",
+      plaintext: PLAIN,
+      requestMessage: "팬꾹 선물 수령 승인",
+      purpose: "approval",
+      signer: { envelope: identity, creatorId: "c1", linkRequestId: LINK.requestId, linkAttestation: LINK.attestation },
+    });
+  });
+
+  it("INV-S16: 주소 등록은 용도 address + 연결 도장, 연결은 용도 link 이고 연결 도장 칸이 없다", async () => {
+    const f = fakeFetch([
+      { status: 201, body: { requestId: "r1", txId: "tx_1", expiresAt: "x" } },
+      { status: 201, body: { requestId: "r1", txId: "tx_1", expiresAt: "x" } },
+    ]);
+    const s = createGatewaySigner(cfg, f.impl);
+    await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", purpose: "address", link: LINK });
+    await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", purpose: "link" });
+    const [address, link] = f.calls.map((c) => JSON.parse(String(c.init.body)));
+    expect(address.purpose).toBe("address");
+    expect(address.signer).toEqual({ envelope: identity, creatorId: "c1", linkRequestId: LINK.requestId, linkAttestation: LINK.attestation });
+    expect(link.purpose).toBe("link");
+    expect(link.signer).toEqual({ envelope: identity, creatorId: "c1" });
+  });
+
+  it("INV-S16 S16h: 연결 도장은 결과에서 그대로 옮기고, 꼴이 틀리면 받지 않는다 — unavailable", async () => {
+    const base = { state: "signed", method: "kakao", signedPlaintext: PLAIN, signature: "MIIB", signedAt: "2026-10-29T01:02:03Z" };
+    const f = fakeFetch([
+      { status: 200, body: { ...base, linkAttestation: "S".repeat(43) } },
+      { status: 200, body: { ...base, linkAttestation: "short" } },
+    ]);
+    const s = createGatewaySigner(cfg, f.impl);
+    const ask = () => s.signatureResult({ requestId: "r1", txId: "tx_1", plaintext: PLAIN });
+    expect(await ask()).toEqual({ ...base, linkAttestation: "S".repeat(43) });
+    expect(await ask()).toEqual({ state: "unavailable" });
   });
 
   it("INV-S17 (실패경로): 201 이 아니거나 요청 ID 가 다르거나 꼴이 틀리면 실패", async () => {
@@ -97,7 +154,7 @@ describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => 
       { status: 503, body: {} },
     ]) {
       const s = createGatewaySigner(cfg, fakeFetch([reply]).impl);
-      expect((await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1" })).ok, JSON.stringify(reply)).toBe(false);
+      expect((await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", ...APPROVAL })).ok, JSON.stringify(reply)).toBe(false);
     }
   });
 
@@ -165,7 +222,7 @@ describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => 
 describe("INV-U19·U20: 가입 3단계 카카오 서명 — 창구 요청", () => {
   const cfg = { url: "https://sign.fankkuk.com", token: TOKEN };
   const ask = (s: ReturnType<typeof createGatewaySigner>, extra: { phone?: string; minAge?: number } = {}) =>
-    s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 승인 서명 연결", envelope: identity, creatorId: "c1", ...extra });
+    s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "팬꾹 승인 서명 연결", envelope: identity, creatorId: "c1", purpose: "link", ...extra });
 
   it("INV-U19 ②·INV-U16: 가입 요청은 지정 번호와 최소 나이를 봉투와 같이 보낸다 — 게이트웨이가 봉투 속 번호·결과 번호와 대조하고 생년월일로 나이를 본다", async () => {
     const f = fakeFetch([{ status: 201, body: { requestId: "r1", txId: "tx_1", expiresAt: "2026-11-10T01:05:00Z" } }]);
@@ -206,7 +263,7 @@ describe("INV-U19·U20: 가입 3단계 카카오 서명 — 창구 요청", () =
 
   it("INV-U20: 로컬 가짜 창구 — 장애 시험 번호(FAKE_SIGN_DOWN_PHONE_PREFIX)는 요청이 장애로, 거절 시험 번호는 결과가 거절로 온다. 그 밖의 번호는 바로 서명", async () => {
     const s = chooseApprovalSigner({ NODE_ENV: "development" })!;
-    const base = { plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1" };
+    const base = { plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", purpose: "link" } as const;
     expect(await s.requestSignature({ ...base, requestId: "r1", phone: `${FAKE_SIGN_DOWN_PHONE_PREFIX}1234` })).toEqual({ ok: false, down: true, retry: true });
     const rej = await s.requestSignature({ ...base, requestId: "r2", phone: `${FAKE_SIGN_REJECT_PHONE_PREFIX}1234` });
     expect(rej.ok).toBe(true);

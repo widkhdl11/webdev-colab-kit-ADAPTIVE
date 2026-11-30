@@ -52,7 +52,7 @@ beforeEach(() => {
 describe("POST /api/creator/address — 요청 만들기 (INV-P22 ①)", () => {
   it("INV-P22 ① S22: 새 요청이면 200 { state: waiting, requestId, expiresAt } 만 — 주소 봉투·연결 봉투·원문이 응답에 없다", async () => {
     state.replies = {
-      start_creator_address_sign: [{ result: "started", request_id: REQ, payload: PAYLOAD, expires_at: "2026-11-17T10:05:00.000Z", envelope: linkEnvelope, creator_id: CREATOR_ID }],
+      start_creator_address_sign: [{ result: "started", request_id: REQ, payload: PAYLOAD, expires_at: "2026-11-17T10:05:00.000Z", envelope: linkEnvelope, creator_id: CREATOR_ID, link_request_id: "22222222-3333-4444-8555-666666666666", link_attestation: "L".repeat(43) }],
       record_creator_address_sign_tx: "recorded",
     };
     const res = await start(post("/api/creator/address", { address: envelope, label: "home", region: "none", actorId: "someone" }));

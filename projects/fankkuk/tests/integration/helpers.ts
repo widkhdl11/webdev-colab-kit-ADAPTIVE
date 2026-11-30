@@ -329,16 +329,39 @@ export function instantNotices(accountId: string): void {
 /** 시험 서명 연결의 자리 표시 봉투 iv — 「it-sig-link1」. */
 export const DUMMY_LINK_IV = Buffer.from("it-sig-link1").toString("base64");
 
+/** 시험용 연결 도장 — 게이트웨이 도장과 같은 꼴(base64url 43자). DB 는 꼴만 보고, 값이 맞는지는 게이트웨이가 본다(approval-signature INV-S16) */
+export function testLinkAttestation(): string {
+  return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+}
+
 /**
  * 승인 서명을 연결하지 않은 크리에이터 앞 주문은 DB 가 거부한다(approval-signature INV-S16, manual/0027).
  * 시험이 새로 만든 크리에이터에게 주문을 보내려면 시험 서명(fake)으로 연결해 둔다. 표가 없는 DB(0027 적용 전)에서는 아무것도 안 한다.
+ * manual/0041 뒤에는 도장 없는 연결은 미연결이라(S16f) 연결 요청 ID·시험용 도장을 같이 적는다 — 이미 도장 없는 줄이 있으면 도장을 채운다.
  */
 export function linkTestSignature(creatorId: string): void {
   const b64 = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64");
   const envelope = JSON.stringify({ v: 1, alg: "RSA-OAEP-256+A256GCM", wrappedKey: b64(256), iv: DUMMY_LINK_IV, ciphertext: b64(40) });
+  const stamp = testLinkAttestation();
   psql(
-    `do $$ begin if to_regclass('pii.signature_links') is not null then insert into pii.signature_links (creator_id, envelope, method) values ('${creatorId}', '${envelope}'::jsonb, 'fake') on conflict (creator_id) do nothing; end if; end $$;`,
+    `do $$ begin
+       if to_regclass('pii.signature_links') is null then return; end if;
+       if exists (select 1 from information_schema.columns where table_schema = 'pii' and table_name = 'signature_links' and column_name = 'attestation') then
+         execute format('insert into pii.signature_links (creator_id, envelope, method, link_request_id, attestation) values (%L, %L::jsonb, ''fake'', gen_random_uuid(), %L)
+                         on conflict (creator_id) do update set link_request_id = coalesce(pii.signature_links.link_request_id, excluded.link_request_id),
+                                                               attestation = coalesce(pii.signature_links.attestation, excluded.attestation)',
+                        '${creatorId}', '${envelope}', '${stamp}');
+       else
+         insert into pii.signature_links (creator_id, envelope, method) values ('${creatorId}', '${envelope}'::jsonb, 'fake') on conflict (creator_id) do nothing;
+       end if;
+     end $$;`,
   );
+}
+
+/** 연결 기록을 도장 없는 줄(manual/0041 전 기록)로 만든다 — S16f 시험용. 줄이 없으면 시험용 봉투로 만든다. */
+export function linkTestSignatureWithoutStamp(creatorId: string): void {
+  linkTestSignature(creatorId);
+  psql(`update pii.signature_links set link_request_id = null, attestation = null where creator_id = '${creatorId}'`);
 }
 
 /**
@@ -389,6 +412,9 @@ export type SignStartRow = {
   envelope: unknown;
   /** 새 요청이면 그 주문의 크리에이터 ID(게이트웨이가 봉투 안의 것과 대조한다) — manual/0028 의 크리에이터 ID 판 */
   creator_id?: string | null;
+  /** 새 요청이면 그 연결의 연결 요청 ID·연결 도장 — 앱이 게이트웨이에 넘겨 다시 계산하게 한다(approval-signature INV-S16 연결 도장, manual/0041) */
+  link_request_id?: string | null;
+  link_attestation?: string | null;
 };
 
 /** 「승인」을 누를 때의 서명 요청 만들기(approval-signature INV-S17) — 화면이 부르는 함수 그대로, 방식 fake. actor 를 주면 그 사람으로 */

@@ -115,7 +115,7 @@ export async function startCreatorSign(deps: CreatorSignDeps, body: unknown, ipH
   const requestId = row.request_id;
 
   const ask = () =>
-    signer.requestSignature({ requestId, plaintext: row.payload!, requestMessage: LINK_REQUEST_MESSAGE, envelope, creatorId, phone, minAge: CREATOR_SIGN_MIN_AGE });
+    signer.requestSignature({ requestId, plaintext: row.payload!, requestMessage: LINK_REQUEST_MESSAGE, envelope, creatorId, phone, minAge: CREATOR_SIGN_MIN_AGE, purpose: "link" });
   let sent: SignRequestStart = await ask();
   // INV-U20: 장애면 한 번 더 불러 본다 — 단 요청이 딜러사에 닿지 못한 것이 확실할 때만(시간 초과는 카카오톡이 이미 갔을 수 있어 다시 부르지 않는다)
   if (!sent.ok && sent.down && sent.retry) sent = await ask();
@@ -167,13 +167,15 @@ export async function checkCreatorSign(deps: CreatorSignDeps, body: unknown, tic
   }
   if (res.state === "pending") return { ok: true, state: "pending" };
   // INV-S2: 서명된 원문이 저장 원문과 같고 방식이 이 창구의 방식일 때만 signed. 거절·기한·불일치는 실패(장애 아님)
-  const signed = res.state === "signed" && res.method === signer.kind && sameSignedPlaintext(req.payload, res.signedPlaintext);
+  // approval-signature INV-S16 S16h: 가입 3단계 서명은 연결 서명이다 — 연결 도장이 없으면 「서명됨」으로 넘기지 않는다(계정과 함께 연결 기록이 생기지 못하므로)
+  const signed = res.state === "signed" && res.method === signer.kind && sameSignedPlaintext(req.payload, res.signedPlaintext) && !!res.linkAttestation;
   const settled = await deps.admin.rpc("settle_signup_sign", {
     p_ticket: t.data,
     p_request_id: requestId,
     p_outcome: signed ? "signed" : "failed",
     p_signed_content: signed && res.state === "signed" ? res.signedPlaintext : null,
     p_method: signer.kind,
+    p_link_attestation: signed && res.state === "signed" ? (res.linkAttestation ?? null) : null,
   });
   if (settled.error) throw new Error(`가입 서명 결과를 적지 못했다: ${settled.error.code}`);
   const out = firstRow(settleRow, settled.data);

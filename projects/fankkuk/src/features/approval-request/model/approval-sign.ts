@@ -53,6 +53,9 @@ const startRow = z.object({
   envelope: z.unknown(),
   // 새 요청(started)일 때 그 주문의 크리에이터 ID — 게이트웨이가 봉투 안의 것과 대조한다
   creator_id: z.string().uuid().nullable(),
+  // INV-S16: 새 요청일 때 그 연결의 연결 요청 ID·연결 도장 — 게이트웨이가 다시 계산해 맞을 때만 카카오톡을 보낸다(manual/0041 전 DB 에는 칸이 없다)
+  link_request_id: z.string().nullable().optional(),
+  link_attestation: z.string().nullable().optional(),
 });
 const currentRow = z.object({
   result: z.enum(["found", "none", "approved", "not_found"]),
@@ -121,8 +124,22 @@ export async function startApprovalSign(deps: Deps, body: unknown): Promise<Sign
   const envelope = parseEnvelope(row.envelope);
   if (!envelope) throw new Error("연결 봉투 꼴이 아니다");
   if (!row.creator_id) throw new Error("서명 요청 응답에 크리에이터 ID 가 없다");
+  // INV-S16 S16f: 연결 도장이 없으면(manual/0041 전 DB) 게이트웨이에 보내지 않는다 — 그 요청을 끝낸다(닫힌 쪽)
+  if (!row.link_request_id || !row.link_attestation) {
+    console.error("서명 요청 응답에 연결 도장이 없다");
+    await closeSign(deps, g.actor, row.sign_request_id, "failed");
+    return UNAVAILABLE;
+  }
 
-  const sent = await g.signer.requestSignature({ requestId: row.sign_request_id, plaintext: row.plaintext, requestMessage: APPROVAL_REQUEST_MESSAGE, envelope, creatorId: row.creator_id });
+  const sent = await g.signer.requestSignature({
+    requestId: row.sign_request_id,
+    plaintext: row.plaintext,
+    requestMessage: APPROVAL_REQUEST_MESSAGE,
+    envelope,
+    creatorId: row.creator_id,
+    purpose: "approval",
+    link: { requestId: row.link_request_id, attestation: row.link_attestation },
+  });
   if (!sent.ok) {
     await closeSign(deps, g.actor, row.sign_request_id, "failed");
     return NOT_SENT;

@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { readGatewayConfig, type GatewayConfig } from "@/shared/api/sign-gateway/gateway-config";
 import { allowsFakeChannels, type TestSiteEnv } from "@/shared/lib/env/test-site";
@@ -12,11 +13,14 @@ import type { SignatureMethod } from "./accepted-method";
 // - 운영인데 게이트웨이 설정이 없으면 창구가 없다(null) — 승인·주소 등록·연결 요청이 모두 거부된다. 가짜로 넘어가지 않는다.
 // 같은 창구를 승인(요청 구분 「팬꾹 선물 수령 승인」)과 승인 서명 연결의 시험 서명(「팬꾹 승인 서명 연결」)이 쓴다 — 문구는 부르는 쪽이 넘긴다.
 // HTTP 약속(게이트웨이와 맞춘 값):
-//   POST {URL}/v1/sign/requests  Bearer 토큰  { requestId, plaintext, requestMessage, signer: { envelope, creatorId, phone?, minAge? } } → 201 { requestId, txId, expiresAt }
+//   POST {URL}/v1/sign/requests  Bearer 토큰  { requestId, plaintext, requestMessage, purpose, signer: { envelope, creatorId, phone?, minAge?, linkRequestId?, linkAttestation? } } → 201 { requestId, txId, expiresAt }
+//     purpose: link(설정 연결·가입 3단계) | approval(선물 승인) | address(주소 등록). approval·address 는 그 연결의 연결 도장(linkRequestId·linkAttestation)을
+//     같이 보낸다 — 게이트웨이가 다시 계산해 다르면 카카오톡을 보내지 않고 409(approval-signature INV-S16 연결 도장).
 //     phone 은 가입 3단계 요청에만, minAge 는 가입 3단계와 설정의 승인 서명 연결에 붙는다(signup INV-U19 ②·INV-U16, approval-signature INV-S16).
 //     게이트웨이는 phone 이 봉투 속 지정 번호·서명 결과 번호와 같은지(다르면 400), 서명 결과의 생년월일로 만 minAge 세 이상인지(아니면 422) 본다.
 //     phone 이 있는데 minAge 가 없으면 400 — 가입 경로에서 나이 확인을 건너뛰지 못한다.
-//   POST {URL}/v1/sign/requests/{requestId}/result  { txId, plaintext } → { state: pending|rejected|expired } | { state: signed, method, signedPlaintext, signature, signedAt }
+//   POST {URL}/v1/sign/requests/{requestId}/result  { txId, plaintext } → { state: pending|rejected|expired } | { state: signed, method, signedPlaintext, signature, signedAt, attestation?, linkAttestation? }
+//     attestation = 승인 도장(용도 approval 요청에만) · linkAttestation = 연결 도장(용도 link 요청에만). 게이트웨이가 요청을 기억하지 못하면(재시작) 둘 다 없다.
 //   409 원문 불일치 · 422 서명/대상자 불일치
 
 /**
@@ -48,9 +52,28 @@ export type SignatureResult =
       signedPlaintext: string;
       signature: string;
       signedAt: string;
-      /** INV-P4 (a): 게이트웨이 확인 도장(kakao 만) — 승인 기록에 같이 저장하고, 송장 출력 때 게이트웨이가 다시 계산해 맞춘다 */
+      /** INV-P4 (a): 게이트웨이 승인 도장(용도 approval) — 승인 기록에 같이 저장하고, 송장 출력 때 게이트웨이가 다시 계산해 맞춘다 */
       attestation?: string;
+      /** INV-S16: 연결 도장(용도 link) — 연결 기록과 한 처리에서 저장하고, 승인·주소 등록 서명 요청 때 게이트웨이가 다시 계산한다. 없으면 연결하지 않는다 */
+      linkAttestation?: string;
     };
+
+/** INV-S16: 연결 기록의 도장 — DB 가 승인·주소 등록 요청을 만들 때 돌려준 값(연결 요청 ID · 연결 도장) */
+export type LinkStamp = { requestId: string; attestation: string };
+/** 서명 요청의 용도. 연결 봉투로 서명 대상을 정하는 요청(approval·address)은 그 연결의 도장을 같이 넘긴다 */
+export type SignPurpose = { purpose: "link" } | { purpose: "approval" | "address"; link: LinkStamp };
+export type SignRequestInput = {
+  requestId: string;
+  plaintext: string;
+  requestMessage: string;
+  envelope: Envelope;
+  creatorId: string;
+  phone?: string;
+  minAge?: number;
+} & SignPurpose;
+
+/** 게이트웨이 도장 꼴 — base64url HMAC-SHA256 43자 */
+export const ATTESTATION_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 export type ApprovalSigner = {
   kind: SignatureMethod;
@@ -58,22 +81,40 @@ export type ApprovalSigner = {
    * 서명 요청. envelope 는 서명 대상을 지정할 봉인된 이름·생년월일·휴대폰 번호(연결 정보) — 열지 않고 넘긴다.
    * creatorId 는 DB 가 그 요청의 크리에이터로 돌려준 ID — 게이트웨이가 봉투 안의 크리에이터 ID 와 대조한다(다른 크리에이터 봉투를 옮겨 붙이지 못하게).
    * phone 은 가입 3단계 요청만, minAge 는 가입 3단계와 승인 서명 연결이 넘긴다(위 HTTP 약속).
+   * purpose·link 는 용도와 연결 도장(INV-S16) — approval·address 는 link 가 꼭 있다.
    */
-  requestSignature(input: { requestId: string; plaintext: string; requestMessage: string; envelope: Envelope; creatorId: string; phone?: string; minAge?: number }): Promise<SignRequestStart>;
+  requestSignature(input: SignRequestInput): Promise<SignRequestStart>;
   /** 결과 확인. txId 는 요청 때 받은 거래 ID 그대로. */
   signatureResult(input: { requestId: string; txId: string; plaintext: string }): Promise<SignatureResult>;
 };
 
+// INV-S16: 가짜 창구도 게이트웨이와 같은 꼴의 연결 도장을 찍는다 — 시험용 비밀 값이라 운영 게이트웨이에서는 맞지 않는다.
+// 가짜 창구는 결과 확인 때 용도를 모르므로(게이트웨이는 요청 때 기억한다) 서명 결과마다 싣는다 — 승인·주소 등록 흐름은 읽지 않는다.
+const FAKE_LINK_KEY = "fankkuk-fake-signer-link-attest-test-only";
+const fakeLinkAttestation = (requestId: string): string => createHmac("sha256", FAKE_LINK_KEY).update(`link|${requestId}`, "utf8").digest("base64url");
+
 const fakeSigner: ApprovalSigner = {
   kind: "fake",
-  async requestSignature({ requestId, phone }) {
+  async requestSignature(input) {
+    const { requestId, phone } = input;
+    // INV-S16 S16g: 연결 봉투로 서명 대상을 정하는 요청은 연결 도장이 있어야 받는다(게이트웨이의 409 와 같은 자리 — 4xx 답)
+    if (input.purpose !== "link" && (!input.link?.requestId || !ATTESTATION_SHAPE.test(input.link.attestation ?? ""))) {
+      return { ok: false, down: false, retry: false };
+    }
     if (phone?.startsWith(FAKE_SIGN_DOWN_PHONE_PREFIX)) return { ok: false, down: true, retry: true };
     if (phone?.startsWith(FAKE_SIGN_REJECT_PHONE_PREFIX)) return { ok: true, txId: `${FAKE_REJECT_TX}${requestId}` };
     return { ok: true, txId: `fake-${requestId}` };
   },
-  async signatureResult({ txId, plaintext }) {
+  async signatureResult({ requestId, txId, plaintext }) {
     if (txId.startsWith(FAKE_REJECT_TX)) return { state: "rejected" };
-    return { state: "signed", method: "fake", signedPlaintext: plaintext, signature: "fake-signature", signedAt: new Date().toISOString() };
+    return {
+      state: "signed",
+      method: "fake",
+      signedPlaintext: plaintext,
+      signature: "fake-signature",
+      signedAt: new Date().toISOString(),
+      linkAttestation: fakeLinkAttestation(requestId),
+    };
   },
 };
 
@@ -86,8 +127,10 @@ const resultReply = z.union([
     signedPlaintext: z.string(),
     signature: z.string().min(1).max(65536),
     signedAt: z.iso.datetime({ offset: true }),
-    // INV-P4 (a): base64url HMAC-SHA256 43자. kakao 결과에는 꼭 있어야 한다(아래에서 확인)
-    attestation: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
+    // INV-P4 (a): base64url HMAC-SHA256 43자. 승인 흐름이 kakao 결과에 꼭 있어야 한다고 본다(approval-sign)
+    attestation: z.string().regex(ATTESTATION_SHAPE).optional(),
+    // INV-S16: 연결 도장 — 같은 꼴. 연결 두 길이 없으면 연결하지 않는다
+    linkAttestation: z.string().regex(ATTESTATION_SHAPE).optional(),
   }),
 ]);
 
@@ -114,9 +157,11 @@ async function post(cfg: GatewayConfig, path: string, body: unknown, fetchImpl: 
 export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch = fetch): ApprovalSigner {
   return {
     kind: "kakao",
-    async requestSignature({ requestId, plaintext, requestMessage, envelope, creatorId, phone, minAge }) {
-      const signer = { envelope, creatorId, ...(phone === undefined ? {} : { phone }), ...(minAge === undefined ? {} : { minAge }) };
-      const res = await post(cfg, "/v1/sign/requests", { requestId, plaintext, requestMessage, signer }, fetchImpl);
+    async requestSignature(input) {
+      const { requestId, plaintext, requestMessage, envelope, creatorId, phone, minAge, purpose } = input;
+      const link = input.purpose === "link" ? {} : { linkRequestId: input.link.requestId, linkAttestation: input.link.attestation };
+      const signer = { envelope, creatorId, ...(phone === undefined ? {} : { phone }), ...(minAge === undefined ? {} : { minAge }), ...link };
+      const res = await post(cfg, "/v1/sign/requests", { requestId, plaintext, requestMessage, purpose, signer }, fetchImpl);
       // 연결 실패 — 장애, 게이트웨이에 닿지 못했으니 다시 불러도 된다 · 시간 초과 — 장애, 닿았을 수 있어 다시 부르지 않는다(signup INV-U20)
       if (res === "unreachable") return { ok: false, down: true, retry: true };
       if (res === "timeout") return { ok: false, down: true, retry: false };
@@ -151,7 +196,7 @@ export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch 
       if (r.state !== "signed") return { state: r.state };
       // 이 창구가 돌려줄 수 있는 방식은 kakao 하나 — 다른 방식이 오면 받지 않는다
       if (r.method !== "kakao") return { state: "mismatch" };
-      // INV-P4 (a): 확인 도장은 있으면 옮긴다. 도장이 꼭 있어야 하는 것은 승인 흐름뿐이라 거기서 거부한다(approval-sign) — 가입·연결·주소 등록은 쓰지 않는다
+      // 도장은 있으면 옮긴다. 승인 도장이 꼭 있어야 하는 것은 승인 흐름(approval-sign), 연결 도장은 연결 두 길(signature-link·creator-sign)이 거부한다
       return {
         state: "signed",
         method: "kakao",
@@ -159,6 +204,7 @@ export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch 
         signature: r.signature,
         signedAt: r.signedAt,
         ...(r.attestation ? { attestation: r.attestation } : {}),
+        ...(r.linkAttestation ? { linkAttestation: r.linkAttestation } : {}),
       };
     },
   };

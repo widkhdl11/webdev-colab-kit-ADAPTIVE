@@ -12,6 +12,7 @@ import { LINK_MIN_AGE, LINK_REQUEST_MESSAGE } from "@/entities/creator/model/sig
 // 2) 결과 확인: 본문에서는 요청 ID 하나만 받는다. 서명 결과는 서버가 창구에 직접 묻고(거래 ID 그대로), 서명된 원문을 저장 원문과 바이트 대조한 뒤
 //    「연결됨」은 DB 가 원문 대조를 다시 통과했을 때만 적는다. 서명자가 적은 사람 본인인지는 게이트웨이가 본다(INV-S4) —
 //    브라우저가 보낸 「연결됨」·서명 값은 들어올 자리가 없다.
+// 연결 도장(INV-S16 S16h): 게이트웨이가 결과에 찍은 연결 도장이 없으면 「서명됨」으로 넘기지 않는다. 있으면 DB 가 연결 기록과 한 처리에서 적는다.
 // 누구의 연결인지는 세션에서 확인한 사람으로 정한다(INV-L2·L3). 창구가 없으면(운영, 드림시큐리티 연결 전) 요청을 만들지 않는다(S16d).
 
 export type StartLinkResult =
@@ -89,14 +90,14 @@ export async function startSignatureLink(deps: Deps, body: unknown, ipHash: stri
   if (!row.request_id || !row.payload || !row.expires_at || !row.creator_id) throw new Error("연결 요청 응답에 칸이 비었다");
 
   // minAge: 장애 대비 길로 가입한 크리에이터가 가입 때 건너뛴 나이 확인을 여기서 받는다(approval-signature INV-S16)
-  const sent = await g.signer.requestSignature({ requestId: row.request_id, plaintext: row.payload, requestMessage: LINK_REQUEST_MESSAGE, envelope: identity, creatorId: row.creator_id, minAge: LINK_MIN_AGE });
+  const sent = await g.signer.requestSignature({ requestId: row.request_id, plaintext: row.payload, requestMessage: LINK_REQUEST_MESSAGE, envelope: identity, creatorId: row.creator_id, minAge: LINK_MIN_AGE, purpose: "link" });
   const recorded = sent.ok
     ? await deps.admin.rpc("record_signature_link_tx", { p_actor_id: g.viewer.userId, p_request_id: row.request_id, p_tx_id: sent.txId })
     : null;
   if (!sent.ok || !recorded || recorded.error || recorded.data !== "recorded") {
     // 창구가 요청을 받지 못했거나 거래 ID 를 적지 못했으면 그 요청은 실패로 닫는다 — 대기 중으로 남겨 두지 않는다
     if (recorded?.error) console.error(`거래 ID 를 적지 못했다: ${recorded.error.code ?? "코드 없음"}`);
-    const closed = await deps.admin.rpc("settle_signature_link", { p_actor_id: g.viewer.userId, p_request_id: row.request_id, p_outcome: "failed", p_signed_content: null, p_method: g.signer.kind });
+    const closed = await deps.admin.rpc("settle_signature_link", { p_actor_id: g.viewer.userId, p_request_id: row.request_id, p_outcome: "failed", p_signed_content: null, p_method: g.signer.kind, p_link_attestation: null });
     // 닫지 못해도 응답은 같다(그 요청은 5분 뒤 기한으로 끝난다) — 서버 기록에만 남긴다
     if (closed.error) console.error(`보내지 못한 연결 요청을 닫지 못했다: ${closed.error.code ?? "코드 없음"}`);
     return UNAVAILABLE;
@@ -128,13 +129,15 @@ export async function checkSignatureLink(deps: Deps, body: unknown): Promise<Che
   const res = await g.signer.signatureResult({ requestId, txId: req.gateway_tx_id, plaintext: req.payload });
   if (res.state === "pending" || res.state === "unavailable") return { ok: true, state: "pending", linkedAt: null };
   // INV-S2: 서명된 원문이 저장 원문과 바이트 단위로 같고 방식이 이 창구의 방식일 때만 signed 로 넘긴다. 거부·기한·불일치는 실패로 닫는다
-  const signed = res.state === "signed" && res.method === g.signer.kind && sameSignedPlaintext(req.payload, res.signedPlaintext);
+  // INV-S16 S16h: 연결 도장이 없으면(옛 게이트웨이·게이트웨이 재시작) 연결하지 않는다 — 실패로 닫고 다시 요청하게
+  const signed = res.state === "signed" && res.method === g.signer.kind && sameSignedPlaintext(req.payload, res.signedPlaintext) && !!res.linkAttestation;
   const { data, error } = await deps.admin.rpc("settle_signature_link", {
     p_actor_id: actor,
     p_request_id: requestId,
     p_outcome: signed ? "signed" : "failed",
     p_signed_content: signed && res.state === "signed" ? res.signedPlaintext : null,
     p_method: g.signer.kind,
+    p_link_attestation: signed && res.state === "signed" ? (res.linkAttestation ?? null) : null,
   });
   if (error) {
     console.error(`연결 결과를 적지 못했다: ${error.code ?? "코드 없음"}`);
