@@ -34,7 +34,7 @@ type StartRow = { result: string; request_id: string | null; payload: string | n
 /** 서명 요청 → 거래 ID → 서명 결과(signed). 요청이 만들어지지 않으면 요청 함수의 답(not_creator·method_refused 등)을, 형식 오류면 그 오류를 돌려준다 */
 async function setAddress(actorId: string, envelope: unknown, method = "fake", label: string | null = "home"): Promise<{ data: string | null; error: { code?: string } | null }> {
   const admin = adminClient();
-  // 한도(1시간 5번)는 creator-address-sign-db 가 본다 — 여기서는 앞 요청 줄을 지워 한도에 걸리지 않게
+  // 한도(1시간 10번)는 creator-address-sign-db 가 본다 — 여기서는 앞 요청 줄을 지워 한도에 걸리지 않게
   psql(`delete from pii.creator_address_sign_requests where creator_id = '${CREATOR_ID}'`);
   const st = await admin.rpc("start_creator_address_sign", { p_actor_id: actorId, p_envelope: envelope, p_label: label, p_region: "none", p_method: method, p_resend: false });
   if (st.error) return { data: null, error: st.error };

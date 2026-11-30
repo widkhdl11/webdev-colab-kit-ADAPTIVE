@@ -239,9 +239,10 @@ describe("(manual/0037 뒤) INV-U19: 카카오 서명으로 크리에이터 가�
     expect(psql(`select count(*) from pii.signature_links where creator_id = '${creatorId}'`)).toBe("1");
   });
 
-  it("INV-U19 ④ (S19g, 실패경로): 한 번호 1시간 다섯 번 뒤 여섯 번째는 거부되고 창구에 가지 않는다 — 인증번호 한도와 따로 센다", async () => {
+  it("INV-U19 ④ (S19g, 실패경로): 한 번호 1시간 열 번 뒤 열한 번째는 거부되고 창구에 가지 않는다 — 인증번호 한도와 따로 센다", async () => {
     const p = phone();
-    for (let i = 0; i < 5; i += 1) await startOnly(p);
+    // 2026-11-30 사용자 지시로 5 → 10 (manual/0042)
+    for (let i = 0; i < 10; i += 1) expect(await startOnly(p)).toMatchObject({ ok: true });
     let asked = 0;
     const counting: ApprovalSigner = { ...chooseApprovalSigner({ NODE_ENV: "test" })!, requestSignature: async () => ((asked += 1), { ok: true, txId: "x" }) };
     const sixth = await startCreatorSign(signDeps(counting), { identity: dummySignupEnvelope(), creatorId: crypto.randomUUID(), phone: p }, ip(), null);

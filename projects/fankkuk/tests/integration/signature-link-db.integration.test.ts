@@ -176,15 +176,15 @@ describe("INV-S16: 승인 서명 연결", () => {
     expect(psql(`select count(*) from pii.signature_link_requests where creator_id = '${c.creatorId}'`)).toBe("0");
   });
 
-  it("INV-S16 (실패경로): 한 시간에 다섯 번까지 — 여섯 번째는 too_many", async () => {
+  it("INV-S16 (실패경로): 한 시간에 열 번까지 — 열한 번째는 too_many (2026-11-30 5 → 10, manual/0042)", async () => {
     const c = await newCreator();
-    for (let i = 0; i < 5; i++) expect((await start(c.account.userId)).result).toBe("started");
+    for (let i = 0; i < 10; i++) expect((await start(c.account.userId)).result).toBe("started");
     expect((await start(c.account.userId)).result).toBe("too_many");
   });
 
-  it("INV-S16 (실패경로): 한 시간이 지났어도 하루 다섯 번을 넘으면 too_many_day (한국 시간 0시 직후 1시간 안에는 이 시험이 hour 한도에 걸릴 수 있다)", async () => {
+  it("INV-S16 (실패경로): 한 시간이 지났어도 하루 열 번을 넘으면 too_many_day (한국 시간 0시 직후 1시간 안에는 이 시험이 hour 한도에 걸릴 수 있다)", async () => {
     const c = await newCreator();
-    for (let i = 0; i < 5; i++) expect((await start(c.account.userId)).result).toBe("started");
+    for (let i = 0; i < 10; i++) expect((await start(c.account.userId)).result).toBe("started");
     psql(
       `update pii.signature_link_requests set requested_at = greatest(date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul', now() - interval '61 minutes'), expires_at = greatest(date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul', now() - interval '61 minutes') + interval '5 minutes' where creator_id = '${c.creatorId}'`,
     );
