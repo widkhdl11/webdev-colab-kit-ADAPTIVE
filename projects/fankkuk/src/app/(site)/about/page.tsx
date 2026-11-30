@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { AboutPage } from "@/widgets/about/ui/about-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+
+export const metadata: Metadata = { title: "서비스 소개" };
 
 export const dynamic = "force-dynamic";
 

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { readNotices } from "@/entities/notice/api/notice-reads";
 import { NoticesPage } from "@/widgets/notices/ui/notices-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+
+export const metadata: Metadata = { title: "공지사항" };
 
 export const dynamic = "force-dynamic";
 

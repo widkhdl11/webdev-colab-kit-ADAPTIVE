@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SignupPage } from "@/widgets/signup/ui/signup-page";
+
+export const metadata: Metadata = { title: "회원가입" };
 
 export const dynamic = "force-dynamic";
 

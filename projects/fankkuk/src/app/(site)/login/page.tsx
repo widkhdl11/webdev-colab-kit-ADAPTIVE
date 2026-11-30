@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { loginNoticeOf } from "@/entities/session/model/login-link";
@@ -7,6 +8,8 @@ import { LoginPage } from "@/widgets/login/ui/login-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+
+export const metadata: Metadata = { title: "로그인" };
 
 export const dynamic = "force-dynamic";
 

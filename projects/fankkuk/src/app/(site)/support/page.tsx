@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { readMyInquiries } from "@/entities/inquiry/api/read-my-inquiries";
 import { readMyInquiryRestricted } from "@/entities/inquiry/api/read-my-inquiry-restricted";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
@@ -5,6 +6,8 @@ import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SupportPage } from "@/widgets/support/ui/support-page";
+
+export const metadata: Metadata = { title: "고객센터" };
 
 export const dynamic = "force-dynamic";
 

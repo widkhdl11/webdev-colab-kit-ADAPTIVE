@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   readCreatorCards,
   readCreatorSearchLooks,
@@ -17,6 +18,8 @@ import {
   readSiteHeader,
 } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+
+export const metadata: Metadata = { title: "크리에이터 찾기" };
 
 export const dynamic = "force-dynamic";
 

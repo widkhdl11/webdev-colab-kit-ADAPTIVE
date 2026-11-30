@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { readApiCheckPlatforms, readMyVerifications, readMyVerificationState } from "@/entities/creator/api/creator-verification-reads";
 import { readTagOptions } from "@/entities/creator/api/creator-tag-reads";
@@ -8,6 +9,8 @@ import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader, signedInHome } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SignupCreatorSteps, type ChannelInfo } from "@/widgets/signup/ui/signup-creator-steps";
+
+export const metadata: Metadata = { title: "크리에이터 가입" };
 
 export const dynamic = "force-dynamic";
 
