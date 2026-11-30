@@ -1,6 +1,6 @@
 ---
 feature: 크리에이터 주소 보호 (address protection)
-status: draft
+status: approved
 # ↑ 값은 반드시 이 줄에 붙여 쓴다.
 # 이력:
 #   2026-11-17 INV-P22·S22~S22e 새로 — 크리에이터 주소 등록·변경을 실제 카카오 서명으로(INV-P13 의 재서명 자리를 채움). 승인 서명 연결(approval-signature INV-S16)과 같은
@@ -55,7 +55,8 @@ surfaces: [authz, concurrency]
 #   2026-10-28 「복호화 함수」가 도는 곳을 서명 게이트웨이(sign.fankkuk.com, 고정 IP 서버)로 확정 — 사용자 지시
 #              「주소를 푸는 일은 이 서버가 맡는다를 스펙에 확정해 줘」. 판정 코드는 그대로, 키 풀기만 개발용 키 → KMS.
 #              앱 서버는 대표의 로그인 토큰과 QR 만 보내고 라벨 칸을 받는다. 약속(INV)의 내용은 바뀌지 않았다.
-#   2026-11-30 draft — INV-P4 (a) 승인 도장 재료에 용도 「승인」. 승인 서명 연결 도장(approval-signature INV-S16)과 같은 비밀 값을 쓰므로 서로 옮겨 쓰지 못하게. 재승인 대기.
+#   2026-11-30 draft — INV-P4 (a) 승인 도장 재료에 용도 「승인」. 승인 서명 연결 도장(approval-signature INV-S16)과 같은 비밀 값을 쓰므로 서로 옮겨 쓰지 못하게.
+#   2026-11-30 approved — 카드 fankkuk-20261130-1-d4, 사용자 「승인」.
 ---
 # 크리에이터 주소 보호 스펙
 
