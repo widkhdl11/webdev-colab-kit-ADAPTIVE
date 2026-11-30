@@ -14,8 +14,13 @@ function disallowOf(r: ReturnType<typeof robots>): string[] {
   return Array.isArray(d) ? d : [d];
 }
 
-/** robots 의 규칙처럼 앞부분이 같으면 막힌 것으로 본다 */
+/** 구글·네이버의 robots 규칙대로 — 앞부분이 같으면 막힘, 끝 $ 는 「정확히 그 주소」 */
 function blocked(path: string, disallow: string[]): boolean {
+  return disallow.some((p) => (p.endsWith("$") ? path === p.slice(0, -1) : path.startsWith(p)));
+}
+
+/** $ 를 모르는 로봇 — 규칙을 글자 그대로 앞부분 비교 */
+function blockedLiteral(path: string, disallow: string[]): boolean {
   return disallow.some((p) => path.startsWith(p));
 }
 
@@ -55,8 +60,11 @@ describe("robots.txt", () => {
     for (const p of ["/api/x", "/admin", "/creator/settings", "/me/actions", "/home", "/gifts/G-1", "/password/forgot"]) {
       expect(blocked(p, disallow), p).toBe(true);
     }
-    // 공개 화면 「/creators」는 「/creator/」에 걸리지 않는다
-    expect(blocked("/creators", disallow)).toBe(false);
+    // 공개 화면 「/creators」와, 막는 주소로 시작하는 크리에이터 개인 페이지(/[handle])는 걸리지 않는다
+    for (const p of ["/creators", "/meow", "/memo_01", "/homerun", "/giftshop", "/adminlee", "/apis", "/passwords"]) {
+      expect(blocked(p, disallow), p).toBe(false);
+      expect(blockedLiteral(p, disallow), `$ 를 모르는 로봇: ${p}`).toBe(false);
+    }
     expect(r.sitemap).toBe("https://fankkuk.com/sitemap.xml");
   });
 
