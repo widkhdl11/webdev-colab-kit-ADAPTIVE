@@ -16,6 +16,8 @@ import { isHandleShape, linkRouteOf, oldPageRouteOf } from "@/entities/creator/m
 /**
  * src/app 의 첫 단계 정적 주소(묶음 폴더 안 이름 포함). 이 주소는 링크 주소 칸([handle])보다 먼저 잡히므로 판정하지 않는다.
  * 폴더를 더하면 여기에도 더한다 — 폴더 목록과 같은지 proxy-link-route.test.ts 가 맞춰 본다.
+ * 옛 주소(/notice 등)는 폴더가 없고 next.config 의 redirects 가 프록시보다 먼저 308 로 넘긴다(src/shared/config/old-path-redirects.ts).
+ * 그 이름들도 DB 예약어(creator_handle_reserved)라 크리에이터 아이디가 될 수 없다.
  */
 export const STATIC_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "about",
@@ -32,7 +34,6 @@ export const STATIC_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "inspection",
   "login",
   "me",
-  "notice",
   "notices",
   "password",
   "pricing",

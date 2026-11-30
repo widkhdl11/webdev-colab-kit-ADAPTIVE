@@ -1,3 +1,5 @@
+import { compile, match } from "next/dist/compiled/path-to-regexp";
+import nextConfig from "../next.config";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -130,7 +132,6 @@ vi.mock("@/entities/order/api/my-gift-memo", async (orig) => ({ ...(await orig<o
 
 import { readMyGiftBoxes } from "@/entities/parcel/api/box-reads";
 import ActionsRoute from "@/app/(site)/me/actions/page";
-import OldRevgiftRoute from "@/app/(site)/me/revgifts/[orderNo]/page";
 import GiftRoute from "@/app/(site)/gifts/[orderNo]/page";
 import GiftsRoute from "@/app/(site)/gifts/page";
 import { loadTogetherPage } from "@/widgets/together/api/load-together";
@@ -224,6 +225,15 @@ async function draw(page: Promise<React.ReactNode> | React.ReactNode) {
   };
 }
 
+/** next.config redirects 규칙을 Next 와 같은 경로 매칭(path-to-regexp)으로 적용해 본다 — 맞는 첫 규칙의 목적지, 없으면 null */
+function redirectOf(rules: { source: string; destination: string; permanent?: boolean }[], path: string): { to: string; permanent: boolean } | null {
+  for (const r of rules) {
+    const hit = match(r.source)(path);
+    if (hit) return { to: compile(r.destination)(hit.params), permanent: r.permanent === true };
+  }
+  return null;
+}
+
 describe("INV-J12: 선물 상세 하나 — /gifts/{주문번호}", () => {
   beforeEach(() => {
     state.gifts = [giftRow("FC-7K3M9", "하루")];
@@ -241,9 +251,12 @@ describe("INV-J12: 선물 상세 하나 — /gifts/{주문번호}", () => {
     expect(nav.notFound).not.toHaveBeenCalled();
   });
 
-  it("INV-J12 S12: 옛 받은 선물 상세 /me/revgifts/RG-4F8K2A 는 같은 주문번호의 /gifts/RG-4F8K2A 로 영구 넘긴다(이미 나간 알림 링크)", async () => {
-    await expect(OldRevgiftRoute({ params: Promise.resolve({ orderNo: "RG-4F8K2A" }) })).rejects.toThrow("permanentRedirect /gifts/RG-4F8K2A");
-    expect(nav.permanentRedirect).toHaveBeenCalledWith("/gifts/RG-4F8K2A");
+  it("INV-J12 S12: 옛 받은 선물 상세 /me/revgifts/RG-4F8K2A 는 같은 주문번호의 /gifts/RG-4F8K2A 로 영구(308) 넘긴다(이미 나간 알림 링크)", async () => {
+    // 넘김은 next.config 의 redirects 가 한다(2026-12-01 — 페이지 안 넘김은 200 + meta refresh 로 나갔다). 그 설정이 내놓는 규칙을 Next 와 같은 경로 매칭으로 적용해 본다
+    const rules = await nextConfig.redirects!();
+    expect(redirectOf(rules, "/me/revgifts/RG-4F8K2A")).toEqual({ to: "/gifts/RG-4F8K2A", permanent: true });
+    // 경로 한 칸만 받는다 — 다른 경로로 넘어가지 않는다
+    expect(redirectOf(rules, "/me/revgifts/RG-4F8K2A/x")).toBeNull();
   });
 
   it("INV-J12 S12b (실패경로): 남의 FC·RG, 없는 주문번호, 형식이 틀린 주문번호는 모두 똑같이 「페이지를 찾을 수 없어요」(notFound)", async () => {

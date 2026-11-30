@@ -1,0 +1,19 @@
+// 옛 주소 → 지금 주소 (next.config 의 redirects 가 읽는다 — 2026-12-01 사용자 지시).
+// 페이지 안에서 넘기면 로딩 화면((site)/loading.tsx) 때문에 응답이 먼저 시작돼, 넘김이 HTTP 308 이 아니라
+// 200 + <meta http-equiv="refresh"> 로 나간다. 검색 로봇과 북마크가 「옮겨졌다」고 정확히 받게 설정에서 308 로 넘긴다.
+// 요청의 쿼리(?page=2 등)는 Next 가 그대로 붙여 넘긴다.
+// 넘길지 말지 DB 를 읽어야 하는 넘김(닉네임을 바꾼 크리에이터 페이지 등)은 여기 둘 수 없다 — 그 페이지 안에 남는다.
+
+export type OldPathRedirect = { source: string; destination: string; permanent: true };
+
+export const OLD_PATH_REDIRECTS: readonly OldPathRedirect[] = [
+  // 공지사항의 주소는 /notices 다(공지 상세 페이지는 없다)
+  { source: "/notice", destination: "/notices", permanent: true },
+  // 옛 「내 팬꾹 꾸미기」 — 2026-11-14 두 구역을 프로필 수정 「채널」 탭으로 옮겼다(DECISIONS 같은 날). 로그인·역할 확인은 넘어간 화면이 한다
+  { source: "/creator/customize", destination: "/creator/profile?tab=channel#preview-image", permanent: true },
+  // 옛 역조공 보내기 화면 — 닫았다(revgift-box INV-GB22). 「팬에게 보내기」는 선물함 흐름 하나뿐이다
+  { source: "/creator/revgifts/new", destination: "/creator/revgift-boxes/new", permanent: true },
+  // 옛 받은 선물 상세 — 같은 주문번호의 선물 상세로(action-center INV-J12). 이미 나간 알림 링크가 살아 있어야 한다.
+  // :orderNo 는 경로 한 칸만 받는다 — /me/revgifts/a/b 는 넘기지 않는다. 누구 것인지·있는지는 넘어간 상세가 판정한다
+  { source: "/me/revgifts/:orderNo", destination: "/gifts/:orderNo", permanent: true },
+];
