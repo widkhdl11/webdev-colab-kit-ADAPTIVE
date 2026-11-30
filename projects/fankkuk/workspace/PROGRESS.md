@@ -3,9 +3,9 @@
 ## 현재 상태
 
 - **오늘의 목표**: (11-30 fankkuk-golive-signup) 운영 가입 열기 — 확인 도장 운영 적용 · 보안 「높음」(승인 서명 연결 도장) 수정 · 검색 등록용 robots·sitemap
-- **완료**: 확인 도장 20261130000001 운영 적용·읽기 전용 확인(되돌리기 a0a845e4) · 연결 도장 스펙 승인(카드 d4, 1cb974ec) · 연결 도장 구현 = 브랜치 `fix/signature-link-attestation` fcd2d199(main 미합류) · robots·sitemap·네이버 메타 운영 반영(da5cb0a6·001c8005·0f2be406, sitemap 18줄)
-- **멈춘 지점**: 연결 도장 — 로컬 manual/0041 적용(사용자) · 관련 통합 79 통과 · 전체 통합 2717 중 무관 실패 15건(BACKLOG) · DB 변이 확인 스크립트는 사용자 실행 대기
-- **다음 할 일**: 브랜치 fix/signature-link-attestation 을 main 에 합치고(push 는 아직) 사용자에게 `python supabase/manual/mutate-0041-local.py` 실행을 부탁한 뒤 security-reviewer 를 돌린다
+- **완료**: 연결 도장 main 병합(64d8ceb5, push 안 함) · DB 변이 M1~M9 전부 잡힘·원본 73 통과 · security(중간 1 → 카드 d5 「기록만 해」, 스펙 「알고 남겨 둔 위험」 03862785)·code(높음 1 → 「다시 연결」 안내 480a309e)·test-auditor 리뷰 · review.md 36절 사인오프(basis e5c0f9987cc0) · 남은 지적 BACKLOG
+- **멈춘 지점**: 연결 도장 코드·리뷰 끝, 운영 적용 전. main 은 origin 보다 앞섬(push 금지 — 앱이 SQL 보다 먼저 배포되면 승인이 멈춘다)
+- **다음 할 일**: 사용자 manual/0041 운영 적용(Supabase SQL 편집기) → push → 게이트웨이 재설치 → 잼댕 재연결 안내 → 실기기 선물 승인 확인 (BACKLOG 「[운영 배포 대기] 승인 서명 연결 도장」)
 - **대기 중인 결정**: 로지아이 엑셀 양식
 
 ## 로그
