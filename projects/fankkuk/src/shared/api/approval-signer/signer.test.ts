@@ -102,7 +102,7 @@ describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => 
   });
 
   it("INV-S17: 결과는 POST /v1/sign/requests/{requestId}/result 본문 txId·원문 — 상태를 그대로 옮긴다", async () => {
-    const signed = { state: "signed", method: "kakao", signedPlaintext: PLAIN, signature: "MIIB", signedAt: "2026-10-29T01:02:03Z" };
+    const signed = { state: "signed", method: "kakao", signedPlaintext: PLAIN, signature: "MIIB", signedAt: "2026-10-29T01:02:03Z", attestation: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" };
     const f = fakeFetch([
       { status: 200, body: { state: "pending" } },
       { status: 200, body: { state: "rejected" } },
@@ -130,6 +130,20 @@ describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => 
     expect(await ask()).toEqual({ state: "mismatch" });
     expect(await ask()).toEqual({ state: "mismatch" });
     expect(await ask()).toEqual({ state: "mismatch" });
+  });
+
+  it("INV-P4 (a) (실패경로): 카카오 서명 결과에 확인 도장이 없거나 꼴이 틀리면 받지 않는다 — unavailable(다음 확인에서 다시 묻는다)", async () => {
+    const base = { state: "signed", method: "kakao", signedPlaintext: PLAIN, signature: "MIIB", signedAt: "2026-10-29T01:02:03Z" };
+    const f = fakeFetch([
+      { status: 200, body: base },
+      { status: 200, body: { ...base, attestation: "short" } },
+      { status: 200, body: { ...base, attestation: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+" } },
+    ]);
+    const s = createGatewaySigner(cfg, f.impl);
+    const ask = () => s.signatureResult({ requestId: "r1", txId: "tx_1", plaintext: PLAIN });
+    expect(await ask()).toEqual({ state: "unavailable" });
+    expect(await ask()).toEqual({ state: "unavailable" });
+    expect(await ask()).toEqual({ state: "unavailable" });
   });
 
   it("INV-S17: 연결 실패·5xx·꼴 틀림은 unavailable(요청을 끝내지 않고 다음 확인에서 다시 묻는다)", async () => {

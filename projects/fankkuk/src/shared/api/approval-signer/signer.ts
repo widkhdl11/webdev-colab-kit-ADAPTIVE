@@ -42,7 +42,15 @@ export type SignatureResult =
   | { state: "expired" }
   | { state: "mismatch" }
   | { state: "unavailable" }
-  | { state: "signed"; method: SignatureMethod; signedPlaintext: string; signature: string; signedAt: string };
+  | {
+      state: "signed";
+      method: SignatureMethod;
+      signedPlaintext: string;
+      signature: string;
+      signedAt: string;
+      /** INV-P4 (a): 게이트웨이 확인 도장(kakao 만) — 승인 기록에 같이 저장하고, 송장 출력 때 게이트웨이가 다시 계산해 맞춘다 */
+      attestation?: string;
+    };
 
 export type ApprovalSigner = {
   kind: SignatureMethod;
@@ -78,6 +86,8 @@ const resultReply = z.union([
     signedPlaintext: z.string(),
     signature: z.string().min(1).max(65536),
     signedAt: z.iso.datetime({ offset: true }),
+    // INV-P4 (a): base64url HMAC-SHA256 43자. kakao 결과에는 꼭 있어야 한다(아래에서 확인)
+    attestation: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
   }),
 ]);
 
@@ -141,7 +151,12 @@ export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch 
       if (r.state !== "signed") return { state: r.state };
       // 이 창구가 돌려줄 수 있는 방식은 kakao 하나 — 다른 방식이 오면 받지 않는다
       if (r.method !== "kakao") return { state: "mismatch" };
-      return { state: "signed", method: "kakao", signedPlaintext: r.signedPlaintext, signature: r.signature, signedAt: r.signedAt };
+      // INV-P4 (a): 확인 도장이 없으면 그 서명으로는 송장을 뽑을 수 없다 — 받지 않고 다음 확인에서 다시 묻는다(게이트웨이를 고치면 같은 결과에 도장이 붙어 온다)
+      if (!r.attestation) {
+        console.error("서명 게이트웨이 결과에 확인 도장이 없음");
+        return { state: "unavailable" };
+      }
+      return { state: "signed", method: "kakao", signedPlaintext: r.signedPlaintext, signature: r.signature, signedAt: r.signedAt, attestation: r.attestation };
     },
   };
 }

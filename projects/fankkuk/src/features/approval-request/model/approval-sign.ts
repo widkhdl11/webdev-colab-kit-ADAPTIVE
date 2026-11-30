@@ -81,6 +81,16 @@ function gate(deps: Deps, body: unknown): { ok: false; status: 400 | 401 | 403 |
   return { ok: true, actor: deps.viewer.userId, signer: deps.signer, requestId: parsed.data.requestId };
 }
 
+const attestationResult = z.enum(["recorded", "already", "conflict", "not_found", "bad_attestation"]);
+
+/** INV-P4 (a): 게이트웨이 확인 도장을 그 서명 요청에 적는다 — recorded·already 가 아니면 던진다 */
+async function recordAttestation(deps: Deps, actor: string, signRequestId: string, attestation: string): Promise<void> {
+  const { data, error } = await deps.admin.rpc("record_approval_attestation", { p_actor_id: actor, p_sign_request_id: signRequestId, p_attestation: attestation });
+  if (error) throw new Error(`확인 도장을 저장하지 못했다: ${error.code}`);
+  const r = attestationResult.safeParse(data);
+  if (!r.success || (r.data !== "recorded" && r.data !== "already")) throw new Error(`확인 도장을 저장하지 못했다: ${r.success ? r.data : "shape"}`);
+}
+
 async function closeSign(deps: Deps, actor: string, signRequestId: string, outcome: "failed" | "expired"): Promise<void> {
   const { error } = await deps.admin.rpc("close_approval_sign", { p_actor_id: actor, p_sign_request_id: signRequestId, p_outcome: outcome });
   // 끝내지 못해도 그 요청은 5분 뒤 기한으로 끝난다 — 서버 기록에만 남긴다
@@ -153,10 +163,21 @@ export async function checkApprovalSign(deps: Deps, body: unknown): Promise<Sign
     return { ok: true, view: { state: "ended", reason: "expired" } };
   }
   // 거부·원문/대상자 불일치(INV-S2·S4), 그리고 서명된 원문이 저장 원문과 다르거나 방식이 이 창구와 다르면 — 승인하지 않고 끝낸다
-  if (res.state !== "signed" || res.method !== g.signer.kind || res.method !== cur.method || !sameSignedPlaintext(cur.plaintext, res.signedPlaintext)) {
+  if (
+    res.state !== "signed" ||
+    res.method !== g.signer.kind ||
+    res.method !== cur.method ||
+    !sameSignedPlaintext(cur.plaintext, res.signedPlaintext) ||
+    // INV-P4 (a): 카카오 서명은 확인 도장이 있어야 승인한다(없으면 송장 출력에서 주소가 열리지 않는다)
+    (res.method === "kakao" && !res.attestation)
+  ) {
     await closeSign(deps, g.actor, signId, "failed");
     return { ok: true, view: { state: "ended", reason: "failed" } };
   }
+
+  // INV-P4 (a): 확인 도장을 승인보다 먼저 적는다 — 승인이 저장되면 다음 확인은 「승인됨」으로 바로 끝나 다시 적을 기회가 없다.
+  // 못 적으면 던져 승인하지 않는다. 화면이 다시 물으면 게이트웨이가 같은 결과(같은 도장)를 돌려주고 여기서 다시 적는다
+  if (res.method === "kakao") await recordAttestation(deps, g.actor, signId, res.attestation ?? "");
 
   const { data, error } = await deps.admin.rpc("settle_approval_sign", {
     p_actor_id: g.actor,

@@ -10,6 +10,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { createAdapter } from "../lib/adapters/index.mjs";
+import { attest } from "../lib/attestation.mjs";
 import { createHandler } from "../lib/app.mjs";
 import { ConfigError, loadConfig } from "../lib/config.mjs";
 import { assertAllowedUrl, OutboundTimeoutError } from "../lib/outbound.mjs";
@@ -21,6 +22,7 @@ const { MAX_AGE } = require("../lib/envelope.cjs");
 const signedDataLib = require("../lib/signed-data.cjs");
 
 const TOKEN = "t".repeat(40);
+const ATTEST_KEY = "a".repeat(48);
 // 가이드 2.5 예시의 data 안 키 이름(외부 데이터 꼴이라 문자열로만 쓴다)
 const KAKAO_DATA_KEY = "서명원문";
 const PLAINTEXT = "FK-0001|별빛|편지|2";
@@ -157,6 +159,7 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
     env = {
       SIGN_ADAPTER: "dreamsecurity",
       GATEWAY_TOKEN: TOKEN,
+      GATEWAY_ATTEST_KEY: ATTEST_KEY,
       LISTEN_HOST: "127.0.0.1",
       DREAM_KEY_FILE: path.join(dir, "key.dat"),
       DREAM_KEY_PASSWORD: "pw-secret",
@@ -256,7 +259,9 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
     const signedRes = await result(created.txId);
     assert.equal(signedRes.status, 200);
     const signed = await signedRes.json();
-    assert.deepEqual(Object.keys(signed).sort(), ["method", "requestId", "signature", "signedAt", "signedPlaintext", "state"]);
+    assert.deepEqual(Object.keys(signed).sort(), ["attestation", "method", "requestId", "signature", "signedAt", "signedPlaintext", "state"]);
+    // INV-P4 (a): 확인 도장 = 게이트웨이 비밀 값으로 (요청 ID · 원문 · 서명값)에 찍은 값 — 송장 출력 때 다시 계산해 맞춘다
+    assert.equal(signed.attestation, attest(ATTEST_KEY, { requestId: "req_1", plaintext: PLAINTEXT, signature: signed.signature }));
     assert.equal(signed.state, "signed");
     assert.equal(signed.method, "kakao");
     assert.equal(signed.signedPlaintext, PLAINTEXT);
@@ -538,6 +543,26 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
       assert.deepEqual(await res.json(), { error });
     });
   }
+
+  it("INV-P4 (a): 확인 도장 비밀 값(GATEWAY_ATTEST_KEY)이 없으면 카카오 서명 요청을 받지 않는다 — 503, 딜러사에 묻지 않음", async () => {
+    const config = loadConfig({ ...env, GATEWAY_ATTEST_KEY: "" });
+    const adapter = createAdapter(config, { outboundRequest: fake.request, unwrapKey: async () => assert.fail("x"), unwrapReady: () => ({ ok: true }), loadModule: () => mod, now: () => ctx.clock });
+    const s2 = http.createServer(createHandler({ config, adapter, log: () => {} }));
+    await new Promise((r) => s2.listen(0, "127.0.0.1", r));
+    try {
+      const before = fake.calls.length;
+      const res = await fetch(`http://127.0.0.1:${s2.address().port}/v1/sign/requests`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ requestId: "req_1", plaintext: PLAINTEXT, requestMessage: REQUEST_MESSAGE, signer: { envelope: sealIdentity(IDENTITY, kms.publicKey), creatorId: IDENTITY.creatorId } }),
+      });
+      assert.equal(res.status, 503);
+      assert.deepEqual(await res.json(), { error: "adapter_not_ready" });
+      assert.equal(fake.calls.length, before);
+    } finally {
+      s2.close();
+    }
+  });
 
   it("요청 구분 문구는 1~40자 필수", async () => {
     const body = { requestId: "r", plaintext: PLAINTEXT, signer: { envelope: sealIdentity(IDENTITY, kms.publicKey), creatorId: IDENTITY.creatorId } };

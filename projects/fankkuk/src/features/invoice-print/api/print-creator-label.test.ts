@@ -251,15 +251,17 @@ describe("송장 출력 — 거부 (INV-P4·P7·P8)", () => {
   });
 
   describe("INV-P4 (a): kakao 서명 기록은 서명값을 다시 검증한다", () => {
-    const kakaoCtx = (patch: Context = {}) => goodContext({ signer_method: "kakao", signature: "MIIB-stored-cms", ...patch });
+    const kakaoCtx = (patch: Context = {}) =>
+      goodContext({ signer_method: "kakao", signature: "MIIB-stored-cms", sign_request_id: "6f2d1c1e-0000-4000-8000-000000000001", attestation: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ...patch });
     const kakaoDeps = (db: CreatorLabelDeps["db"], over: Partial<CreatorLabelDeps> = {}) => deps(db, { acceptedMethod: "kakao", ...over });
 
     it("INV-P4 (a): 검증 함수가 서명값과 그 주문 서명 요청 원문으로 통과시키면 주소를 연다", async () => {
       const seen: unknown[] = [];
       const { db } = fakeDb(kakaoCtx(), await openedClaim(1));
-      const verifyStoredSignature = async (i: { signature: string; plaintext: string }) => (seen.push(i), true);
+      const verifyStoredSignature = async (i: { requestId: string; signature: string; plaintext: string; attestation: string }) => (seen.push(i), true);
       expect((await printCreatorLabel(kakaoDeps(db, { verifyStoredSignature }), ask)).kind).toBe("printed");
-      expect(seen).toEqual([{ signature: "MIIB-stored-cms", plaintext: payloadFor(ORDER_NO) }]);
+      // INV-P4 (a): 확인 도장의 재료(서명 요청 ID·도장)도 같이 넘긴다 — 게이트웨이가 다시 계산해 맞춘다
+      expect(seen).toEqual([{ requestId: "6f2d1c1e-0000-4000-8000-000000000001", signature: "MIIB-stored-cms", plaintext: payloadFor(ORDER_NO), attestation: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }]);
     });
 
     it("INV-P4 (실패경로 a): DB 에 심은 kakao 줄(signature='x')은 검증 함수가 없으면(게이트웨이 밖) 열지 않는다", async () => {
@@ -280,7 +282,7 @@ describe("송장 출력 — 거부 (INV-P4·P7·P8)", () => {
     it("INV-P4 (실패경로 a): 서명값 칸이 없으면(판정 재료 함수가 아직 주지 않음) 검증 함수를 부르지 않고 열지 않는다", async () => {
       let called = 0;
       const verifyStoredSignature = async () => (called++, true);
-      for (const patch of [{ signature: null }, { signature: undefined }, { signature: "" }]) {
+      for (const patch of [{ signature: null }, { signature: undefined }, { signature: "" }, { attestation: null }, { attestation: undefined }, { sign_request_id: null }]) {
         const { db } = fakeDb(kakaoCtx(patch), await openedClaim(1));
         expect(await printCreatorLabel(kakaoDeps(db, { verifyStoredSignature }), ask)).toEqual({ kind: "denied", reason: "no_valid_approval" });
       }

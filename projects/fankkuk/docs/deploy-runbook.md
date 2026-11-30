@@ -114,6 +114,7 @@ Vercel 에 올린 사이트는 코드가 운영으로 판정한다. 그래서 �
 - [ ] 상태 알림 템플릿 ID 를 운영 DB 의 `notification_kakao_templates` 에 종류별로 넣음(넣은 종류만 알림톡으로 간다)
 - [ ] 드림시큐리티: 운영용 키 파일(`eziok_keyInfo.dat`)과 운영 등록 사이트 주소를 받음, 카카오 운영 전환(운영용 settle_id) 완료 통보를 받음
 - [ ] 게이트웨이 서버 환경 변수 파일을 운영 값으로: `DREAM_ENV=production`, `DREAM_KEY_FILE`·`DREAM_KEY_PASSWORD` 는 운영 키, `DREAM_SITE_URL=fankkuk.com`, `DREAM_MODULE_FILE=/etc/sign-gateway/eziok_Key_Manager_v1.0.7.js`, `DREAM_CA_FILE` 은 비움(출시 범위에서 체인·폐기 확인 안 함, INV-S3), `OUTBOUND_ALLOWED_HOSTS=cert-dir.ez-iok.com`. 10-28 설치본에 있던 `DREAM_API_BASE_URL`·`DREAM_CLIENT_ID`·`DREAM_CLIENT_SECRET` 은 코드가 읽지 않으니 지운다 (2026-11-30 — 서버가 10-28 설치본 그대로라 10-29 이후 어댑터 코드를 다시 올려야 한다)
+- [ ] 확인 도장(2026-11-30, INV-P4 (a)) — 순서: ① 마이그레이션 `20261130000001_approval_attestation.sql` ② 앱 배포 ③ 게이트웨이 env 에 `GATEWAY_ATTEST_KEY`(32자 이상 무작위, `openssl rand -base64 48 | tr -d '=+/' | cut -c1-48`) 넣고 새 코드 올려 재시작. 비밀 값은 게이트웨이 서버에만 — Vercel·DB·저장소에 두지 않는다. 바꾸면 그 전 승인의 송장이 모두 거부되니 바꾸지 않는다. 없으면 카카오 서명 요청이 503, 송장 출력의 카카오 기록이 거부된다
 - [ ] **테스트 키 삭제 확인** (드림시큐리티 계약 제13조) — 게이트웨이 서버·내 PC·메일 첨부·저장소 어디에도 개발용 `eziok_keyInfo.dat` 가 남지 않았는지 확인하고 지운다. 서버에서 `sudo find / -name 'eziok_keyInfo*' 2>/dev/null` 결과가 운영 키 파일 하나뿐이어야 한다
 - [ ] 운영 DB 에 `supabase/manual/0026`·`0027`·`0028` 적용(앱 배포와 같이 — `0028` 은 마이그레이션 `20261029000010` 뒤)
 - [ ] 운영 DB 에 `supabase/manual/0030` 적용(제주·도서 할증 — 앱 배포와 같이, 마이그레이션 `20261108000001` 뒤. 옛 앱의 주소 저장은 이 파일 뒤에 실패한다)

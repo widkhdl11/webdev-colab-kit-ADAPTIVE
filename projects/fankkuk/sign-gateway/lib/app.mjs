@@ -22,6 +22,7 @@ import {
   UnknownTransactionError,
   UpstreamError,
 } from "./adapters/errors.mjs";
+import { attest } from "./attestation.mjs";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PLAINTEXT_LENGTH = 1024;
@@ -127,6 +128,8 @@ export function createHandler({ config, adapter, invoice = null, log = console.l
       if (body.signer === null || typeof body.signer !== "object" || Array.isArray(body.signer)) {
         throw new HttpError(400, "invalid_signer");
       }
+      // INV-P4 (a): 카카오 서명은 결과에 확인 도장을 찍어야 송장 출력에서 쓰인다 — 비밀 값이 없으면 카카오톡을 보내기 전에 멈춘다
+      if (adapter.method === "kakao" && !config.attestKey) throw new HttpError(503, "adapter_not_ready");
       let result;
       try {
         result = await adapter.requestSignature({ requestId, plaintext, requestMessage, signer: body.signer });
@@ -151,17 +154,20 @@ export function createHandler({ config, adapter, invoice = null, log = console.l
       const same = Buffer.from(verified.signedPlaintext, "utf8").equals(Buffer.from(plaintext, "utf8"));
       if (!same) throw new HttpError(409, "plaintext_mismatch");
 
-      return [
-        200,
-        {
-          requestId,
-          state: "signed",
-          method: adapter.method,
-          signedPlaintext: verified.signedPlaintext,
-          signature: verified.signature,
-          signedAt: verified.signedAt,
-        },
-      ];
+      const reply = {
+        requestId,
+        state: "signed",
+        method: adapter.method,
+        signedPlaintext: verified.signedPlaintext,
+        signature: verified.signature,
+        signedAt: verified.signedAt,
+      };
+      // INV-P4 (a): 확인 도장 — 앱이 서명 기록에 같이 저장하고, 송장 출력 때 이 서버가 다시 계산해 맞춘다
+      if (adapter.method === "kakao") {
+        if (!config.attestKey) throw new HttpError(503, "adapter_not_ready");
+        reply.attestation = attest(config.attestKey, { requestId, plaintext: verified.signedPlaintext, signature: verified.signature });
+      }
+      return [200, reply];
     }
 
     const invoicePrinter = INVOICE_PATHS[path];

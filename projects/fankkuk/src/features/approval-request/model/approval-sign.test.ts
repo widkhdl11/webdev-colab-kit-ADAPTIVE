@@ -134,6 +134,48 @@ describe("INV-S17: 「승인」을 누를 때 서명 요청을 만든다", () =>
   });
 });
 
+describe("INV-P4 (a): 카카오 승인은 게이트웨이 확인 도장을 같이 적는다", () => {
+  const ATT = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const kakaoNow = currentRow("found", { sign_request_id: SIGN, state: "pending", plaintext: PLAIN, gateway_tx_id: "tx_1", method: "kakao", expires_at: EXP });
+  const KAKAO_SIGNED: SignatureResult = { state: "signed", method: "kakao", signedPlaintext: PLAIN, signature: "MIIB", signedAt: "2026-10-29T01:02:03.000Z", attestation: ATT };
+  const kakaoSigner = () => {
+    const s = spySigner(KAKAO_SIGNED);
+    return { ...s, signer: { ...s.signer, kind: "kakao" as const } };
+  };
+
+  for (const recorded of ["recorded", "already"]) {
+    it(`INV-P4 (a): 도장 기록이 ${recorded} 이면 그 뒤에 승인을 저장한다 — 도장을 먼저 적는다(승인 뒤에는 다시 적을 기회가 없다)`, async () => {
+      const f = fakeAdmin({ approval_sign_current: structuredClone(kakaoNow), settle_approval_sign: { data: "approved" }, record_approval_attestation: { data: recorded } });
+      const s = kakaoSigner();
+      expect(await checkApprovalSign({ admin: f.admin, viewer: HARU, signer: s.signer }, { requestId: REQ })).toEqual({ ok: true, view: { state: "approved" } });
+      const fns = f.calls.map((c) => c.fn);
+      expect(fns.indexOf("record_approval_attestation")).toBeLessThan(fns.indexOf("settle_approval_sign"));
+      expect(f.calls.find((c) => c.fn === "record_approval_attestation")).toEqual({ fn: "record_approval_attestation", args: { p_actor_id: HARU.userId, p_sign_request_id: SIGN, p_attestation: ATT } });
+    });
+  }
+
+  it("INV-P4 (a) (실패경로): 도장을 적지 못하면(오류·conflict·not_found·꼴 틀림) 승인을 저장하지 않고 던진다 — 화면이 다시 묻고 다시 적는다", async () => {
+    for (const reply of [{ error: { code: "42883" } }, { data: "conflict" }, { data: "not_found" }, { data: "bad_attestation" }]) {
+      const f = fakeAdmin({ approval_sign_current: structuredClone(kakaoNow), settle_approval_sign: { data: "approved" }, record_approval_attestation: reply });
+      await expect(checkApprovalSign({ admin: f.admin, viewer: HARU, signer: kakaoSigner().signer }, { requestId: REQ })).rejects.toThrow();
+      expect(f.calls.map((c) => c.fn)).not.toContain("settle_approval_sign");
+    }
+  });
+
+  it("INV-P4 (a) (실패경로): 카카오 결과에 도장이 없으면 승인 함수를 부르지 않는다", async () => {
+    const f = fakeAdmin({ approval_sign_current: structuredClone(kakaoNow), close_approval_sign: { data: "closed" } });
+    const s = spySigner({ ...KAKAO_SIGNED, attestation: undefined } as SignatureResult);
+    await checkApprovalSign({ admin: f.admin, viewer: HARU, signer: { ...s.signer, kind: "kakao" } }, { requestId: REQ });
+    expect(f.calls.map((c) => c.fn)).not.toContain("settle_approval_sign");
+  });
+
+  it("INV-S11: 가짜 서명 승인은 도장을 적지 않는다", async () => {
+    const f = fakeAdmin({ approval_sign_current: pendingNow, settle_approval_sign: { data: "approved" } });
+    await checkApprovalSign({ admin: f.admin, viewer: HARU, signer: spySigner(SIGNED).signer }, { requestId: REQ });
+    expect(f.calls.map((c) => c.fn)).not.toContain("record_approval_attestation");
+  });
+});
+
 describe("INV-S17·S2·S12: 결과 확인 — signed 면 그 자리에서 승인", () => {
   it("INV-S17 S17: 창구가 서명됐다고 답하면 서명된 원문·서명값·서명 시각·방식을 승인 함수에 넘기고 「승인됨」", async () => {
     const f = fakeAdmin({ approval_sign_current: pendingNow, settle_approval_sign: { data: "approved" } });

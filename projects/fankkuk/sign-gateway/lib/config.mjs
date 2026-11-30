@@ -140,6 +140,8 @@ export function loadConfig(env = process.env, { testSiteHosts = TEST_SITE_SUPABA
     tlsKeyFile: optional(env, "TLS_KEY_FILE"),
     // 토큰 교체 중에는 둘 다 받는다. Vercel 쪽을 새 값으로 바꾼 뒤 옛 값을 지운다.
     tokens: [readToken(env, "GATEWAY_TOKEN", true), readToken(env, "GATEWAY_TOKEN_NEXT", false)].filter(Boolean),
+    // 확인 도장 비밀 값(INV-P4 (a), lib/attestation.mjs) — 이 서버에만 둔다. 없으면 카카오 서명 요청·송장 출력의 카카오 기록이 거부된다
+    attestKey: readToken(env, "GATEWAY_ATTEST_KEY", false),
     allowedHosts: parseAllowedHosts(env.OUTBOUND_ALLOWED_HOSTS),
     dreamsecurity: readDreamsecurity(env),
     kakao: Object.freeze({

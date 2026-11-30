@@ -38,7 +38,8 @@ export type CreatorLabelDeps = {
 };
 
 /** 저장된 전자서명문(base64)을 다시 검증하고, 서명된 원문(감싼 틀을 벗긴 것)이 plaintext 와 바이트 단위로 같으면 true. 오류도 false. */
-export type StoredSignatureVerifier = (input: { signature: string; plaintext: string }) => Promise<boolean>;
+/** INV-P4 (a): 게이트웨이의 저장 서명 재검증 — 확인 도장(서명 요청 ID·원문·서명값으로 다시 계산)과 서명문 속 원문을 본다 */
+export type StoredSignatureVerifier = (input: { requestId: string; signature: string; plaintext: string; attestation: string }) => Promise<boolean>;
 
 export type CreatorLabelResult =
   | { kind: "printed"; waybill: string | null; reprint: boolean; label: CreatorAddressLabel }
@@ -66,6 +67,9 @@ const giftContext = z.object({
   signer_method: z.string().nullable(),
   recorded_hash: z.string().nullable(),
   approval_plaintext: z.string().nullable(),
+  // INV-P4 (a) 확인 도장의 재료 — 판정 재료 함수가 아직 주지 않으면(마이그레이션 20261130000001 전) 없음 → kakao 는 거부
+  sign_request_id: z.string().nullable().optional(),
+  attestation: z.string().nullable().optional(),
 });
 const contextShape = z.union([giftContext, z.object({ kind: z.literal("share") })]);
 
@@ -107,9 +111,9 @@ async function recordedApproval(ctx: GiftContext, deps: Pick<CreatorLabelDeps, "
 }
 
 async function storedKakaoSignatureHolds(ctx: GiftContext, verify: StoredSignatureVerifier | undefined): Promise<boolean> {
-  if (!verify || !ctx.signature || !ctx.approval_plaintext) return false;
+  if (!verify || !ctx.signature || !ctx.approval_plaintext || !ctx.sign_request_id || !ctx.attestation) return false;
   try {
-    return (await verify({ signature: ctx.signature, plaintext: ctx.approval_plaintext })) === true;
+    return (await verify({ requestId: ctx.sign_request_id, signature: ctx.signature, plaintext: ctx.approval_plaintext, attestation: ctx.attestation })) === true;
   } catch {
     return false;
   }
