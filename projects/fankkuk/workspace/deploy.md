@@ -1,10 +1,16 @@
 ---
 project: fankkuk
 status: deployed
-basis: 3f28f3a2dc33
+basis: 415ae4aaa168
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 — 검색 결과 제목·og:site_name·WebSite JSON-LD
+
+- 순서: DB 변경 없음 → review 38절 사인오프 → main push f0107aca(Vercel 운영 자동 배포).
+- 배포 뒤 확인(운영 HTML, curl): / → title·og:title 「팬꾹 - 주소 노출 없이 전하는 팬 선물 배송 대행」·og:site_name 팬꾹·JSON-LD WebSite(name 팬꾹, url https://fankkuk.com) · /faq 「자주 묻는 질문 | 팬꾹」 · /terms 「이용약관 | 팬꾹」 · 없는 주소 「페이지를 찾을 수 없습니다 | 팬꾹」 · /jaemdeng 「잼댕님에게 선물 보내기 · 팬꾹」 그대로(색인 막는 robots 태그 없음).
+- 남은 것: 제목 없는 공개 페이지 8개(/about·/creators·/notices·/notice·/support·/login·/signup·/signup/creator)가 첫 화면 제목으로 나온다 — 사용자에게 목록 보고.
 
 ## 2026-11-30 — 승인 서명 연결 도장 · 드림 결과 코드 · 서명 요청 한도 20 · 가입 문구
 
