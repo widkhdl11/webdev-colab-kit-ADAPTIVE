@@ -1,26 +1,19 @@
 import type { Metadata } from "next";
 import { DRAFT_MAX_AGE_MS } from "@/entities/session/model/session-lifetime";
+import { siteOrigin } from "@/shared/config/site-origin";
 import { DraftPurge } from "@/shared/lib/form-draft/use-form-draft";
 import { FoldStartOpen } from "@/shared/ui/fold-start-open";
 import { IntentPrefetch } from "@/shared/ui/intent-prefetch";
 import { HeaderMemoryProvider } from "@/widgets/site-header/model/header-memory";
 import "./globals.css";
 
-// 사이트 주소 — 공개 이미지(opengraph-image·twitter-image)의 전체 주소를 만드는 기준. 이미 쓰는 서버 설정값 APP_ORIGIN(메일 링크·시험 사이트 판정과 같은 값)을 쓴다.
-// 없으면 Vercel 이 넣어 주는 운영 주소, 그것도 없으면 로컬. 아이콘·미리보기 이미지 태그는 src/app 의 파일 규칙이 만든다(2026-10-16 로고 교체).
-// 주소 꼴이 아닌 값은 건너뛴다 — 여기서 new URL 이 던지면 모든 페이지가 그려지지 않는다(보안 리뷰 2026-10-16 하).
-function siteOrigin(): URL {
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  for (const candidate of [process.env.APP_ORIGIN, vercel ? `https://${vercel}` : undefined]) {
-    if (candidate && URL.canParse(candidate)) return new URL(candidate);
-  }
-  return new URL("http://localhost:3000");
-}
-
+// 사이트 주소는 shared/config/site-origin(robots.txt·sitemap.xml 과 같은 값). 아이콘·미리보기 이미지 태그는 src/app 의 파일 규칙이 만든다(2026-10-16 로고 교체).
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
   title: "팬꾹",
   description: "주소 노출 없이 전하는 팬 선물 배송 대행",
+  // 네이버 서치어드바이저 소유 확인(2026-11-30 사용자) — <meta name="naver-site-verification"> 로 나간다
+  verification: { other: { "naver-site-verification": "8a7616fd97aaf29109b648a6732ea93f26729fd7" } },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
