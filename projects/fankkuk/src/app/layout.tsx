@@ -7,15 +7,17 @@ import { IntentPrefetch } from "@/shared/ui/intent-prefetch";
 import { HeaderMemoryProvider } from "@/widgets/site-header/model/header-memory";
 import "./globals.css";
 
-/** 검색 결과 제목의 수식어 — 지금 사이트 설명과 같은 문구 */
-const SITE_TAGLINE = "주소 노출 없이 전하는 팬 선물 배송 대행";
+// 검색 결과 제목·설명(2026-12-01 사용자 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+const SITE_TITLE = "팬꾹 - 주소 공개 없이 주고받는 팬 선물";
+const SITE_DESCRIPTION = "좋아하는 크리에이터에게, 응원해 주는 팬에게. 서로 주소를 공개하지 않고 선물을 주고받을 수 있도록 팬꾹이 대신 받아 전해 드려요.";
 
 // 사이트 주소는 shared/config/site-origin(robots.txt·sitemap.xml 과 같은 값). 아이콘·미리보기 이미지 태그는 src/app 의 파일 규칙이 만든다(2026-10-16 로고 교체).
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
   // 검색 결과 제목(2026-12-01 사용자): 첫 화면은 「팬꾹 - 수식어」, 하위 페이지는 「페이지 제목 | 팬꾹」. 하위 페이지 title 에 「팬꾹」을 다시 붙이지 않는다.
-  title: { default: `팬꾹 - ${SITE_TAGLINE}`, template: "%s | 팬꾹" },
-  description: SITE_TAGLINE,
+  title: { default: SITE_TITLE, template: "%s | 팬꾹" },
+  // 설명을 따로 두지 않은 하위 페이지도 이 값을 물려받는다. og:description 도 같은 이유로 여기 두지 않고 이 값에서 채워진다.
+  description: SITE_DESCRIPTION,
   // og:title 은 여기 두지 않는다 — 두면 Next 가 하위 페이지의 og:title 을 페이지 제목으로 채우지 않아 모든 페이지가 첫 화면 제목으로 공유된다.
   // 비워 두면 페이지마다 위 title 의 결과(첫 화면은 default, 하위는 template)가 그대로 og:title 이 된다.
   openGraph: { siteName: "팬꾹", type: "website" },
