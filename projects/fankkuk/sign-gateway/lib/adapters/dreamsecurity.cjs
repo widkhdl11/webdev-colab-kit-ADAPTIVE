@@ -43,7 +43,7 @@ const HOSTS = Object.freeze({ development: "scert-dir.ez-iok.com", production: "
 const PENDING_CODES = new Set(["1014", "2800"]);
 // 1001 인증 요청 시간 초과 · 1012 결과 응답 시간 5분 초과 · 6003 이미 사용됐거나 5분 초과 · 1009 거래 토큰 유효기간 초과
 const EXPIRED_CODES = new Set(["1001", "1012", "6003", "1009"]);
-// 5003 입력한 정보와 인증사업자의 사용자 정보 불일치 · 2800 인증사업자 쪽 오류(사용자 취소·미가입 등)
+// 결과 조회의 거절: 5003 입력한 정보와 인증사업자의 사용자 정보 불일치(2800 은 결과 조회에서는 기다림 — 위 PENDING_CODES)
 const REJECTED_CODES = new Set(["5003"]);
 // 서명 요청 단계에서 대상자 정보가 맞지 않을 때(틀린 번호면 2800 — 2026-11-30 운영 확인)
 const REQUEST_REJECTED_CODES = new Set(["5003", "2800"]);
