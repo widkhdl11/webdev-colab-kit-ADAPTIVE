@@ -294,7 +294,14 @@ function createDreamsecurityAdapter(config, deps) {
       userToken: token.userToken,
       encUserReqInfo: mod.RSAServerEncrypt(token.publicKey, JSON.stringify(jsonData)),
     });
-    if (String(sent.resultCode) !== "2000") throw new UpstreamError(`auth-enc-request_${sent.resultCode}`);
+    const sentCode = String(sent.resultCode);
+    // 대상자 정보 불일치·카카오 쪽 거부(틀린 번호면 2800 — 2026-11-30 운영 확인)는 장애가 아니다(signup INV-U20) — 422 로 끝내 앱이 6자리 길을 열지 않게.
+    // 로그에는 코드만 남긴다(어느 코드였는지 운영에서 가리려고)
+    if (REJECTED_CODES.has(sentCode)) {
+      log(`auth-enc-request ${sentCode}`);
+      throw new SignerMismatchError(`request_${sentCode}`);
+    }
+    if (sentCode !== "2000") throw new UpstreamError(`auth-enc-request_${sentCode}`);
 
     prune(createdAt);
     transactions.set(clientTxId, {

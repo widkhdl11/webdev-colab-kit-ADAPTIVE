@@ -96,7 +96,7 @@ function fakeDream(ctx) {
       const [, pk, data] = b.encUserReqInfo.split(":");
       assert.equal(pk, "PK");
       tx.jsonData = JSON.parse(unb64(data));
-      return json({ resultCode: "2000", userToken: b.userToken });
+      return json({ resultCode: s.requestCode ?? "2000", userToken: b.userToken });
     }
     if (u.pathname === "/agent/auth-result") {
       const b = JSON.parse(opts.body);
@@ -563,6 +563,24 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
       assert.deepEqual(await res.json(), { error });
     });
   }
+
+  // 2026-11-30 운영: 틀린 번호로 가입 서명을 요청하면 서명 요청 단계에서 2800 이 온다(게이트웨이 로그 auth-enc-request_2800 네 건, 사용자가 일부러 다른 번호).
+  // 대상자 정보가 맞지 않는 것은 장애가 아니다(signup INV-U20 「결과의 세 값이 다른 것은 장애가 아니다」) — 502 로 답하면 앱이 6자리 길을 연다
+  for (const code of ["2800", "5003"]) {
+    it(`INV-U20 (실패경로): 서명 요청 단계의 ${code}(대상자 정보 불일치·카카오 쪽 거부) → 422 signer_mismatch — 장애(502)가 아니다`, async () => {
+      ctx.scenario.requestCode = code;
+      const res = await start(IDENTITY, { phone: IDENTITY.phone, minAge: 14 });
+      assert.equal(res.status, 422);
+      assert.deepEqual(await res.json(), { error: "signer_mismatch" });
+    });
+  }
+
+  it("INV-U20: 서명 요청 단계의 모르는 코드는 그대로 502 upstream_error(장애)", async () => {
+    ctx.scenario.requestCode = "9999";
+    const res = await start(IDENTITY, { phone: IDENTITY.phone, minAge: 14 });
+    assert.equal(res.status, 502);
+    assert.deepEqual(await res.json(), { error: "upstream_error" });
+  });
 
   it("INV-P4 (a): 확인 도장 비밀 값(GATEWAY_ATTEST_KEY)이 없으면 카카오 서명 요청을 받지 않는다 — 503, 딜러사에 묻지 않음", async () => {
     const config = loadConfig({ ...env, GATEWAY_ATTEST_KEY: "" });
