@@ -1,4 +1,4 @@
-import { compile, match } from "next/dist/compiled/path-to-regexp";
+import { redirectOf } from "./redirect-rules";
 import nextConfig from "../next.config";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -225,14 +225,6 @@ async function draw(page: Promise<React.ReactNode> | React.ReactNode) {
   };
 }
 
-/** next.config redirects 규칙을 Next 와 같은 경로 매칭(path-to-regexp)으로 적용해 본다 — 맞는 첫 규칙의 목적지, 없으면 null */
-function redirectOf(rules: { source: string; destination: string; permanent?: boolean }[], path: string): { to: string; permanent: boolean } | null {
-  for (const r of rules) {
-    const hit = match(r.source)(path);
-    if (hit) return { to: compile(r.destination)(hit.params), permanent: r.permanent === true };
-  }
-  return null;
-}
 
 describe("INV-J12: 선물 상세 하나 — /gifts/{주문번호}", () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { OLD_PATH_REDIRECTS } from "./src/shared/config/old-path-redirects";
+import { OLD_PATH_REDIRECTS } from "./src/app/old-path-redirects";
 import { PHOTO_BODY_LIMIT } from "./src/shared/lib/image/photo-limits";
 
 // 보안 헤더(CSP) — 2026-10-14 추가분 3. 지금은 막지 않고 위반만 브라우저 콘솔에 남기는 모드(Report-Only)다.
@@ -32,7 +32,7 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  // 옛 주소는 페이지가 아니라 여기서 308 로 넘긴다(목록과 이유는 src/shared/config/old-path-redirects.ts)
+  // 옛 주소는 페이지가 아니라 여기서 308 로 넘긴다(목록과 이유는 src/app/old-path-redirects.ts)
   async redirects() {
     return [...OLD_PATH_REDIRECTS];
   },
