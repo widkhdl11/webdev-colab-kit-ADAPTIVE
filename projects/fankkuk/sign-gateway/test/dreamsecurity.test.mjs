@@ -31,10 +31,11 @@ const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 
 /**
- * 연동 모듈 대역 — 2026-11-13 서버에서 가이드 예제로 확인한 여섯 함수만 둔다(keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult).
- * 그 밖의 함수(예: aesDecode·getSiteUrl)를 어댑터가 부르면 TypeError 로 시험이 깨진다. 암호화는 표시만 붙인 base64 다.
+ * 연동 모듈 대역 — 어댑터가 쓰는 일곱 함수만 둔다: 2026-11-13 서버에서 가이드 예제로 확인한 여섯
+ * (keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult) + 결과 개인정보 대조용 aesDecode(2026-11-30 되살림).
+ * 그 밖의 함수(예: getSiteUrl)를 어댑터가 부르면 TypeError 로 시험이 깨진다. 암호화는 표시만 붙인 base64 다.
  */
-const MODULE_FUNCTIONS = ["keyInit", "setSiteUrl", "getServiceId", "RSAEncrypt", "RSAServerEncrypt", "getResult"];
+const MODULE_FUNCTIONS = ["keyInit", "setSiteUrl", "getServiceId", "RSAEncrypt", "RSAServerEncrypt", "getResult", "aesDecode"];
 function fakeModule() {
   return {
     initCalls: [],
@@ -52,6 +53,12 @@ function fakeModule() {
       if (!hub.startsWith("hub:")) throw new Error("bad hub");
       return unb64(hub.slice(4));
     },
+    aesDecode(provider, value) {
+      if (provider !== "kakao" || !value.startsWith("aes:")) throw new Error("bad aes");
+      this.decoded.push(value);
+      return unb64(value.slice(4));
+    },
+    decoded: [],
   };
 }
 
@@ -108,7 +115,7 @@ function fakeDream(ctx) {
         encUserphone: `aes:${b64(who.phone)}`,
         encUserbirthday: `aes:${b64(who.birth)}`,
         encCi: "aes:should-not-be-read",
-        signedData: signedData.toString("base64"),
+        signedData: s.rawSignedData ?? signedData.toString("base64"),
         issuer: "EZIOK Agent1",
         issueDate: s.issueDate ?? kstIssue(ctx.clock),
       };
@@ -128,7 +135,9 @@ function sealIdentity(identity, kmsPublicKey) {
   return { v: 1, alg: "RSA-OAEP-256+A256GCM", wrappedKey: wrappedKey.toString("base64"), iv: iv.toString("base64"), ciphertext: ct.toString("base64") };
 }
 
-describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
+for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가짜 드림 서버, ${withCa ? "카카오 인증기관 인증서 설정함" : "인증기관 인증서 없음 — 출시 설정"})`, () => {
+  // 체인·폐기(OCSP) 확인은 인증기관 인증서(DREAM_CA_FILE)를 설정했을 때만 한다 — 출시 설정에는 없다(2026-11-30, 가이드 7.3)
+  const itCa = withCa ? it : it.skip;
   const ctx = { scenario: null, clock: Date.now(), pki: null };
   let dir;
   let server;
@@ -153,9 +162,9 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
       DREAM_KEY_PASSWORD: "pw-secret",
       DREAM_SITE_URL: "www.fankkuk.com",
       DREAM_ENV: "development",
-      DREAM_CA_FILE: path.join(dir, "ca.pem"),
       DREAM_MODULE_FILE: path.join(dir, "module.cjs"),
-      OUTBOUND_ALLOWED_HOSTS: "scert-dir.ez-iok.com, ocsp.kakao.com",
+      OUTBOUND_ALLOWED_HOSTS: withCa ? "scert-dir.ez-iok.com, ocsp.kakao.com" : "scert-dir.ez-iok.com",
+      ...(withCa ? { DREAM_CA_FILE: path.join(dir, "ca.pem") } : {}),
     };
     const config = loadConfig(env);
     fake = fakeDream(ctx);
@@ -281,14 +290,44 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     assert.equal((await (await result(txId)).json()).state, "signed");
   });
 
-  it("INV-S4: 대상자는 요청의 이름·휴대폰·생년월일로 지정한다 — 결과의 암호화된 이름·전화·CI 는 풀지 않는다(풀 함수를 부르지 않음)", async () => {
-    // 결과 속 암호화 값이 무엇이든 판정에 쓰지 않는다 — 대상자 불일치는 인증사업자가 5003 으로 거절한다(아래 시험)
-    ctx.scenario.who = { name: "김하로", phone: "010-1234-5679" };
+  for (const [label, who] of [
+    ["이름", { name: "김하로" }],
+    ["휴대폰", { phone: "010-1234-5679" }],
+    ["생년월일", { birth: "19990102" }],
+  ]) {
+    it(`INV-S4: 결과에서 푼 대상자 세 값 중 ${label}만 달라도 422 signer_mismatch — 끝난 결과로 남는다`, async () => {
+      ctx.scenario.who = who;
+      const { txId } = await (await start()).json();
+      const res = await result(txId);
+      assert.equal(res.status, 422);
+      assert.deepEqual(await res.json(), { error: "signer_mismatch" });
+      assert.equal((await result(txId)).status, 422);
+    });
+  }
+
+  it("INV-S4: 이름·휴대폰·생년월일만 풀고 CI 는 풀지 않는다", async () => {
+    mod.decoded.length = 0;
     const { txId } = await (await start()).json();
-    const res = await result(txId);
-    assert.equal(res.status, 200);
-    assert.equal((await res.json()).state, "signed");
+    assert.equal((await (await result(txId)).json()).state, "signed");
+    assert.equal(mod.decoded.length, 3);
+    assert.ok(!mod.decoded.includes("aes:should-not-be-read"));
   });
+
+  it("INV-S2: 인증기관 인증서가 있든 없든 꼴이 틀린 서명문은 422 signature_invalid", async () => {
+    ctx.scenario.rawSignedData = Buffer.from("not-a-signed-data").toString("base64");
+    const { txId } = await (await start()).json();
+    assert.deepEqual(await (await result(txId)).json(), { error: "signature_invalid" });
+  });
+
+  if (!withCa) {
+    it("INV-S3 (출시 설정): 인증기관 인증서 없이 준비 완료 — 체인·폐기 확인을 하지 않아 OCSP 를 묻지 않고, 서명문 원본을 그대로 돌려준다", async () => {
+      const { txId } = await (await start()).json();
+      const signed = await (await result(txId)).json();
+      assert.equal(signed.state, "signed");
+      assert.ok(fake.calls.every((c) => !c.url.includes("ocsp")));
+      assert.ok(Buffer.from(signed.signature, "base64").length > 500);
+    });
+  }
 
   it("INV-S4 (실패경로): 요청한 대상자와 카카오 사용자 정보가 다르면(5003) rejected — 끝난 결과로 남는다", async () => {
     ctx.scenario.codes = ["5003"];
@@ -318,7 +357,7 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     assert.equal((await result(txId, `${PLAINTEXT}x`)).status, 409);
   });
 
-  it("서명 값 변조 → 422 signature_invalid", async () => {
+  itCa("서명 값 변조 → 422 signature_invalid", async () => {
     ctx.scenario.tamper = "signature";
     const { txId } = await (await start()).json();
     const res = await result(txId);
@@ -326,32 +365,32 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     assert.deepEqual(await res.json(), { error: "signature_invalid" });
   });
 
-  it("원문 해시(messageDigest) 불일치 → 422", async () => {
+  itCa("원문 해시(messageDigest) 불일치 → 422", async () => {
     ctx.scenario.tamper = "digest";
     const { txId } = await (await start()).json();
     assert.equal((await result(txId)).status, 422);
   });
 
-  it("설정한 인증기관이 발급하지 않은 인증서 → 422", async () => {
+  itCa("설정한 인증기관이 발급하지 않은 인증서 → 422", async () => {
     const other = makePki();
     ctx.scenario.signer = other.leaf;
     const { txId } = await (await start()).json();
     assert.deepEqual(await (await result(txId)).json(), { error: "signature_invalid" });
   });
 
-  it("폐기된 인증서(OCSP revoked) → 422", async () => {
+  itCa("폐기된 인증서(OCSP revoked) → 422", async () => {
     ctx.scenario.ocspStatus = "revoked";
     const { txId } = await (await start()).json();
     assert.equal((await result(txId)).status, 422);
   });
 
-  it("OCSP 에 묻지 못하면(연결 실패) 거부 — fail closed", async () => {
+  itCa("OCSP 에 묻지 못하면(연결 실패) 거부 — fail closed", async () => {
     ctx.scenario.ocspFail = true;
     const { txId } = await (await start()).json();
     assert.equal((await result(txId)).status, 422);
   });
 
-  it("OCSP 응답 서명이 인증기관 것이 아니면 거부", async () => {
+  itCa("OCSP 응답 서명이 인증기관 것이 아니면 거부", async () => {
     ctx.scenario.ocspKey = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
     const { txId } = await (await start()).json();
     assert.equal((await result(txId)).status, 422);
@@ -445,18 +484,6 @@ describe("드림시큐리티 어댑터 (가짜 드림 서버)", () => {
     // 경계 — 오늘 태어남(0세)·만 120세는 꼴로는 받는다(나이 판정은 minAge 가 한다)
     assert.equal((await start({ ...IDENTITY, birth: birthAged(0) })).status, 201);
     assert.equal((await start({ ...IDENTITY, birth: birthAged(MAX_AGE) })).status, 201);
-  });
-
-  it("INV-U16 정함: 나이는 요청 때 지정한 생년월일로 본다 — 결과 속 생년월일(풀지 않음)이 달라도 판정이 바뀌지 않는다", async () => {
-    const young = { ...IDENTITY, birth: birthAged(14, 1) };
-    ctx.scenario.who = { birth: birthAged(30) };
-    const y = await (await start(young, { phone: young.phone, minAge: 14 })).json();
-    assert.equal((await result(y.txId)).status, 422);
-
-    const adult = { ...IDENTITY, birth: birthAged(14) };
-    ctx.scenario.who = { birth: birthAged(10) };
-    const a = await (await start(adult, { phone: adult.phone, minAge: 14 })).json();
-    assert.equal((await (await result(a.txId)).json()).state, "signed");
   });
 
   it("INV-U19 ②·U16 (실패경로): 가입 요청(지정 번호 있음)에 minAge 가 없으면 400 — 나이 확인을 건너뛰는 길이 없다", async () => {
@@ -564,6 +591,29 @@ describe("드림시큐리티 어댑터 준비 상태", () => {
       fs.writeFileSync(path.join(dir, "m.cjs"), "");
       const r = createAdapter(loadConfig({ ...baseEnv, DREAM_MODULE_FILE: path.join(dir, "m.cjs") }), deps).ready();
       assert.match(r.reason, /DREAM_KEY_FILE/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("INV-S3 (출시 설정): DREAM_CA_FILE 이 비어도 준비 완료 — 연동 모듈에 aesDecode 가 없으면 준비 안 됨", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sgw-ready-"));
+    try {
+      fs.writeFileSync(path.join(dir, "m.cjs"), "");
+      fs.writeFileSync(path.join(dir, "key.dat"), "k");
+      const cfg = { ...baseEnv, DREAM_MODULE_FILE: path.join(dir, "m.cjs"), DREAM_KEY_FILE: path.join(dir, "key.dat"), DREAM_CA_FILE: "" };
+      assert.deepEqual(createAdapter(loadConfig(cfg), deps).ready(), { ok: true });
+      const noAes = { ...deps, loadModule: () => ({ ...fakeModule(), aesDecode: undefined }) };
+      assert.match(createAdapter(loadConfig(cfg), noAes).ready().reason, /aesDecode/);
+      // 설정했는데 읽을 수 없으면 준비 안 됨(조용히 확인을 건너뛰지 않는다)
+      assert.match(createAdapter(loadConfig({ ...cfg, DREAM_CA_FILE: path.join(dir, "none.pem") }), deps).ready().reason, /DREAM_CA_FILE/);
+      // 읽히지만 인증서가 0장이어도 준비 안 됨
+      fs.writeFileSync(path.join(dir, "empty.pem"), "");
+      assert.match(createAdapter(loadConfig({ ...cfg, DREAM_CA_FILE: path.join(dir, "empty.pem") }), deps).ready().reason, /DREAM_CA_FILE/);
+      // aesDecode 가 없으면 keyInit 을 부르기 전에 멈춘다
+      const noAesMod = { ...fakeModule(), aesDecode: undefined };
+      createAdapter(loadConfig(cfg), { ...deps, loadModule: () => noAesMod }).ready();
+      assert.equal(noAesMod.initCalls.length, 0);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

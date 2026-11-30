@@ -110,10 +110,10 @@ Vercel 에 올린 사이트는 코드가 운영으로 판정한다. 그래서 �
 
 시험 사이트에서 운영으로 넘어갈 때 하나씩 확인한다. 하나라도 못 하면 운영 가입·승인은 열지 않는다.
 
-- [ ] 솔라피: 발신번호 등록 완료, 카카오 채널 연동 완료, 인증번호 템플릿·상태 알림 템플릿 검수 승인. Vercel 운영에 `SOLAPI_API_KEY`·`SOLAPI_API_SECRET`·`SMS_SENDER_NUMBER`·`KAKAO_PF_ID`·`SOLAPI_PHONE_CODE_TEMPLATE_ID`
+- [ ] 솔라피: 발신번호 등록 완료, 카카오 채널 연동 완료. Vercel 운영에 `SOLAPI_API_KEY`·`SOLAPI_API_SECRET`·`SMS_SENDER_NUMBER`·`KAKAO_PF_ID`(네 값이 있으면 인증번호는 문자로 간다). 인증번호 템플릿 검수가 끝나면 `SOLAPI_PHONE_CODE_TEMPLATE_ID` 를 넣어 알림톡으로 바꾼다(2026-11-30 문자로만 먼저 열기)
 - [ ] 상태 알림 템플릿 ID 를 운영 DB 의 `notification_kakao_templates` 에 종류별로 넣음(넣은 종류만 알림톡으로 간다)
 - [ ] 드림시큐리티: 운영용 키 파일(`eziok_keyInfo.dat`)과 운영 등록 사이트 주소를 받음, 카카오 운영 전환(운영용 settle_id) 완료 통보를 받음
-- [ ] 게이트웨이 서버 환경 변수 파일을 운영 값으로: `DREAM_ENV=production`, `DREAM_KEY_FILE`·`DREAM_KEY_PASSWORD` 는 운영 키, `DREAM_SITE_URL=fankkuk.com`, `DREAM_MODULE_FILE=/etc/sign-gateway/eziok_Key_Manager_v1.0.7.js`, `DREAM_CA_FILE`(카카오 인증기관 인증서 PEM), `OUTBOUND_ALLOWED_HOSTS` 에 `cert-dir.ez-iok.com` 과 카카오 서명 인증서의 OCSP 호스트. 10-28 설치본에 있던 `DREAM_API_BASE_URL`·`DREAM_CLIENT_ID`·`DREAM_CLIENT_SECRET` 은 코드가 읽지 않으니 지운다 (2026-11-30 — 서버가 10-28 설치본 그대로라 10-29 이후 어댑터 코드를 다시 올려야 한다)
+- [ ] 게이트웨이 서버 환경 변수 파일을 운영 값으로: `DREAM_ENV=production`, `DREAM_KEY_FILE`·`DREAM_KEY_PASSWORD` 는 운영 키, `DREAM_SITE_URL=fankkuk.com`, `DREAM_MODULE_FILE=/etc/sign-gateway/eziok_Key_Manager_v1.0.7.js`, `DREAM_CA_FILE` 은 비움(출시 범위에서 체인·폐기 확인 안 함, INV-S3), `OUTBOUND_ALLOWED_HOSTS=cert-dir.ez-iok.com`. 10-28 설치본에 있던 `DREAM_API_BASE_URL`·`DREAM_CLIENT_ID`·`DREAM_CLIENT_SECRET` 은 코드가 읽지 않으니 지운다 (2026-11-30 — 서버가 10-28 설치본 그대로라 10-29 이후 어댑터 코드를 다시 올려야 한다)
 - [ ] **테스트 키 삭제 확인** (드림시큐리티 계약 제13조) — 게이트웨이 서버·내 PC·메일 첨부·저장소 어디에도 개발용 `eziok_keyInfo.dat` 가 남지 않았는지 확인하고 지운다. 서버에서 `sudo find / -name 'eziok_keyInfo*' 2>/dev/null` 결과가 운영 키 파일 하나뿐이어야 한다
 - [ ] 운영 DB 에 `supabase/manual/0026`·`0027`·`0028` 적용(앱 배포와 같이 — `0028` 은 마이그레이션 `20261029000010` 뒤)
 - [ ] 운영 DB 에 `supabase/manual/0030` 적용(제주·도서 할증 — 앱 배포와 같이, 마이그레이션 `20261108000001` 뒤. 옛 앱의 주소 저장은 이 파일 뒤에 실패한다)

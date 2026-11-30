@@ -5,7 +5,7 @@
 //
 // 연동 모듈은 저장소에 넣지 않는다(라이선스 미확인) — 서버의 lib/vendor/eziok_Key_Manager.cjs (DREAM_MODULE_FILE).
 // 모듈은 fs·crypto 만 쓰고 네트워크를 내보내지 않는다. 전역 상태 싱글턴이라 keyInit 은 프로세스에서 한 번만 한다.
-// 딜러사로 가는 요청 셋(get-token · auth-enc-request · auth-result)과 OCSP 조회는 전부 deps.outboundRequest(허용 목록)로 나간다.
+// 딜러사로 가는 요청 셋(get-token · auth-enc-request · auth-result)과 (인증기관 인증서를 설정했을 때) OCSP 조회는 전부 deps.outboundRequest(허용 목록)로 나간다.
 //
 // 흐름 (가이드 4~6장):
 //   요청  ① clientTxId = 접두사 + uuid(하이픈 없음), encClientTxId = RSAEncrypt("yyyyMMddHHmmss(한국시간)|clientTxId")
@@ -13,7 +13,8 @@
 //         ③ encUserReqInfo = RSAServerEncrypt(publicKey, JSON(대상자 세 값·원문·요청 구분 문구 …))
 //         ④ POST auth-enc-request
 //   결과  ⑤ 앱이 결과 경로를 부를 때마다 POST auth-result. 2000 이면 hubToken → getResult
-//         ⑥ 거래 ID·발급 시각(10분)·(가입이면) 지정한 생년월일로 만 나이 → 전자서명문 직접 검증(INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2)
+//         ⑥ 거래 ID·발급 시각(10분)·결과에서 푼 이름·휴대폰·생년월일 = 지정한 세 값(INV-S4, 대조 뒤 버림·CI 는 풀지 않음)·(가입이면) 만 나이
+//           → 전자서명문에서 원문을 꺼냄(인증기관 인증서를 설정했을 때만 서명 값·체인·폐기까지 직접 검증, INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2)
 //
 // 진행 중 거래는 메모리 Map 에만 둔다(디스크에 쓰지 않는다). 만든 때부터 5분이 지나면 지운다 — 재시작해도 사라지고, 그 txId 의 결과는 expired.
 // 로그·오류 메시지에 키 비밀번호·키 내용·원문·이름·번호를 넣지 않는다. 오류에는 결과 코드나 짧은 이유 코드만.
@@ -132,7 +133,6 @@ function createDreamsecurityAdapter(config, deps) {
       ["keyPassword", "DREAM_KEY_PASSWORD"],
       ["siteUrl", "DREAM_SITE_URL"],
       ["env", "DREAM_ENV"],
-      ["caFile", "DREAM_CA_FILE"],
     ]
       .filter(([key]) => !settings[key])
       .map(([, env]) => env);
@@ -143,16 +143,26 @@ function createDreamsecurityAdapter(config, deps) {
     if (!kms.ok) return { ok: false, reason: `KMS — ${kms.reason}` };
     if (!fs.existsSync(settings.moduleFile)) return { ok: false, reason: `연동 모듈 파일 없음 (DREAM_MODULE_FILE)` };
     if (!fs.existsSync(settings.keyFile)) return { ok: false, reason: "키 파일 없음 (DREAM_KEY_FILE)" };
-    let anchors;
-    try {
-      anchors = signedDataLib.parsePemBundle(fs.readFileSync(settings.caFile, "utf8"));
-    } catch {
-      return { ok: false, reason: "카카오 인증기관 인증서를 읽지 못함 (DREAM_CA_FILE)" };
+    // 인증기관 인증서는 선택이다(2026-11-30 — 드림시큐리티가 제공하지 않고, 가이드 7.3 은 인증사업자가 인증서 검증을 마친 뒤 결과를 준다고 한다).
+    // 비우면 anchors 가 null 이고 체인·폐기 확인을 하지 않는다. 적었는데 읽지 못하면 준비 안 됨 — 조용히 확인을 건너뛰지 않는다.
+    let anchors = null;
+    if (settings.caFile) {
+      try {
+        anchors = signedDataLib.parsePemBundle(fs.readFileSync(settings.caFile, "utf8"));
+      } catch {
+        return { ok: false, reason: "카카오 인증기관 인증서를 읽지 못함 (DREAM_CA_FILE)" };
+      }
+      if (anchors.length === 0) return { ok: false, reason: "카카오 인증기관 인증서가 없음 (DREAM_CA_FILE)" };
     }
-    if (anchors.length === 0) return { ok: false, reason: "카카오 인증기관 인증서가 없음 (DREAM_CA_FILE)" };
     let mod;
     try {
       mod = loadModule(path.resolve(settings.moduleFile));
+    } catch {
+      return { ok: false, reason: "연동 모듈을 불러오지 못함 (DREAM_MODULE_FILE)" };
+    }
+    // 결과의 개인정보 대조(INV-S4)에 쓴다 — 없으면 서명을 받을 수 없으니 준비 안 됨. keyInit 전에 본다(준비 안 된 채 keyInit 을 되풀이하지 않게)
+    if (!mod || typeof mod.aesDecode !== "function") return { ok: false, reason: "연동 모듈에 aesDecode 가 없음 (DREAM_MODULE_FILE 의 판 확인)" };
+    try {
       mod.keyInit(settings.keyFile, settings.keyPassword);
       mod.setSiteUrl(settings.siteUrl);
       if (!mod.getServiceId()) throw new Error();
@@ -251,7 +261,8 @@ function createDreamsecurityAdapter(config, deps) {
 
     const createdAt = now();
     const clientTxId = `${settings.txPrefix}${crypto.randomUUID().replace(/-/g, "")}`;
-    // 연동 모듈에서는 확인된 여섯 함수(keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult)만 쓴다 — 2026-11-13 서버에서 가이드 예제로 확인
+    // 연동 모듈에서는 일곱 함수만 쓴다 — 2026-11-13 서버에서 가이드 예제로 확인한 여섯(keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult)
+    // + 결과 개인정보 대조용 aesDecode("kakao", 값)(호출 꼴은 실기기 첫 서명으로 확인 — 틀리면 복호화 실패로 거부될 뿐 통과로 새지 않는다)
     const siteUrl = settings.siteUrl;
 
     const token = await post("get-token", {
@@ -320,19 +331,34 @@ function createDreamsecurityAdapter(config, deps) {
       throw new SignatureInvalidError("issue_date");
     }
 
-    // INV-S4: 대상자는 요청 때 이름·휴대폰·생년월일 세 값으로 지정했다 — 인증사업자가 그 세 값과 카카오 사용자 정보를 대조하고,
-    // 다르면 서명 요청 자체를 5003 으로 거절한다. 결과는 위의 거래 ID 로 이 거래에 묶는다.
-    // 결과 속 암호화된 이름·전화·생년월일·CI(encUsername·encUserphone·encUserbirthday·encCi)는 풀지 않는다(2026-11-30 확정 규격).
+    // INV-S4: 결과에서 푼 이름·휴대폰·생년월일이 요청 때 지정한 세 값과 모두 같아야 한다(가이드 「미리 받아 둔 개인정보가 있으면 복호화한 값과 반드시 일치하는지 확인」).
+    // 대조한 값은 이 함수 밖으로 내보내지 않고 버린다. CI(encCi)는 풀지도 저장하지도 않는다.
+    // 풀린 번호·생년월일 꼴(하이픈·국가번호 여부)은 숫자만 남겨 비교한다 — 실기기 첫 서명으로 확인.
+    const { module: mod } = state;
+    let name;
+    let phone;
+    let birth;
+    try {
+      name = String(mod.aesDecode("kakao", result.encUsername ?? "")).trim();
+      phone = String(mod.aesDecode("kakao", result.encUserphone ?? "")).replace(/\D/g, "");
+      birth = String(mod.aesDecode("kakao", result.encUserbirthday ?? "")).replace(/\D/g, "");
+    } catch {
+      throw new SignerMismatchError("identity_decode");
+    }
     const id = tx.identity;
-    // INV-U16 정함: 가입 요청이면 생년월일(요청 때 지정해 인증사업자가 대조한 값)로 만 나이를 본다 — 모자라면 계정이 생기지 않게 대상자 불일치로 끝낸다
-    if (id.minAge !== undefined && ageOn(id.birth, at) < id.minAge) throw new SignerMismatchError("min_age");
+    if (!(sameUtf8(name, id.name) && phone === id.phone && birth === id.birth)) throw new SignerMismatchError("identity");
+    // INV-U16 정함: 가입 요청이면 검증된 생년월일로 만 나이를 본다 — 모자라면 계정이 생기지 않게 대상자 불일치로 끝낸다
+    if (id.minAge !== undefined && ageOn(birth, at) < id.minAge) throw new SignerMismatchError("min_age");
 
-    // INV-S3: 전자서명문을 직접 검증
+    // INV-S3: 인증기관 인증서를 설정했으면 전자서명문을 직접 검증(서명 값·체인·유효 기간·폐기), 아니면 원문만 꺼낸다(출시 설정, 가이드 7.3).
+    // 어느 쪽이든 전자서명문 원본(result.signedData)은 그대로 돌려줘 앱이 저장한다.
     if (typeof result.signedData !== "string" || result.signedData.length === 0) throw new SignatureInvalidError("signed_data_missing");
     const signedData = Buffer.from(result.signedData, "base64");
     let verified;
     try {
-      verified = await signedDataLib.verifySignedData({ signedData, anchors, now: new Date(at), ocspPost });
+      verified = anchors
+        ? await signedDataLib.verifySignedData({ signedData, anchors, now: new Date(at), ocspPost })
+        : signedDataLib.readSignedContent(signedData);
     } catch (err) {
       if (err instanceof signedDataLib.SignedDataError) throw new SignatureInvalidError(err.reason);
       throw new SignatureInvalidError("verify_error");

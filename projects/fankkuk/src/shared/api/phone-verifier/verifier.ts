@@ -5,7 +5,8 @@ import { isProduction } from "@/shared/lib/env/is-production";
 
 // 휴대폰 번호 확인 — 서버가 만든 6자리 인증번호를 카카오 알림톡으로, 안 되면 문자로 보낸다(signup INV-U1·U15).
 // 창구는 서버에서만 쓴다. 고르는 곳은 choosePhoneVerifier 하나다(INV-U9).
-// 운영에서는 솔라피 다섯 값(키·비밀 키·발신번호·카카오 채널·인증번호 템플릿 ID)이 모두 있어야 창구가 있다 — 하나라도 없으면 인증번호 요청과 가입이 모두 거부된다.
+// 운영에서는 솔라피 네 값(키·비밀 키·발신번호·카카오 채널)이 모두 있어야 창구가 있다 — 하나라도 없으면 인증번호 요청과 가입이 모두 거부된다.
+// 인증번호 템플릿 ID 는 선택이다(2026-11-30 「문자로만 먼저 열기」) — 없으면 알림톡을 보내지 않고 처음부터 문자로 간다. 템플릿 검수가 끝나면 값만 넣는다.
 // 운영에서 가짜를 켜는 길은 시험 사이트 판정(test-site INV-TS1) 하나뿐이다 — 따로 켜는 설정은 두지 않는다.
 // 어느 길로 보낼지(알림톡 먼저 → 안 되면 문자, 문자는 한 번만 다시)는 부르는 쪽(features/signup 의 인증번호 요청)이 정한다.
 
@@ -76,10 +77,12 @@ const KAKAO_POLL_MS = 1_000;
 export const PHONE_CODE_VARIABLE = "#{인증번호}";
 
 /** 솔라피 창구 — 알림톡(대체 문자 꺼짐) → 결과 조회, 문자는 따로. 번호·인증번호·대행사 오류 문장은 기록하지 않는다. */
-export function solapiVerifier(port: SolapiPort, templateId: string, wait: { timeoutMs: number; intervalMs: number; sleep?: (ms: number) => Promise<void>; now?: () => number } = { timeoutMs: KAKAO_WAIT_MS, intervalMs: KAKAO_POLL_MS }): PhoneVerifier {
+export function solapiVerifier(port: SolapiPort, templateId: string | null, wait: { timeoutMs: number; intervalMs: number; sleep?: (ms: number) => Promise<void>; now?: () => number } = { timeoutMs: KAKAO_WAIT_MS, intervalMs: KAKAO_POLL_MS }): PhoneVerifier {
   return {
     kind: "provider",
     async sendKakaoCode(phone, code) {
+      // 템플릿이 아직 없으면 알림톡을 보내지 않는다 — false 를 받은 부르는 쪽이 문자로 보낸다(INV-U15)
+      if (!templateId) return false;
       try {
         const messageId = await port.sendAlimtalk({ to: phone, templateId, variables: { [PHONE_CODE_VARIABLE]: code } });
         return (await waitForDelivery(port, messageId, wait)) === "delivered";
@@ -111,10 +114,10 @@ const fakeVerifier: PhoneVerifier = {
 
 export function choosePhoneVerifier(env: TestSiteEnv & EnvLike): PhoneVerifier | null {
   if (allowsFakeChannels(env)) return fakeVerifier;
-  // 운영 — 다섯 값이 다 있을 때만 솔라피 창구. 하나라도 없으면 창구가 없다(가입 거부). 조용히 가짜로 넘어가지 않는다.
+  // 운영 — 네 값이 다 있을 때만 솔라피 창구. 하나라도 없으면 창구가 없다(가입 거부). 조용히 가짜로 넘어가지 않는다.
   const config = readSolapiConfig(env);
-  const templateId = env[PHONE_CODE_TEMPLATE_ENV]?.trim();
-  if (!config || !templateId) return null;
+  if (!config) return null;
+  const templateId = env[PHONE_CODE_TEMPLATE_ENV]?.trim() || null;
   return solapiVerifier(createSolapiPort(config), templateId);
 }
 

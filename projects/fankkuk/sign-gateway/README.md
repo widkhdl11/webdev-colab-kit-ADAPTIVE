@@ -146,8 +146,10 @@ cd sign-gateway && node --test test/*.test.mjs
 | 파일 | 환경 변수 |
 |---|---|
 | 딜러사가 준 키 정보 파일(`eziok_keyInfo.dat`) | `DREAM_KEY_FILE` (비밀번호는 `DREAM_KEY_PASSWORD`) |
-| 카카오 인증기관 인증서 PEM(여러 장이면 이어 붙임) | `DREAM_CA_FILE` |
+| (선택) 카카오 인증기관 인증서 PEM(여러 장이면 이어 붙임) | `DREAM_CA_FILE` — 출시 설정은 비움 |
 
-검증 순서(`lib/adapters/dreamsecurity.cjs`): 결과의 거래 ID → 발급 시각 10분 → (가입 요청이면) 요청 때 지정한 생년월일로 만 나이
-→ 전자서명문 직접 검증(서명 값·인증서 체인·유효 기간·OCSP 폐기 확인, INV-S3) → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2).
-OCSP 주소가 없거나 허용 목록 밖이거나 `http://` 이거나 응답이 안 오면 서명을 거부한다.
+검증 순서(`lib/adapters/dreamsecurity.cjs`): 결과의 거래 ID → 발급 시각 10분 → 결과에서 푼 이름·휴대폰·생년월일 = 요청 때 지정한 세 값(INV-S4, 대조 뒤 버림, CI 는 풀지 않음)
+→ (가입 요청이면) 만 나이 → 전자서명문에서 원문을 꺼냄 → 감싼 틀을 벗긴 원문 = 그 거래 원문(INV-S2). 전자서명문 원본은 그대로 앱에 돌려줘 저장한다.
+`DREAM_CA_FILE`(카카오 인증기관 인증서)은 선택이다. 비우면 서명 값·체인·폐기 확인을 하지 않는다(출시 설정 — 가이드 7.3, INV-S3).
+적으면 그 확인까지 하고, OCSP 주소가 없거나 허용 목록 밖이거나 `http://` 이거나 응답이 안 오면 서명을 거부한다. 적었는데 읽지 못하면 준비 안 됨(503).
+연동 모듈에서 쓰는 함수: keyInit·setSiteUrl·getServiceId·RSAEncrypt·RSAServerEncrypt·getResult·aesDecode. `aesDecode` 가 없는 판이면 준비 안 됨.

@@ -35,13 +35,22 @@ describe("INV-U9: 가짜 문자 창구는 운영에서 켜질 수 없다", () =>
     expect(v?.fixedCode).toBeUndefined();
   });
 
-  it("INV-U9 (S9, 실패경로): 운영에서 다섯 값 중 하나라도 없으면 창구가 없다 — 가짜도 나오지 않는다", () => {
-    for (const missing of Object.keys(FIVE)) {
+  it("INV-U9 (S9, 실패경로): 운영에서 키·비밀 키·발신번호·카카오 채널 네 값 중 하나라도 없으면 창구가 없다 — 가짜도 나오지 않는다", () => {
+    for (const missing of Object.keys(FIVE).filter((k) => k !== "SOLAPI_PHONE_CODE_TEMPLATE_ID")) {
       const env: Record<string, string> = { NODE_ENV: "production", FK_FAKE_PHONE_VERIFIER: "1", ...FIVE };
       delete env[missing];
       expect(choosePhoneVerifier(env)).toBeNull();
       env[missing] = "  ";
       expect(choosePhoneVerifier(env)).toBeNull();
+    }
+  });
+
+  it("INV-U9·U15 (2026-11-30 문자로만 먼저 열기): 운영에서 인증번호 템플릿 ID 만 없으면 진짜 창구로 열리되 알림톡을 보내지 않는다", () => {
+    const { SOLAPI_PHONE_CODE_TEMPLATE_ID: _t, ...four } = FIVE;
+    for (const tpl of [undefined, "", "  "]) {
+      const v = choosePhoneVerifier({ NODE_ENV: "production", ...four, ...(tpl === undefined ? {} : { SOLAPI_PHONE_CODE_TEMPLATE_ID: tpl }) });
+      expect(v?.kind).toBe("provider");
+      expect(v?.fixedCode).toBeUndefined();
     }
   });
 
@@ -169,6 +178,15 @@ describe("INV-U15: 솔라피 창구 — 알림톡 결과를 짧게 본다", () =
     expect(calls.alimtalk).toEqual([{ to: "01055556666", templateId: "TPL1", variables: { [PHONE_CODE_VARIABLE]: "123456" } }]);
     expect(PHONE_CODE_VARIABLE).toBe("#{인증번호}");
     expect(calls.lookups).toBe(2);
+  });
+
+  it("INV-U15 (문자로만 먼저 열기): 템플릿 ID 가 없으면 알림톡을 부르지 않고 false — 부르는 쪽이 문자로 보낸다", async () => {
+    const { p, calls } = port(["delivered"]);
+    const v = solapiVerifier(p, null, { timeoutMs: 8000, intervalMs: 1000, ...clock() });
+    expect(await v.sendKakaoCode("01055556666", "123456")).toBe(false);
+    expect(calls.alimtalk).toEqual([]);
+    await v.sendSms("01055556666", "본문");
+    expect(calls.sms).toHaveLength(1);
   });
 
   it("INV-U15 (S15c, 실패경로): 실패로 나오면 false", async () => {

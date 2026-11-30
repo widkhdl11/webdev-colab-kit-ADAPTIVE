@@ -413,6 +413,15 @@ async function checkRevocation(leaf, issuer, now, post) {
  * 전부: 서명 값 → 체인 → 폐기 여부.
  * @param {{ signedData: Buffer, anchors: import("node:crypto").X509Certificate[], now: Date, ocspPost: (url: string, body: Buffer) => Promise<Buffer> }} input
  */
+/**
+ * 인증기관 인증서를 설정하지 않았을 때(출시 설정, 2026-11-30) — 서명 값·체인·폐기는 인증사업자가 확인을 마친 뒤 결과를 준다(가이드 7.3).
+ * 이용기관은 전자서명문에서 원문을 꺼내는 데까지만 한다. 꼴이 틀리면 SignedDataError.
+ */
+function readSignedContent(input) {
+  const sd = parseSignedData(input);
+  return { content: sd.content, signingTime: null };
+}
+
 async function verifySignedData({ signedData, anchors, now, ocspPost }) {
   const result = verifySignature(signedData);
   const intermediates = result.certs.filter((c) => c !== result.signer);
@@ -425,6 +434,7 @@ module.exports = {
   SignedDataError,
   OID,
   verifySignedData,
+  readSignedContent,
   verifySignature,
   verifyChain,
   checkRevocation,
