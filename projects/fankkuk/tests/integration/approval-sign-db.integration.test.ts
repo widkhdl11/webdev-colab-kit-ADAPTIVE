@@ -223,7 +223,8 @@ describe("INV-S16·S6·S15: 서명 요청을 만들 수 없는 주문", () => {
     } finally {
       const cut = saved.lastIndexOf("|");
       if (saved) psql(`insert into pii.signature_links (creator_id, envelope, method) values ('${creatorId}', ${sql(saved.slice(0, cut))}::jsonb, ${sql(saved.slice(cut + 1))}) on conflict (creator_id) do nothing`);
-      else linkTestSignature(creatorId);
+      // manual/0041 뒤에는 도장 없는 연결은 미연결이다 — 되돌린 줄에 시험용 도장을 채운다(줄이 없으면 새로 만든다)
+      linkTestSignature(creatorId);
     }
   });
 

@@ -73,6 +73,8 @@ from (values
   ('0039', coalesce((select prosrc like '%크리에이터 가입은 닉네임을 받지 않는다%' from pg_proc where oid = to_regprocedure('public.create_account(uuid,text,text,text,text,uuid,jsonb,text)')), false),
            '크리에이터 가입은 닉네임 없이(채널 만들기로)'),
   ('0040', to_regclass('pii.creator_address_sign_requests') is not null,
-           '크리에이터 주소 저장 서명 요청 표')
+           '크리에이터 주소 저장 서명 요청 표'),
+  ('0041', to_regprocedure('pii.valid_signature_link(uuid)') is not null,
+           '승인 서명 연결 도장 — 도장 있는 연결만 연결')
 ) as v(file, applied, marker)
 order by file;

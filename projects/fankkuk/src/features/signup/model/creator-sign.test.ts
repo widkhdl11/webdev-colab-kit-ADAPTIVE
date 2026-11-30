@@ -20,6 +20,8 @@ const IP = "f".repeat(64);
 const startBody = (extra: Record<string, unknown> = {}) => ({ identity: ENVELOPE, creatorId: CREATOR_ID, phone: "010-1234-5678", ...extra });
 
 type Call = { fn: string; args: Record<string, unknown> };
+/** 게이트웨이가 가입 3단계 서명 결과에 찍은 연결 도장(approval-signature INV-S16) */
+const LINK_STAMP = "S".repeat(43);
 type RpcReply = { data: unknown; error: { code?: string } | null };
 
 function harness(opts: {
@@ -31,7 +33,7 @@ function harness(opts: {
   const calls: Call[] = [];
   const signerCalls: { kind: "request" | "result"; input: Record<string, unknown> }[] = [];
   const starts = [...(opts.starts ?? [{ ok: true, txId: `tx-${REQ}` }])];
-  const results = [...(opts.results ?? [{ state: "signed", method: "fake", signedPlaintext: PAYLOAD, signature: "s", signedAt: "2026-11-10T01:01:00Z" }])];
+  const results = [...(opts.results ?? [{ state: "signed", method: "fake", signedPlaintext: PAYLOAD, signature: "s", signedAt: "2026-11-10T01:01:00Z", linkAttestation: LINK_STAMP }])];
   const signer: ApprovalSigner = {
     kind: "fake",
     async requestSignature(input) {
@@ -90,6 +92,8 @@ describe("INV-U19: 서명 요청 만들기", () => {
       creatorId: CREATOR_ID,
       phone: "01012345678",
       minAge: CREATOR_SIGN_MIN_AGE,
+      // INV-S16 S16h: 가입 3단계 서명도 연결 서명 — 용도 link
+      purpose: "link",
     });
     expect(CREATOR_SIGN_MIN_AGE).toBe(14);
     expect(h.calls.find((c) => c.fn === "record_signup_sign_tx")?.args).toEqual({ p_ticket: TICKET, p_request_id: REQ, p_tx_id: `tx-${REQ}` });
@@ -180,7 +184,16 @@ describe("INV-U19: 서명 결과 확인", () => {
       p_outcome: "signed",
       p_signed_content: PAYLOAD,
       p_method: "fake",
+      // INV-S16 S16h: 연결 도장을 넘긴다 — 계정을 만드는 처리에서 연결 기록과 함께 적힌다
+      p_link_attestation: LINK_STAMP,
     });
+  });
+
+  it("INV-S16 S16h (실패경로): 서명은 됐어도 연결 도장이 없으면(옛 게이트웨이·재시작) 「서명됨」으로 넘기지 않는다", async () => {
+    const res: SignatureResult = { state: "signed", method: "fake", signedPlaintext: PAYLOAD, signature: "s", signedAt: "2026-11-10T01:01:00Z" };
+    const h = harness({ results: [res], rpc: { settle_signup_sign: { data: [{ result: "failed" }], error: null } } });
+    expect(await checkCreatorSign(h.deps, { requestId: REQ }, TICKET)).toEqual({ ok: true, state: "failed" });
+    expect(h.calls.find((c) => c.fn === "settle_signup_sign")?.args).toMatchObject({ p_outcome: "failed", p_signed_content: null, p_link_attestation: null });
   });
 
   it("INV-U19 (S19b, 실패경로): 서명된 원문이 다르거나 방식이 다르거나 대상자 불일치면 실패로 닫는다", async () => {

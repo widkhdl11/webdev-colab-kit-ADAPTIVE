@@ -45,8 +45,10 @@ function fakeAdmin(replies: Record<string, Reply>) {
   };
 }
 
+const LINK_REQ = "22222222-3333-4444-8555-666666666666";
+const LINK_STAMP = "L".repeat(43);
 const startRow = (over: Record<string, unknown> = {}) => ({
-  data: [{ result: "started", request_id: REQ, payload: PAYLOAD, expires_at: EXPIRES, envelope: linkEnvelope, creator_id: CREATOR_ID, ...over }],
+  data: [{ result: "started", request_id: REQ, payload: PAYLOAD, expires_at: EXPIRES, envelope: linkEnvelope, creator_id: CREATOR_ID, link_request_id: LINK_REQ, link_attestation: LINK_STAMP, ...over }],
 });
 const startReplies = (over: Record<string, unknown> = {}): Record<string, Reply> => ({
   start_creator_address_sign: startRow(over),
@@ -84,7 +86,10 @@ describe("주소 저장 요청 (address-protection INV-P22 ①·③·④)", () =
       args: { p_actor_id: HARU.userId, p_envelope: envelope, p_label: "home", p_region: "none", p_method: "fake", p_resend: false },
     });
     // 서명 대상은 DB 가 돌려준 연결 봉투 — 브라우저가 보낸 주소 봉투가 아니다. 원문은 DB 가 만든 것 그대로
-    expect(s.requests).toEqual([{ requestId: REQ, plaintext: PAYLOAD, requestMessage: ADDRESS_SIGN_REQUEST_MESSAGE, envelope: linkEnvelope, creatorId: CREATOR_ID }]);
+    // INV-S16 S16g: 용도 address 와 그 연결의 연결 도장(DB 가 돌려준 값)을 같이 넘긴다 — 게이트웨이가 다시 계산해 맞을 때만 보낸다
+    expect(s.requests).toEqual([
+      { requestId: REQ, plaintext: PAYLOAD, requestMessage: ADDRESS_SIGN_REQUEST_MESSAGE, envelope: linkEnvelope, creatorId: CREATOR_ID, purpose: "address", link: { requestId: LINK_REQ, attestation: LINK_STAMP } },
+    ]);
     expect(f.calls[1]).toEqual({ fn: "record_creator_address_sign_tx", args: { p_actor_id: HARU.userId, p_request_id: REQ, p_tx_id: "tx-1" } });
     // 요청 단계에서는 주소 칸을 쓰는 함수를 부르지 않는다
     expect(f.names()).not.toContain("settle_creator_address_sign");
@@ -180,6 +185,17 @@ describe("주소 저장 요청 (address-protection INV-P22 ①·③·④)", () =
     const r = await startCreatorAddressSign({ admin: f.admin, viewer: HARU, signer: fake }, body());
     expect(r).toMatchObject({ ok: false, status: 503 });
     expect(f.names()).toEqual(["start_creator_address_sign", "record_creator_address_sign_tx", "close_creator_address_sign"]);
+  });
+
+  it("INV-S16 S16f (실패경로): 새 요청인데 DB 가 연결 도장을 돌려주지 않으면(0041 전 DB 등) 창구에 보내지 않고 그 요청을 끝낸다", async () => {
+    for (const missing of [{ link_request_id: null }, { link_attestation: null }, { link_request_id: undefined, link_attestation: undefined }]) {
+      const f = fakeAdmin(startReplies(missing));
+      const s = scriptedSigner({ state: "pending" });
+      const r = await startCreatorAddressSign({ admin: f.admin, viewer: HARU, signer: s.signer }, body());
+      expect(r, JSON.stringify(missing)).toMatchObject({ ok: false, status: 503 });
+      expect(s.requests).toEqual([]);
+      expect(f.names()).toEqual(["start_creator_address_sign", "close_creator_address_sign"]);
+    }
   });
 
   it("INV-P22 (실패경로): 새 요청인데 연결 봉투·크리에이터 ID 가 비었으면 보내지 않고 던진다", async () => {

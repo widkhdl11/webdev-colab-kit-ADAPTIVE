@@ -8,7 +8,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { attest } from "../lib/attestation.mjs";
+import crypto from "node:crypto";
+import { attest, linkAttestFromHash } from "../lib/attestation.mjs";
 import { loadConfig, ConfigError } from "../lib/config.mjs";
 import { createStoredSignatureVerifier, loadStoredSignatureVerifier } from "../lib/stored-signature.mjs";
 import { makeCert, makeOcspResponse, makePki, makeSignedData } from "./helpers/pki.mjs";
@@ -43,6 +44,20 @@ describe("INV-P4 (a): 저장된 카카오 서명 재검증 — 확인 도장", (
       for (const attestation of [undefined, null, "", "x", attest("other-key".repeat(5), record())]) {
         assert.equal(await verify(record({ attestation })), false, String(attestation));
       }
+    });
+
+    it("INV-P4 (실패경로 a)·INV-S16: 용도가 다른 도장(연결 도장)·용도 없는 옛 꼴(v1) 도장은 승인 도장 자리에서 맞지 않는다", async () => {
+      const r = record();
+      // 같은 비밀 값으로 찍은 연결 도장 — 용도가 link 라 승인 재료와 같은 값을 넣어도 다르다
+      const linkStamp = linkAttestFromHash(KEY, r.plaintext, r.requestId, r.signature);
+      assert.equal(await verify({ ...r, attestation: linkStamp }), false);
+      // 2026-11-30 이전 꼴: (판 · 요청 ID · 원문 해시 · 서명값 해시)를 줄바꿈으로 이은 HMAC
+      const hex = (t) => crypto.createHash("sha256").update(t, "utf8").digest("hex");
+      const v1 = crypto
+        .createHmac("sha256", KEY)
+        .update(["fankkuk-approval-attest-v1", r.requestId, hex(r.plaintext), hex(r.signature)].join("\n"), "utf8")
+        .digest("base64url");
+      assert.equal(await verify({ ...r, attestation: v1 }), false);
     });
 
     it("INV-P4 (실패경로 a): 도장은 진짜라도 요청 ID·원문·서명값 중 하나를 바꾸면 false — 다른 상자의 도장을 옮겨 오지 못한다", async () => {

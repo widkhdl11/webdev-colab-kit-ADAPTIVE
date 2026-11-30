@@ -161,6 +161,8 @@ describe("(manual/0037 뒤) INV-U19: 카카오 서명으로 크리에이터 가�
     expect(creatorOf("it_ks_ok")).toBe(creatorId);
     expect(psql("select coalesce(nickname, '<null>') from public.profiles where login_id = 'it_ks_ok'")).toBe("<null>");
     expect(linkOf(creatorId).startsWith("fake|")).toBe(true);
+    // INV-S16 S16h (manual/0041 뒤): 연결 기록은 가입 서명 결과의 연결 도장·그 요청 ID 와 함께 생긴다
+    expect(psql(`select (l.attestation ~ '^[A-Za-z0-9_-]{43}$')::text || '|' || (l.link_request_id = r.id)::text from pii.signature_links l join pii.signup_sign_requests r on r.ticket = '${ticket}' where l.creator_id = '${creatorId}'`)).toBe("true|true");
     // 봉투는 연결 기록으로 옮겨지고 요청 줄에서는 지워진다(INV-U19 ⑤)
     expect(requestOf(ticket)).toBe("used|true");
     expect(psql(`select count(*) from pii.account_contacts where phone_hash = '${testPhoneHash(p)}'`)).toBe("1");
@@ -175,7 +177,7 @@ describe("(manual/0037 뒤) INV-U19: 카카오 서명으로 크리에이터 가�
 
     const pb = phone();
     const bad = await startOnly(pb);
-    const settled = await adminClient().rpc("settle_signup_sign", { p_ticket: bad.ticket, p_request_id: bad.requestId, p_outcome: "signed", p_signed_content: "다른 원문", p_method: "fake" });
+    const settled = await adminClient().rpc("settle_signup_sign", { p_ticket: bad.ticket, p_request_id: bad.requestId, p_outcome: "signed", p_signed_content: "다른 원문", p_method: "fake", p_link_attestation: "S".repeat(43) });
     expect(settled.data).toEqual([{ result: "failed" }]);
     expect(await signUp(signUpDeps(), creatorBody("it_ks_badsig", pb, bad.ticket))).toMatchObject({ ok: false, field: "verification" });
     expect(profileCount("it_ks_badsig")).toBe("0");

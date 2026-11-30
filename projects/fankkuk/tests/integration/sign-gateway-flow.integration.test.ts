@@ -23,6 +23,10 @@ import { createTestCreator, removeTestCreator, TEST_CREATOR } from "./test-creat
 type GatewayModules = {
   app: { createHandler: (o: unknown) => http.RequestListener };
   config: { loadConfig: (env: Record<string, string>) => unknown };
+  attestation: {
+    linkAttest: (key: string, i: { creatorId: string; requestId: string; envelope: unknown }) => string;
+    attest: (key: string, i: { requestId: string; plaintext: string; signature: string }) => string;
+  };
   adapters: { createAdapter: (config: unknown) => unknown };
   storedSignature: {
     createStoredSignatureVerifier: (o: {
@@ -40,6 +44,8 @@ type GatewayModules = {
 };
 
 const GATEWAY_TOKEN = "e2e-gateway-token-".padEnd(48, "x");
+// 게이트웨이 도장 비밀 값(GATEWAY_ATTEST_KEY) — 연결 도장·승인 도장을 이 값으로 찍고 다시 계산한다(approval-signature INV-S16 연결 도장)
+const GATEWAY_ATTEST_KEY = "e2e-attest-key-".padEnd(48, "y");
 const gatewayDir = new URL("../../sign-gateway/lib/", import.meta.url);
 const load = async <T,>(name: string): Promise<T> => (await import(/* @vite-ignore */ new URL(name, gatewayDir).href)) as T;
 
@@ -76,7 +82,7 @@ async function startGateway(
   testSite: boolean,
   verifyStoredSignature?: (i: { signature: string; plaintext: string }) => Promise<boolean>,
 ): Promise<{ url: string; close: () => void }> {
-  const config = mods.config.loadConfig({ SIGN_ADAPTER: "test", GATEWAY_TOKEN, LISTEN_HOST: "127.0.0.1", LISTEN_PORT: "8443" });
+  const config = mods.config.loadConfig({ SIGN_ADAPTER: "test", GATEWAY_TOKEN, GATEWAY_ATTEST_KEY, LISTEN_HOST: "127.0.0.1", LISTEN_PORT: "8443" });
   const kmsCfg = { keyId: "arn:aws:kms:ap-northeast-2:123456789012:key/11111111-2222-3333-4444-555555555555", accessKeyId: "AKIA-E2E", secretAccessKey: "e2e" };
   const printers = createGatewayDecryptors({
     // 게이트웨이가 넘기는 것과 같은 값 — 운영 고정, 시험 사이트 표시는 그 게이트웨이 설정에 있을 때만
@@ -133,7 +139,18 @@ async function approveViaGateway(gw: string, requestId: string): Promise<{ metho
   expect(started.result).toBe("started");
   const signId = started.sign_request_id!;
   const plaintext = started.plaintext!;
-  const req = await gatewayPost(gw, "/v1/sign/requests", { requestId: signId, plaintext, requestMessage: "팬꾹 선물 수령 승인", signer: { envelope: started.envelope, creatorId: started.creator_id } });
+  // INV-S16 연결 도장: 시험 크리에이터의 연결 줄에 이 게이트웨이 비밀 값으로 찍은 도장을 적고(시드 도장은 가짜 창구 값이라 여기서는 맞지 않는다),
+  // 앱처럼 DB 가 돌려준 연결 요청 ID·도장을 용도 「승인」과 함께 넘긴다 — 게이트웨이가 다시 계산해 맞아야 카카오톡(여기서는 시험 어댑터)을 부른다
+  const linkRequestId = started.link_request_id!;
+  const linkAttestation = mods.attestation.linkAttest(GATEWAY_ATTEST_KEY, { creatorId: started.creator_id!, requestId: linkRequestId, envelope: started.envelope });
+  psql(`update pii.signature_links set attestation = '${linkAttestation}' where creator_id = '${started.creator_id}' and link_request_id = '${linkRequestId}'`);
+  const req = await gatewayPost(gw, "/v1/sign/requests", {
+    requestId: signId,
+    plaintext,
+    requestMessage: "팬꾹 선물 수령 승인",
+    purpose: "approval",
+    signer: { envelope: started.envelope, creatorId: started.creator_id, linkRequestId, linkAttestation },
+  });
   expect(req.status).toBe(201);
   await recordSignTx(signId, actor, req.json.txId as string);
   const res = await gatewayPost(gw, `/v1/sign/requests/${signId}/result`, { txId: req.json.txId, plaintext });
@@ -170,6 +187,7 @@ beforeAll(async () => {
   mods = {
     app: await load("app.mjs"),
     config: await load("config.mjs"),
+    attestation: await load("attestation.mjs"),
     adapters: await load("adapters/index.mjs"),
     storedSignature: await load("stored-signature.mjs"),
     kms: await load("kms.mjs"),
@@ -257,6 +275,7 @@ describe("전 흐름 — 등록 → 승인 → 복호화 → 라벨 출력 (게�
       pki = (await import(/* @vite-ignore */ new URL("../../sign-gateway/test/helpers/pki.mjs", import.meta.url).href)) as TestPki;
       testCa = pki.makePki();
       verifier = mods.storedSignature.createStoredSignatureVerifier({
+        attestKey: GATEWAY_ATTEST_KEY,
         anchors: [testCa.ca.x509],
         ocspPost: async (_url, body) => pki.makeOcspResponse({ request: body, responderKey: testCa.ca.key }),
       });
@@ -267,6 +286,12 @@ describe("전 흐름 — 등록 → 승인 → 복호화 → 라벨 출력 (게�
       psql(
         `set session_replication_role = replica; update public.approval_signatures set method = 'kakao', signature = '${signature.replace(/'/g, "''")}' where request_id = '${requestId.replace(/'/g, "''")}';`,
       );
+    }
+    /** INV-P4 (a) 확인 도장 — 게이트웨이가 승인 때 찍었을 도장(용도 「승인」)을 그 서명 요청에 심는다 */
+    function plantApprovalAttestation(requestId: string, plaintext: string, signature: string): void {
+      const signId = psql(`select s.sign_request_id from public.approval_signatures s where s.request_id = '${requestId.replace(/'/g, "''")}'`);
+      const stamp = mods.attestation.attest(GATEWAY_ATTEST_KEY, { requestId: signId, plaintext, signature });
+      psql(`insert into public.approval_attestations (sign_request_id, attestation) values ('${signId}', '${stamp}')`);
     }
     function signRequestPlaintext(requestId: string): string {
       return psql(
@@ -305,6 +330,7 @@ describe("전 흐름 — 등록 → 승인 → 복호화 → 라벨 출력 (게�
         const plaintext = signRequestPlaintext(order.requestId);
         const cms = pki.makeSignedData({ content: Buffer.from(plaintext, "utf8"), signer: testCa.leaf }).toString("base64");
         plantKakao(order.requestId, cms);
+        plantApprovalAttestation(order.requestId, plaintext, cms);
         const qr = await receiveAndInspect(order.boxIds[0]!);
         const res = await createGatewayLabelPrinters({ url: prodGw.url, token: GATEWAY_TOKEN }).printLabel({ qr, accessToken: await tokenOf("fankkuk_admin") });
         expect(res).toMatchObject({ kind: "printed", label: LABEL });

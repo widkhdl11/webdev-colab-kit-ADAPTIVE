@@ -3,6 +3,8 @@
 // 프로세스가 뜰 때 Ed25519 키 쌍을 만들고 그 키로 서명한다. 돌려주는 서명 방식은 항상 "fake" 라서
 // 앱 쪽 DB 는 가짜 서명 허용 줄이 없는 운영 DB 에서 이 결과를 받지 않는다(승인 서명 INV-S11).
 //
+// 용도(purpose)·연결 도장 확인과 결과의 도장은 어댑터 밖(lib/app.mjs)에서 한다 — 이 어댑터도 드림시큐리티와 똑같이 거친다(approval-signature INV-S16).
+//
 // signer.outcome 으로 결과를 고를 수 있다(시험용):
 //   signed(기본) · pending · rejected · expired · tampered(다른 원문에 서명) · badsig(서명 값 훼손)
 

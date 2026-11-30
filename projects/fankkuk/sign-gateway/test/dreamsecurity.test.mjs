@@ -10,7 +10,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { createAdapter } from "../lib/adapters/index.mjs";
-import { attest } from "../lib/attestation.mjs";
+import { attest, linkAttest } from "../lib/attestation.mjs";
 import { createHandler } from "../lib/app.mjs";
 import { ConfigError, loadConfig } from "../lib/config.mjs";
 import { assertAllowedUrl, OutboundTimeoutError } from "../lib/outbound.mjs";
@@ -207,12 +207,21 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
       headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
       body: JSON.stringify(body),
     });
+  // 승인 요청(용도 approval) — 그 연결의 연결 도장을 같이 보낸다(approval-signature INV-S16). 크리에이터 ID 를 바꾸는 시험은 바꾼 값으로 도장을 찍어
+  // 연결 도장 확인을 지나 어댑터의 봉투 대조(400)까지 가게 한다
   const start = async (identity = IDENTITY, extra = {}) => {
+    const envelope = sealIdentity(identity, kms.publicKey);
+    const creatorId = "creatorId" in extra ? extra.creatorId : identity.creatorId;
+    const link =
+      typeof creatorId === "string" && creatorId.length > 0
+        ? { linkRequestId: "link_1", linkAttestation: linkAttest(ATTEST_KEY, { creatorId, requestId: "link_1", envelope }) }
+        : {};
     const res = await call("/v1/sign/requests", {
       requestId: "req_1",
       plaintext: PLAINTEXT,
       requestMessage: REQUEST_MESSAGE,
-      signer: { envelope: sealIdentity(identity, kms.publicKey), creatorId: identity.creatorId, ...extra },
+      purpose: "approval",
+      signer: { envelope, creatorId: identity.creatorId, ...link, ...extra },
     });
     return res;
   };
@@ -516,7 +525,7 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
   it("INV-U20: 풀 수 없는 wrappedKey(KMS 가 암호문을 거부) → 400 invalid_signer — 장애(502)가 아니다", async () => {
     const sealed = sealIdentity(IDENTITY, kms.publicKey);
     const junk = { ...sealed, wrappedKey: crypto.randomBytes(256).toString("base64") };
-    const res = await call("/v1/sign/requests", { requestId: "r", plaintext: PLAINTEXT, requestMessage: REQUEST_MESSAGE, signer: { envelope: junk, creatorId: IDENTITY.creatorId, phone: IDENTITY.phone, minAge: 14 } });
+    const res = await call("/v1/sign/requests", { requestId: "r", plaintext: PLAINTEXT, requestMessage: REQUEST_MESSAGE, purpose: "link", signer: { envelope: junk, creatorId: IDENTITY.creatorId, phone: IDENTITY.phone, minAge: 14 } });
     assert.equal(res.status, 400);
     assert.deepEqual(await res.json(), { error: "invalid_signer" });
   });
@@ -554,7 +563,7 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
       const res = await fetch(`http://127.0.0.1:${s2.address().port}/v1/sign/requests`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({ requestId: "req_1", plaintext: PLAINTEXT, requestMessage: REQUEST_MESSAGE, signer: { envelope: sealIdentity(IDENTITY, kms.publicKey), creatorId: IDENTITY.creatorId } }),
+        body: JSON.stringify({ requestId: "req_1", plaintext: PLAINTEXT, requestMessage: REQUEST_MESSAGE, purpose: "link", signer: { envelope: sealIdentity(IDENTITY, kms.publicKey), creatorId: IDENTITY.creatorId } }),
       });
       assert.equal(res.status, 503);
       assert.deepEqual(await res.json(), { error: "adapter_not_ready" });
@@ -599,7 +608,7 @@ describe("드림시큐리티 어댑터 준비 상태", () => {
       const res = await fetch(`http://127.0.0.1:${server.address().port}/v1/sign/requests`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({ requestId: "r1", plaintext: "p", requestMessage: "m", signer: { envelope: {} } }),
+        body: JSON.stringify({ requestId: "r1", plaintext: "p", requestMessage: "m", purpose: "link", signer: { envelope: {}, creatorId: "creator-1" } }),
       });
       assert.equal(res.status, 503);
       assert.deepEqual(await res.json(), { error: "adapter_not_ready" });

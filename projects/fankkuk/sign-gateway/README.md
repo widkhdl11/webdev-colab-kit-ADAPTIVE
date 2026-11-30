@@ -20,8 +20,8 @@ Vercel 앱 서버 ──(HTTPS + 게이트웨이 토큰)──▶ 이 서버 ─
 | 요청 | 본문 | 응답 |
 |---|---|---|
 | `GET /healthz` (토큰 없음) | — | `{ ok: true }` — 어댑터 준비 여부는 로그(`journalctl`) 첫 줄에 |
-| `POST /v1/sign/requests` | `{ requestId, plaintext(1024자 이하), requestMessage(1~40자), signer }` | `201 { requestId, txId, expiresAt }` — `expiresAt` 은 요청 + 5분 |
-| `POST /v1/sign/requests/:requestId/result` | `{ txId, plaintext }` | `200 { requestId, state }` — `pending`·`rejected`·`expired`, 또는 `signed` 이면 `method`(`kakao`·`fake`)·`signedPlaintext`·`signature`(전자서명문 base64)·`signedAt` 도 |
+| `POST /v1/sign/requests` | `{ requestId, plaintext(1024자 이하), requestMessage(1~40자), purpose, signer }` — `purpose` 는 `link`·`approval`·`address`(없거나 다르면 400 `invalid_purpose`). `approval`·`address` 는 `signer.linkRequestId`·`signer.linkAttestation`(연결 도장)이 필요하다 | `201 { requestId, txId, expiresAt }` — `expiresAt` 은 요청 + 5분 · 연결 도장이 다르거나 없으면 드림시큐리티를 부르기 전에 409 `link_attestation_mismatch` |
+| `POST /v1/sign/requests/:requestId/result` | `{ txId, plaintext }` | `200 { requestId, state }` — `pending`·`rejected`·`expired`, 또는 `signed` 이면 `method`(`kakao`·`fake`)·`signedPlaintext`·`signature`(전자서명문 base64)·`signedAt` 도. 요청 때 용도가 `link` 면 `linkAttestation`, `approval` 이면 `attestation` 이 붙는다(`address` 는 없음 · 요청을 기억하지 못하면(재시작) 없음) |
 
 - 모든 `POST` 는 `Authorization: Bearer <토큰>` 이 있어야 한다. 없거나 틀리면 401.
 - `signed` 는 이 서버가 서명 값을 직접 검증했고, 서명된 원문이 보낸 `plaintext` 와 바이트 단위로 같을 때만 나온다.
@@ -130,7 +130,8 @@ Supabase 프로젝트의 JWT 비밀을 붙여 넣으면 복호화 전용 역할(
 
 ## 확인 도장 (`GATEWAY_ATTEST_KEY`, INV-P4 (a))
 
-카카오 서명 결과를 확인한 순간 이 비밀 값으로 (서명 요청 ID · 원문 · 서명값)에 HMAC-SHA256 을 계산해 결과에 `attestation` 으로 붙인다(`lib/attestation.mjs`).
+승인 서명 결과를 확인한 순간 이 비밀 값으로 (용도 approval · 서명 요청 ID · 원문 · 서명값)에 HMAC-SHA256 을 계산해 결과에 `attestation` 으로 붙인다(`lib/attestation.mjs`).
+연결 서명(설정 연결·가입 3단계) 결과에는 같은 비밀 값으로 (용도 link · 크리에이터 ID · 연결 요청 ID · 봉투 해시)에 찍은 `linkAttestation` 을 붙이고, 앱이 연결 기록과 함께 저장한다. 승인·주소 등록 서명 요청 때 이 서버가 다시 계산해 맞을 때만 카카오톡을 보낸다(approval-signature INV-S16). 비밀 값이 없으면 모든 서명 요청이 503 이다.
 앱은 승인 기록 옆 `approval_attestations` 에 저장하고, 송장 출력 때 이 서버가 다시 계산해 맞을 때만 주소를 연다.
 값은 이 서버의 env 에만 둔다. 없으면 카카오 서명 요청은 503, 송장 출력은 카카오 기록을 거부한다(재시작 로그 `invoice kakao-signature-check=false`).
 **한 번 정하면 바꾸지 않는다** — 바꾸면 그 전에 승인된 상자의 송장이 모두 거부된다.

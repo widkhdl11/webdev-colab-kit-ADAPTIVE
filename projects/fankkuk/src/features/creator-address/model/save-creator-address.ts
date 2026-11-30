@@ -55,6 +55,9 @@ const startRow = z.object({
   expires_at: z.string().nullable(),
   envelope: z.unknown(),
   creator_id: z.string().uuid().nullable(),
+  // INV-S16: 새 요청일 때 그 연결의 연결 요청 ID·연결 도장(manual/0041 전 DB 에는 칸이 없다)
+  link_request_id: z.string().nullable().optional(),
+  link_attestation: z.string().nullable().optional(),
 });
 const requestRow = z.object({
   state: z.enum(["pending", "saved", "rejected", "expired", "failed", "not_found"]),
@@ -121,9 +124,16 @@ export async function startCreatorAddressSign(deps: Deps, body: unknown): Promis
   if (row.result === "pending") return { ok: true, state: "waiting", requestId: row.request_id, expiresAt: row.expires_at };
 
   // INV-P22 ①: 서명 대상은 승인 서명 연결 봉투로 지정한다 — 앱 서버는 열지 않고 넘긴다
-  const link = parseEnvelope(row.envelope);
-  if (!link) throw new Error("연결 봉투 꼴이 아니다");
+  const linkEnvelope = parseEnvelope(row.envelope);
+  if (!linkEnvelope) throw new Error("연결 봉투 꼴이 아니다");
   if (!row.creator_id) throw new Error("주소 서명 요청 응답에 크리에이터 ID 가 없다");
+  // approval-signature INV-S16 S16f: 연결 도장이 없으면(manual/0041 전 DB) 게이트웨이에 보내지 않는다 — 그 요청을 끝낸다(닫힌 쪽)
+  if (!row.link_request_id || !row.link_attestation) {
+    console.error("주소 서명 요청 응답에 연결 도장이 없다");
+    await closeRequest(deps, g.actor, row.request_id);
+    return NOT_SENT;
+  }
+  const link = { requestId: row.link_request_id, attestation: row.link_attestation };
   // 창구 호출이 예외를 던져도 보내지 못한 것으로 친다 — 거래 ID 없는 요청을 기다림으로 남기면 같은 주소로 다시 누를 때 그것을 이어 보인다
   let sent: Awaited<ReturnType<ApprovalSigner["requestSignature"]>>;
   try {
@@ -131,8 +141,10 @@ export async function startCreatorAddressSign(deps: Deps, body: unknown): Promis
       requestId: row.request_id,
       plaintext: row.payload,
       requestMessage: ADDRESS_SIGN_REQUEST_MESSAGE,
-      envelope: link,
+      envelope: linkEnvelope,
       creatorId: row.creator_id,
+      purpose: "address",
+      link,
     });
   } catch (e) {
     console.error(`주소 서명 요청을 보내다 오류: ${e instanceof Error ? e.name : typeof e}`);

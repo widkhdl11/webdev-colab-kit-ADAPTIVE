@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createTestAccount, device, removeTestAccounts, type TestAccount } from "./account-fixtures";
-import { adminClient, anonClient, deleteTestOrders, followForTest, linkTestSignature, psql, SEED } from "./helpers";
+import { adminClient, anonClient, deleteTestOrders, followForTest, linkTestSignature, psql, SEED, testLinkAttestation } from "./helpers";
 
 // 승인 서명 연결하기 — approval-signature INV-S16 (S16·S16b·S16c) · creator-link INV-E15 (S15). manual/0027 이 적용돼 있어야 한다.
 // 앱의 서명 창구 대신 같은 DB 함수를 서비스 키로 부른다 — 시험 창구(fake)는 저장된 원문을 그대로 돌려주므로 그 값을 넣는다.
@@ -55,8 +55,16 @@ async function start(actorId: string, env = envelope(), method = "fake", ip = ip
   return row;
 }
 
-async function settle(actorId: string, requestId: string, signed: string | null, outcome = "signed") {
-  const r = await adminClient().rpc("settle_signature_link", { p_actor_id: actorId, p_request_id: requestId, p_outcome: outcome, p_signed_content: signed, p_method: "fake" });
+/** 결과 적기 — manual/0041 뒤에는 게이트웨이 연결 도장(시험용 꼴 맞춘 값)을 같이 넘긴다(approval-signature INV-S16 S16h) */
+async function settle(actorId: string, requestId: string, signed: string | null, outcome = "signed", stamp: string | null = testLinkAttestation()) {
+  const r = await adminClient().rpc("settle_signature_link", {
+    p_actor_id: actorId,
+    p_request_id: requestId,
+    p_outcome: outcome,
+    p_signed_content: signed,
+    p_method: "fake",
+    p_link_attestation: stamp,
+  });
   if (r.error) throw new Error(`settle_signature_link: ${r.error.message}`);
   return (r.data as { result: string; linked_at: string | null }[])[0]!;
 }
@@ -92,9 +100,9 @@ describe("INV-S16: 승인 서명 연결", () => {
     const done = await settle(c.account.userId, req.request_id!, req.payload);
     expect(done.result).toBe("linked");
     expect(await linked(c.creatorId)).toBe(true);
-    // 저장된 것은 봉투 그대로 + 방식 + 때(연결한 때·가입 3단계에서 연결한 때 — manual/0037, signup INV-U12 정함) — 평문 칸이 없다
+    // 저장된 것은 봉투 그대로 + 방식 + 때(연결한 때·가입 3단계에서 연결한 때 — manual/0037, signup INV-U12 정함) + 연결 도장과 그 요청 ID(manual/0041) — 평문 칸이 없다
     expect(psql(`select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'pii' and table_name = 'signature_links'`)).toBe(
-      "creator_id,envelope,linked_at,method,signup_linked_at",
+      "attestation,creator_id,envelope,link_request_id,linked_at,method,signup_linked_at",
     );
     expect(JSON.parse(psql(`select envelope::text from pii.signature_links where creator_id = '${c.creatorId}'`))).toEqual(env);
     expect(psql(`select method from pii.signature_links where creator_id = '${c.creatorId}'`)).toBe("fake");
@@ -115,7 +123,7 @@ describe("INV-S16: 승인 서명 연결", () => {
     expect(await linked(c.creatorId)).toBe(true);
     // 화면 쪽 키로는 연결 요청·결과 함수를 부를 수 없다
     expect((await me.rpc("start_signature_link", { p_actor_id: c.account.userId, p_envelope: envelope(), p_method: "fake", p_ip_hash: ipHash() })).error).not.toBeNull();
-    expect((await anonClient().rpc("settle_signature_link", { p_actor_id: c.account.userId, p_request_id: req.request_id, p_outcome: "signed", p_signed_content: req.payload, p_method: "fake" })).error).not.toBeNull();
+    expect((await anonClient().rpc("settle_signature_link", { p_actor_id: c.account.userId, p_request_id: req.request_id, p_outcome: "signed", p_signed_content: req.payload, p_method: "fake", p_link_attestation: testLinkAttestation() })).error).not.toBeNull();
   });
 
   it("INV-S16 S16c (실패경로): 원문이 다르면·창구가 실패로 답하면·5분이 지나면·게이트웨이 거래 ID 가 없으면 연결되지 않는다", async () => {

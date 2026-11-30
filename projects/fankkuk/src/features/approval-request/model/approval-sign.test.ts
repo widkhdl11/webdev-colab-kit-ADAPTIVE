@@ -47,7 +47,9 @@ const startRow = (result: string, extra: Record<string, unknown> = {}) => ({
   data: [{ result, sign_request_id: null, plaintext: null, expires_at: null, envelope: null, creator_id: null, ...extra }],
 });
 const CREATOR = "c0000000-0000-4000-8000-000000000001";
-const started = startRow("started", { sign_request_id: SIGN, plaintext: PLAIN, expires_at: EXP, envelope: ENV, creator_id: CREATOR });
+const LINK_REQ = "22222222-3333-4444-8555-666666666666";
+const LINK_STAMP = "L".repeat(43);
+const started = startRow("started", { sign_request_id: SIGN, plaintext: PLAIN, expires_at: EXP, envelope: ENV, creator_id: CREATOR, link_request_id: LINK_REQ, link_attestation: LINK_STAMP });
 const currentRow = (result: string, extra: Record<string, unknown> = {}) => ({
   data: [{ result, sign_request_id: null, state: null, plaintext: null, gateway_tx_id: null, method: null, expires_at: null, ...extra }],
 });
@@ -64,8 +66,22 @@ describe("INV-S17: 「승인」을 누를 때 서명 요청을 만든다", () =>
       { fn: "start_approval_sign", args: { p_actor_id: HARU.userId, p_request_id: REQ, p_method: "fake" } },
       { fn: "record_approval_sign_tx", args: { p_actor_id: HARU.userId, p_sign_request_id: SIGN, p_tx_id: "tx_1" } },
     ]);
-    expect(s.asked.requested).toEqual([{ requestId: SIGN, plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: ENV, creatorId: CREATOR }]);
+    // INV-S16 S16g: 용도 approval 과 DB 가 돌려준 그 연결의 연결 도장을 같이 넘긴다 — 게이트웨이가 다시 계산해 맞을 때만 카카오톡을 보낸다
+    expect(s.asked.requested).toEqual([
+      { requestId: SIGN, plaintext: PLAIN, requestMessage: "팬꾹 선물 수령 승인", envelope: ENV, creatorId: CREATOR, purpose: "approval", link: { requestId: LINK_REQ, attestation: LINK_STAMP } },
+    ]);
     expect(APPROVAL_REQUEST_MESSAGE).toBe("팬꾹 선물 수령 승인");
+  });
+
+  it("INV-S16 S16f (실패경로): DB 가 새 요청에 연결 도장을 돌려주지 않으면(0041 전 DB 등) 창구에 보내지 않고 그 요청을 끝낸다", async () => {
+    for (const missing of [{ link_request_id: null }, { link_attestation: null }, { link_request_id: undefined, link_attestation: undefined }]) {
+      const row = { ...started.data[0], ...missing };
+      const f = fakeAdmin({ start_approval_sign: { data: [row] }, close_approval_sign: { data: "closed" } });
+      const s = spySigner();
+      expect(await startApprovalSign({ admin: f.admin, viewer: HARU, signer: s.signer }, { requestId: REQ }), JSON.stringify(missing)).toMatchObject({ ok: false, status: 503 });
+      expect(s.asked.requested).toEqual([]);
+      expect(f.calls.at(-1)).toEqual({ fn: "close_approval_sign", args: { p_actor_id: HARU.userId, p_sign_request_id: SIGN, p_outcome: "failed" } });
+    }
   });
 
   it("INV-S17 S17b: 기다리는 요청이 있으면(DB 가 pending) 창구에 다시 보내지 않고 그 요청을 이어 보인다", async () => {

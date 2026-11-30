@@ -9,7 +9,7 @@ import { ConfigError, loadConfig } from "../lib/config.mjs";
 import { OutboundBlockedError, assertAllowedUrl, guardedLookup, isBlockedAddress } from "../lib/outbound.mjs";
 
 const TOKEN = "t".repeat(40);
-const baseEnv = { SIGN_ADAPTER: "test", GATEWAY_TOKEN: TOKEN, LISTEN_HOST: "127.0.0.1", LISTEN_PORT: "8443" };
+const baseEnv = { SIGN_ADAPTER: "test", GATEWAY_TOKEN: TOKEN, GATEWAY_ATTEST_KEY: "k".repeat(48), LISTEN_HOST: "127.0.0.1", LISTEN_PORT: "8443" };
 
 describe("설정", () => {
   it("어댑터 이름이 없으면 뜨지 않는다", () => {
@@ -98,7 +98,8 @@ describe("HTTP 흐름 (시험 어댑터)", () => {
   const plaintext = "req_1|FK-0001|2026-10-28T00:00:00Z|abc123";
 
   async function requestThenResult(outcome, resultPlaintext = plaintext, requestId = "req_1") {
-    const r1 = await call("/v1/sign/requests", { requestId: "req_1", plaintext, requestMessage: "팬꾹 선물 수령 승인", signer: { subjectId: "creator-1", outcome } });
+    // 용도 link(승인 서명 연결) — 연결 도장 확인 없이 지나는 요청. 도장 흐름 자체는 link-attestation.test.mjs 가 본다
+    const r1 = await call("/v1/sign/requests", { requestId: "req_1", plaintext, requestMessage: "팬꾹 승인 서명 연결", purpose: "link", signer: { creatorId: "creator-1", envelope: { v: 1 }, outcome } });
     assert.equal(r1.status, 201);
     const { txId } = await r1.json();
     return call(`/v1/sign/requests/${requestId}/result`, { txId, plaintext: resultPlaintext });
@@ -123,8 +124,8 @@ describe("HTTP 흐름 (시험 어댑터)", () => {
     assert.equal(body.signedPlaintext, plaintext);
     assert.ok(body.signature);
     assert.ok(!Number.isNaN(Date.parse(body.signedAt)));
-    // INV-S12: 서명자 식별값·인증서는 응답에 없다
-    assert.deepEqual(Object.keys(body).sort(), ["method", "requestId", "signature", "signedAt", "signedPlaintext", "state"]);
+    // INV-S12: 서명자 식별값·인증서는 응답에 없다 — 연결 요청이라 연결 도장(INV-S16)만 더 실린다
+    assert.deepEqual(Object.keys(body).sort(), ["linkAttestation", "method", "requestId", "signature", "signedAt", "signedPlaintext", "state"]);
   });
 
   it("대기·거절·만료는 상태만", async () => {
