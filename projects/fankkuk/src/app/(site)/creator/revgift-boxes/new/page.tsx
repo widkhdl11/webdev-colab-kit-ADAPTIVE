@@ -12,7 +12,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "선물함 만들기 — 팬꾹" };
+export const metadata: Metadata = { title: "선물함 만들기" };
 
 // 옛 링크·알림용 — 선물함 목록에 만들기 모달을 연 채로 보인다(UX 명세 creator-revgifts-new 「바꾼 뒤 — 자리」). 만들기 판정은 DB 함수가 로그인 토큰으로 한다(INV-GB3).
 export default async function Page() {

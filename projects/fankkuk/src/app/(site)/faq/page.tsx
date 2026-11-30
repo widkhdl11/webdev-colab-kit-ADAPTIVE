@@ -8,7 +8,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "자주 묻는 질문 — 팬꾹" };
+export const metadata: Metadata = { title: "자주 묻는 질문" };
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다.
 export default async function Page() {

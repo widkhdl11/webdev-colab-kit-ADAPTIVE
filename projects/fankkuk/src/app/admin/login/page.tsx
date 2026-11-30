@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // 운영자 로그인 (admin-console INV-K13). 관리자 틀(운영자 판정 레이아웃) 밖에 있다 — 로그인하지 않은 사람이 보는 화면이라서.
 // 이미 운영자로 로그인했으면 화면을 보이지 않고 돌아갈 관리자 주소로 보낸다. 팬·크리에이터로 로그인했으면 그대로 보인다(운영자로 다시 로그인할 수 있게).
 // 검색엔진에 싣지 않는다.
-export const metadata: Metadata = { title: "팬꾹 운영자 로그인", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { absolute: "팬꾹 운영자 로그인" }, robots: { index: false, follow: false } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const raw = (await searchParams).next;

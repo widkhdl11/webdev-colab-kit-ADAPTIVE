@@ -31,7 +31,7 @@ const publicCreator = cache(async (creatorId: string) => (await readCreatorCards
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const creator = await publicCreator(id);
-  if (!creator && (await withdrawnId(id))) return { title: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹`, robots: { index: false } };
+  if (!creator && (await withdrawnId(id))) return { title: { absolute: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹` }, robots: { index: false } };
   if (!creator || oldPageRouteOf(creator).kind === "redirect") return {};
   return creatorLinkMetadata(creator, requestOrigin(await headers()), (await readCreatorLinkExtras(createPublicReadSupabase(), creator.id)).look);
 }

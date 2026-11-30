@@ -7,7 +7,7 @@ import { loadSession } from "@/widgets/site-header/api/session-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "번호 라벨 — 팬꾹" };
+export const metadata: Metadata = { title: "번호 라벨" };
 
 // 번호 라벨 인쇄 (revgift-box INV-GB9·GB10) — 선물함 주인만, 상자 보내 주세요부터. 인쇄용이라 머리·바닥 틀 없이 그린다.
 // 주인이 아니거나 아직 상자 고르기 전이면 없는 주소.

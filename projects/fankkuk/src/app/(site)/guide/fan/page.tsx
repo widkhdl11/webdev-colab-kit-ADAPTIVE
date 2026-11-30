@@ -8,7 +8,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "팬 이용 안내 — 팬꾹" };
+export const metadata: Metadata = { title: "팬 이용 안내" };
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다. 끝 행동 버튼은 로그인 전에만(S05-2, 2026-11-21).
 export default async function Page() {

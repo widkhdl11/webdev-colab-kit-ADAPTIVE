@@ -42,9 +42,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (route.kind === "not_found") {
     const verifying = await verifyingHandle(handle);
     // 확인 전이라 찾기·미리보기에 나오지 않게 한다(INV-V22)
-    if (verifying) return { title: `${verifying.name} — 팬꾹`, robots: { index: false } };
+    if (verifying) return { title: { absolute: `${verifying.name} — 팬꾹` }, robots: { index: false } };
   }
-  if (route.kind === "not_found" && (await withdrawnHandle(handle))) return { title: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹`, robots: { index: false } };
+  if (route.kind === "not_found" && (await withdrawnHandle(handle))) return { title: { absolute: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹` }, robots: { index: false } };
   if (route.kind !== "show") return {};
   const creator = await publicCreator(route.creatorId);
   return creator ? creatorLinkMetadata(creator, requestOrigin(await headers()), (await readCreatorLinkExtras(createPublicReadSupabase(), creator.id)).look) : {};

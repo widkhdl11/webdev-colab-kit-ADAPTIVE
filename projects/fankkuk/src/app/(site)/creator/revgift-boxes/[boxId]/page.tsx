@@ -16,7 +16,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "신청 관리 — 팬꾹" };
+export const metadata: Metadata = { title: "신청 관리" };
 
 // 신청 관리 창(크리에이터, revgift-box INV-GB7·GB9). 읽기 함수가 주인 본인일 때만 돌려준다 — 아니면 없는 주소.
 // 신청 받는 중이면 목록 + 신청 관리 모달, 그 밖은 단계 페이지. 신청 링크는 서버가 만든다(비공개면 초대 토큰 — 주인에게만 보인다).

@@ -9,7 +9,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "개인정보처리방침 — 팬꾹" };
+export const metadata: Metadata = { title: "개인정보처리방침" };
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다(about·support 와 같다). ?v=버전 은 이용약관과 같다.
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string | string[] }> }) {

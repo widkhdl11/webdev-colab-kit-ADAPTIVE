@@ -12,7 +12,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "팬에게 보내기 — 팬꾹" };
+export const metadata: Metadata = { title: "팬에게 보내기" };
 
 // 팬에게 보내기 — 내 선물함 목록 + 설명(크리에이터, revgift-box). 읽기 함수가 로그인한 크리에이터의 선물함만 돌려준다.
 // 만들기·신청 관리는 이 페이지 위 모달이다(주소는 그대로).

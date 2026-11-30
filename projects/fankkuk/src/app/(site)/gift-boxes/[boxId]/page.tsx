@@ -10,7 +10,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "선물함 신청 — 팬꾹", robots: { index: false } };
+export const metadata: Metadata = { title: "선물함 신청", robots: { index: false } };
 
 // 팬 신청 화면(revgift-box INV-GB4·GB6·GB9 · 화면 명세 docs/ux/pages/gift-boxes-boxId.md).
 // 비공개 선물함은 초대 링크의 토큰(?invite=)이 맞아야 보인다 — 틀리거나 없으면 없는 주소와 같다(DB 읽기 함수가 판정).
