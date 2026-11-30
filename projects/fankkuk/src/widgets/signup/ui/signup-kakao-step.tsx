@@ -311,11 +311,11 @@ export function SignupKakaoStep({ sealingKeyPem, phone, onPhoneChange, onPrev, o
               <ol className={s["kakao-list"]}>
                 <li>
                   <span>
-                    <strong className="nw">{sentPhone}</strong>의 카카오톡으로 서명 요청을 보냈습니다.
+                    <strong className="nw">{sentPhone}</strong>의 카카오톡을 열어 주세요.
                   </span>
                 </li>
                 <li>
-                  <span>카카오톡에서 요청을 열고 인증을 완료해 주세요.</span>
+                  <span>받은 요청에서 인증을 완료해 주세요.</span>
                 </li>
               </ol>
               <p className={`hint ${s.again}`}>
@@ -354,7 +354,7 @@ export function SignupKakaoStep({ sealingKeyPem, phone, onPhoneChange, onPrev, o
               aria-busy={locked || undefined}
             >
               <KakaoBubble />
-              {phase === "waiting" ? "확인 기다리는 중" : "카카오톡 인증 요청"}
+              {phase === "waiting" ? "본인인증 요청을 보냈습니다" : "카카오톡 인증 요청"}
             </button>
           )}
         </div>

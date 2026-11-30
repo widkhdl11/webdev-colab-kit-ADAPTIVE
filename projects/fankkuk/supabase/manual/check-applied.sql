@@ -76,7 +76,10 @@ from (values
            '크리에이터 주소 저장 서명 요청 표'),
   ('0041', to_regprocedure('pii.valid_signature_link(uuid)') is not null,
            '승인 서명 연결 도장 — 도장 있는 연결만 연결'),
-  ('0042', exists (select 1 from body where name = 'public.start_signup_sign' and position(') >= 10 then' in def) > 0),
-           '카카오톡 서명 요청 한도 1시간·하루 10번')
+  ('0042', exists (select 1 from body where name = 'public.start_creator_address_sign'
+                   and (position('v_day_start) >= 10 then' in def) > 0 or position('v_day_start) >= 20 then' in def) > 0)),
+           '카카오톡 서명 요청 한도 1시간·하루 10번'),
+  ('0043', exists (select 1 from body where name = 'public.start_creator_address_sign' and position('v_day_start) >= 20 then' in def) > 0),
+           '카카오톡 서명 요청 한도 1시간·하루 20번')
 ) as v(file, applied, marker)
 order by file;

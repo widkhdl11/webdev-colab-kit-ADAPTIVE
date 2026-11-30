@@ -172,7 +172,7 @@ describe("INV-P22 ①②: 요청으로는 저장하지 않고, 검증된 서명 
   });
 });
 
-describe("INV-P22 ③: 기다리는 요청 하나 · 1시간 10번", () => {
+describe("INV-P22 ③: 기다리는 요청 하나 · 1시간 20번", () => {
   it("INV-P22 S22b: 같은 봉인 주소로 다시 누르면 같은 요청(pending) — 새 줄이 생기지 않는다. 「다시 보내기」(resend)는 앞 요청을 끝내고 새로", async () => {
     const env = sampleEnvelope();
     const first = await start(env);
@@ -187,15 +187,15 @@ describe("INV-P22 ③: 기다리는 요청 하나 · 1시간 10번", () => {
     expect(psql(`select count(*) from pii.creator_address_sign_requests where creator_id = '${CREATOR_ID}' and state = 'pending'`)).toBe("1");
   });
 
-  it("INV-P22 S22b (실패경로): 같은 크리에이터 1시간 안 열 번 뒤 열한 번째는 요청 없음·한도 답 (2026-11-30 5 → 10, manual/0042)", async () => {
-    for (let i = 0; i < 10; i += 1) expect((await start(sampleEnvelope(), { resend: true })).result).toBe("started");
+  it("INV-P22 S22b (실패경로): 같은 크리에이터 1시간 안 스무 번 뒤 스물한 번째는 요청 없음·한도 답 (2026-11-30 5 → 10 → 20, manual/0042·0043)", async () => {
+    for (let i = 0; i < 20; i += 1) expect((await start(sampleEnvelope(), { resend: true })).result).toBe("started");
     const rows = psql(`select count(*) from pii.creator_address_sign_requests where creator_id = '${CREATOR_ID}'`);
     expect((await start(sampleEnvelope(), { resend: true })).result).toBe("too_many");
     expect(psql(`select count(*) from pii.creator_address_sign_requests where creator_id = '${CREATOR_ID}'`)).toBe(rows);
   });
 
-  it("INV-P22 S22b (실패경로): 1시간이 지났어도 오늘(한국 시간) 열 번이면 하루 한도 답", async () => {
-    for (let i = 0; i < 10; i += 1) await start(sampleEnvelope(), { resend: true });
+  it("INV-P22 S22b (실패경로): 1시간이 지났어도 오늘(한국 시간) 스무 번이면 하루 한도 답", async () => {
+    for (let i = 0; i < 20; i += 1) await start(sampleEnvelope(), { resend: true });
     // 다섯 줄을 1시간 전으로 — 단 오늘 안(자정 직후에 돌리면 어제로 넘어가므로, 오늘 0시와 1시간 전 중 늦은 때로)
     psql(
       `update pii.creator_address_sign_requests set requested_at = greatest(now() - interval '61 minutes', date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'),

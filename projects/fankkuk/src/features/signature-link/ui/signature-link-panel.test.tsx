@@ -109,15 +109,15 @@ describe("INV-S16: 승인 서명 연결하기 카드", () => {
     expect(submit().textContent).toBe("카카오톡 인증 요청");
   });
 
-  it("INV-S16: 기다리는 동안 칸은 읽기 전용, 보낸 번호와 「다시 보내기」·「확인 기다리는 중」", async () => {
+  it("INV-S16: 기다리는 동안 칸은 읽기 전용, 보낸 번호와 「다시 보내기」·「본인인증 요청을 보냈습니다」", async () => {
     render();
     type("이름", "정재원");
     type("생년월일", "19900115");
     replies.push({ status: 200, body: { requestId: REQ, expiresAt: new Date(Date.now() + 600_000).toISOString() } });
     act(() => submit().click());
     await settle();
-    expect(host.textContent).toContain("010-1234-5678의 카카오톡으로 서명 요청을 보냈습니다.");
-    expect(submit().textContent).toBe("확인 기다리는 중");
+    expect(host.textContent).toContain("010-1234-5678의 카카오톡을 열어 주세요.");
+    expect(submit().textContent).toBe("본인인증 요청을 보냈습니다");
     expect(submit().getAttribute("aria-disabled")).toBe("true");
     expect(host.querySelector<HTMLInputElement>("input[type=text]")?.readOnly).toBe(true);
     expect([...host.querySelectorAll("button")].some((b) => b.textContent === "다시 보내기")).toBe(true);
@@ -180,7 +180,7 @@ describe("INV-S16: 다시 보내기·늦게 온 답·이어 묻기", () => {
     answerOld({ status: 200, body: { state: "failed", linkedAt: null } });
     await settle();
     expect(host.querySelector("[role=alert]")).toBeNull();
-    expect(submit().textContent).toBe("확인 기다리는 중");
+    expect(submit().textContent).toBe("본인인증 요청을 보냈습니다");
   });
 
   it("INV-S16: 화면을 떠났다 돌아오면 서버가 넘긴 대기 요청을 이어 묻는다 — 요청 ID 만 보내고, 연결되면 완료", async () => {
@@ -194,7 +194,7 @@ describe("INV-S16: 다시 보내기·늦게 온 답·이어 묻기", () => {
   it("INV-S16: 이어 볼 때 보낸 번호를 모르면 번호 없이 안내하고, 「다시 보내기」를 누르면 칸을 다시 연다", async () => {
     render({ pending: { requestId: REQ2, expiresAt: later() }, initialPhone: "" });
     await settle();
-    expect(host.textContent).toContain("카카오톡으로 서명 요청을 보냈습니다.");
+    expect(host.textContent).toContain("카카오톡을 열어 주세요.");
     expect(host.querySelector<HTMLInputElement>("input[type=text]")?.readOnly).toBe(true);
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "다시 보내기")!.click());
     await settle();

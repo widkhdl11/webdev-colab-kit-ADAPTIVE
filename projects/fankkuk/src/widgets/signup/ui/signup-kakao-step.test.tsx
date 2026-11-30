@@ -106,8 +106,9 @@ describe("INV-U19·U20: 크리에이터 3단계 화면", () => {
     const sent = bodies.find((b) => b.url === "/api/signup/sign")!;
     expect(Object.keys(sent.body).sort()).toEqual(["creatorId", "identity", "phone"]);
     expect(JSON.stringify(sent.body)).not.toMatch(/김하루|19980315/);
-    expect(host.textContent).toContain("010-1234-5678의 카카오톡으로 서명 요청을 보냈습니다.");
-    expect(submit().textContent).toContain("확인 기다리는 중");
+    expect(host.textContent).toContain("010-1234-5678의 카카오톡을 열어 주세요.");
+    expect(submit().textContent).toContain("본인인증 요청을 보냈습니다");
+    expect(host.textContent).toContain("받은 요청에서 인증을 완료해 주세요.");
     expect([...host.querySelectorAll("input")].every((i) => i.readOnly)).toBe(true);
   });
 
