@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 85a8b251e42b
+basis: be322149b952
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (3) — 공개 페이지 제목 7개
+
+- 순서: DB 변경 없음 → review 40절 사인오프 → main push bebd4510.
+- 배포 뒤 확인(운영 HTML, curl): /about 「소개 | 팬꾹」 · /creators 「크리에이터 찾기 | 팬꾹」 · /notices 「공지사항 | 팬꾹」 · /support 「고객센터 | 팬꾹」 · /login 「로그인 | 팬꾹」 · /signup 「회원가입 | 팬꾹」(og:title 모두 같음). /signup/creator 는 로그인한 크리에이터만 보는 화면이라 손님 요청으로는 확인 못 함(로컬 확인).
 
 ## 2026-12-01 (2) — 검색 제목·설명 문구 교체
 
