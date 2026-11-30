@@ -4,7 +4,7 @@
 
 - **오늘의 목표**: (11-30 fankkuk-golive-signup) 운영 가입 열기 — 드림시큐리티 운영 연동·솔라피 문자 인증·시험 모드 해제
 - **완료**: 게이트웨이 운영 규격(c7669acf, 서버 설치됨 ready=true) · 송장 재검증 확인 도장(99a88784·b6fc7926, 결정 d2 「A」) · 팬 인증번호 문자로만 · Vercel 시험 모드 끔(FANKKUK_TEST_SITE 삭제·APP_ORIGIN=fankkuk.com, 재배포 fcfnfks96) · DB 가짜 서명 허용 줄 삭제(0줄)
-- **멈춘 지점**: 시험 계정 다섯 탈퇴 못 함(브라우저 확장이 fankkuk.com 을 못 읽음 — toss_review·widkhdl11·creator_widkhdl11·widkhdl12·ceator_widkhdl12, 남김 fankkuk_owner·jamdeng) · 확인 도장 마이그레이션 20261130000001 운영 미적용(사용자 허락 대기, 로컬 도커 꺼져 미검증)
+- **멈춘 지점**: 시험 계정 다섯 탈퇴 끝(대표 처리로 기록, 남은 계정 fankkuk_owner·jamdeng) · 확인 도장 마이그레이션 20261130000001 운영 미적용(사용자 허락 대기, 로컬 도커 꺼져 미검증)
 - **다음 할 일**: 사용자에게 확인 도장 마이그레이션 운영 적용 허락 받기 → 사용자가 게이트웨이 재설치(build-decryptor 포함)+GATEWAY_ATTEST_KEY → 실기기로 팬 문자 인증·크리에이터 승인 서명 연결·선물 승인 확인
 - **대기 중인 결정**: 확인 도장 마이그레이션 운영 적용 허락 · 로지아이 엑셀 양식
 
