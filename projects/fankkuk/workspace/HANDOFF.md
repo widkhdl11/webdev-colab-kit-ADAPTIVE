@@ -11,7 +11,7 @@
   },
   "spec": {
     "status": "clean",
-    "hash": "cd3efe8360fd"
+    "hash": "b12304405aa7"
   },
   "design": {
     "status": "clean",
@@ -27,11 +27,11 @@
   },
   "implement": {
     "status": "clean",
-    "hash": "0edfa30df637"
+    "hash": "3f28f3a2dc33"
   },
   "qa": {
     "status": "clean",
-    "hash": "e6567e38f80b"
+    "hash": "f1676679da30"
   },
   "review": {
     "status": "dirty",
