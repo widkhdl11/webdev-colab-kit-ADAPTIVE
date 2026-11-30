@@ -66,10 +66,10 @@ describe("INV-S16: 가짜 창구의 연결 도장", () => {
     expect(r).toMatchObject({ state: "signed", linkAttestation: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) });
   });
 
-  it("INV-S16 S16g (실패경로): 승인·주소 등록 요청에 연결 도장이 없거나 꼴이 틀리면 받지 않는다(4xx 와 같은 답)", async () => {
+  it("INV-S16 S16g (실패경로): 승인·주소 등록 요청에 연결 도장이 없거나 꼴이 틀리면 받지 않는다(게이트웨이 409 와 같은 답 — 연결 도장 거부)", async () => {
     for (const link of [{ requestId: "", attestation: LINK.attestation }, { requestId: LINK.requestId, attestation: "short" }, { requestId: LINK.requestId, attestation: "" }]) {
       for (const purpose of ["approval", "address"] as const) {
-        expect(await s.requestSignature({ ...base, requestId: "r1", purpose, link }), JSON.stringify(link)).toEqual({ ok: false, down: false, retry: false });
+        expect(await s.requestSignature({ ...base, requestId: "r1", purpose, link }), JSON.stringify(link)).toEqual({ ok: false, down: false, retry: false, linkRejected: true });
       }
     }
   });
@@ -156,6 +156,15 @@ describe("INV-S17·S4: 게이트웨이 창구 — 정해진 HTTP 약속", () => 
       const s = createGatewaySigner(cfg, fakeFetch([reply]).impl);
       expect((await s.requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", ...APPROVAL })).ok, JSON.stringify(reply)).toBe(false);
     }
+  });
+
+  it("INV-S16 S16g (실패경로): 409 link_attestation_mismatch 는 연결 도장 거부(linkRejected)로 구분한다 — 다른 409·다른 4xx 는 구분하지 않는다", async () => {
+    const ask = async (reply: { status: number; body: unknown }) =>
+      createGatewaySigner(cfg, fakeFetch([reply]).impl).requestSignature({ requestId: "r1", plaintext: PLAIN, requestMessage: "m", envelope: identity, creatorId: "c1", ...APPROVAL });
+    expect(await ask({ status: 409, body: { error: "link_attestation_mismatch" } })).toEqual({ ok: false, down: false, retry: false, linkRejected: true });
+    expect(await ask({ status: 409, body: { error: "something_else" } })).toEqual({ ok: false, down: false, retry: false });
+    expect(await ask({ status: 400, body: { error: "link_attestation_mismatch" } })).toEqual({ ok: false, down: false, retry: false });
+    expect(await ask({ status: 409, body: "not json object" })).toEqual({ ok: false, down: false, retry: false });
   });
 
   it("INV-S17: 결과는 POST /v1/sign/requests/{requestId}/result 본문 txId·원문 — 상태를 그대로 옮긴다", async () => {

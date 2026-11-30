@@ -41,6 +41,8 @@ const NOT_APPROVABLE = { ok: false, status: 409, message: "현재 승인할 수 
 const EXPIRED = { ok: false, status: 409, message: APPROVAL_EXPIRED_MESSAGE } as const;
 const NO_ADDRESS = { ok: false, status: 409, message: "주소를 먼저 등록해 주세요.", code: "no_address" } as const;
 const NOT_LINKED = { ok: false, status: 409, message: "승인 서명을 먼저 연결해 주세요. 크리에이터 설정에서 연결할 수 있습니다." } as const;
+// INV-S16 S16g: 게이트웨이가 연결 도장을 거부함 — 다시 요청해도 같은 답이라 다시 연결로 보낸다
+const RELINK = { ok: false, status: 409, message: "승인 서명을 다시 연결해 주세요. 크리에이터 설정에서 다시 연결할 수 있습니다." } as const;
 const TOO_MANY = { ok: false, status: 429, message: "오늘 이 선물에 보낼 수 있는 인증 요청 횟수를 모두 사용했습니다. 내일 다시 요청해 주세요.", code: "too_many" } as const;
 
 const bodySchema = z.object({ requestId: z.string().regex(/^apr_[0-9A-Za-z]{1,40}$/) });
@@ -142,7 +144,7 @@ export async function startApprovalSign(deps: Deps, body: unknown): Promise<Sign
   });
   if (!sent.ok) {
     await closeSign(deps, g.actor, row.sign_request_id, "failed");
-    return NOT_SENT;
+    return sent.linkRejected ? RELINK : NOT_SENT;
   }
   const rec = await deps.admin.rpc("record_approval_sign_tx", { p_actor_id: g.actor, p_sign_request_id: row.sign_request_id, p_tx_id: sent.txId });
   if (rec.error || rec.data !== "recorded") {

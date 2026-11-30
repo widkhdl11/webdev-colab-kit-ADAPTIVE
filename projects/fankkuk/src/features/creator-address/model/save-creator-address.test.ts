@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from "vitest";
-import { chooseApprovalSigner, type ApprovalSigner, type SignatureResult } from "@/shared/api/approval-signer/signer";
+import { chooseApprovalSigner, type ApprovalSigner, type SignatureResult, type SignRequestStart } from "@/shared/api/approval-signer/signer";
 import { sealEnvelope, type Envelope } from "@/shared/lib/envelope/envelope";
 import { ADDRESS_SIGN_REQUEST_MESSAGE, checkCreatorAddressSign, startCreatorAddressSign } from "./save-creator-address";
 
@@ -58,7 +58,7 @@ const startReplies = (over: Record<string, unknown> = {}): Record<string, Reply>
 const body = (over: Record<string, unknown> = {}) => ({ address: envelope, label: "home", region: "none", ...over });
 
 /** 결과를 정해 둔 창구 — 요청·결과 확인에 넘어온 값을 남긴다 */
-function scriptedSigner(result: SignatureResult, start: { ok: true; txId: string } | { ok: false; down: boolean; retry: boolean } = { ok: true, txId: "tx-1" }) {
+function scriptedSigner(result: SignatureResult, start: SignRequestStart = { ok: true, txId: "tx-1" }) {
   const requests: Parameters<ApprovalSigner["requestSignature"]>[0][] = [];
   const asked: Parameters<ApprovalSigner["signatureResult"]>[0][] = [];
   const signer: ApprovalSigner = {
@@ -162,6 +162,16 @@ describe("주소 저장 요청 (address-protection INV-P22 ①·③·④)", () =
     const r = await startCreatorAddressSign({ admin: f.admin, viewer: HARU, signer: s.signer }, body());
     expect(r).toMatchObject({ ok: false, status: 503 });
     expect(r.ok === false && r.message).toContain("보내지 못했습니다");
+    expect(f.calls.at(-1)).toEqual({ fn: "close_creator_address_sign", args: { p_actor_id: HARU.userId, p_request_id: REQ } });
+    expect(f.names()).not.toContain("record_creator_address_sign_tx");
+  });
+
+  it("approval-signature INV-S16 S16g (실패경로): 게이트웨이가 연결 도장을 거부하면 그 요청을 끝내고 「다시 연결」(not_linked)로 보낸다", async () => {
+    const f = fakeAdmin(startReplies());
+    const s = scriptedSigner({ state: "pending" }, { ok: false, down: false, retry: false, linkRejected: true });
+    const r = await startCreatorAddressSign({ admin: f.admin, viewer: HARU, signer: s.signer }, body());
+    expect(r).toMatchObject({ ok: false, status: 409, code: "not_linked" });
+    expect(r.ok === false && r.message).toContain("다시 연결해 주세요");
     expect(f.calls.at(-1)).toEqual({ fn: "close_creator_address_sign", args: { p_actor_id: HARU.userId, p_request_id: REQ } });
     expect(f.names()).not.toContain("record_creator_address_sign_tx");
   });

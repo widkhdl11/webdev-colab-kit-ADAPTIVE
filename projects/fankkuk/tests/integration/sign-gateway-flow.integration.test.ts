@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createGatewayDecryptors } from "@/app/_sign-gateway/decryptor-entry";
+import type { StoredSignatureVerifier } from "@/features/invoice-print/api/print-creator-label";
 import { creatorAddressPlaintext } from "@/entities/address/model/creator-address-plaintext";
 import { createGatewayLabelPrinters } from "@/features/invoice-print/api/gateway-client";
 import { TEST_SITE_ORIGINS } from "@/shared/lib/env/test-site";
@@ -30,9 +31,10 @@ type GatewayModules = {
   adapters: { createAdapter: (config: unknown) => unknown };
   storedSignature: {
     createStoredSignatureVerifier: (o: {
+      attestKey: string;
       anchors: unknown[];
       ocspPost: (url: string, body: Buffer) => Promise<Buffer>;
-    }) => (i: { signature: string; plaintext: string }) => Promise<boolean>;
+    }) => StoredSignatureVerifier;
   };
   kms: {
     kmsDecrypt: (
@@ -80,7 +82,7 @@ type TestPki = {
  */
 async function startGateway(
   testSite: boolean,
-  verifyStoredSignature?: (i: { signature: string; plaintext: string }) => Promise<boolean>,
+  verifyStoredSignature?: StoredSignatureVerifier,
 ): Promise<{ url: string; close: () => void }> {
   const config = mods.config.loadConfig({ SIGN_ADAPTER: "test", GATEWAY_TOKEN, GATEWAY_ATTEST_KEY, LISTEN_HOST: "127.0.0.1", LISTEN_PORT: "8443" });
   const kmsCfg = { keyId: "arn:aws:kms:ap-northeast-2:123456789012:key/11111111-2222-3333-4444-555555555555", accessKeyId: "AKIA-E2E", secretAccessKey: "e2e" };
@@ -270,7 +272,7 @@ describe("전 흐름 — 등록 → 승인 → 복호화 → 라벨 출력 (게�
   describe("INV-P4 (a): 운영 게이트웨이는 저장된 kakao 서명값을 다시 검증한다", () => {
     let pki: TestPki;
     let testCa: ReturnType<TestPki["makePki"]>;
-    let verifier: (i: { signature: string; plaintext: string }) => Promise<boolean>;
+    let verifier: StoredSignatureVerifier;
     beforeAll(async () => {
       pki = (await import(/* @vite-ignore */ new URL("../../sign-gateway/test/helpers/pki.mjs", import.meta.url).href)) as TestPki;
       testCa = pki.makePki();

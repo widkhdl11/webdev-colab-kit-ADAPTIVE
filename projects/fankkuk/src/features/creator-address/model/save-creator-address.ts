@@ -44,6 +44,13 @@ const NOT_LINKED = {
   message: "카카오톡 인증 알림을 먼저 연결해 주세요. 크리에이터 설정에서 연결할 수 있습니다.",
   code: "not_linked",
 } as const;
+// approval-signature INV-S16 S16g: 게이트웨이가 연결 도장을 거부함 — 다시 요청해도 같은 답이라 다시 연결로 보낸다(화면은 not_linked 와 같은 길)
+const RELINK = {
+  ok: false,
+  status: 409,
+  message: "카카오톡 인증 알림을 다시 연결해 주세요. 크리에이터 설정에서 다시 연결할 수 있습니다.",
+  code: "not_linked",
+} as const;
 const TOO_MANY = { ok: false, status: 429, message: "요청이 많아 지금은 보낼 수 없습니다. 1시간 뒤에 다시 요청해 주세요.", code: "too_many" } as const;
 const TOO_MANY_DAY = { ok: false, status: 429, message: "오늘 보낼 수 있는 요청 횟수를 모두 사용했습니다. 내일 다시 요청해 주세요.", code: "too_many" } as const;
 const NOT_FOUND = { ok: false, status: 404, message: "주소 저장 요청을 찾지 못했습니다. 다시 요청해 주세요." } as const;
@@ -152,7 +159,7 @@ export async function startCreatorAddressSign(deps: Deps, body: unknown): Promis
   }
   if (!sent.ok) {
     await closeRequest(deps, g.actor, row.request_id);
-    return NOT_SENT;
+    return sent.linkRejected ? RELINK : NOT_SENT;
   }
   const rec = await deps.admin.rpc("record_creator_address_sign_tx", { p_actor_id: g.actor, p_request_id: row.request_id, p_tx_id: sent.txId });
   if (rec.error || rec.data !== "recorded") {

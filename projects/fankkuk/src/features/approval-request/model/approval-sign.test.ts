@@ -100,6 +100,22 @@ describe("INV-S17: 「승인」을 누를 때 서명 요청을 만든다", () =>
     expect(f.calls[1]).toEqual({ fn: "close_approval_sign", args: { p_actor_id: HARU.userId, p_sign_request_id: SIGN, p_outcome: "failed" } });
   });
 
+  it("INV-S16 S16g (실패경로): 게이트웨이가 연결 도장을 거부하면 그 요청을 끝내고 「다시 연결」로 보낸다 — 「다시 요청」으로 보내지 않는다", async () => {
+    const f = fakeAdmin({ start_approval_sign: started, close_approval_sign: { data: "closed" } });
+    const s = spySigner(undefined, { ok: false, down: false, retry: false, linkRejected: true });
+    const r = await startApprovalSign({ admin: f.admin, viewer: HARU, signer: s.signer }, { requestId: REQ });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    expect(r.ok === false && r.message).toContain("다시 연결해 주세요");
+    expect(f.calls[1]).toEqual({ fn: "close_approval_sign", args: { p_actor_id: HARU.userId, p_sign_request_id: SIGN, p_outcome: "failed" } });
+    expect(f.calls.map((c) => c.fn)).not.toContain("record_approval_sign_tx");
+  });
+
+  it("INV-S16 S16g: 연결 도장 거부가 아닌 창구 실패는 그대로 「보내지 못했습니다」", async () => {
+    const f = fakeAdmin({ start_approval_sign: started, close_approval_sign: { data: "closed" } });
+    const r = await startApprovalSign({ admin: f.admin, viewer: HARU, signer: spySigner(undefined, { ok: false, down: false, retry: false }).signer }, { requestId: REQ });
+    expect(r.ok === false && r.message).toContain("보내지 못했습니다");
+  });
+
   it("INV-S17 S17c (실패경로): 하루 다섯 번을 넘으면 429 와 too_many — 화면은 「다시 요청」을 숨긴다", async () => {
     const f = fakeAdmin({ start_approval_sign: startRow("too_many_day") });
     expect(await startApprovalSign({ admin: f.admin, viewer: HARU, signer: spySigner().signer }, { requestId: REQ })).toMatchObject({ ok: false, status: 429, code: "too_many" });

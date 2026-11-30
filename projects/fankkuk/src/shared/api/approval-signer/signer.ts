@@ -28,7 +28,8 @@ import type { SignatureMethod } from "./accepted-method";
  * retry = 한 번 더 불러도 되는가 — 요청이 딜러사에 닿지 못한 것이 확실할 때만(게이트웨이에 연결 못 함 · 게이트웨이 503 upstream_unreachable).
  * 시간 초과·502·답 꼴 틀림은 딜러사가 이미 카카오톡을 보냈을 수 있어 다시 부르지 않는다(카카오톡이 두 번 가지 않게, 2026-11-11 코드 리뷰).
  */
-export type SignRequestStart = { ok: true; txId: string } | { ok: false; down: boolean; retry: boolean };
+/** linkRejected: 게이트웨이가 연결 도장을 다시 계산해 맞지 않아 거부함(409 link_attestation_mismatch, INV-S16 S16g) — 다시 요청해도 같은 답이라 다시 연결로 보낸다 */
+export type SignRequestStart = { ok: true; txId: string } | { ok: false; down: boolean; retry: boolean; linkRejected?: true };
 
 /** 로컬·시험 사이트 가짜 창구의 시험 번호 — 이 앞자리로 시작하는 번호로 가입 서명을 요청하면 창구 장애로 답한다(signup INV-U20 화면 확인용) */
 export const FAKE_SIGN_DOWN_PHONE_PREFIX = "0109999";
@@ -99,7 +100,7 @@ const fakeSigner: ApprovalSigner = {
     const { requestId, phone } = input;
     // INV-S16 S16g: 연결 봉투로 서명 대상을 정하는 요청은 연결 도장이 있어야 받는다(게이트웨이의 409 와 같은 자리 — 4xx 답)
     if (input.purpose !== "link" && (!input.link?.requestId || !ATTESTATION_SHAPE.test(input.link.attestation ?? ""))) {
-      return { ok: false, down: false, retry: false };
+      return { ok: false, down: false, retry: false, linkRejected: true };
     }
     if (phone?.startsWith(FAKE_SIGN_DOWN_PHONE_PREFIX)) return { ok: false, down: true, retry: true };
     if (phone?.startsWith(FAKE_SIGN_REJECT_PHONE_PREFIX)) return { ok: true, txId: `${FAKE_REJECT_TX}${requestId}` };
@@ -133,6 +134,12 @@ const resultReply = z.union([
     linkAttestation: z.string().regex(ATTESTATION_SHAPE).optional(),
   }),
 ]);
+
+/** 게이트웨이 오류 응답의 이유 코드({ error }) — 꼴이 다르면 null */
+async function errorCode(res: Response): Promise<string | null> {
+  const body: unknown = await res.json().catch(() => null);
+  return typeof body === "object" && body !== null && typeof (body as { error?: unknown }).error === "string" ? (body as { error: string }).error : null;
+}
 
 /** 게이트웨이 부르기 — 응답, 또는 부르지 못한 까닭(timeout = 보냈지만 답이 늦음 · unreachable = 닿지 못함) */
 async function post(cfg: GatewayConfig, path: string, body: unknown, fetchImpl: typeof fetch): Promise<Response | "timeout" | "unreachable"> {
@@ -168,6 +175,7 @@ export function createGatewaySigner(cfg: GatewayConfig, fetchImpl: typeof fetch 
       if (res.status !== 201) {
         console.error("서명 게이트웨이 요청 응답", res.status);
         // 4xx 는 이 요청을 받지 않은 것(봉투·번호) — 장애가 아니다. 503 은 게이트웨이가 딜러사에 닿지 못함(다시 불러도 된다). 그 밖의 5xx·답은 창구 오류
+        if (res.status === 409 && (await errorCode(res)) === "link_attestation_mismatch") return { ok: false, down: false, retry: false, linkRejected: true };
         if (res.status >= 400 && res.status < 500) return { ok: false, down: false, retry: false };
         return { ok: false, down: true, retry: res.status === 503 };
       }
