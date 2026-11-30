@@ -102,7 +102,7 @@ function fakeDream(ctx) {
       const b = JSON.parse(opts.body);
       const tx = tokens.get(b.userToken);
       const code = s.codes.length > 0 ? s.codes.shift() : "2000";
-      if (code !== "2000") return json({ resultCode: code, resultMsg: "x" });
+      if (code !== "2000") return json({ resultCode: code, resultMsg: s.resultMsg ?? "x" });
       const signContents = tx.jsonData.signContents;
       const content = s.content ? s.content(signContents) : JSON.stringify({ txId: "relay-tx", data: JSON.stringify({ [KAKAO_DATA_KEY]: signContents }) });
       const signedData = makeSignedData({ content: Buffer.from(content, "utf8"), signer: s.signer ?? ctx.pki.leaf, tamper: s.tamper });
@@ -291,7 +291,28 @@ for (const withCa of [true, false]) describe(`드림시큐리티 어댑터 (가�
     await result(txId);
     await result(txId);
     await result("tx_unknown");
-    assert.deepEqual(ctx.logs.filter((l) => l.startsWith("auth-result")), ["auth-result 1014", "auth-result 1012", "auth-result tx_missing"]);
+    assert.deepEqual(ctx.logs.filter((l) => l.startsWith("auth-result")), ["auth-result 1014 x", "auth-result 1012 x", "auth-result tx_missing"]);
+  });
+
+  // 2026-11-30 운영: 바른 번호로 요청하고 카카오톡에서 아직 인증하지 않았을 때 결과 조회가 2800 을 돌려줬다(게이트웨이 로그 auth-result 2800 두 건).
+  // 2800 을 거절로 읽어 인증하기도 전에 「완료되지 않았습니다」가 떴다 — 결과 조회의 2800 은 기다림이다(5분 기한이 지나면 1012 등으로 끝난다)
+  it("INV-S17: 결과 조회의 2800(아직 인증 전) → pending, 끝난 결과로 남지 않아 다음 조회에서 서명을 받는다", async () => {
+    ctx.scenario.codes = ["2800", "2800"];
+    const { txId } = await (await start()).json();
+    assert.deepEqual(await (await result(txId)).json(), { requestId: "req_1", state: "pending" });
+    assert.deepEqual(await (await result(txId)).json(), { requestId: "req_1", state: "pending" });
+    assert.equal((await (await result(txId)).json()).state, "signed");
+  });
+
+  it("딜러사 결과 메시지는 숫자를 지우고 짧게 남긴다(번호·생년월일이 섞여도 로그에 남지 않게)", async () => {
+    ctx.scenario.codes = ["2800"];
+    ctx.scenario.resultMsg = "사용자 010-1234-5678 인증 대기 중입니다 19900101 ".repeat(5);
+    const { txId } = await (await start()).json();
+    await result(txId);
+    const line = ctx.logs.find((l) => l.startsWith("auth-result 2800"));
+    assert.ok(line && line.includes("인증 대기 중입니다"), line);
+    assert.ok(!/[0-9]{3}/.test(line.slice("auth-result 2800".length)), line);
+    assert.ok(line.length <= "auth-result 2800 ".length + 60, line);
   });
 
   it("1012(결과 시간 초과) → expired", async () => {

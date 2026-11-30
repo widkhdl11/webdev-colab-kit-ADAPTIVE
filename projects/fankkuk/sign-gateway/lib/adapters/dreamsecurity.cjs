@@ -38,11 +38,17 @@ const HOSTS = Object.freeze({ development: "scert-dir.ez-iok.com", production: "
 // 결과 코드 → 상태 (가이드 7장)
 // 1014 「인증 요청 순서가 맞지 않습니다」— 사용자가 아직 카카오톡에서 인증하지 않았을 때 오는 코드로 추정한다.
 //      테스트 키로 확인 필요: 앱 인증 전 auth-result 가 실제로 1014 를 주는지, 다른 코드(예: 대기 전용 코드)를 주는지.
-const PENDING_CODES = new Set(["1014"]);
+// 2800 — 결과 조회에서는 「아직 인증 전」이다(2026-11-30 운영 확인: 바른 번호로 요청하고 인증하기 전 결과 조회가 2800). 취소했어도 5분 기한(1012 등)으로 끝난다.
+//      서명 요청 단계(auth-enc-request)의 2800 은 대상자 정보 불일치라 거절이다(REQUEST_REJECTED_CODES).
+const PENDING_CODES = new Set(["1014", "2800"]);
 // 1001 인증 요청 시간 초과 · 1012 결과 응답 시간 5분 초과 · 6003 이미 사용됐거나 5분 초과 · 1009 거래 토큰 유효기간 초과
 const EXPIRED_CODES = new Set(["1001", "1012", "6003", "1009"]);
 // 5003 입력한 정보와 인증사업자의 사용자 정보 불일치 · 2800 인증사업자 쪽 오류(사용자 취소·미가입 등)
-const REJECTED_CODES = new Set(["5003", "2800"]);
+const REJECTED_CODES = new Set(["5003"]);
+// 서명 요청 단계에서 대상자 정보가 맞지 않을 때(틀린 번호면 2800 — 2026-11-30 운영 확인)
+const REQUEST_REJECTED_CODES = new Set(["5003", "2800"]);
+/** 딜러사 결과 메시지 — 숫자를 지우고 60자까지(번호·생년월일이 섞여도 로그에 남지 않게). 코드가 같은 기다림·취소를 가리려고 남긴다 */
+const safeMessage = (m) => (typeof m === "string" ? m.replace(/[0-9]/g, "").replace(/[^\p{L}\p{Zs}.,·()-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60) : "");
 
 /** 한국시간 yyyyMMddHHmmss */
 function kstStamp(ms) {
@@ -297,7 +303,7 @@ function createDreamsecurityAdapter(config, deps) {
     const sentCode = String(sent.resultCode);
     // 대상자 정보 불일치·카카오 쪽 거부(틀린 번호면 2800 — 2026-11-30 운영 확인)는 장애가 아니다(signup INV-U20) — 422 로 끝내 앱이 6자리 길을 열지 않게.
     // 로그에는 코드만 남긴다(어느 코드였는지 운영에서 가리려고)
-    if (REJECTED_CODES.has(sentCode)) {
+    if (REQUEST_REJECTED_CODES.has(sentCode)) {
       log(`auth-enc-request ${sentCode}`);
       throw new SignerMismatchError(`request_${sentCode}`);
     }
@@ -388,7 +394,8 @@ function createDreamsecurityAdapter(config, deps) {
     const { module: mod, anchors } = state;
     const res = await post("auth-result", { userToken: tx.userToken });
     const code = String(res.resultCode);
-    log(`auth-result ${/^[0-9A-Za-z_-]{1,16}$/.test(code) ? code : "odd_code"}`);
+    const msg = code === "2000" ? "" : safeMessage(res.resultMsg);
+    log(`auth-result ${/^[0-9A-Za-z_-]{1,16}$/.test(code) ? code : "odd_code"}${msg ? ` ${msg}` : ""}`);
     if (PENDING_CODES.has(code)) return { state: "pending" };
     if (EXPIRED_CODES.has(code)) return { state: "expired", final: true };
     if (REJECTED_CODES.has(code)) return { state: "rejected", final: true };
