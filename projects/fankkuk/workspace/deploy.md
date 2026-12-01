@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 01f41844b4c3
+basis: 72b0134a5a7d
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (8) — 없는 공지 쪽 번호를 404 로
+
+- 순서: DB 변경 없음 → review 45절 사인오프 → main push 97eb0f4e.
+- 배포 뒤 확인(운영, curl): /notices 200 canonical https://fankkuk.com/notices · /notices?page=2 404(robots noindex, 운영 공지 0건이라 2쪽 없음) · /notices?page=abc 200 canonical https://fankkuk.com/notices.
 
 ## 2026-12-01 (7) — 공지 쪽별 대표 주소 · 크리에이터 링크 주소를 사이트 주소 설정으로
 
