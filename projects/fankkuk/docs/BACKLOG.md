@@ -647,4 +647,4 @@
 
 - [ ] **요금 구간을 다시 잡을 때 /pricing 설명 문구도 함께 확인** (2026-12-01 사용자) — 검색 결과 설명에 「소형·중형·대형」이 그대로 들어 있다(`src/app/(site)/pricing/page.tsx` description). 구간 이름이나 개수가 바뀌면 이 문장도 같이 고친다 · 요금표를 다시 잡을 때
 - [ ] **선물함 신청 화면에 noindex 와 대표 주소가 함께 나간다** (2026-12-01 code 리뷰 낮음) — `src/app/(site)/gift-boxes/[boxId]/page.tsx` 는 noindex 인데 루트의 canonical "./" 을 물려받는다. 해는 없다(검색이 noindex 를 먼저 따른다) · 이 화면을 다시 손볼 때 canonical 을 빼거나 그대로 둘지 정한다
-- [ ] **크리에이터 링크 페이지의 대표 주소가 요청 주소를 따라간다** (2026-12-01 보안 리뷰 낮음, 전부터) — `src/widgets/creator-profile/model/link-metadata.ts` 가 metadataBase 를 요청 Host 로 만든다. *.vercel.app 운영 별칭으로 열면 canonical·og:url 이 그 주소가 돼 검색에서 대표 주소가 갈라질 수 있다(캐시는 no-store 라 퍼지지 않음) · 고치는 길: canonical·og:url 만 siteOrigin() 기준으로. 미리보기 이미지 주소가 Host 를 따라야 하는 이유가 있는지 먼저 본다
+- [x] **크리에이터 링크 페이지의 대표 주소가 요청 주소를 따라간다** (2026-12-01 같은 날 고침 — review 44, 크리에이터 화면 4곳의 공유 주소도 함께) (2026-12-01 보안 리뷰 낮음, 전부터) — `src/widgets/creator-profile/model/link-metadata.ts` 가 metadataBase 를 요청 Host 로 만든다. *.vercel.app 운영 별칭으로 열면 canonical·og:url 이 그 주소가 돼 검색에서 대표 주소가 갈라질 수 있다(캐시는 no-store 라 퍼지지 않음) · 고치는 길: canonical·og:url 만 siteOrigin() 기준으로. 미리보기 이미지 주소가 Host 를 따라야 하는 이유가 있는지 먼저 본다

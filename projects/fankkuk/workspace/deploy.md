@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 1e17fcb029d8
+basis: 01f41844b4c3
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (7) — 공지 쪽별 대표 주소 · 크리에이터 링크 주소를 사이트 주소 설정으로
+
+- 순서: DB 변경 없음 → review 44절 사인오프 → main push b9a2c989(빌드 식별값이 바뀐 것으로 반영 확인).
+- 배포 뒤 확인(운영 HTML, curl): /notices·/notices?page=1 → https://fankkuk.com/notices · /notices?page=2&ref=x → https://fankkuk.com/notices(운영 공지 0건이라 2쪽이 없어 1쪽을 보여 준다 — ?page=2 가 남는 경우는 로컬에서 공지 9건 이상으로 확인) · /jaemdeng·/jaemdeng?ref=x → canonical·og:url https://fankkuk.com/jaemdeng, og:image https://fankkuk.com/api/og/….
 
 ## 2026-12-01 (6) — 공개 페이지를 로딩 화면 밖으로 · 설명 16줄 · noindex 둘 · 대표 주소
 
