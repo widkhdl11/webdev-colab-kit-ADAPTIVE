@@ -15,6 +15,7 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 export const dynamic = "force-dynamic";
 
 // 검색 엔진에 사이트 이름을 알려 주는 구조화 데이터(2026-12-01 사용자, schema.org WebSite). 고정 값뿐이라 사용자 입력이 들어가지 않는다.
+// 자식 글자로 넣는다(innerHTML 을 쓰지 않는다 — 보안 게이트 NO_INNERHTML). React 19 는 script 안 글자를 따옴표 그대로 내보내 JSON 이 유지된다.
 // 그래도 Next 안내대로 「<」를 유니코드 이스케이프(백슬래시 u003c)로 바꿔, 나중에 값이 바뀌어도 </script> 로 태그가 끊기지 않게 한다.
 const WEBSITE_JSON_LD = JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "팬꾹", url: siteOrigin().origin }).replace(/</g, "\\u003c");
 
@@ -39,7 +40,7 @@ export default async function Page() {
     .map(({ id, title, date }) => ({ id, title, date }));
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: WEBSITE_JSON_LD }} />
+      <script type="application/ld+json">{WEBSITE_JSON_LD}</script>
       <SiteHeader role="guest" current="/" />
       <LandingPage prices={prices} newest={newest} looks={toCardLooks(newest, looks, storageBase)} notices={notices} banner={<GuestIntroBanner />} />
       <SiteFooter />
