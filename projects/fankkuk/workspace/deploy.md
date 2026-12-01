@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 8f1535c40d51
+basis: 5bea51f256ff
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (5) — 첫 화면 JSON-LD 를 innerHTML 없이
+
+- 순서: DB 변경 없음 → review 42절 사인오프 → main push 5a6c001b.
+- 배포 뒤 확인(운영 HTML, curl): 첫 화면 `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"팬꾹","url":"https://fankkuk.com"}</script>` 그대로 · `dangerouslySetInnerHTML` 흔적 0.
 
 ## 2026-12-01 (4) — 옛 주소 넷 next.config 308 넘김
 
