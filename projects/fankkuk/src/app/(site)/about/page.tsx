@@ -4,7 +4,11 @@ import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
-export const metadata: Metadata = { title: "소개" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "소개",
+  description: "팬꾹이 선물을 대신 받아 검수한 뒤 전해 드리는 방법을 소개해요. 선물 승인, 주소 보호, 팬에게 보내기 기능을 한눈에 볼 수 있어요.",
+};
 
 export const dynamic = "force-dynamic";
 

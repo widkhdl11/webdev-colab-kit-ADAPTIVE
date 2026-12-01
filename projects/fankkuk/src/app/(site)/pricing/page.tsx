@@ -8,7 +8,11 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "요금 안내" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "요금 안내",
+  description: "소형·중형·대형 상자별 요금과 접수 한도를 확인할 수 있어요. 실제 크기가 더 클 때의 차액 결제와 환불 기준도 안내해요.",
+};
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다.
 export default async function Page() {

@@ -10,7 +10,11 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "이용약관" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "이용약관",
+  description: "팬꾹 서비스의 이용 조건과 절차, 회사와 회원의 권리·의무, 이용요금과 취소·환불 기준을 정한 약관이에요.",
+};
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다(about·support 와 같다).
 // 요금 숫자는 결제와 같은 DB 요금표에서 읽는다 — 약관과 실제 결제 금액이 갈라지지 않게.

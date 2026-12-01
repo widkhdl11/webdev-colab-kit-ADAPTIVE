@@ -7,7 +7,11 @@ import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-h
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SupportPage } from "@/widgets/support/ui/support-page";
 
-export const metadata: Metadata = { title: "고객센터" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "고객센터",
+  description: "자주 묻는 질문에서 궁금한 내용을 찾아보고, 답을 찾지 못하면 1:1 문의를 남길 수 있어요. 운영 시간과 연락처도 확인해 보세요.",
+};
 
 export const dynamic = "force-dynamic";
 

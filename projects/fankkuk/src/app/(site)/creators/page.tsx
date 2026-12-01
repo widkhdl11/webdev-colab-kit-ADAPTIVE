@@ -19,7 +19,11 @@ import {
 } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
-export const metadata: Metadata = { title: "크리에이터 찾기" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "크리에이터 찾기",
+  description: "선물을 보낼 크리에이터를 이름과 활동 채널로 찾아보세요. 채널 소유자 확인을 마친 크리에이터만 보여 드려요.",
+};
 
 export const dynamic = "force-dynamic";
 

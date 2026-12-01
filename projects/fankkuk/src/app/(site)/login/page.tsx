@@ -9,7 +9,8 @@ import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
-export const metadata: Metadata = { title: "로그인" };
+// 검색 결과에서 뺀다(2026-12-01 사용자): 검색으로 들어와 얻을 정보가 없다. robots.txt 로 막지 않는다 — 막으면 로봇이 이 noindex 를 읽지 못한다.
+export const metadata: Metadata = { title: "로그인", robots: { index: false } };
 
 export const dynamic = "force-dynamic";
 

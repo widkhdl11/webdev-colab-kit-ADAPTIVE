@@ -9,7 +9,11 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "개인정보처리방침" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "개인정보처리방침",
+  description: "팬꾹이 수집하는 개인정보 항목과 이용 목적, 보관·파기 기준, 처리를 맡기는 업체와 주소 보호 조치를 안내해요.",
+};
 
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다(about·support 와 같다). ?v=버전 은 이용약관과 같다.
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string | string[] }> }) {

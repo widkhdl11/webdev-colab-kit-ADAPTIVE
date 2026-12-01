@@ -5,7 +5,11 @@ import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
-export const metadata: Metadata = { title: "공지사항" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "공지사항",
+  description: "서비스 변경, 점검 일정, 약관 개정 등 팬꾹을 이용할 때 알아 두어야 할 소식을 모아 전해 드려요.",
+};
 
 export const dynamic = "force-dynamic";
 

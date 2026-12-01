@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   // og:title 은 여기 두지 않는다 — 두면 Next 가 하위 페이지의 og:title 을 페이지 제목으로 채우지 않아 모든 페이지가 첫 화면 제목으로 공유된다.
   // 비워 두면 페이지마다 위 title 의 결과(첫 화면은 default, 하위는 template)가 그대로 og:title 이 된다.
   openGraph: { siteName: "팬꾹", type: "website" },
+  // 대표 주소(canonical, 2026-12-01 사용자): 페이지마다 자기 주소. 「./」는 Next 가 요청 주소의 경로(쿼리 제외)로 풀어 위 metadataBase 에 붙인다 —
+  // 그래서 ?ref= 같은 쿼리는 빠지고, 첫 화면 주소가 모든 페이지에 박히지 않는다. 크리에이터 링크 페이지는 링크용 아이디 주소로 따로 덮어쓴다(link-metadata).
+  alternates: { canonical: "./" },
   // 네이버 서치어드바이저 소유 확인(2026-11-30 사용자) — <meta name="naver-site-verification"> 로 나간다
   verification: { other: { "naver-site-verification": "8a7616fd97aaf29109b648a6732ea93f26729fd7" } },
 };

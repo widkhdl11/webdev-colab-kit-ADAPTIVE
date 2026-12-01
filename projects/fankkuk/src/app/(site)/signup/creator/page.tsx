@@ -10,7 +10,8 @@ import { loadSession, readSiteHeader, signedInHome } from "@/widgets/site-header
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SignupCreatorSteps, type ChannelInfo } from "@/widgets/signup/ui/signup-creator-steps";
 
-export const metadata: Metadata = { title: "회원가입" };
+// 검색 결과에서 뺀다(2026-12-01 사용자): 검색으로 들어와 얻을 정보가 없다. robots.txt 로 막지 않는다 — 막으면 로봇이 이 noindex 를 읽지 못한다.
+export const metadata: Metadata = { title: "회원가입", robots: { index: false } };
 
 export const dynamic = "force-dynamic";
 

@@ -6,7 +6,11 @@ import { loadSession, signedInHome } from "@/widgets/site-header/api/session-hea
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SignupPage } from "@/widgets/signup/ui/signup-page";
 
-export const metadata: Metadata = { title: "회원가입" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "회원가입",
+  description: "팬 또는 크리에이터로 팬꾹에 가입할 수 있어요. 유형을 고르고 회원 정보를 입력한 뒤 휴대폰 번호를 확인하면 가입이 끝나요.",
+};
 
 export const dynamic = "force-dynamic";
 

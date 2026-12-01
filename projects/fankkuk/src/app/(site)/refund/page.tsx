@@ -10,7 +10,11 @@ import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "취소·환불 규정" };
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+export const metadata: Metadata = {
+  title: "취소·환불 규정",
+  description: "선물의 진행 상태에 따라 환불 금액이 어떻게 정해지는지 안내해요. 도착 전후 취소와 반송 시 기준을 확인할 수 있어요.",
+};
 
 // 로그인 없이 열린다. 요금 숫자는 결제와 같은 DB 요금표에서 읽는다. ?v=버전 은 이용약관과 같다.
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string | string[] }> }) {

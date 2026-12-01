@@ -4,8 +4,9 @@ import { readVerifyingCreator, readWithdrawnCreator, resolveCreatorHandle } from
 import { isHandleShape, linkRouteOf, oldPageRouteOf } from "@/entities/creator/model/creator-handle";
 
 // 선물 링크 주소(/{아이디})와 옛 크리에이터 페이지 주소(/creators/{id})의 넘기기·없는 페이지를 응답 전에 정한다 (creator-link INV-E2·E3·E5).
-// 왜 여기서: (site)/loading.tsx 가 페이지를 Suspense 로 감싸 응답(200)을 먼저 흘려보내므로, 페이지 안의 permanentRedirect()·notFound() 는
-// 308·404 가 아니라 화면 안 이동·noindex 로 나간다(Next 문서 streaming 「The HTTP contract」). proxy 는 렌더 전이라 상태 코드를 정할 수 있다.
+// 왜 여기서: 렌더 전에 상태 코드를 정해 두면 페이지 위에 로딩 경계(loading.tsx)가 다시 생겨도 308·404 가 그대로 나간다. 로딩 경계가 페이지를 Suspense 로
+// 감싸면 응답(200)이 먼저 흘러가 페이지 안의 permanentRedirect()·notFound() 는 화면 안 이동·noindex 로 바뀐다(Next 문서 streaming 「The HTTP contract」).
+// 2026-12-01 공개 페이지에서 로딩 경계를 뺐지만, 이 판정은 그 전제와 상관없이 맞으므로 그대로 둔다.
 // 판정은 페이지와 같은 함수(resolveCreatorHandle·linkRouteOf·readCreatorCards·oldPageRouteOf·readWithdrawnCreator)로 한다 — 결과도 같다.
 // - 대문자 주소는 DB 없이 소문자로 넘긴다. 정적 첫 단계 주소(/login 등)·점이 든 주소(파일·이미지)는 판정하지 않는다(DB 왕복 없음).
 // - 탈퇴한 크리에이터는 페이지가 「탈퇴한 크리에이터입니다.」를 보여 주므로 그대로 넘긴다(approval-signature INV-S15).
