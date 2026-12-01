@@ -1,10 +1,17 @@
 ---
 project: fankkuk
 status: deployed
-basis: 5bea51f256ff
+basis: 1e17fcb029d8
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-01 (6) — 공개 페이지를 로딩 화면 밖으로 · 설명 16줄 · noindex 둘 · 대표 주소
+
+- 순서: DB 변경 없음 → review 43절 사인오프 → main push 6d5c13cb.
+- 배포 뒤 확인(운영, 자바스크립트 없는 요청): 첫 화면 「신규 크리에이터」·/faq 「요금은 얼마인가요?」·/jaemdeng 본문(<main>) 모두 숨김 칸 밖, 스트리밍 숨김 칸(S:) 0개 — 남은 숨김 칸 하나는 Next 의 빈 메타 칸.
+- canonical(<head> 안): / → https://fankkuk.com · /faq → https://fankkuk.com/faq · /jaemdeng → https://fankkuk.com/jaemdeng · /faq?ref=abc·/?ref=abc 는 쿼리 없이.
+- 없는 크리에이터 주소 /nope-zz9x-404 404 · /creators/<없는 id> 404. noindex: /login 있음 · /signup/creator 있음(손님은 307 → /login?next=/signup/creator) · /signup 없음. 설명 /guide/fan·/notices·/support 사용자 문구와 글자 그대로 같음.
 
 ## 2026-12-01 (5) — 첫 화면 JSON-LD 를 innerHTML 없이
 
