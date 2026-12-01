@@ -23,6 +23,10 @@ describe("noticePaging", () => {
     expect(noticePaging("2", NOTICE_PAGE_SIZE).exists).toBe(false);
     expect(noticePaging("2", NOTICE_PAGE_SIZE + 1).exists).toBe(true);
   });
+  it("자릿수가 아주 큰 쪽 번호도 없는 쪽이다(1쪽으로 바꾸지 않는다)", () => {
+    expect(noticePaging("1234567890", pages(3)).exists).toBe(false);
+    expect(noticePaging("9".repeat(400), pages(3)).exists).toBe(false);
+  });
   it("공지가 0건이어도 1쪽은 있다", () => {
     expect(noticePaging(undefined, 0)).toEqual({ page: 1, pageCount: 1, canonical: "/notices", exists: true });
   });

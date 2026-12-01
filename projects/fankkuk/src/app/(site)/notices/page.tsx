@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { readNotices } from "@/entities/notice/api/notice-reads";
 import { createPublicReadSupabase } from "@/shared/api/supabase/detached";
@@ -31,7 +32,9 @@ export default async function Page({ searchParams }: Props) {
   const { page: raw } = await searchParams;
   const { supabase, viewer } = await loadSession();
   const [header, all] = await Promise.all([readSiteHeader(supabase, viewer, "/notices"), allNotices()]);
-  const { page, pageCount } = noticePaging(raw, all.length);
+  const { page, pageCount, exists } = noticePaging(raw, all.length);
+  // 공지 수를 넘는 쪽은 없는 페이지(404, 2026-12-01 사용자). 숫자가 아니거나 0·음수인 값은 잘못 붙은 쿼리로 보고 1쪽을 보여 준다(noticePaging).
+  if (!exists) notFound();
   const start = (page - 1) * NOTICE_PAGE_SIZE;
   const notices = all.slice(start, start + NOTICE_PAGE_SIZE);
   return (
