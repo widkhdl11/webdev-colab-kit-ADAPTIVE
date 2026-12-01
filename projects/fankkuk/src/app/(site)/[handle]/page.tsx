@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { readCreatorCards } from "@/entities/creator/api/creator-reads";
@@ -8,7 +7,7 @@ import { linkRouteOf } from "@/entities/creator/model/creator-handle";
 import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { createPublicReadSupabase, readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { loadCreatorLinkPage } from "@/widgets/creator-profile/api/load-creator-link";
-import { creatorLinkMetadata, requestOrigin } from "@/widgets/creator-profile/model/link-metadata";
+import { creatorLinkMetadata } from "@/widgets/creator-profile/model/link-metadata";
 import { CreatorProfilePage } from "@/widgets/creator-profile/ui/creator-profile-page";
 import { VerifyingCreatorPage } from "@/widgets/creator-profile/ui/verifying-creator-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -47,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (route.kind === "not_found" && (await withdrawnHandle(handle))) return { title: { absolute: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹` }, robots: { index: false } };
   if (route.kind !== "show") return {};
   const creator = await publicCreator(route.creatorId);
-  return creator ? creatorLinkMetadata(creator, requestOrigin(await headers()), (await readCreatorLinkExtras(createPublicReadSupabase(), creator.id)).look) : {};
+  return creator ? creatorLinkMetadata(creator, (await readCreatorLinkExtras(createPublicReadSupabase(), creator.id)).look) : {};
 }
 
 export default async function Page({ params }: Props) {

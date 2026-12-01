@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { viewerHasChannel } from "@/entities/session/model/viewer";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { readOfficeAddress } from "@/entities/order/api/read-office-address";
 import { readBoxCards, readMyBox, readPriceTable } from "@/entities/revgift-box/api/box-reads";
 import { readDeliveryStatusSource } from "@/features/delivery-tracking/api/read-delivery-source";
 import { FAN_HOME } from "@/entities/session/model/home-path";
-import { requestOrigin } from "@/widgets/creator-profile/model/link-metadata";
+import { siteOrigin } from "@/shared/config/site-origin";
 import { loadBoxList } from "@/widgets/revgift-box/api/box-list-data";
 import { BoxListPage } from "@/widgets/revgift-box/ui/box-list-page";
 import { BoxManagePage } from "@/widgets/revgift-box/ui/box-manage-page";
@@ -34,7 +33,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     readDeliveryStatusSource(supabase),
   ]);
   if (!box) notFound();
-  const origin = requestOrigin(await headers());
+  const origin = siteOrigin().origin;
   // 신청 받는 중 — 목록 + 이 선물함의 신청 관리 모달(UX 명세 「2026-11-10 시안 승인」). 마감 뒤 단계는 아래 단계 페이지 그대로
   if (box.status === "open") {
     const data = await loadBoxList(supabase, origin);

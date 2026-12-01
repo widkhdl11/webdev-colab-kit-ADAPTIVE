@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { readMyCreatorLink, readMyCreatorLook } from "@/entities/creator/api/creator-link-reads";
 import { readCreatorCards } from "@/entities/creator/api/creator-reads";
@@ -13,7 +12,7 @@ import { CREATOR_PROFILE_EDIT, creatorProfileTabHref, FAN_HOME, parseCreatorProf
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { CreatorChannelOwnerRow } from "@/widgets/creator-account/ui/creator-account-page";
 import { NoticeSection, PreviewPickSection } from "@/widgets/creator-customize/ui/customize-sections";
-import { requestOrigin } from "@/widgets/creator-profile/model/link-metadata";
+import { siteOrigin } from "@/shared/config/site-origin";
 import { showsLinkSection } from "@/widgets/creator-profile-edit/model/channel-tab";
 import { CreatorProfileEditPage } from "@/widgets/creator-profile-edit/ui/creator-profile-edit-page";
 import { DaysSection } from "@/widgets/creator-settings/ui/days-section";
@@ -67,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
     // 카드 미리보기 — 찾기 화면과 같은 카드 값(채널 이름·태그·평균 승인 시간)
     const [ownCard] = await readCreatorCards(supabase, { signedIn: false, followedIds: [], onlyId: state.creatorId });
     const linkShown = showsLinkSection(state, rows);
-    const siteOrigin = requestOrigin(await headers());
+    const linkOrigin = siteOrigin().origin;
     channel = {
       sections: (
         <>
@@ -77,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           <PreviewPickSection name={settings.publicName} photoPath={link.photoPath} look={look} photoBase={photoBase} />
           <CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [...apiPlatforms], loginId: viewer.loginId ?? null }} />
           {/* 공지 이미지는 채널 소유자 확인 뒤에 받을 수 있어 그 아래 */}
-          <NoticeSection creatorId={state.creatorId} verified={state.verified} handle={link.handle} siteOrigin={siteOrigin} linkPlace={linkShown ? "link" : "verify"} />
+          <NoticeSection creatorId={state.creatorId} verified={state.verified} handle={link.handle} siteOrigin={linkOrigin} linkPlace={linkShown ? "link" : "verify"} />
         </>
       ),
       preview: (

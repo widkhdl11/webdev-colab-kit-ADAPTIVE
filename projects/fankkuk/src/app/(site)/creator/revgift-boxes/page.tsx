@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { viewerHasChannel } from "@/entities/session/model/viewer";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { FAN_HOME } from "@/entities/session/model/home-path";
-import { requestOrigin } from "@/widgets/creator-profile/model/link-metadata";
+import { siteOrigin } from "@/shared/config/site-origin";
 import { loadBoxList } from "@/widgets/revgift-box/api/box-list-data";
 import { BoxListPage } from "@/widgets/revgift-box/ui/box-list-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -20,7 +19,7 @@ export default async function Page() {
   const { supabase, viewer } = await loadSession();
   if (viewer?.role === "fan") redirect(FAN_HOME);
   if (viewer?.role !== "creator") redirect("/login?next=/creator/revgift-boxes");
-  const [header, data] = await Promise.all([readSiteHeader(supabase, viewer, "/creator/revgift-boxes"), loadBoxList(supabase, requestOrigin(await headers()))]);
+  const [header, data] = await Promise.all([readSiteHeader(supabase, viewer, "/creator/revgift-boxes"), loadBoxList(supabase, siteOrigin().origin)]);
   return (
     <>
       <SiteHeader {...header} />
