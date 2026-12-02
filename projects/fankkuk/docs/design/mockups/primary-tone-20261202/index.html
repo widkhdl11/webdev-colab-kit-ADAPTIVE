@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메인 하늘색 다듬기 비교 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 색 말고는 tokens.css 값 그대로(글자 #1F2937·연한 글자 #4B5563·바탕 #F7F9FB·카드 테두리 #DCE3EA·반경 24/16/12). 안마다 바꾸는 것은 하늘 계열 토큰 여섯뿐 */
+  :root { --ink: #1f2937; --sub: #4b5563; --bg: #f7f9fb; --line: #dce3ea; --white: #fff; --gray-100: #f3f4f6;
+          --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .note { max-width: 1100px; margin: 0 auto 24px; color: var(--sub); }
+  .note h1 { font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
+  .rows { display: grid; gap: 24px; max-width: 1100px; margin: 0 auto; }
+  .v { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; background: var(--bg); border-radius: 24px; padding: 24px; box-shadow: 0 0 0 1px var(--line); }
+  .v h2 { font-size: 18px; line-height: 1.4; }
+  .v .desc { margin-top: 8px; font-size: 14px; color: var(--sub); }
+  .sw { display: flex; gap: 8px; margin-top: 12px; }
+  .sw i { width: 32px; height: 32px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); }
+  .cr { margin-top: 8px; font-size: 12px; color: var(--sub); }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
+  /* 강조 판(하늘 판) */
+  .panel { border-radius: 16px; padding: 24px; background: var(--panel-fx); box-shadow: inset 0 0 0 1px var(--tint-line), inset 0 1px 0 rgb(255 255 255 / 0.8), 0 8px 24px var(--lift); }
+  .panel b { display: block; font-size: 20px; line-height: 1.4; }
+  .panel p { margin-top: 4px; color: var(--sub); font-size: 14px; }
+  .btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn { display: inline-grid; place-items: center; height: 48px; padding: 0 24px; border-radius: 12px; font-weight: 600; color: var(--ink); background: var(--btn-fx); box-shadow: inset 0 0 0 1px var(--primary-700), var(--btn-shine), 0 1px 2px rgb(31 41 55 / 0.06); }
+  .btn.hover { box-shadow: inset 0 0 0 1px var(--primary-700), var(--btn-shine), 0 4px 12px var(--glow); transform: translateY(-1px); }
+  .btn.line { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); }
+  .card { border-radius: 16px; padding: 16px; background: var(--white); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; background: var(--white); box-shadow: inset 0 0 0 1px var(--line); }
+  .chip.on { background: var(--btn-fx); box-shadow: inset 0 0 0 1px var(--primary-700), var(--btn-shine); }
+  .row2 { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: var(--primary-50); color: #0369a1; }
+  .switch { width: 44px; height: 24px; border-radius: 9999px; background: var(--btn-fx); box-shadow: inset 0 0 0 1px var(--primary-700); position: relative; }
+  .switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+  .bar { margin-top: 16px; height: 8px; border-radius: 9999px; background: var(--gray-100); overflow: hidden; }
+  .bar span { display: block; width: 62%; height: 100%; background: var(--btn-fx); }
+  .side { margin-top: 16px; border-radius: 12px; background: var(--tint); padding: 8px; }
+  .side div { padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .side .cur { background: var(--primary-50); }
+
+  /* ── 안별 색 ── */
+  .A { --primary: #89cff0; --primary-700: #6bbfe6; --primary-50: #e0f2fe; --tint: #f0f8ff; --tint-line: #bfe3f7;
+       --btn-fx: linear-gradient(180deg, #95d4f2 0%, #89cff0 100%); --btn-shine: inset 0 1px 0 rgb(255 255 255 / 0.45);
+       --panel-fx: linear-gradient(135deg, #f0f8ff 0%, #e0f2fe 100%); --lift: rgb(137 207 240 / 0.18); --glow: rgb(137 207 240 / 0.45); }
+  /* B 같은 하늘 · 빛과 그늘: 색은 그대로, 위는 밝게 아래는 조금 깊게 — 한 면이 아니라 둥근 면처럼 보이게 */
+  .B { --primary: #89cff0; --primary-700: #6fb9df; --primary-50: #e0f2fe; --tint: #f0f8ff; --tint-line: #bfe3f7;
+       --btn-fx: linear-gradient(180deg, #a8ddf5 0%, #8bd0f0 52%, #77c0e6 100%); --btn-shine: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(30 90 130 / 0.08);
+       --panel-fx: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 45%), radial-gradient(80% 120% at 0% 100%, rgb(137 207 240 / 0.3) 0%, rgb(137 207 240 / 0) 60%), linear-gradient(135deg, #f0f8ff 0%, #e0f2fe 100%);
+       --lift: rgb(111 185 223 / 0.2); --glow: rgb(111 185 223 / 0.45); }
+  /* C 차분한 하늘: 채도를 조금 낮추고 아주 살짝 깊게 — 파스텔 장난감 느낌을 덜어 낸다 */
+  .C { --primary: #86c4e4; --primary-700: #6eaed3; --primary-50: #e3eff7; --tint: #f3f8fb; --tint-line: #c6dceb;
+       --btn-fx: linear-gradient(180deg, #a0d2ec 0%, #86c4e4 55%, #78b7da 100%); --btn-shine: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(30 70 100 / 0.08);
+       --panel-fx: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 45%), linear-gradient(135deg, #f3f8fb 0%, #e3eff7 100%);
+       --lift: rgb(110 174 211 / 0.18); --glow: rgb(110 174 211 / 0.4); }
+  /* D 하늘 → 물빛: 위 왼쪽 하늘에서 아래 오른쪽으로 아주 조금 보랏빛 파랑으로 — 두 색이 섞여 단색 느낌이 가장 덜하다 */
+  .D { --primary: #8ccbf0; --primary-700: #74b0e2; --primary-50: #e3effc; --tint: #f3f7fe; --tint-line: #c5d9f2;
+       --btn-fx: linear-gradient(135deg, #9ad7f3 0%, #8cc8f0 50%, #8eb7ec 100%); --btn-shine: inset 0 1px 0 rgb(255 255 255 / 0.55);
+       --panel-fx: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 45%), linear-gradient(135deg, #f0f8ff 0%, #e6eefc 100%);
+       --lift: rgb(116 176 226 / 0.2); --glow: rgb(116 176 226 / 0.45); }
+  /* E 안개 하늘: 회색을 섞어 한 단계 낮춘 색 — 가장 조용하고 어른스럽지만 밝은 느낌은 줄어든다 */
+  .E { --primary: #9cc6dc; --primary-700: #82b0ca; --primary-50: #e8f1f6; --tint: #f4f8fa; --tint-line: #cbdde7;
+       --btn-fx: linear-gradient(180deg, #b0d4e6 0%, #9cc6dc 55%, #8fbad2 100%); --btn-shine: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(30 60 80 / 0.08);
+       --panel-fx: linear-gradient(135deg, #f4f8fa 0%, #e8f1f6 100%);
+       --lift: rgb(130 176 202 / 0.18); --glow: rgb(130 176 202 / 0.4); }
+</style>
+</head>
+<body>
+  <div class="note">
+    <h1>메인 하늘색 다듬기 — 다섯 안</h1>
+    <p>바꾸는 것은 하늘 계열 색 여섯(채움 버튼 면·테두리, 옅은 면, 강조 판, 선택 메뉴)뿐이고 글자·회색·간격은 그대로입니다. 버튼 둘째 칸은 마우스를 올린 모양입니다. 버튼 위 글자 대비는 아래쪽(가장 짙은) 색 기준 실측입니다.</p>
+  </div>
+  <div class="rows" id="rows"></div>
+
+  <template id="tpl">
+    <div class="v">
+      <div><h2></h2><p class="desc"></p><div class="sw"></div><p class="cr"></p></div>
+      <div class="stage">
+        <div class="panel"><b>하루님에게 선물 보내기</b><p>크리에이터가 승인한 선물만 배송합니다.</p>
+          <div class="btns"><span class="btn">선물 보내기</span><span class="btn hover">선물 보내기</span><span class="btn line">팔로우</span></div></div>
+        <div class="card"><div class="chips"><span class="chip on">전체</span><span class="chip">유튜브</span><span class="chip">게임</span></div>
+          <div class="row2"><span class="badge">승인 대기</span><span class="switch" aria-hidden="true"></span><span style="font-size:14px">알림 받기</span></div>
+          <div class="bar"><span></span></div>
+          <div class="side"><div class="cur">보낸 선물</div><div>받은 선물</div></div></div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const V = [
+      ["A", "A. 지금", "#89CFF0 한 색, 위아래 차이가 거의 없어 평평한 면으로 보입니다.", ["#95d4f2", "#89cff0", "#6bbfe6"], "#89cff0"],
+      ["B", "B. 같은 하늘 · 빛과 그늘", "색은 그대로 두고 위는 밝게, 아래는 조금 깊게 했습니다. 버튼이 둥근 면처럼 보입니다. 색을 바꾸지 않아 가장 안전합니다.", ["#a8ddf5", "#8bd0f0", "#77c0e6"], "#77c0e6"],
+      ["C", "C. 차분한 하늘", "채도를 조금 낮추고 아주 살짝 깊게 했습니다. 파스텔 느낌이 줄고 차분해집니다. B의 빛과 그늘도 함께 씁니다.", ["#a0d2ec", "#86c4e4", "#78b7da"], "#78b7da"],
+      ["D", "D. 하늘 → 물빛", "왼쪽 위 하늘에서 오른쪽 아래로 아주 조금 보랏빛 파랑이 섞입니다. 두 색이 섞여 단색 느낌이 가장 덜합니다.", ["#9ad7f3", "#8cc8f0", "#8eb7ec"], "#8eb7ec"],
+      ["E", "E. 안개 하늘", "회색을 섞어 한 단계 낮췄습니다. 가장 조용하고 어른스럽지만, 밝고 산뜻한 느낌은 줄어듭니다.", ["#b0d4e6", "#9cc6dc", "#8fbad2"], "#8fbad2"],
+    ];
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const rows = document.getElementById("rows"), tpl = document.getElementById("tpl");
+    for (const [cls, title, desc, sw, dark] of V) {
+      const n = tpl.content.firstElementChild.cloneNode(true);
+      n.classList.add(cls);
+      n.querySelector("h2").textContent = title;
+      n.querySelector(".desc").textContent = desc;
+      n.querySelector(".sw").innerHTML = sw.map((c) => `<i style="background:${c}" title="${c}"></i>`).join("");
+      n.querySelector(".cr").textContent = `${sw.join(" · ")} · 버튼 글자 대비 ${ratio("#1f2937", dark).toFixed(1)}:1`;
+      rows.append(n);
+    }
+  </script>
+</body>
+</html>
