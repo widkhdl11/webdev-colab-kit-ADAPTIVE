@@ -1,10 +1,16 @@
 ---
 project: fankkuk
 status: deployed
-basis: dac3af66099e
+basis: 92843ae4aea4
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-03 — 「역조공」 → 「팬에게 보내기」 약관·FAQ·크리에이터 이용 안내 · 공개 요금 읽기
+
+- 순서: 사용자가 운영 DB 에 20261202000001_public_fan_send_prices 반영 → 운영 마이그레이션 목록에 있음·함수 권한 anon·authenticated 실행 확인 → push(400b93f9, 구현 04dc2f28·리뷰 dacc3a58) → Vercel 반영.
+- 운영 확인: /terms·/faq·/guide/creator·/privacy·/security·/inspection 모두 200, 「역조공」 0건 · /terms 시행일 2026-12-03 · FAQ·안내서 금액이 설정값(극소형 3,000 · 소형 3,500 · 중형 4,400 · 대형 5,500 · 서비스료 700 · 초기 300 · 50명 · 30건).
+- 남음: 처리방침 시행일은 2026-11-11 그대로(사용자 답 대기) · 오픈 공지 본문은 사용자가 고친다.
 
 ## 2026-12-02 (2) — 하늘 알약 버튼 · 하늘 면 밝기 디테일 · 크리에이터 상세 다듬기
 
