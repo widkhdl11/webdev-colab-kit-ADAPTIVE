@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>크리에이터 상세 · 펼친 「전달 과정」 휴대폰 정렬 비교 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 값은 src/shared/ui/tokens.css 그대로. 그림은 로컬 개발 서버(localhost:3000)의 /images/home 을 쓴다 */
+  :root { --ink: #1f2937; --sub: #4b5563; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --gray-500: #6b7280; --primary-50: #e0f2fe; --white: #fff; --r-card: 16px;
+          --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; word-break: keep-all; overflow-wrap: anywhere; } /* 사이트 base.css 1절과 같은 낱말 단위 줄바꿈 */
+  .intro-note { max-width: 860px; margin: 0 auto 24px; font-size: 16px; line-height: 1.6; color: var(--sub); }
+  .intro-note h1 { font-size: 24px; color: var(--ink); margin-bottom: 8px; }
+  .pair { display: flex; gap: 40px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .col h2 { font-size: 16px; margin-bottom: 12px; }
+  .col h2 span { color: var(--sub); font-weight: 400; }
+  .phone { width: 390px; background: var(--white); border-radius: 24px; box-shadow: 0 0 0 1px var(--gray-200), 0 8px 24px rgb(0 0 0 / 0.08); padding: 24px 16px 32px; }
+  .ctx { color: var(--sub); font-size: 14px; line-height: 1.5; padding: 8px 12px; border: 1px dashed var(--gray-200); border-radius: 12px; }
+  .ctx b { color: var(--ink); }
+  .sec { margin-top: 24px; }
+  .secTitle { font-size: 20px; font-weight: 800; line-height: 1.3; margin-bottom: 16px; }
+  ol { list-style: none; }
+  .fstep { position: relative; }
+  .ftile { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-card); background: var(--gray-100); }
+  .gate .ftile { background: var(--primary-50); }
+  .ftile img { width: 48px; height: 48px; }
+  .fstep h3 { font-size: 16px; font-weight: 600; line-height: 1.5; }
+  .fstep p { margin-top: 4px; color: var(--sub); font-size: 14px; line-height: 1.5; }
+  .farrow { position: absolute; width: 16px; height: 16px; fill: none; stroke: var(--gray-500); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
+
+  /* A — 지금 고친 안: 그림 왼쪽 · 글 오른쪽, 왼쪽 정렬 (creator-profile.module.css 의 휴대폰 규칙 그대로) */
+  .a .fstep { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; }
+  .a .fstep + .fstep { margin-top: 48px; }
+  .a .ftile { grid-row: 1 / 5; align-self: start; }
+  .a .fstep h3 { grid-column: 2; grid-row: 2; }
+  .a .fstep p { grid-column: 2; grid-row: 3; }
+  .a .farrow { top: calc(-24px - 8px); left: calc(32px - 8px); }
+
+  /* B — 가운데 정렬: 그림 위 · 글 아래, 묶음 전체 가운데 */
+  .b .fstep { display: grid; justify-items: center; text-align: center; }
+  .b .fstep + .fstep { margin-top: 48px; }
+  .b .fstep h3 { margin-top: 12px; }
+  .b .farrow { top: calc(-24px - 8px); left: calc(50% - 8px); }
+  .b .secTitle { text-align: center; }
+
+  .after { margin-top: 32px; }
+  .after .secTitle { margin-bottom: 8px; }
+  .h { margin-top: 16px; font-size: 12px; color: var(--sub); }
+</style>
+</head>
+<body>
+  <div class="intro-note">
+    <h1>펼친 「전달 과정」 — 휴대폰 정렬 비교</h1>
+    <p>390 폭. 위아래 점선 칸은 실제 화면에서 이 구역을 감싸는 내용(둘 다 왼쪽 정렬)이라 정렬선을 함께 보시라고 넣었습니다. 단계 그림·문구·간격은 실제 화면 값 그대로입니다.</p>
+  </div>
+  <div class="pair">
+    <section class="col a">
+      <h2>A. 왼쪽 정렬 가로 줄 <span>(지금 고친 안 · 추천)</span></h2>
+      <div class="phone">
+        <div class="ctx"><b>위:</b> 이름 · 태그 · 소개 · 팔로우 버튼 — 왼쪽 정렬</div>
+        <div class="sec">
+          <div class="secTitle">전달 과정</div>
+          <ol>
+            <li class="fstep"><div class="ftile"><img src="http://localhost:3000/images/home/icon-fee.webp" alt=""></div><h3>등록·결제</h3><p>선물을 등록하면서 결제합니다.</p></li>
+            <li class="fstep"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-gift.webp" alt=""></div><h3>입고</h3><p>팬꾹 주소로 보낸 상자가 도착합니다.</p></li>
+            <li class="fstep gate"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-inspect.webp" alt=""></div><h3>검수</h3><p>팬이 보낸 모든 상자를 탐지기로 검사합니다.</p></li>
+            <li class="fstep gate"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/promise-message.webp" alt=""></div><h3>크리에이터 승인</h3><p>크리에이터가 선물마다 카카오톡 인증으로 승인합니다.</p></li>
+            <li class="fstep"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-truck.webp" alt=""></div><h3>출고·배송</h3><p>승인과 검수가 완료된 선물을 출고합니다.</p></li>
+          </ol>
+        </div>
+        <div class="after ctx"><b>아래:</b> 보내기 전 안내 — 보낼 수 없는 물품 목록, 왼쪽 정렬</div>
+        <p class="h" data-h="a"></p>
+      </div>
+    </section>
+    <section class="col b">
+      <h2>B. 가운데 정렬 <span>(그림 위 · 글 아래)</span></h2>
+      <div class="phone">
+        <div class="ctx"><b>위:</b> 이름 · 태그 · 소개 · 팔로우 버튼 — 왼쪽 정렬</div>
+        <div class="sec">
+          <div class="secTitle">전달 과정</div>
+          <ol>
+            <li class="fstep"><div class="ftile"><img src="http://localhost:3000/images/home/icon-fee.webp" alt=""></div><h3>등록·결제</h3><p>선물을 등록하면서 결제합니다.</p></li>
+            <li class="fstep"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-gift.webp" alt=""></div><h3>입고</h3><p>팬꾹 주소로 보낸 상자가 도착합니다.</p></li>
+            <li class="fstep gate"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-inspect.webp" alt=""></div><h3>검수</h3><p>팬이 보낸 모든 상자를 탐지기로 검사합니다.</p></li>
+            <li class="fstep gate"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/promise-message.webp" alt=""></div><h3>크리에이터 승인</h3><p>크리에이터가 선물마다 카카오톡 인증으로 승인합니다.</p></li>
+            <li class="fstep"><svg class="farrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></svg><div class="ftile"><img src="http://localhost:3000/images/home/icon-truck.webp" alt=""></div><h3>출고·배송</h3><p>승인과 검수가 완료된 선물을 출고합니다.</p></li>
+          </ol>
+        </div>
+        <div class="after ctx"><b>아래:</b> 보내기 전 안내 — 보낼 수 없는 물품 목록, 왼쪽 정렬</div>
+        <p class="h" data-h="b"></p>
+      </div>
+    </section>
+  </div>
+  <script>
+    // 「전달 과정」 구역 높이를 실측해 각 휴대폰 아래에 적는다
+    addEventListener("load", () => document.querySelectorAll(".col").forEach((c) => {
+      const h = Math.round(c.querySelector("ol").getBoundingClientRect().height);
+      c.querySelector(".h").textContent = `다섯 단계 높이 ${h}px`;
+    }));
+  </script>
+</body>
+</html>

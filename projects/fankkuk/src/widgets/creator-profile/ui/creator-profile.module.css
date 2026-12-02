@@ -35,7 +35,9 @@
 .verified svg { width: 14px; height: 14px; }
 .intro { margin-top: var(--space-4); font-size: var(--fs-card); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 .symbol { display: block; width: 56px; height: 56px; margin-top: var(--space-4); border-radius: var(--r-btn); object-fit: cover; }
-.thanks { margin-top: var(--space-1); color: var(--sub); font-weight: 400; }
+/* 감사 문장은 소개·팬마크와 한 묶음(8), 소개가 없으면 태그 줄과 다른 묶음(16) — 2026-12-02 사용자 「상단이 따닥따닥」: 소개가 빈 크리에이터에서 태그 줄에 4 로 붙어 있었다(design-prompt 2-1·2-2) */
+.thanks { margin-top: var(--space-4); color: var(--sub); font-weight: 400; }
+.intro + .thanks, .symbol + .thanks { margin-top: var(--space-2); }
 
 /* 버튼 칸 — 윗줄 오른쪽, 이름 줄 높이에서 시작. 버튼 높이 48, 채운 버튼은 하나뿐 */
 .actions { grid-area: act; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); min-width: 0; padding-top: var(--space-4); } /* 버튼과 요금 줄의 오른쪽 끝을 본문 칸 오른쪽 끝에 맞춘다 */
@@ -193,10 +195,16 @@
   .btnrow > :global(.btn) { flex: 1 1 0; padding-inline: var(--space-4); }
   .alert { padding: var(--space-4); }
   .flow { grid-template-columns: minmax(0, 1fr); }
-  .fstep + .fstep { margin-top: var(--space-10); }
-  .ftile { width: 64px; height: 64px; }
+  /* 휴대폰: 그림 왼쪽 · 제목과 설명 오른쪽의 가로 줄(2026-12-02 사용자 「펼치기 내용」 — 그림이 글 위에 있어 왼쪽만 차고 다섯 단계가 한 화면을 넘겼다).
+     글은 왼쪽 정렬 그대로(2-7·2-16), 화살표는 그림 칸 중심에 두고 위아래 그림과 16씩 띄운다(2-12) — 단계 사이 48 = 16 + 화살표 16 + 16 */
+  /* 위아래 1fr 줄 — 글이 그림(64)보다 짧으면 남는 높이가 위아래로 나뉘어 글 묶음이 그림 높이 가운데에 온다. 글이 더 길면 두 줄은 0 이고 그림은 위에 붙는다 */
+  .fstep { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--space-4); }
+  .fstep + .fstep { margin-top: var(--space-12); }
+  .ftile { grid-row: 1 / 5; align-self: start; width: 64px; height: 64px; }
   .ftile img { width: 48px; height: 48px; }
-  .farrow { top: calc(-1 * var(--space-10) / 2 - 8px); left: calc(32px - 8px); transform: rotate(90deg); }
+  .fstep h3 { grid-column: 2; grid-row: 2; margin-top: 0; }
+  .fstep p { grid-column: 2; grid-row: 3; }
+  .farrow { top: calc(-1 * var(--space-12) / 2 - 8px); left: calc(32px - 8px); transform: rotate(90deg); }
 }
 
 /* ---------- 2026-11-22 스킬 실험(에밀 코왈스키 emil-design-eng · find-animation-opportunities) ----------
