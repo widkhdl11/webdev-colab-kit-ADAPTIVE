@@ -1,7 +1,7 @@
 ---
 project: fankkuk
 status: passed
-basis: 92843ae4aea4
+basis: 642a61d94d76
 reviewers: [security-reviewer]
 ---
 
@@ -13,6 +13,7 @@ reviewers: [security-reviewer]
 - 코드와 다른 지시 둘은 코드대로 썼다: 「미리 결제하기」 없음(INV-GB18) · 대기 신청은 자리가 나도 자동으로 받는 사람이 되지 않고 마감 때 크리에이터가 고른 것만(20261109000040).
 - security-reviewer: 0건 — 돌려주는 값은 공개하기로 한 다섯 묶음뿐, 원가·순번·사용 건수 없음, search_path ''·권한 형태가 public_tier_prices 선례와 같음, 표 직접 읽기는 그대로 막힘.
 - 뺀 리뷰어: ux·ui — 기존 문서형 페이지의 글자와 기존 rows 블록만 바뀌어 상태·노출·새 컴포넌트가 없다 · code — 도메인 로직 변경 없음(얇은 읽기·zod 파싱, 시험으로 덮음).
+- 2026-12-03 덧붙임: 처리방침 시행일 2026-11-11 → 2026-12-03(사용자 「니가 다 못해?」 — 이번에 처리방침 내용도 바뀌어 약관과 같은 날로). 상수 한 줄 · `vitest run src/widgets/legal src/app` 207 통과.
 - 실행 근거: `npx vitest run` → 433 파일 3,906 통과 · `tsc --noEmit` 0 · `npm run copy:lint` 금지어 0 · 변이(안내서 인원을 숫자 50 으로 박음) → 새 시험 실패 확인 후 되돌림 · 로컬 DB 에 함수 적용, anon 으로 함수 값 읽힘 · 같은 anon 으로 fan_send_fees·carrier_route_costs 직접 읽기 permission denied · 개발 서버 /terms·/faq·/guide/creator·/privacy·/security·/inspection 200, 「역조공」 0건, FAQ·안내서에 설정값 금액, /terms 시행일 2026-12-03 · /guide/creator 390 폭 가로 넘침 0, 금액 표 줄바꿈 정상.
 
 ## 47. 하늘 알약 버튼 · 하늘 채움 면 밝기 디테일 · 크리에이터 상세 다듬기 — 2026-12-02 (사용자 「전부 커밋하고 배포해줘」)

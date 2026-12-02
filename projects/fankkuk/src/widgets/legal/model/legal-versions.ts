@@ -18,7 +18,7 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 // 출시 전(운영 가입을 받지 않음)이라 이전 판을 ARCHIVE 에 옮기지 않았다 — 그 판에 동의한 회원이 없다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-03" },
-  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-11-11" },
+  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-03" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
