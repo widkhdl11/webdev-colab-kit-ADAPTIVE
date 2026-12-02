@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
+import { readPublicSendPrices } from "@/entities/revgift-box/api/read-public-send-prices";
 import { faqDoc } from "@/widgets/legal/model/faq-doc";
 import { FaqPage } from "@/widgets/legal/ui/faq-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
 // 로그인 없이 열린다. 헤더만 로그인한 사람에 맞춘다.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  const [header, prices] = await Promise.all([readSiteHeader(supabase, viewer, "/faq"), readPublicPrices(supabase)]);
-  const faq = faqDoc(prices);
+  const [header, prices, send] = await Promise.all([readSiteHeader(supabase, viewer, "/faq"), readPublicPrices(supabase), readPublicSendPrices(supabase)]);
+  const faq = faqDoc(prices, send);
   return (
     <>
       <SiteHeader {...header} />

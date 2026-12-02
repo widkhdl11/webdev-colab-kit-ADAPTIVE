@@ -34,11 +34,11 @@ describe("약관·개인정보처리방침 글", () => {
   it("약관의 요금은 넘겨받은 요금표 값으로 적힌다(코드에 숫자를 박지 않는다)", () => {
     const fee = termsDoc(prices).sections.find((s) => s.id === "fee");
     const table = fee?.blocks.find((b) => b.kind === "prices");
-    expect(table && table.kind === "prices" ? table.columns : []).toEqual(["선물", "역조공"]);
+    expect(table && table.kind === "prices" ? table.columns : []).toEqual(["선물"]);
     expect(table && table.kind === "prices" ? table.rows.map((r) => [r.rule, ...r.amounts]) : []).toEqual([
-      [expect.stringContaining("5kg"), "6,900원", "5,400원"],
-      [expect.stringContaining("10kg"), "8,900원", "6,900원"],
-      [expect.stringContaining("15kg"), "12,345원", "9,876원"],
+      [expect.stringContaining("5kg"), "6,900원"],
+      [expect.stringContaining("10kg"), "8,900원"],
+      [expect.stringContaining("15kg"), "12,345원"],
     ]);
   });
 

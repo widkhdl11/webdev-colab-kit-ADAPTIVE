@@ -278,7 +278,7 @@ export function CarrierPricingForm({ pricing, table, editable }: Props) {
       <section aria-labelledby="h-send-fees" style={{ marginTop: 20 }}>
         <div className={a.sectionH}>
           <h2 id="h-send-fees">팬에게 보내기 택배비</h2>
-          <span>역조공 결제에는 아직 쓰지 않아요</span>
+          <span>선물함 명세서를 만들 때 이 값으로 계산해요. 이미 만든 명세서는 그대로예요</span>
         </div>
         <div className={a.tblWrap}>
           <table className={a.tbl} style={{ minWidth: 560 }}>

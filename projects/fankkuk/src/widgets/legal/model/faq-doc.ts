@@ -2,6 +2,8 @@ import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadlin
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { INTAKE_LIMIT_TEXT, PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
+import type { PublicSendPrices } from "@/entities/revgift-box/api/read-public-send-prices";
+import { CHOSEN_TIERS, TIER_NAME } from "@/entities/revgift-box/model/box-tiers";
 import { PROMISE } from "@/shared/config/site-copy";
 import { orBlank, SITE_INFO } from "@/shared/config/site-info";
 import { blocksText } from "./doc-nav";
@@ -43,8 +45,9 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 /** 모양이 있는 답 — 검색 글자(a)는 blocks 에서 만든다 */
 const shaped = (blocks: readonly LegalBlock[]) => ({ a: blocksText(blocks), blocks });
 
-export function faqDoc(prices: PublicPriceTable): FaqDoc {
-  const revgiftFees = PRICED_TIERS.map((t) => `${PARCEL_TIER_GUIDE[t].name} ${won(prices[t].revgiftPriceKrw)}`).join(", ");
+// send: 「팬에게 보내기」 공개 요금(설정값) — 이용약관 제12조·크리에이터 이용 안내와 같은 값
+export function faqDoc(prices: PublicPriceTable, send: PublicSendPrices): FaqDoc {
+  const sendFees = CHOSEN_TIERS.map((t) => `${TIER_NAME[t]} ${won(send.fees[t])}`).join(", ");
   return {
     summary: [
       "상자별 요금 적용 · 크리에이터에게 보내는 배송비·검수비·서비스료 포함",
@@ -129,8 +132,12 @@ export function faqDoc(prices: PublicPriceTable): FaqDoc {
       },
       {
         id: "revgift-fee",
-        q: "역조공 요금은 얼마인가요?",
-        a: `크리에이터가 보낼 때 상자마다 결제합니다. ${revgiftFees}입니다. 팬 선물 요금에서 검수비를 뺀 금액입니다. 받는 팬은 결제하지 않습니다.`,
+        q: "팬에게 보내기 요금은 얼마인가요?",
+        a: [
+          "크리에이터가 결제합니다. 팬꾹이 도착한 선물을 하나씩 잰 뒤 명세서를 만들면, 그 금액을 한 번 결제합니다. 받는 팬은 결제하지 않습니다.",
+          `팬마다 상자 크기별 택배비(${sendFees})와 서비스료 ${won(send.serviceFeeKrw)}이 붙습니다.`,
+          `받을 주소가 제주면 ${won(send.surcharge.jeju)}, 도서 지역이면 ${won(send.surcharge.island)}을 더합니다. 대형을 넘는 선물은 개인접수로 우체국 실비를 청구합니다.`,
+        ].join("\n"),
       },
       {
         id: "refund-timing",

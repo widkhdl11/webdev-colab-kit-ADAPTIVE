@@ -6,24 +6,24 @@ import { HARD_ACTION_LABEL, HARD_PERIOD_LABEL, HARD_PERIODS, HARD_REASON_OPTION_
 import { MAX_DECRYPTS_PER_BOX } from "@/entities/address/model/access-log";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
-import { PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
-import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
-import { MAX_REVGIFT_SHARES } from "@/features/revgift-send/model/register-revgift";
+import type { PublicSendPrices } from "@/entities/revgift-box/api/read-public-send-prices";
+import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { NO_ADDRESS_ASK, OPERATOR_NAME, PROMISE } from "@/shared/config/site-copy";
 import { type LegalDoc } from "./legal-doc";
 
 // 크리에이터 이용 안내(/guide/creator). 사실의 근거: terms-doc·privacy-doc(검토된 문장) · 화면 글자(creator-settings·creator-account·
 // creator-customize·approval-window·creator-action-center·access-log·revgift-send·revgift-sent·gift-reply) ·
-// specs(creator-verification·approval-signature·creator-receiving·hard-items·gift-reply·creator-link·reverse-gift·decline-block).
-// 넣지 않은 것(지금 결정): 예비 승인 수단·답장 스탬프·역조공 합포장(카드 d58)·광고 표시 안내.
+// specs(creator-verification·approval-signature·creator-receiving·hard-items·gift-reply·creator-link·revgift-box·decline-block).
+// 넣지 않은 것(지금 결정): 예비 승인 수단·답장 스탬프·광고 표시 안내.
+// 「팬에게 보내기」 절은 선물함 흐름(revgift-box, 2026-12-02 사용자 승인 문구) — 금액은 page 가 읽어 넘긴 설정값(public_fan_send_prices).
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 const quoteList = (xs: readonly string[]) => xs.map((x) => `「${x}」`).join(" · ");
 
-export function guideCreatorDoc(prices: PublicPriceTable): LegalDoc {
+export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
   return {
     title: "크리에이터 이용 안내",
-    lead: "크리에이터 가입부터 선물 승인·수령·답장·역조공까지 이용 방법을 안내합니다.",
+    lead: "크리에이터 가입부터 선물 승인·수령·답장·팬에게 보내기까지 이용 방법을 안내합니다.",
     summary: [
       "가입 후 채널 소유자 확인 완료 시 검색 노출·선물 수령 가능",
       "선물마다 카카오톡 인증으로 개별 승인 · 승인한 선물만 배송",
@@ -329,40 +329,56 @@ export function guideCreatorDoc(prices: PublicPriceTable): LegalDoc {
       },
       {
         id: "revgift",
-        title: "역조공 보내기",
+        title: "팬에게 보내기",
         blocks: [
-          { kind: "text", text: "역조공은 크리에이터가 나를 팔로우한 팬에게 보내는 선물입니다." },
+          { kind: "text", text: "팬에게 보내기는 선물함을 열어 신청한 팬에게 팬꾹을 거쳐 선물을 보내는 기능입니다." },
           {
             kind: "steps",
             items: [
-              "사이드바 「보내기」의 「팬에게 보내기」를 눌러 주세요.",
-              `「받을 팬 고르기」에서 받을 팬을 선택해 주세요. 한 번에 ${MAX_REVGIFT_SHARES}명까지 고를 수 있습니다.`,
-              "팬마다 보낼 상자의 요금 구간을 선택해 주세요. 크기와 무게를 각각 확인해 더 높은 구간을 선택해 주세요.",
-              "결제 금액을 확인하고 「결제하기」를 눌러 주세요. 선택한 팬들의 선물을 한 번에 결제합니다.",
-              "결제를 마치면 팬별로 상자를 보낼 팬꾹 주소가 안내됩니다. 팬마다 상자를 따로 포장하고, 안내된 주소를 마지막 6자리까지 빠짐없이 적어 팬꾹 사무실로 보내 주세요.",
-              "팬이 「받기」를 누를 때까지 기다리지 않고 보낼 수 있습니다. 송장번호는 배송 조회를 보고 싶을 때만 입력해 주세요.",
-              "사이드바 「보내기」의 「보낸 내역」에서 팬마다 「수락 대기」「수락」「받지 않음」을 확인합니다.",
+              "사이드바 「보내기」의 「팬에게 보내기」에서 「선물함 만들기」를 눌러 이름, 받을 인원(1~100명), 공개 범위를 정해 주세요.",
+              "나를 팔로우한 팬이 받을 주소를 입력해 신청합니다. 크리에이터에게는 닉네임만 보입니다.",
+              "선물함을 마감하고 팬마다 상자 크기를 고르면 예상 금액을 볼 수 있습니다.",
+              "선물마다 번호 라벨을 붙이거나 닉네임을 적어 큰 상자에 함께 담고, 안내된 팬꾹 주소(선물함 번호 6자리 포함)로 보내 주세요.",
+              "팬꾹이 선물을 하나씩 재서 명세서를 만들면 3일 안에 결제해 주세요. 미리 결제하지 않습니다. 7일이 지나도 결제가 없으면 착불로 돌려보냅니다.",
+              "결제가 끝나면 팬꾹이 팬마다 따로 발송합니다.",
             ],
           },
           {
             kind: "rows",
-            rows: PRICED_TIERS.map((t) => ({
-              title: PARCEL_TIER_GUIDE[t].name,
-              fields: [
-                ["기준", PARCEL_TIER_GUIDE[t].rule],
-                ["역조공 요금", won(prices[t].revgiftPriceKrw)],
-              ],
-            })),
+            rows: [
+              ...CHOSEN_TIERS.map((t) => ({
+                title: TIER_NAME[t],
+                fields: [
+                  ["기준", `${TIER_RULE[t].sizeCm}cm · ${TIER_RULE[t].weightKg}kg`],
+                  ["택배비", won(send.fees[t])],
+                ] as const,
+              })),
+              { title: "서비스료", fields: [["금액", `팬마다 ${won(send.serviceFeeKrw)}`]] as const },
+              {
+                title: "초기 크리에이터 혜택",
+                fields: [
+                  [
+                    "서비스료",
+                    `현재 ${won(send.earlyFeeKrw)}. 채널 확인을 마친 순서로 ${send.earlyMaxRank}명, 한 달 ${send.earlyMonthlyLines}건까지입니다. 혜택 금액은 바뀔 수 있으며 정가보다 낮게 유지합니다.`,
+                  ],
+                ] as const,
+              },
+              {
+                title: "제주·도서 할증",
+                fields: [
+                  ["제주", won(send.surcharge.jeju)],
+                  ["도서", won(send.surcharge.island)],
+                ] as const,
+              },
+              { title: "대형 초과", fields: [["요금", "개인접수(우체국 실비)"]] as const },
+            ],
           },
           {
             kind: "list",
             items: [
-              "역조공 요금은 팬 선물 요금에서 검수비를 제외한 금액입니다. 역조공 상자는 겉면과 보낼 수 없는 물품 여부를 확인합니다. 추적 장치 검사와 크기·무게 실측은 하지 않습니다.",
-              "팬 목록에는 팬의 닉네임만 표시됩니다. 팬의 주소·실명·연락처는 공개하지 않습니다.",
-              "팬은 「받기」를 누를 때 받을 주소를 입력합니다. 입력한 주소는 해당 선물에만 저장합니다.",
-              `결제가 끝난 때부터 ${APPROVAL_DEADLINE_DAYS}일 안에 팬이 수락하지 않으면 「받지 않음」으로 처리됩니다. 팬이 직접 받지 않기를 선택한 경우와 기한이 지난 경우는 구분하지 않고 모두 「받지 않음」으로 표시됩니다.`,
-              "팬이 받지 않은 상자는 크리에이터에게 돌려보내고, 해당 팬의 선물만 이용약관의 환불 기준에 따라 환불합니다. 다른 팬의 선물은 그대로 진행합니다.",
-              "「받지 않음」으로 처리된 건은 결제가 끝난 때부터 30일이 될 때까지 환불을 보류합니다. 그 안에 상자가 도착하면 돌려보낸 뒤 해당 건의 결제 금액에서 반송 택배비를 뺀 금액을 환불합니다. 30일이 지나도 도착하지 않으면 해당 건의 결제 금액 전액을 환불합니다.",
+              "금액은 명세서를 만들 때의 요금으로 계산합니다.",
+              "큰 상자를 팬꾹으로 보내는 택배비는 크리에이터가 부담합니다(착불 가능).",
+              "결제 후 출고 전에 보낼 수 없게 된 선물은 그 금액을 환불합니다.",
             ],
           },
         ],

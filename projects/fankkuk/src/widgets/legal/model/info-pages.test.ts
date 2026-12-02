@@ -20,6 +20,16 @@ const prices = {
   large: { priceKrw: 12333, revgiftPriceKrw: 9333, returnShippingKrw: 6333 },
 } as const;
 
+// 「팬에게 보내기」 공개 요금 — 다른 값과 겹치지 않는 숫자(글에 이 값이 그대로 나오는지 본다)
+const send = {
+  fees: { xsmall: 3011, small: 3522, medium: 4533, large: 5544 },
+  serviceFeeKrw: 711,
+  earlyFeeKrw: 311,
+  earlyMaxRank: 51,
+  earlyMonthlyLines: 31,
+  surcharge: { jeju: 4011, island: 5011 },
+} as const;
+
 const docs: Readonly<Record<string, LegalDoc>> = {
   terms: termsDoc(prices),
   privacy: privacyDoc(),
@@ -28,7 +38,7 @@ const docs: Readonly<Record<string, LegalDoc>> = {
   inspection: INSPECTION_DOC,
   security: SECURITY_DOC,
   guideFan: guideFanDoc(prices),
-  guideCreator: guideCreatorDoc(prices),
+  guideCreator: guideCreatorDoc(send),
   pricing: pricingDoc(prices),
 };
 
@@ -40,7 +50,7 @@ describe("안내·법정 페이지 공통", () => {
       expect([name, doc.summary.length]).toEqual([name, 3]);
       for (const line of doc.summary) expect([name, line.trim().length > 0]).toEqual([name, true]);
     }
-    expect(faqDoc(prices).summary).toHaveLength(3);
+    expect(faqDoc(prices, send).summary).toHaveLength(3);
   });
 
   it("목차 앵커가 페이지 안에서 겹치지 않고 주소에 그대로 쓸 수 있는 꼴이다", () => {
@@ -54,8 +64,31 @@ describe("안내·법정 페이지 공통", () => {
   it("요금은 넘겨받은 요금표 값으로 적힌다 — 요금표가 바뀌면 글이 바뀐다", () => {
     expect(text(docs.refund!)).toContain("6,111원");
     expect(text(docs.guideFan!)).toContain("12,333원");
-    expect(text(docs.guideCreator!)).toContain("9,333원");
-    expect(JSON.stringify(faqDoc(prices))).toContain("8,222원");
+    expect(JSON.stringify(faqDoc(prices, send))).toContain("8,222원");
+  });
+
+  it("「팬에게 보내기」 금액은 넘겨받은 설정값으로 적힌다 — FAQ 와 크리에이터 이용 안내(2026-12-02)", () => {
+    const faq = faqDoc(prices, send).items.find((f) => f.id === "revgift-fee");
+    expect(faq?.q).toBe("팬에게 보내기 요금은 얼마인가요?");
+    for (const v of ["3,011원", "3,522원", "4,533원", "5,544원", "711원", "4,011원", "5,011원"]) expect([v, faq?.a.includes(v)]).toEqual([v, true]);
+    // 옛 역조공 요금(팬 선물 요금 − 검수비)은 쓰지 않는다
+    expect(faq?.a).not.toContain("7,222원");
+    const guide = text(docs.guideCreator!);
+    for (const v of ["3,011원", "3,522원", "4,533원", "5,544원", "711원", "311원", "51명", "31건", "4,011원", "5,011원"]) expect([v, guide.includes(v)]).toEqual([v, true]);
+    expect(guide).not.toContain("9,333원");
+  });
+
+  it("이용약관·FAQ·크리에이터 이용 안내·처리방침·보안 안내·검수 기준에 「역조공」이 남지 않는다(2026-12-02 — 팬에게 보내기로)", () => {
+    const all = { terms: docs.terms!, faq: faqDoc(prices, send), guideCreator: docs.guideCreator!, privacy: docs.privacy!, security: docs.security!, inspection: docs.inspection! };
+    for (const [name, doc] of Object.entries(all)) expect([name, JSON.stringify(doc).includes("역조공")]).toEqual([name, false]);
+  });
+
+  it("이용약관 제12조는 금액을 적지 않고 크리에이터 이용 안내를 가리키며, 요금 변경은 변경 뒤 명세서부터다", () => {
+    const art = JSON.stringify(docs.terms!.sections.find((s) => s.id === "revgift"));
+    expect(art).toContain("제12조 팬에게 보내기");
+    expect(art).toContain("금액은 「크리에이터 이용 안내」에 게시합니다.");
+    expect(art).toContain("변경 후 명세서가 만들어지는 선물함부터 적용합니다");
+    expect(art).not.toMatch(/d,d{3}원/);
   });
 
   it("요금 안내 표는 구간마다 선물 요금만 넘겨받은 요금표에서 그린다 — 역조공 열은 없다(2026-10-24 카드사 심사)", () => {
@@ -132,7 +165,8 @@ describe("안내·법정 페이지 공통", () => {
     expect(boxSizes("collect")).toEqual([3, 3, 3, 2, 2, 2]);
     // 2026-11-08 「선물함 신청 시 입력한 받을 주소」 줄을 더해 첫 상자가 7줄(팬 등록 주소 없앰 — address-protection INV-P17)
     // 2026-11-09 「배송 조회 결과」(원본 90일) 줄을 더했다가, 같은 날 원본을 저장하지 않기로 해(delivery-status INV-DS10) 다시 빼서 첫 상자가 7줄
-    expect(boxSizes("retention")).toEqual([7, 6, 6]);
+    // 2026-12-02 「역조공을 받는 팬의 주소」 줄을 뺐다(옛 역조공 흐름 닫힘 — 선물함 주소 줄이 그 자리를 맡는다) → 첫 상자 6줄
+    expect(boxSizes("retention")).toEqual([6, 6, 6]);
     expect(boxSizes("outsource")).toEqual([4, 5]);
     // 줄 꼬리표는 쓰지 않는다 — 칩은 절만 거른다
     for (const s of pv.sections) for (const b of s.blocks) if (b.kind === "rows") for (const r of b.rows) expect(r.tags).toBeUndefined();

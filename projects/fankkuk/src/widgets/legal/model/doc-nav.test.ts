@@ -11,6 +11,16 @@ const prices = {
   large: { priceKrw: 9333, revgiftPriceKrw: 8333, returnShippingKrw: 6333 },
 } as const;
 
+// 「팬에게 보내기」 공개 요금 — 다른 값과 겹치지 않는 숫자(글에 이 값이 그대로 나오는지 본다)
+const send = {
+  fees: { xsmall: 3011, small: 3522, medium: 4533, large: 5544 },
+  serviceFeeKrw: 711,
+  earlyFeeKrw: 311,
+  earlyMaxRank: 51,
+  earlyMonthlyLines: 31,
+  surcharge: { jeju: 4011, island: 5011 },
+} as const;
+
 const sections: readonly LegalSection[] = [
   { id: "plain", title: "제1조 목적", blocks: [{ kind: "text", text: "이 약관은 목적을 정합니다." }] },
   { id: "rows", title: "환불 표", blocks: [{ kind: "rows", rows: [{ title: "입고 전", fields: [["돌려받는 금액", "반송택배비만큼 뺀 금액"]] }] }] },
@@ -114,7 +124,7 @@ describe("목차 묶음 · 최종 수정일", () => {
 
 describe("자주 묻는 질문 고정 주소(C8)", () => {
   it("질문마다 영문 id 가 있고 겹치지 않으며 주소에 그대로 쓸 수 있다", () => {
-    const ids = faqDoc(prices).items.map((f) => f.id);
+    const ids = faqDoc(prices, send).items.map((f) => f.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
