@@ -18,17 +18,18 @@
 
 .head { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 
-/* 배너 5:2 · cover — 같은 줄 카드의 이름 줄 높이를 맞추려고 사진이 있든 없든 같은 비율이다. 5:2 는 방송 배너 표준 1200×480 과 같고,
+/* 배너 2:1 · cover(2026-12-03 사용자 「배경 높이를 프로필 절반 아래까지, 올린 사진 비율은 최대한 유지」 — 5:2 에서 올리는 칸 권장 1200×600 과 같은 2:1 로, 사진이 잘리지 않는다).
+   같은 줄 카드의 이름 줄 높이를 맞추려고 사진이 있든 없든 같은 비율이다. 아래 두 줄은 옛 5:2 의 근거 — 5:2 는 방송 배너 표준 1200×480 과 같고,
    올리는 칸 권장 1200×600(2:1)으로 올린 사진은 위아래가 10% 씩 잘린다(design-prompt 8-15 — 커버를 낮추라는 2026-11-13 지시로 비율을 조금 양보).
    사진이 없으면 테마 색 면 그대로(파스텔 8색, 섞지 않는다), 그것도 없으면 모든 카드가 같은 회색 면 --cover-default(2026-12-03 사용자 「#EEF1F4로」 — 아래는 옛 하늘 그라데이션의 근거)
    (2026-11-13 사용자 「아주 옅은 하늘색 … 흰색으로 부드럽게 밝아지는 미세한 그라데이션」 — 끝을 순백까지 내리지 않아 흰 몸통과 경계가 남는다).
    찾기 격자가 한 열일 때의 높이는 아래 @container */
-.cover { position: relative; overflow: hidden; aspect-ratio: 5 / 2; margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) 0; background: var(--cover-default); }
+.cover { position: relative; overflow: hidden; aspect-ratio: 2 / 1; margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) 0; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .ringed .cover { background: var(--personal); }
 
-/* 사진 64(배너에 32 걸침, 왼쪽 — 카드 안쪽 여백 24 선) + 오른쪽에 이름 한 줄 · 그 아래 뱃지 한 줄(2026-10-18 「A로」 — 한 줄에 두면 긴 이름이 뱃지를 밀어낸다) */
+/* 사진 64(배너에 44 걸침 — 배너가 사진 높이의 2/3 까지 내려온다, 2026-12-03 같은 지시. 머리 칸 줄 사이 8 을 더해 위로 52. 왼쪽 — 카드 안쪽 여백 24 선) + 오른쪽에 이름 한 줄 · 그 아래 뱃지 한 줄(2026-10-18 「A로」 — 한 줄에 두면 긴 이름이 뱃지를 밀어낸다) */
 .who { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
-.photo:global(.face) { position: relative; flex: none; width: 64px; height: 64px; margin-top: -32px; box-shadow: 0 0 0 3px var(--white); }
+.photo:global(.face) { position: relative; flex: none; width: 64px; height: 64px; margin-top: -52px; box-shadow: 0 0 0 3px var(--white); }
 .ringed .photo:global(.face) { box-shadow: 0 0 0 3px var(--personal), 0 0 0 6px var(--white); }
 .id { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
 

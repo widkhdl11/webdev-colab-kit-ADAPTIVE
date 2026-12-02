@@ -8,7 +8,7 @@
 
 /* ---------- 배경 사진 면: 칸 폭 전체 · 2:1(올리는 칸 권장 1200×600) · 최대 520 ---------- */
 /* 사진이 없으면 테마 색(--personal, creator-link INV-E13) 면, 그것도 없으면 크리에이터 카드와 같은 회색 면 --cover-default(2026-12-03, 옛 옅은 하늘 그라데이션에서) */
-.cover { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2 / 1; max-height: 520px; background: var(--cover-default); }
+.cover { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2 / 1; max-height: 520px; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .ringed .cover { background: var(--personal); }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
