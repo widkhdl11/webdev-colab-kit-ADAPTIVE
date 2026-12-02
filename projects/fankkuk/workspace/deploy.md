@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 72b0134a5a7d
+basis: 74d643f72b80
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-02 — 크리에이터 상세 휴대폰 간격 · 전달 과정 가로 줄
+
+- 순서: DB 변경 없음 → review 46절 사인오프 → main push a2778a75(구현 커밋 a6d35234), Vercel 운영 배포 success.
+- 배포 뒤 확인(운영, curl): https://fankkuk.com 의 CSS 묶음에 새 휴대폰 규칙(`1fr auto auto 1fr`)이 실려 있음.
 
 ## 2026-12-01 (8) — 없는 공지 쪽 번호를 404 로
 
