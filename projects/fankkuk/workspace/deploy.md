@@ -1,10 +1,15 @@
 ---
 project: fankkuk
 status: deployed
-basis: 74d643f72b80
+basis: dac3af66099e
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-02 (2) — 하늘 알약 버튼 · 하늘 면 밝기 디테일 · 크리에이터 상세 다듬기
+
+- 순서: DB 변경 없음 → review 47절 사인오프 → main push 811dce15(구현 커밋 d8c212c1), Vercel 운영 배포 success.
+- 배포 뒤 확인(운영, curl): https://fankkuk.com CSS 묶음에 `--fill-on-fx` 와 `--r-button: var(--r-pill)` 이 실려 있음.
 
 ## 2026-12-02 — 크리에이터 상세 휴대폰 간격 · 전달 과정 가로 줄
 
