@@ -121,6 +121,7 @@
   --r-box: 16px; /* 안내 상자·드롭다운 */
   --r-btn: 12px; /* 버튼·입력창·카드 안 줄 */
   --r-btn-sm: var(--r-btn); /* 옛 이름 — 10 을 뺐다 */
+  --r-button: var(--r-pill); /* 버튼만 끝까지 둥근 알약 — 입력창·카드 안 줄은 --r-btn(12) 그대로. 2026-12-02 사용자 「하늘 알약 모양」 사이트 전부(시안 mockups/button-fankkuk-mix-20261202/ 1) */
   --r-tag: var(--r-pill); /* 상태 태그·칩·작은 표시 — 알약 모양. 반경 셈(한 화면 큰 판 24·카드 16·버튼 12 세 단계)에서 알약·원은 뺀다(DECISIONS 2026-10-18 재진단) */
   --r-icon: 8px; /* 작은 아이콘 그림(채널 아이콘 20·팬마크) 모서리 — 그림 모양이라 반경 셈에서 뺀다 */
   --r-bar: 3px; /* 진행 막대 칸(높이 6)의 둥근 끝 — design-rules 13절 선물 현황 */
@@ -251,10 +252,10 @@
   /* 강조 면(하늘 판): 오른쪽 위 흰 빛 + 왼쪽 아래 하늘빛 번짐 + #f0f8ff→#e0f2fe 비스듬한 그러데이션. 테두리 --tint-line 그대로 */
   --surface-accent-fx:
     radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 45%),
-    radial-gradient(80% 120% at 0% 100%, rgb(137 207 240 / 0.28) 0%, rgb(137 207 240 / 0) 60%),
+    radial-gradient(80% 120% at 0% 100%, rgb(137 207 240 / 0.3) 0%, rgb(137 207 240 / 0) 60%),
     linear-gradient(135deg, #f0f8ff 0%, #e0f2fe 100%);
   --surface-accent-sheen: inset 0 1px 0 rgb(255 255 255 / 0.8); /* 위 가장자리 흰 1px 반사선 */
-  --surface-accent-lift: 0 8px 24px rgb(137 207 240 / 0.18); /* 하늘빛 바깥 그림자 */
+  --surface-accent-lift: 0 8px 24px rgb(124 196 231 / 0.19); /* 하늘빛 바깥 그림자 */
   --surface-accent-shadow: var(--surface-accent-sheen), var(--surface-accent-lift);
   /* 흰 카드: 오른쪽 위 아주 옅은 하늘빛(7%) + #fff→#fbfcfe 위→아래, 위 반사선, 옅은 두 겹 그림자. 마우스를 올리면 조금 더 뜬다 */
   --card-fx:
@@ -266,9 +267,13 @@
   --muted-fx: linear-gradient(180deg, #f9f9fa 0%, #f4f5f7 100%);
   --muted-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
   /* 버튼: 주 버튼은 위→아래로 아주 옅게 짙어지는 면 + 위 반사선, 마우스를 올리면 하늘빛 그림자. 보조(흰) 버튼은 옅은 그림자 */
-  --btn-fill-fx: linear-gradient(180deg, #95d4f2 0%, #89cff0 100%);
-  --btn-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(31 41 55 / 0.06);
-  --btn-fill-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(137 207 240 / 0.45);
+  /* 채움 버튼은 테두리·그라데이션 없는 한 색 하늘 면 + 위 가장자리 흰 반사선 1px(하늘 알약, 2026-12-02). 마우스를 올리면 하늘빛 그림자 */
+  --btn-fill-fx: linear-gradient(var(--primary), var(--primary));
+  /* 하늘 채움 면(켜진 칩·스위치·체크, 고른 칸, 검색 버튼, 진행 막대·단계·번호 원, 개수 뱃지 — 채움 버튼 제외). 2026-12-02 사용자 「바뀐 색을 사이트 전부」. 처음 정한 때: B안(시안 mockups/primary-tone-20261202/ B — 같은 하늘 · 빛과 그늘)은 「튀어 보인다」, 단색 바탕에 색의 디테일만.
+     B안의 위 밝게 · 아래 깊게를 절반 세기로. 버튼은 「버튼 디테일은 되돌려라」로 위 --btn-fill-fx 그대로 */
+  --fill-on-fx: linear-gradient(180deg, #9ed8f3 0%, #8acff0 52%, #80c8eb 100%);
+  --btn-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --btn-fill-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 12px rgb(137 207 240 / 0.45);
   --btn-ghost-shadow: 0 1px 2px rgb(31 41 55 / 0.04);
   --btn-ghost-line-hover: var(--gray-500); /* 보조 버튼 마우스 올림 테두리 */
   --btn-ghost-hover: #fafbfc;

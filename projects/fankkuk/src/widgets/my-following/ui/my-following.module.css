@@ -28,7 +28,7 @@
 /* 2026-11-17 얇은 버튼 — 보이는 36, 누르는 칸은 덧칸으로 44 */
 .act > [data-card-btn]::before { content: ""; position: absolute; inset: calc((var(--hit) - var(--btn-h-sm)) / -2) 0; }
 .act > [data-card-btn="sub"]::before { inset: calc((var(--hit) - var(--btn-h-sm)) / -2); }
-.act > [data-card-btn] { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--btn-h-sm); border-radius: var(--r-btn); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.4; white-space: nowrap; }
+.act > [data-card-btn] { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--btn-h-sm); border-radius: var(--r-button); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.4; white-space: nowrap; }
 .act > [data-card-btn="main"] { padding: 0 var(--space-4); background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1px var(--gray-500); } /* 짙은 선(41절 — 이 화면 안에서만) */
 .act > [data-card-btn="main"] > svg { display: none; }
 .act > [data-card-btn="main"]:is(:hover, :active) { background: var(--surface-hover); }

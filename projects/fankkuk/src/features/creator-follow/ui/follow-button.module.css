@@ -14,17 +14,38 @@
 .swap { position: relative; display: inline-flex; width: 18px; height: 18px; }
 .swap > svg { position: absolute; inset: 0; transition: opacity var(--dur-hover), transform var(--dur-hover) var(--ease-micro); }
 .swap > svg + svg { opacity: 0; transform: rotate(-90deg) scale(0.6); }
-.following { transition: color var(--dur-hover); }
+/* 2026-12-02 사용자 「처음은 B로 하고 팔로우 버튼 누른 뒤에는 C로」(시안 mockups/button-deco-20261202/):
+   팔로우(B) = 「+」가 90도(그대로). 선물 보내기(C) = 선물 상자 아이콘, 마우스를 올리면 흰 빛 한 줄이 한 번 지나가고 뚜껑이 2px 열린다(화살표 2px 밀림 대신).
+   팔로우 중(C) = 마우스를 올리면 글자가 「팔로우 취소」로 바뀌고 옅은 빨강 면 + 빨강 글자, 체크는 ×. 튀거나 커지는 움직임 없음(12-8, 11-23 결정) */
+.following { transition: color var(--dur-hover), background-color var(--dur-hover), box-shadow var(--dur-hover); }
+/* 「팔로우 취소」는 data-alt 를 ::after 로 같은 칸에 겹쳐 그린다 — 버튼 글자(textContent)는 「팔로우 중」 하나, 폭은 긴 쪽에 맞춰 흔들리지 않는다 */
+.swapText { display: inline-grid; }
+.swapText > span, .swapText::after { grid-area: 1 / 1; transition: opacity var(--dur-hover) var(--ease-micro); }
+.swapText::after { content: attr(data-alt); opacity: 0; }
+/* 빛 줄 칸: 버튼 모양대로 잘라 그 안에서만 지나간다(버튼에 overflow 를 걸면 공용 누름 덧칸 44 가 잘린다 — 2026-12-02 ui 리뷰) */
+.shine { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.shine::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent); transform: translateX(-120%); }
+.lid { transition: transform var(--dur-hover) var(--ease-micro); transform-origin: 12px 9px; }
 @media (hover: hover) {
-  .gift:hover .ico { transform: translateX(2px); }
+  .gift:hover .shine::after { transform: translateX(260%); transition: transform 0.6s var(--ease-micro); }
+  .gift:hover .lid { transform: translateY(-2px) rotate(-8deg); }
   .follow:hover .ico { transform: rotate(90deg); }
-  .following:hover { color: var(--danger); }
+  .following:hover { color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px var(--danger-soft); }
   .following:hover .swap > svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.6); }
   .following:hover .swap > svg + svg { opacity: 1; transform: none; }
+  .following:hover .swapText > span { opacity: 0; }
+  .following:hover .swapText::after { opacity: 1; }
 }
+/* 키보드 초점이 와도 마우스를 올린 것과 똑같이 「팔로우 취소」로(WCAG 2.5.3 — 2026-12-02 ui 리뷰) */
+.following:focus-visible { color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px var(--danger-soft); }
+.following:focus-visible .swap > svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.following:focus-visible .swap > svg + svg { opacity: 1; transform: none; }
+.following:focus-visible .swapText > span { opacity: 0; }
+.following:focus-visible .swapText::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .ico, .swap > svg, .following { transition: none; }
-  .gift:hover .ico, .follow:hover .ico { transform: none; }
+  .ico, .swap > svg, .following, .swapText > span, .swapText::after, .lid { transition: none; }
+  .follow:hover .ico, .gift:hover .lid { transform: none; }
+  .shine { display: none; }
 }
 
 /* 승인 서명 연결 전(creator-link INV-E15, 시안 v43-signup/link-page-unconnected .v-nosend) — 「선물 보내기」 자리의 누를 수 없는 회색 배지 */

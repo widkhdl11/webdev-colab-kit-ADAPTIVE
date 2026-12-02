@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메인 하늘색 밝기 디테일 — 원래 · 지금 · 넓힌 안 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 값은 tokens.css 그대로. 안마다 바꾸는 것은 하늘색 면 두 가지(--on-fx: 켜진 칩·스위치, --bar-fx: 막대·단계·고른 칸·검색 버튼)뿐. 버튼은 세 안 모두 원래 값 */
+  :root { --ink: #1f2937; --sub: #4b5563; --bg: #f7f9fb; --line: #dce3ea; --white: #fff; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --primary: #89cff0; --primary-50: #e0f2fe; --primary-700: #6bbfe6;
+          --btn-fx: linear-gradient(180deg, #95d4f2 0%, #89cff0 100%);
+          --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .note { max-width: 1100px; margin: 0 auto 24px; color: var(--sub); }
+  .note h1 { font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
+  .rows { display: grid; gap: 24px; max-width: 1100px; margin: 0 auto; }
+  .v { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; background: var(--bg); border-radius: 24px; padding: 24px; box-shadow: 0 0 0 1px var(--line); }
+  .v h2 { font-size: 18px; line-height: 1.4; }
+  .v .desc { margin-top: 8px; font-size: 14px; color: var(--sub); }
+  .stage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { border-radius: 16px; padding: 16px; background: var(--white); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04); }
+  .lbl { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+  .lbl + * { }
+  .gap { margin-top: 16px; }
+  .btn { display: inline-grid; place-items: center; height: 48px; padding: 0 24px; border-radius: 16px; font-weight: 600; background: var(--btn-fx); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(31 41 55 / 0.06); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; background: var(--gray-100); }
+  .chip.on { background: var(--on-fx); }
+  .sw { display: inline-block; width: 48px; height: 28px; border-radius: 9999px; background: var(--on-fx); position: relative; vertical-align: middle; }
+  .sw::after { content: ""; position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+  .bar { height: 12px; border-radius: 9999px; background: var(--gray-100); overflow: hidden; }
+  .bar span { display: block; width: 62%; height: 100%; background: var(--bar-fx); }
+  .steps { display: flex; align-items: center; gap: 0; }
+  .steps i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; background: var(--bar-fx); }
+  .steps i.off { background: var(--gray-200); }
+  .steps b { flex: 1; height: 4px; background: var(--bar-fx); }
+  .steps b.off { background: var(--gray-200); }
+  .sizes { display: flex; gap: 8px; }
+  .sz { flex: 1; display: grid; place-items: center; height: 56px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); }
+  .sz.on { background: var(--bar-fx); box-shadow: inset 0 0 0 1px var(--primary); }
+  .search { display: flex; gap: 8px; }
+  .search span:first-child { flex: 1; height: 48px; border-radius: 12px; background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); }
+  .search i { width: 48px; height: 48px; border-radius: 12px; background: var(--bar-fx); }
+
+  .orig { --on-fx: var(--primary); --bar-fx: var(--primary); }
+  .now  { --on-fx: linear-gradient(180deg, #9ed8f3 0%, #8acff0 52%, #80c8eb 100%); --bar-fx: var(--primary); }
+  /* 넓힌 안: 같은 절반 세기 밝기 차이를 하늘색 면 전부에(가로로 긴 막대·선은 위→아래 대신 같은 값을 쓰면 차이가 거의 안 보여 그대로 둔다) */
+  .wide { --on-fx: linear-gradient(180deg, #9ed8f3 0%, #8acff0 52%, #80c8eb 100%); --bar-fx: linear-gradient(180deg, #9ed8f3 0%, #8acff0 52%, #80c8eb 100%); }
+</style>
+</head>
+<body>
+  <div class="note">
+    <h1>메인 하늘색 밝기 디테일 — 원래 · 지금 · 넓힌 안</h1>
+    <p>버튼은 세 줄 모두 원래 값(말씀대로 되돌림, 모서리 16)입니다. 다른 것은 하늘색 면에 「위는 밝게 · 아래는 조금 깊게」가 어디까지 들어가느냐뿐입니다. 밝기 차이는 B안의 절반(위 #9ED8F3 · 가운데 #8ACFF0 · 아래 #80C8EB)입니다.</p>
+  </div>
+  <div class="rows" id="rows"></div>
+  <template id="tpl">
+    <div class="v">
+      <div><h2></h2><p class="desc"></p></div>
+      <div class="stage">
+        <div class="card"><p class="lbl">버튼 · 칩 · 스위치</p><span class="btn">선물 보내기</span>
+          <div class="chips gap"><span class="chip on">전체</span><span class="chip">유튜브</span><span class="chip">게임</span></div>
+          <div class="gap"><span class="sw" aria-hidden="true"></span> <span style="font-size:14px">알림 받기</span></div></div>
+        <div class="card"><p class="lbl">진행 막대 · 선물 진행 단계</p><div class="bar"><span></span></div>
+          <div class="steps gap"><i>1</i><b></b><i>2</i><b></b><i>3</i><b class="off"></b><i class="off">4</i></div></div>
+        <div class="card"><p class="lbl">상자 크기 고르기 · 검색 버튼</p><div class="sizes"><span class="sz">소형</span><span class="sz on">중형</span><span class="sz">대형</span></div>
+          <div class="search gap"><span></span><i></i></div></div>
+      </div>
+    </div>
+  </template>
+  <script>
+    const V = [
+      ["orig", "원래", "모든 하늘색 면이 #89CFF0 한 색입니다."],
+      ["now", "지금 (로컬 사이트)", "켜진 칩과 켜진 스위치에만 밝기 차이가 있습니다. 나머지는 원래와 같습니다."],
+      ["wide", "넓힌 안", "막대·단계·고른 상자 칸·검색 버튼까지 같은 밝기 차이를 넣었습니다. 버튼만 원래 값입니다."],
+    ];
+    const rows = document.getElementById("rows"), tpl = document.getElementById("tpl");
+    for (const [cls, t, d] of V) { const n = tpl.content.firstElementChild.cloneNode(true); n.classList.add(cls); n.querySelector("h2").textContent = t; n.querySelector(".desc").textContent = d; rows.append(n); }
+  </script>
+</body>
+</html>

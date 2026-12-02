@@ -116,7 +116,7 @@
 .counts { display: flex; justify-content: space-between; margin-top: var(--space-6); }
 .counts b span { font-weight: 400; color: var(--gray-500); }
 .progress { height: 6px; margin: var(--space-2) 0 var(--space-4); overflow: hidden; border-radius: var(--r-pill); background: var(--gray-200); }
-.progress i { display: block; width: 60%; height: 100%; background: var(--primary); }
+.progress i { display: block; width: 60%; height: 100%; background: var(--fill-on-fx); }
 
 .requestFlow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: var(--space-8) 0 0; padding: var(--space-8) 0 0; border-top: 1px solid var(--gray-200); list-style: none; }
 .requestFlow li { display: grid; grid-template-columns: var(--step-no) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }

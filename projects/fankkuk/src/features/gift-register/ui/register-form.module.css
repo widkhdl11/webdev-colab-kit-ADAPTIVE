@@ -95,7 +95,7 @@ fieldset.step { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pick-text strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); font-weight: var(--fw-btn); }
 .pick-rest { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
 .pick-ok { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 1px solid var(--gray-500); border-radius: var(--r-pill); background: var(--white); color: transparent; }
-.pick:has(input:checked) .pick-ok { border-color: var(--primary); background: var(--primary); color: var(--on-brand); }
+.pick:has(input:checked) .pick-ok { border-color: var(--primary); background: var(--fill-on-fx); color: var(--on-brand); }
 .more-row { display: flex; justify-content: center; margin-top: var(--space-6); }
 .empty-mini { margin-top: var(--space-4); padding: var(--space-6) 0; font-size: var(--fs-small); color: var(--sub); text-align: center; }
 

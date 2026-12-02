@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버튼 깔끔하게 — 소포담 실측에서 가져온 점 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 값은 tokens.css 그대로(글자 #1F2937 · 하늘 #89CFF0 · 테두리 #E5E7EB · 간격 8 배수). 안마다 바꾸는 것은 크리에이터 상세 버튼 묶음뿐 */
+  :root { --ink: #1f2937; --sub: #4b5563; --line: #e5e7eb; --primary: #89cff0; --primary-700: #6bbfe6; --primary-50: #e0f2fe; --tint: #f0f8ff; --white: #fff;
+          --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .note { max-width: 1240px; margin: 0 auto 24px; color: var(--sub); }
+  .note h1 { font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
+  .note table { margin-top: 12px; border-collapse: collapse; font-size: 14px; background: var(--white); }
+  .note td, .note th { border: 1px solid var(--line); padding: 6px 12px; text-align: left; }
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 32px 40px; justify-content: center; }
+  .colhead { font-weight: 700; }
+  .colhead span { display: block; color: var(--sub); font-weight: 400; font-size: 14px; }
+  .phone { width: 390px; background: var(--white); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.08); padding-bottom: 24px; }
+  .cover { height: 120px; background: linear-gradient(180deg, var(--primary-50), var(--tint)); }
+  .body { padding: 0 16px; }
+  .face { width: 128px; height: 128px; margin: -60px 0 0 16px; border-radius: 50%; border: 6px solid var(--white); background: #cfe8f7; }
+  .name { margin-top: 16px; font-size: 24px; font-weight: 800; line-height: 1.35; }
+  .tags { display: flex; gap: 8px; margin-top: 12px; }
+  .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 12px; border-radius: 9999px; background: #f3f4f6; font-size: 12px; font-weight: 600; }
+  .about { margin-top: 16px; min-height: 98px; }
+  .intro { font-size: 20px; line-height: 1.6; }
+  .thanks { margin-top: 8px; color: var(--sub); }
+  .actions { margin-top: 24px; }
+  .row { display: flex; gap: 8px; }
+  .rate { margin-top: 8px; color: var(--sub); font-size: 14px; }
+  .h { margin-top: 8px; font-size: 12px; color: var(--sub); }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  /* A 지금: 폭 전체 둘 · 높이 40 · 모서리 16(시험 적용) · 위→아래 옅은 그라데이션 + 반사선 · 글자 14 */
+  .A .b { flex: 1 1 0; height: 40px; border-radius: 16px; font-size: 14px; }
+  .A .fill { background: linear-gradient(180deg, #95d4f2 0%, #89cff0 100%); box-shadow: inset 0 0 0 1px var(--primary-700), inset 0 1px 0 rgb(255 255 255 / 0.45), 0 1px 2px rgb(31 41 55 / 0.06); }
+  .A .line { background: var(--white); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgb(31 41 55 / 0.04); }
+  /* B 소포담 포인트: 글자만큼의 폭 · 끝까지 둥근 알약 · 한 색 면(선·그림자·반사선 없음) · 글자 16 · 선물 아이콘 · 높이 40 */
+  .B .b { height: 40px; padding: 0 20px; border-radius: 9999px; font-size: 16px; }
+  .B .fill { background: var(--primary); }
+  .B .line { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); }
+  /* C = B + 「팔로우 중」을 하트 아이콘 원(40)으로 — 소포담처럼 주 버튼 하나만 글자 */
+  .C .b { height: 40px; padding: 0 20px; border-radius: 9999px; font-size: 16px; }
+  .C .fill { background: var(--primary); }
+  .C .icon { width: 40px; padding: 0; background: var(--white); box-shadow: inset 0 0 0 1px var(--line); color: #e05a7a; }
+  .C .icon svg { fill: currentColor; stroke: none; }
+</style>
+</head>
+<body>
+  <div class="note">
+    <h1>버튼 깔끔하게 — 소포담 실측에서 가져온 점</h1>
+    <p>팔로우한 팬이 보는 크리에이터 상세(휴대폰 390). 「선물 보내기」(채움) + 「팔로우 중」(테두리). 아래 표는 2026-12-02 sopodam.com 크리에이터 페이지 실측입니다.</p>
+    <table>
+      <tr><th></th><th>소포담 「선물 보내기」</th><th>팬꾹 지금</th></tr>
+      <tr><td>높이</td><td>48 (PC·휴대폰 같음)</td><td>40</td></tr>
+      <tr><td>폭</td><td>글자만큼(137) · 오른쪽 정렬</td><td>휴대폰은 화면 폭 전체를 둘이 나눔(각 167)</td></tr>
+      <tr><td>모서리</td><td>끝까지 둥근 알약</td><td>16 (시험 적용, 원래 12)</td></tr>
+      <tr><td>면</td><td>한 색 · 선 없음 · 그림자 없음</td><td>옅은 그라데이션 + 1px 선 + 위 반사선 + 그림자</td></tr>
+      <tr><td>글자</td><td>16 / 600 · 선물 아이콘</td><td>14 / 600</td></tr>
+      <tr><td>보조 행동</td><td>찜·공유는 48 원형 아이콘 버튼</td><td>「팔로우 중」 글자 버튼</td></tr>
+    </table>
+  </div>
+  <div class="grid">
+    <div class="colhead">A. 지금<span>폭 전체 둘 · 40 · 모서리 16 · 그라데이션·선·그림자 · 글자 14</span></div>
+    <div class="colhead">B. 소포담 포인트<span>글자만큼 폭 · 알약 · 한 색 면 · 글자 16 · 선물 아이콘 · 40</span></div>
+    <div class="colhead">C. B + 팔로우를 아이콘 원으로<span>주 버튼 하나만 글자, 「팔로우 중」은 하트 원 40</span></div>
+    <!-- 세 안 공통 머리 -->
+    <div class="phone A"><div class="cover"></div><div class="body"><div class="face"></div><div class="name">하루</div><div class="tags"><span class="tag">치지직</span><span class="tag">버추얼</span></div>
+      <div class="about"><p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
+      <div class="actions"><div class="row"><span class="b fill"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>선물 보내기</span><span class="b line">팔로우 중</span></div><p class="rate">요금 6,900원부터 · 평균 승인 소요 시간 약 2시간</p></div><p class="h"></p></div></div>
+    <div class="phone B"><div class="cover"></div><div class="body"><div class="face"></div><div class="name">하루</div><div class="tags"><span class="tag">치지직</span><span class="tag">버추얼</span></div>
+      <div class="about"><p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
+      <div class="actions"><div class="row"><span class="b fill"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>선물 보내기</span><span class="b line">팔로우 중</span></div><p class="rate">요금 6,900원부터 · 평균 승인 소요 시간 약 2시간</p></div><p class="h"></p></div></div>
+    <div class="phone C"><div class="cover"></div><div class="body"><div class="face"></div><div class="name">하루</div><div class="tags"><span class="tag">치지직</span><span class="tag">버추얼</span></div>
+      <div class="about"><p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
+      <div class="actions"><div class="row"><span class="b fill"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>선물 보내기</span><span class="b icon" aria-label="팔로우 중"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span></div><p class="rate">요금 6,900원부터 · 평균 승인 소요 시간 약 2시간</p></div><p class="h"></p></div></div>
+  </div>
+  <script>
+    addEventListener("load", () => document.querySelectorAll(".phone").forEach((p) => {
+      const f = p.querySelector(".fill").getBoundingClientRect();
+      p.querySelector(".h").textContent = `선물 보내기 ${Math.round(f.width)}×${Math.round(f.height)}`;
+    }));
+  </script>
+</body>
+</html>

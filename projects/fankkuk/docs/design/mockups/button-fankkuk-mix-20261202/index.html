@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버튼 — 소포담의 깔끔함 + 팬꾹 느낌 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 둥근 글꼴은 public/fonts 에서 이 폴더로 복사한 파일. 색·간격은 tokens.css 그대로 */
+  @font-face { font-family: "Tmoney Round Wind"; src: url("TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+  :root { --ink: #1f2937; --sub: #4b5563; --line: #e5e7eb; --primary: #89cff0; --primary-50: #e0f2fe; --tint: #f0f8ff; --white: #fff; --bg: #f7f9fb;
+          --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; --font-round: "Tmoney Round Wind", var(--font); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .note { max-width: 1240px; margin: 0 auto 24px; color: var(--sub); }
+  .note h1 { font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
+  .note ul { padding-left: 20px; margin-top: 8px; }
+  .opt { max-width: 1240px; margin: 0 auto 32px; background: var(--bg); border-radius: 24px; padding: 24px; box-shadow: 0 0 0 1px var(--line); }
+  .opt > h2 { font-size: 20px; line-height: 1.4; }
+  .opt > p { margin-top: 4px; color: var(--sub); font-size: 14px; }
+  .stage { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+  .lbl { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+  .phone { width: 390px; background: var(--white); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); padding-bottom: 24px; }
+  .cover { height: 96px; background: linear-gradient(180deg, var(--primary-50), var(--tint)); }
+  .body { padding: 0 16px; }
+  .face { width: 112px; height: 112px; margin: -56px 0 0 16px; border-radius: 50%; border: 6px solid var(--white); background: #cfe8f7; }
+  .name { margin-top: 12px; font-family: var(--font-round); font-size: 24px; font-weight: 800; line-height: 1.35; }
+  .intro { margin-top: 16px; font-size: 20px; line-height: 1.6; }
+  .thanks { margin-top: 8px; color: var(--sub); }
+  .actions { margin-top: 24px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .rate { margin-top: 8px; color: var(--sub); font-size: 14px; }
+  .pc { background: var(--white); border-radius: 24px; box-shadow: 0 0 0 1px var(--line); padding: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: start; }
+  .pc .name { margin-top: 0; font-size: 32px; }
+  .pc .right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .pc .row { justify-content: flex-end; flex-wrap: nowrap; }
+  .form { margin-top: 16px; background: var(--white); border-radius: 24px; box-shadow: 0 0 0 1px var(--line); padding: 24px; }
+  .form .field { height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); padding: 0 16px; display: flex; align-items: center; color: var(--sub); }
+  .form .row { margin-top: 16px; }
+  .form .b { flex: 1 1 0; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* 공통: 소포담에서 가져온 것 — 글자만큼의 폭 · 끝까지 둥근 알약 · 테두리 없는 한 색 면 · 글자 16 · 아이콘 */
+  .b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 9999px; font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .b.line { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+
+  /* 1 하늘 알약: 한 색 하늘 + 팬꾹의 위 가장자리 흰 반사선 1px 만 */
+  .o1 .b.fill { background: var(--primary); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); }
+  /* 2 둥근 글꼴 알약: 1 + 주 버튼 글자를 팬꾹 제목 글꼴(티머니 둥근바람)로 */
+  .o2 .b.fill { background: var(--primary); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); font-family: var(--font-round); font-weight: 800; font-size: 15px; letter-spacing: 0.01em; }
+  /* 3 하늘빛 그림자: 1 + 아래에 옅은 하늘빛 그림자 — 주 버튼만 살짝 떠 보이게 */
+  .o3 .b.fill { background: var(--primary); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 12px rgb(137 207 240 / 0.45); }
+</style>
+</head>
+<body>
+  <div class="note">
+    <h1>버튼 — 소포담의 깔끔함 + 팬꾹 느낌</h1>
+    <ul>
+      <li><b>세 안 공통(소포담에서 가져온 것)</b>: 글자만큼의 폭 · 끝까지 둥근 알약 · 테두리와 그라데이션 없는 한 색 면 · 글자 16 · 앞에 아이콘 · 높이 44(지금 40, 소포담 48 사이 — 손가락 누름 칸 기준)</li>
+      <li><b>팬꾹에서 남긴 것</b>: 하늘색 #89CFF0 과 그 위 짙은 글자(8.6:1), 위 가장자리 흰 반사선 1px, 둥근 제목 글꼴·하늘빛 그림자(안마다 다름)</li>
+      <li>각 안마다 크리에이터 상세 휴대폰 · PC 머리 오른쪽 · 입력 화면 아래 버튼 줄(폭 전체 둘)을 함께 그렸습니다.</li>
+    </ul>
+  </div>
+  <div id="opts"></div>
+  <template id="tpl">
+    <section class="opt">
+      <h2></h2><p></p>
+      <div class="stage">
+        <div><p class="lbl">크리에이터 상세 · 휴대폰 390</p>
+          <div class="phone"><div class="cover"></div><div class="body"><div class="face"></div><div class="name">하루</div>
+            <p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p>
+            <div class="actions"><div class="row"><span class="b fill"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>선물 보내기</span><span class="b line"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>팔로우 중</span></div>
+            <p class="rate">요금 6,900원부터 · 평균 승인 소요 시간 약 2시간</p></div></div></div></div>
+        <div><p class="lbl">크리에이터 상세 · PC 머리</p>
+          <div class="pc"><div><div class="name">하루</div><p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
+            <div class="right"><div class="row"><span class="b line"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>팔로우 중</span><span class="b fill"><svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>선물 보내기</span></div><p class="rate">요금 6,900원부터 · 평균 승인 소요 시간 약 2시간</p></div></div>
+          <p class="lbl" style="margin-top:24px">입력 화면 아래 버튼 줄 · 휴대폰처럼 폭 전체 둘</p>
+          <div class="form"><div class="field">받는 분 이름</div><div class="row"><span class="b line">이전</span><span class="b fill">다음</span></div></div>
+        </div>
+      </div>
+    </section>
+  </template>
+  <script>
+    const O = [
+      ["o1", "1. 하늘 알약 (추천)", "한 색 하늘 알약에 팬꾹의 위 가장자리 흰 반사선 1px 만 남겼습니다. 가장 깔끔하고 소포담에 가장 가깝습니다."],
+      ["o2", "2. 둥근 글꼴 알약", "1에 주 버튼 글자만 팬꾹 제목 글꼴(티머니 둥근바람)로. 이름·제목과 같은 글꼴이라 팬꾹다운 귀여움이 남지만, 버튼마다 글꼴이 달라 보일 수 있습니다."],
+      ["o3", "3. 하늘빛 그림자", "1에 아래로 옅은 하늘빛 그림자를 더했습니다. 주 버튼만 살짝 떠 보여 눈에 먼저 들어오지만, 1보다 장식이 하나 많습니다."],
+    ];
+    const box = document.getElementById("opts"), tpl = document.getElementById("tpl");
+    for (const [cls, t, d] of O) { const n = tpl.content.firstElementChild.cloneNode(true); n.classList.add(cls); n.querySelector("h2").textContent = t; n.querySelector("p").textContent = d; box.append(n); }
+  </script>
+</body>
+</html>

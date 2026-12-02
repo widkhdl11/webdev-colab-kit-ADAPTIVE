@@ -30,8 +30,8 @@
 /* 승인 창 — 서명 기다림(approval-signature INV-S17, docs/ux/pages/creator-actions.md waiting). 남은 시간 막대는 5:00 에서 줄어든다 */
 .wait-bar { display: block; width: 100%; height: 4px; border: 0; border-radius: var(--r-pill); background: var(--gray-100); overflow: hidden; appearance: none; }
 .wait-bar::-webkit-progress-bar { background: var(--gray-100); }
-.wait-bar::-webkit-progress-value { background: var(--primary); }
-.wait-bar::-moz-progress-bar { background: var(--primary); }
+.wait-bar::-webkit-progress-value { background: var(--fill-on-fx); }
+.wait-bar::-moz-progress-bar { background: var(--fill-on-fx); }
 .wait-time { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); }
 
 /* 「승인 취소」 버튼 모양 — 이 블록 하나가 모양의 전부다(승인 내역 줄·선물 현황 카드가 같은 부품 approval-cancel-button.tsx 를 쓴다).

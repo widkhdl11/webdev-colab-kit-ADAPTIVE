@@ -37,7 +37,7 @@
 .summaryList li { counter-increment: sum; }
 /* 줄 하나 = 번호 · 문장 · (갈 조가 있으면) 오른쪽 화살표. 링크면 줄 전체가 누르는 칸(높이 44) — 문장 전체 밑줄 대신 */
 .summaryRow { display: flex; align-items: center; gap: var(--space-3); min-height: var(--hit); margin: 0 calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border-radius: var(--r-btn); color: var(--gray-900); font-weight: var(--fw-btn); text-decoration: none; }
-.summaryRow::before { content: counter(sum); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+.summaryRow::before { content: counter(sum); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fill-on-fx); font-size: var(--fs-small); font-weight: var(--fw-btn); }
 /* 글 폭은 전과 같게 — 680 줄에서 번호 원 28 · 화살표 20 · 사이 12 두 번을 뺀 폭(줄바꿈 위치가 바뀌지 않게) */
 .summaryText { flex: 1 1 auto; min-width: 0; max-width: calc(var(--prose-max) - 48px - 2 * var(--space-3)); }
 .summaryGo { flex: none; margin-left: auto; width: 20px; height: 20px; color: var(--brand-ink); }
@@ -57,7 +57,7 @@ a.tile { transition: box-shadow var(--dur-hover) var(--ease-micro), transform va
 a.tile:hover { box-shadow: inset 0 0 0 1px var(--notice-sky-line), var(--card-shadow-hover); }
 @media (hover: hover) { a.tile:hover { transform: translateY(-2px); } }
 a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.tileNo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1; }
+.tileNo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--fill-on-fx); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1; }
 .tileText { min-width: 0; overflow-wrap: anywhere; }
 .tileGo { flex: none; align-self: flex-end; width: 20px; height: 20px; margin-top: auto; color: var(--brand-ink); }
 /* 칸 사이 화살표 — 간격 32 가운데 선 16 + 촉 */
@@ -260,7 +260,7 @@ a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* 가로 단계 — 번호 점 32 + 직선. 칸 폭 719 이하는 세로(2-12) */
 .progress { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: pg; }
 .progress li { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-12) var(--space-2) 0 0; counter-increment: pg; }
-.progress li::before { content: counter(pg); position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1; }
+.progress li::before { content: counter(pg); position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fill-on-fx); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1; }
 .progress li:not(:last-child)::after { content: ""; position: absolute; top: 15px; right: 0; left: 32px; height: 2px; background: var(--gray-300); }
 .progress b { font-weight: var(--fw-btn); line-height: 1.4; }
 .progress span { color: var(--gray-600); font-size: var(--fs-small); line-height: 1.5; }

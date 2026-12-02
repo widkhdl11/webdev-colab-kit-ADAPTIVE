@@ -32,7 +32,7 @@
 .sz input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .sz b { display: block; font-weight: var(--fw-btn); }
 .sz span { display: block; color: var(--sub); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.sz:has(input:checked) { border-color: var(--primary); background: var(--primary); color: var(--on-brand); }
+.sz:has(input:checked) { border-color: var(--primary); background: var(--fill-on-fx); color: var(--on-brand); }
 .sz:has(input:checked) span { color: var(--on-brand); }
 .sz:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 

@@ -14,7 +14,7 @@
   .note { max-width: 860px; margin: 0 auto 24px; color: var(--sub); }
   .note h1 { font-size: 24px; color: var(--ink); margin-bottom: 8px; line-height: 1.3; }
   .note ul { margin-top: 8px; padding-left: 20px; }
-  .grid { display: grid; grid-template-columns: repeat(2, 390px); gap: 32px 40px; justify-content: center; }
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 32px 40px; justify-content: center; }
   .colhead { font-size: 16px; font-weight: 700; }
   .colhead span { color: var(--sub); font-weight: 400; }
   .rowhead { grid-column: 1 / -1; margin-top: 16px; font-size: 18px; font-weight: 800; border-top: 1px solid var(--gray-200); padding-top: 24px; }
@@ -42,6 +42,12 @@
   .introEmpty { display: none; }
   .keep .introEmpty + .thanks { margin-top: 8px; }
 
+  /* C — 소개 + 감사 문장 묶음을 최소 98(소개 2줄 64 + 8 + 감사 한 줄 26) 높이로. 소개와 감사 문장은 늘 8 로 붙고, 남는 높이는 묶음 아래(버튼 위)로 간다 */
+  .grp .about { margin-top: 16px; min-height: calc(2 * 1.6 * 20px + 8px + 1.6em); }
+  .grp .about .intro { margin-top: 0; }
+  .grp .about .thanks { margin-top: 0; }
+  .grp .about .intro + .thanks { margin-top: 8px; }
+  .grp .introEmpty { display: none; }
   .h { margin-top: 8px; font-size: 12px; color: var(--sub); }
   mark { background: #fff3c4; }
 </style>
@@ -53,13 +59,15 @@
     <ul>
       <li><b>A 지금</b>: 소개가 있는 만큼만 높이를 씁니다.</li>
       <li><b>B 2줄 확보</b>: 소개 칸을 늘 64(2줄) 높이로 둡니다. 비어 있어도 그 칸을 남깁니다.</li>
+      <li><b>C 2줄 확보 · 빈칸은 버튼 위</b>: 높이는 B와 같고, 소개와 감사 문장은 늘 8 로 붙어 있고 남는 높이가 감사 문장 아래로 갑니다.</li>
       <li>각 화면 아래 숫자는 이름 위부터 버튼 위까지의 실측 높이입니다.</li>
     </ul>
   </div>
 
   <div class="grid">
     <div class="colhead">A. 지금 <span>(소개 있는 만큼)</span></div>
-    <div class="colhead">B. 2줄 확보 <span>(최소 64)</span></div>
+    <div class="colhead">B. 2줄 확보 <span>(소개 칸 최소 64)</span></div>
+    <div class="colhead">C. 2줄 확보 · 빈칸은 버튼 위 <span>(소개+감사 묶음 최소 98)</span></div>
 
     <div class="rowhead">① 소개 없음</div>
     <div class="phone"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
@@ -70,6 +78,11 @@
     <div class="phone keep"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
       <div class="name">하루</div><div class="meta">팬 1,204명</div><div class="tags"><span class="tag">유튜브</span><span class="tag">게임</span></div>
       <div class="introEmpty"></div><p class="thanks">보내 주시는 마음 늘 감사해요</p></div>
+      <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
+      <p class="h"></p></div></div>
+<div class="phone grp"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
+      <div class="name">하루</div><div class="meta">팬 1,204명</div><div class="tags"><span class="tag">유튜브</span><span class="tag">게임</span></div>
+      <div class="about"><p class="thanks">보내 주시는 마음 늘 감사해요</p></div></div>
       <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
       <p class="h"></p></div></div>
 
@@ -84,6 +97,11 @@
       <p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
       <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
       <p class="h"></p></div></div>
+<div class="phone grp"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
+      <div class="name">하루</div><div class="meta">팬 1,204명</div><div class="tags"><span class="tag">유튜브</span><span class="tag">게임</span></div>
+      <div class="about"><p class="intro">매주 금요일 밤 게임 방송</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div></div>
+      <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
+      <p class="h"></p></div></div>
 
     <div class="rowhead">③ 소개 두 줄 (29자)</div>
     <div class="phone"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
@@ -94,6 +112,11 @@
     <div class="phone keep"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
       <div class="name">하루</div><div class="meta">팬 1,204명</div><div class="tags"><span class="tag">유튜브</span><span class="tag">게임</span></div>
       <p class="intro">매주 금요일 밤 게임 방송, 가끔 요리하는 날도 있어요</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div>
+      <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
+      <p class="h"></p></div></div>
+<div class="phone grp"><div class="cover"></div><div class="body"><div class="face"></div><div class="idText">
+      <div class="name">하루</div><div class="meta">팬 1,204명</div><div class="tags"><span class="tag">유튜브</span><span class="tag">게임</span></div>
+      <div class="about"><p class="intro">매주 금요일 밤 게임 방송, 가끔 요리하는 날도 있어요</p><p class="thanks">하루팸 여러분의 마음 늘 감사해요</p></div></div>
       <div class="actions"><div class="btnrow"><span class="btn line">팔로우</span><span class="btn">선물 보내기</span></div><p class="rate">(요금 · 평균 승인 소요 시간 한 줄 — 자리만)</p></div>
       <p class="h"></p></div></div>
   </div>

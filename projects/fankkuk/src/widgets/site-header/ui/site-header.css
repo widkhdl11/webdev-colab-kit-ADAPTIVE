@@ -89,7 +89,7 @@ body:has(.sidebar) { --sb-cur: var(--sidebar-w); padding-left: var(--sb-cur); tr
 /* 아직 없는 기능 — 눌리지 않는 줄 + 「준비 중」 태그 */
 .sb-nav .sb-soon { display: flex; align-items: center; gap: 8px; color: var(--gray-500); font-weight: var(--fw-nav); line-height: 1; cursor: not-allowed; }
 .sb-soon-tag { flex: none; margin-left: auto; padding: 4px 8px; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-600); font-size: var(--fs-group); font-weight: var(--fw-btn); line-height: 1; }
-.badge { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 20px; height: 20px; margin-left: auto; padding: 0 8px; border-radius: var(--r-pill); background: var(--primary); color: var(--on-brand); font-size: var(--fs-group); font-weight: var(--fw-btn); line-height: 1; }
+.badge { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 20px; height: 20px; margin-left: auto; padding: 0 8px; border-radius: var(--r-pill); background: var(--fill-on-fx); color: var(--on-brand); font-size: var(--fs-group); font-weight: var(--fw-btn); line-height: 1; }
 @media (min-width: 769px) {
   /* 접힘: 숫자는 아이콘 오른쪽 위 점으로 */
   html[data-collapsed="1"] .sb-nav .badge { position: absolute; top: calc((var(--nav-item-h) - var(--nav-icon)) / 2 - 4px); left: calc(var(--nav-px) + var(--nav-icon) - 4px); min-width: 8px; width: 8px; height: 8px; padding: 0; font-size: 0; }

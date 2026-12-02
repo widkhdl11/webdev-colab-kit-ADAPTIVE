@@ -232,9 +232,12 @@ export function CreatorProfilePage({
                 ))}
               </div>
               {/* 한 줄 소개(INV-E6 — 40자, 줄바꿈 없음). 크리에이터가 직접 쓰는 글이라 다른 문장과 잇지 않는다 */}
-              {creator.intro ? <p className={s.intro}>{creator.intro}</p> : null}
-              {symbolUrl && !fanName ? <img className={s.symbol} src={symbolUrl} alt="팬마크" width={512} height={512} /> : null}
-              <p className={s.thanks}>{thanksLine(fanName)}</p>
+              {/* 소개 · 팬마크 · 감사 문장 한 묶음 — 휴대폰에서는 소개 2줄 높이를 확보하고 남는 높이는 묶음 아래로(design-rules 44절) */}
+              <div className={s.about}>
+                {creator.intro ? <p className={s.intro}>{creator.intro}</p> : null}
+                {symbolUrl && !fanName ? <img className={s.symbol} src={symbolUrl} alt="팬마크" width={512} height={512} /> : null}
+                <p className={s.thanks}>{thanksLine(fanName)}</p>
+              </div>
             </div>
           </div>
 

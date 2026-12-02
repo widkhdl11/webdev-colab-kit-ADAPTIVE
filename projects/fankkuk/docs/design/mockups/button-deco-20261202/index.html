@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팔로우 · 선물 보내기 버튼 꾸미기 — 아이콘과 마우스 반응 (2026-12-02)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<style>
+  /* 모양은 「1. 하늘 알약」(button-fankkuk-mix-20261202) — 높이 44 · 알약 · 한 색 면 · 글자 16 · 위 반사선 1px.
+     움직임 기준: 튀거나 커지는 움직임 없음(2026-11-23 사용자 결정, design-prompt 12-8) · 움직임 2px 이하 · 0.15~0.6초 · 곡선 cubic-bezier(.2,.8,.2,1) · 마우스 기기에서만 · 움직임 줄이기 설정이면 끈다 */
+  :root { --ink: #1f2937; --sub: #4b5563; --line: #e5e7eb; --primary: #89cff0; --primary-50: #e0f2fe; --tint: #f0f8ff; --white: #fff; --danger: #b42318; --danger-soft: #fef3f2; --heart: #e0457b;
+          --ease: cubic-bezier(.2, .8, .2, 1); --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); color: var(--ink); background: #eef0f3; padding: 32px; font-size: 16px; line-height: 1.6; word-break: keep-all; }
+  .note { max-width: 1240px; margin: 0 auto 24px; color: var(--sub); }
+  .note h1 { font-size: 24px; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
+  .note ul { padding-left: 20px; margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 24px 32px; justify-content: center; }
+  .card { background: var(--white); border-radius: 24px; box-shadow: 0 0 0 1px var(--line); padding: 24px; }
+  .card h2 { font-size: 18px; line-height: 1.4; }
+  .card .ref { margin-top: 4px; color: var(--sub); font-size: 14px; }
+  .card dl { margin-top: 12px; font-size: 14px; color: var(--sub); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+  .card dt { color: var(--ink); font-weight: 600; }
+  .demo { margin-top: 16px; padding: 24px 16px; border-radius: 16px; background: linear-gradient(180deg, #fafcfe, #f5f8fb); box-shadow: inset 0 0 0 1px var(--line); }
+  .demo .who { font-weight: 800; font-size: 20px; }
+  .demo .hint { margin-top: 12px; font-size: 12px; color: var(--sub); }
+  .row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+  button { font: inherit; border: 0; cursor: pointer; }
+  .b { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 9999px; font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap;
+       transition: background-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease), transform .12s var(--ease); }
+  .b:active { transform: scale(.98); }
+  .b:focus-visible { outline: 2px solid #0369a1; outline-offset: 2px; }
+  .fill { background: var(--primary); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5); }
+  .line { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+  svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic { position: relative; display: inline-flex; width: 18px; height: 18px; }
+  .ic > svg { position: absolute; inset: 0; transition: opacity .2s var(--ease), transform .25s var(--ease), fill .2s var(--ease), color .2s var(--ease); }
+  .ic > svg + svg { opacity: 0; }
+  .lbl { display: inline-grid; }
+  .lbl > span { grid-area: 1 / 1; transition: opacity .2s var(--ease); }
+  .lbl > span + span { opacity: 0; }
+  .hidden { display: none !important; }
+
+  /* 선물 상자 아이콘: 뚜껑(lid)과 몸통(box)을 나눠 그린다 */
+  .giftIco .lid { transition: transform .25s var(--ease); transform-origin: 12px 9px; }
+
+  @media (hover: hover) {
+    /* ── A 하트 ── 팔로우: 빈 하트가 분홍으로 차오름 · 팔로우 중: 꽉 찬 분홍 하트, 올리면 「팔로우 취소」+ 빈 회색 하트 · 선물: 뚜껑이 2px 열림 + 하늘빛 그림자 */
+    .A .follow:hover .heart { fill: var(--heart); color: var(--heart); }
+    .A .following:hover { color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px #fecdca; }
+    .A .following:hover .heart { fill: transparent; color: var(--danger); }
+    .A .gift:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 4px 12px rgb(137 207 240 / .45); }
+    .A .gift:hover .lid { transform: translateY(-2px) rotate(-8deg); }
+    /* ── B 플러스·체크 ── 팔로우: + 가 90도 · 팔로우 중: 체크, 올리면 글자가 「팔로우 취소」로 바뀌고 옅은 빨강 면 · 선물: 아이콘 옆에 작은 반짝임 셋이 나타남 */
+    .B .follow:hover .plus { transform: rotate(90deg); }
+    .B .following:hover { color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px #fecdca; }
+    .B .following:hover .ic > svg:first-child { opacity: 0; }
+    .B .following:hover .ic > svg + svg { opacity: 1; }
+    .B .gift:hover .spark { opacity: 1; transform: none; }
+    /* ── C 빛 지나감 ── 팔로우: 테두리 알약이 왼쪽에서부터 하늘로 채워짐 · 팔로우 중: 올리면 「팔로우 취소」 · 선물: 흰 빛 한 줄이 왼쪽에서 오른쪽으로 한 번 지나감 */
+    .C .follow:hover { background-size: 100% 100%; box-shadow: inset 0 0 0 1px var(--primary); }
+    .C .follow:hover .plus { transform: rotate(90deg); }
+    .C .following:hover { color: var(--danger); background: var(--danger-soft); box-shadow: inset 0 0 0 1px #fecdca; }
+    .C .gift:hover::after { transform: translateX(260%); }
+    .C .gift:hover .lid { transform: translateY(-2px) rotate(-8deg); }
+    /* 공통: 「팔로우 중」에 올리면 글자 바꿈 */
+    .following:hover .lbl > span:first-child { opacity: 0; }
+    .following:hover .lbl > span + span { opacity: 1; }
+  }
+  /* B 반짝임 */
+  .B .spark { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--white); opacity: 0; transform: translateY(2px); transition: opacity .25s var(--ease), transform .25s var(--ease); box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+  .B .spark:nth-child(1) { left: 14px; top: 9px; }
+  .B .spark:nth-child(2) { left: 46px; top: 7px; width: 3px; height: 3px; transition-delay: .05s; }
+  .B .spark:nth-child(3) { left: 22px; bottom: 8px; width: 3px; height: 3px; transition-delay: .1s; }
+  /* C 테두리 알약 채움 · 빛 한 줄 */
+  .C .follow.line { background: linear-gradient(var(--primary), var(--primary)) no-repeat left / 0% 100%, var(--white); transition: background-size .35s var(--ease), box-shadow .2s var(--ease), transform .12s var(--ease); font-weight: 700; }
+  .C .gift::after { content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .55), transparent); transform: translateX(-120%); transition: transform .6s var(--ease); pointer-events: none; }
+  /* 팔로우 직후: 하트·체크가 흐리게 나타남(커지지 않음) */
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  .justNow .ic, .justNow .lbl { animation: fade-in .3s var(--ease); }
+  .A .following .heart { fill: var(--heart); color: var(--heart); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+  <div class="note">
+    <h1>팔로우 · 선물 보내기 버튼 꾸미기 — 아이콘과 마우스 반응</h1>
+    <ul>
+      <li>버튼에 마우스를 올려 보고, 「팔로우」를 눌러 보세요. 팔로우하면 「선물 보내기」 + 「팔로우 중」으로 바뀝니다. 「팔로우 중」을 누르면 처음으로 돌아갑니다(실제 사이트는 취소 확인 창이 뜹니다).</li>
+      <li>세 안 모두 튀거나 커지는 움직임은 넣지 않았습니다(2026-11-23 결정). 색·아이콘·빛만 바뀌고, 움직임은 2px 이하입니다. 휴대폰에는 마우스 올림이 없어서 누르는 동안 98% 로 살짝 눌리는 것만 보입니다.</li>
+      <li>참고한 사이트 패턴은 각 안 제목 아래에 적었습니다(널리 알려진 동작을 옮긴 것이고, 이번에 그 사이트들을 따로 재지는 않았습니다).</li>
+    </ul>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <template id="tpl">
+    <div class="card">
+      <h2></h2><p class="ref"></p><dl></dl>
+      <div class="demo">
+        <div class="who">하루</div>
+        <div class="row s0"><button class="b fill follow" type="button"></button></div>
+        <div class="row s1 hidden"><button class="b fill gift" type="button"></button><button class="b line following" type="button"></button></div>
+        <p class="hint">PC 처럼 마우스를 올려 보세요</p>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const ICON = {
+      heart: '<svg class="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+      plus: '<svg class="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+      check: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
+      x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+      gift: '<svg class="giftIco" viewBox="0 0 24 24"><g class="lid"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></g><path d="M5 13v8h14v-8M12 9v12"/></svg>',
+    };
+    const lbl = (a, b) => b ? `<span class="lbl"><span>${a}</span><span>${b}</span></span>` : `<span class="lbl"><span>${a}</span></span>`;
+    const V = [
+      { cls: "A", t: "A. 하트", ref: "참고: 인스타그램·트위치의 하트, X 의 「팔로잉」에 올리면 「언팔로우」 빨강",
+        rows: [["팔로우", "빈 하트 → 올리면 분홍으로 차오름"], ["팔로우 중", "꽉 찬 분홍 하트 → 올리면 「팔로우 취소」 + 옅은 빨강 면"], ["선물 보내기", "상자 아이콘 → 올리면 뚜껑이 2px 열리고 하늘빛 그림자"]],
+        follow: `<span class="ic">${ICON.heart}</span>${lbl("팔로우")}`, following: `<span class="ic">${ICON.heart}</span>${lbl("팔로우 중", "팔로우 취소")}`, gift: `<span class="ic">${ICON.gift}</span>${lbl("선물 보내기")}`, followLine: false },
+      { cls: "B", t: "B. 플러스 · 체크 (추천)", ref: "참고: 유튜브 「구독 → 구독중」, X 의 「팔로잉 → 언팔로우」 · 지금 팬꾹 동작을 다듬은 것",
+        rows: [["팔로우", "+ → 올리면 90도 돎(지금과 같음)"], ["팔로우 중", "체크 → 올리면 ×, 글자 「팔로우 취소」 + 옅은 빨강 면"], ["선물 보내기", "상자 아이콘 → 올리면 작은 반짝임 셋이 차례로 나타남"]],
+        follow: `<span class="ic">${ICON.plus}</span>${lbl("팔로우")}`, following: `<span class="ic">${ICON.check}${ICON.x}</span>${lbl("팔로우 중", "팔로우 취소")}`, gift: `<i class="spark"></i><i class="spark"></i><i class="spark"></i><span class="ic">${ICON.gift}</span>${lbl("선물 보내기")}`, followLine: false },
+      { cls: "C", t: "C. 빛 지나감", ref: "참고: 애플·토스 같은 사이트의 주 버튼 위로 빛이 한 번 지나가는 효과, 테두리 버튼이 채워지는 효과",
+        rows: [["팔로우", "테두리 알약 → 올리면 왼쪽부터 하늘로 채워지고 + 가 90도"], ["팔로우 중", "올리면 「팔로우 취소」 + 옅은 빨강 면"], ["선물 보내기", "올리면 흰 빛 한 줄이 한 번 지나가고 뚜껑이 2px 열림"]],
+        follow: `<span class="ic">${ICON.plus}</span>${lbl("팔로우")}`, following: `<span class="ic">${ICON.check}</span>${lbl("팔로우 중", "팔로우 취소")}`, gift: `<span class="ic">${ICON.gift}</span>${lbl("선물 보내기")}`, followLine: true },
+    ];
+    const grid = document.getElementById("grid"), tpl = document.getElementById("tpl");
+    for (const v of V) {
+      const n = tpl.content.firstElementChild.cloneNode(true);
+      n.classList.add(v.cls);
+      n.querySelector("h2").textContent = v.t;
+      n.querySelector(".ref").textContent = v.ref;
+      n.querySelector("dl").innerHTML = v.rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+      const f = n.querySelector(".follow"), g = n.querySelector(".gift"), fo = n.querySelector(".following");
+      f.innerHTML = v.follow; g.innerHTML = v.gift; fo.innerHTML = v.following;
+      if (v.followLine) f.classList.replace("fill", "line");
+      const s0 = n.querySelector(".s0"), s1 = n.querySelector(".s1");
+      f.addEventListener("click", () => { s0.classList.add("hidden"); s1.classList.remove("hidden"); s1.classList.add("justNow"); setTimeout(() => s1.classList.remove("justNow"), 400); });
+      fo.addEventListener("click", () => { s1.classList.add("hidden"); s0.classList.remove("hidden"); });
+      grid.append(n);
+    }
+  </script>
+</body>
+</html>

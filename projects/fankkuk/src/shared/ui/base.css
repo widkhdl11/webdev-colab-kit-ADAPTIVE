@@ -624,12 +624,12 @@ img.asset { display: block; object-fit: contain; }
 .empty :is(h2, h3):where(:not(.admin-area *)) { color: var(--gray-900); }
 
 /* 버튼 — 높이 48 · 반경 12 · 굵기 600. 보조(.btn--line·.btn--soft)는 흰 면 + 회색 경계, 작은 버튼 36 */
-.btn:where(:not(.admin-area *)) { min-height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-btn); font-weight: var(--fw-btn); line-height: 1.25; box-shadow: none; }
+.btn:where(:not(.admin-area *)) { min-height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-button); font-weight: var(--fw-btn); line-height: 1.25; box-shadow: none; }
 :is(.btn--line, .btn--soft):where(:not(.admin-area *)) { background: var(--white); color: var(--gray-900); box-shadow: inset 0 0 0 1px var(--gray-200); }
 :is(.btn--line, .btn--soft):where(:not(.admin-area *)):is(:hover, :active) { background: var(--gray-50); }
 .btn--text:where(:not(.admin-area *)) { background: none; color: var(--gray-900); box-shadow: none; padding-inline: var(--space-4); }
 .btn--text:where(:not(.admin-area *)):is(:hover, :active) { background: var(--gray-100); }
-.btn--sm:where(:not(.admin-area *)) { min-height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-btn); }
+.btn--sm:where(:not(.admin-area *)) { min-height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-button); }
 :is(.btn--line, .btn--soft).btn--sm:where(:not(.admin-area *)) { box-shadow: inset 0 0 0 1px var(--gray-200); }
 .btn--wide:where(:not(.admin-area *)) { min-width: 240px; }
 :is(.btn:disabled, .btn[disabled], .btn[aria-disabled="true"]):where(:not(.admin-area *)) { background: var(--gray-100); color: var(--gray-600); box-shadow: none; }
@@ -654,9 +654,9 @@ img.asset { display: block; object-fit: contain; }
 .chips:where(:not(.admin-area *)) { justify-content: flex-start; margin-bottom: var(--space-6); }
 .chips .chip:where(:not(.admin-area *)) { min-height: var(--btn-h-sm); padding: 0 var(--space-4); }
 .chips .chip:where(:not(.admin-area *)):hover { background: var(--gray-200); }
-.chips .chip[aria-pressed="true"]:where(:not(.admin-area *)) { background: var(--primary); color: var(--on-brand); }
+.chips .chip[aria-pressed="true"]:where(:not(.admin-area *)) { background: var(--fill-on-fx); color: var(--on-brand); }
 .dots span:where(:not(.admin-area *)) { border-radius: var(--r-pill); background: var(--gray-200); }
-.dots span.on:where(:not(.admin-area *)) { background: var(--primary); }
+.dots span.on:where(:not(.admin-area *)) { background: var(--fill-on-fx); }
 
 /* 탭 — 밑줄 탭(시안 사이드바 화면 .tab-links): 회색 글자, 고른 탭만 진한 글자 + 빨강 밑줄 2 */
 .tabs:where(:not(.admin-area *)) { justify-content: flex-start; gap: var(--space-2); margin: 0 0 var(--space-6); padding: 0; box-shadow: inset 0 -1px 0 var(--gray-200); }
@@ -686,7 +686,7 @@ textarea.field:where(:not(.admin-area *)) { padding-block: var(--space-4); }
 :is(.tabs a, .tab):focus-visible:where(:not(.admin-area *)) { outline-offset: -2px; }
 .sw:where(:not(.admin-area *)) { width: 48px; height: 28px; background: var(--gray-500); }
 .sw span:where(:not(.admin-area *)) { width: 20px; height: 20px; }
-.sw[aria-checked="true"]:where(:not(.admin-area *)) { background: var(--primary); }
+.sw[aria-checked="true"]:where(:not(.admin-area *)) { background: var(--fill-on-fx); }
 .sw[aria-checked="true"] span:where(:not(.admin-area *)) { transform: translateX(20px); }
 
 /* 표 — 바깥 1px 경계 + 반경 16, 머리 칸은 gray-50 바탕 · 회색 캡션 글자 */
@@ -742,7 +742,7 @@ textarea.field:where(:not(.admin-area *)) { padding-block: var(--space-4); }
 
 /* 단계 — 자리(가로/세로·연결선)는 그대로, 번호 원만 v18: 회색 원 → 지금 단계 빨강 원 → 끝난 단계 옅은 빨강 */
 .flow .n:where(:not(.admin-area *)) { background: var(--gray-100); color: var(--gray-900); box-shadow: none; font-weight: var(--fw-btn); }
-.flow li.on .n:where(:not(.admin-area *)) { background: var(--primary); color: var(--on-brand); box-shadow: none; }
+.flow li.on .n:where(:not(.admin-area *)) { background: var(--fill-on-fx); color: var(--on-brand); box-shadow: none; }
 .flow li.done .n:where(:not(.admin-area *)) { background: var(--primary-50); color: var(--brand-ink); }
 .flow li:not(:last-child):where(:not(.admin-area *))::after { background: var(--gray-200); }
 .flow li.done:not(:last-child):where(:not(.admin-area *))::after { background: var(--brand-line); }
@@ -756,7 +756,7 @@ textarea.field:where(:not(.admin-area *)) { padding-block: var(--space-4); }
 .search:where(:not(.admin-area *)):focus-within { box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus); }
 .search input:where(:not(.admin-area *)) { font-size: var(--fs-body); }
 .search input:where(:not(.admin-area *))::placeholder { color: var(--gray-600); }
-.search-go:where(:not(.admin-area *)) { width: var(--search-btn); height: var(--search-btn); background: var(--primary); }
+.search-go:where(:not(.admin-area *)) { width: var(--search-btn); height: var(--search-btn); background: var(--fill-on-fx); }
 .hero-actions:where(:not(.admin-area *)) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-top: var(--space-8); }
 .tile:where(:not(.admin-area *)) { gap: var(--space-4); padding: var(--space-6) var(--space-2); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--shadow); }
 .tile:where(:not(.admin-area *)):hover { background: var(--gray-50); }
@@ -855,7 +855,7 @@ section:not(.section) + section:not(.section):where(:not(.admin-area *, :is(.sta
 .mini-steps .segs { display: inline-flex; gap: var(--space-1); }
 /* 칸 16×8 — 카드 막대와 같은 칸 높이(design-rules 40절, 13절 6 을 바꿈). 크리에이터 선물 현황·팬 보낸 선물 둘이 쓴다 */
 .mini-steps i { display: block; width: 16px; height: 8px; border-radius: var(--r-pill); background: var(--gray-200); }
-.mini-steps i.on { background: var(--primary); }
+.mini-steps i.on { background: var(--fill-on-fx); }
 /* 21절 화면 안의 태그·버튼·탭 — 시안 styles.css·v33b.css 의 .tag·.btn·.tabs 값. 다른 화면의 공통 부품은 그대로 두고,
    21절 여섯 화면의 뿌리(.v34)와 목록 줄·강조 칸(.lrow·.feat)·분류 탭(.tabs--line) 안에서만 바꾼다.
    태그: 알약 안쪽 4·12, 글자 14 보통 굵기, 기본은 하늘 면·남색 글자 · 기다림은 노랑 · 끝남은 초록 */
@@ -916,7 +916,7 @@ section:not(.section) + section:not(.section):where(:not(.admin-area *, :is(.sta
 }
 .btn:where(:not(.admin-area *)):active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.98); }
 /* 6) 촘촘한 줄 — 마우스를 올리면 왼쪽에 하늘색 3px 막대가 0→24px 로 자란다 */
-.lrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; border-radius: 3px; background: var(--primary); transform: translateY(-50%); transition: height 0.2s var(--ease-micro); pointer-events: none; }
+.lrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; border-radius: 3px; background: var(--fill-on-fx); transform: translateY(-50%); transition: height 0.2s var(--ease-micro); pointer-events: none; }
 @media (hover: hover) { .lrow:hover::before { height: 24px; } }
 .lrow { transition: background-color 0.2s var(--ease-micro); }
 /* 7) 진행 막대 — 채운 칸은 위→아래 옅은 면, 처음 열 때 왼쪽부터 차례로 차오른다(칸마다 0.05초 늦게, 0.5초) */
@@ -986,7 +986,7 @@ input[type="checkbox"]:not([role="switch"]):where(:not(.admin-area *))::before {
   transition: opacity var(--dur-hover), transform var(--dur-check) var(--ease-pop);
 }
 input[type="checkbox"]:not([role="switch"]):where(:not(.admin-area *)):checked {
-  background: var(--primary);
+  background: var(--fill-on-fx);
   border-color: var(--brand-line);
   box-shadow: var(--check-shadow-on);
   transform: translateY(-1px);

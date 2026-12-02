@@ -26,7 +26,18 @@ function Icon({ d }: { d: string }) {
     </svg>
   );
 }
-const ARROW = "M5 12h14m-5-5 5 5-5 5";
+// 선물 상자 — 뚜껑(리본 포함)과 몸통을 나눠 그린다. 마우스를 올리면 뚜껑만 2px 열린다(follow-button.module.css .lid)
+function GiftIcon() {
+  return (
+    <svg data-icon="line" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <g className={s.lid}>
+        <path d="M3 9h18v4H3z" />
+        <path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" />
+      </g>
+      <path d="M5 13v8h14v-8M12 9v12" />
+    </svg>
+  );
+}
 const PLUS = "M12 5v14M5 12h14";
 const CHECK = "m5 12.5 4.5 4.5L19 7.5";
 const CROSS = "M6.5 6.5l11 11m0-11-11 11";
@@ -117,10 +128,10 @@ export function ProfileFollowActions({
             aria-disabled={busy}
             onClick={blockWhileSaving}
           >
+            {/* 빛 줄은 이 칸 안에서만 지나간다 — 버튼 자체에 overflow: hidden 을 걸면 공용 누름 덧칸(44)까지 잘린다 */}
+            <span className={s.shine} aria-hidden="true" />
+            <GiftIcon />
             <span className={lbl}>선물 보내기</span>
-            <span className={s.ico}>
-              <Icon d={ARROW} />
-            </span>
           </Link>
           ) : (
             noSend
@@ -130,7 +141,11 @@ export function ProfileFollowActions({
               <Icon d={CHECK} />
               <Icon d={CROSS} />
             </span>
-            <span className={lbl}>팔로우 중</span>
+            {/* 마우스를 올리거나 키보드 초점이 오면 「팔로우 취소」로 바뀐다 — 바뀔 글자는 CSS 가 같은 칸에 겹쳐 그려(data-alt) 버튼 폭이 흔들리지 않고,
+                버튼 글자(textContent)는 「팔로우 중」 하나로 남는다. 이름은 aria-label 이 맡는다 */}
+            <span className={`${lbl} ${s.swapText}`} data-alt="팔로우 취소">
+              <span>팔로우 중</span>
+            </span>
           </button>
         </>
       ) : (
