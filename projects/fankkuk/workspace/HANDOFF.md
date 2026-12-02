@@ -19,7 +19,7 @@
   },
   "design/page-designer": {
     "status": "clean",
-    "hash": "e249da8b3cb6"
+    "hash": "4c0ba72c1e83"
   },
   "design/schema-designer": {
     "status": "clean",
