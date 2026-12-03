@@ -11,7 +11,8 @@ export type ConfirmEmailResult =
   | { ok: true; email: string }
   | { ok: false; status: 400 | 401; message: string };
 
-const UNUSABLE = "사용할 수 없는 링크입니다. 계정 설정에서 이메일을 다시 저장해 새 확인 메일을 받아 주세요.";
+// 2026-12-03: 이메일 확인 절차를 없앴다(my-account INV-A7) — 옛 확인 메일의 링크만 여기로 온다. 이메일은 계정 설정에서 저장하면 바로 바뀐다
+const UNUSABLE = "사용할 수 없는 링크입니다. 이메일 주소는 계정 설정에서 저장하면 바로 바뀝니다.";
 
 export async function confirmEmail(
   deps: { client: Pick<SupabaseClient, "rpc">; viewer: Viewer | null },

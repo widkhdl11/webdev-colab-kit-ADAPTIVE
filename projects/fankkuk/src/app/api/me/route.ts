@@ -3,7 +3,6 @@ import { readViewer } from "@/entities/session/model/viewer";
 import { saveAccount } from "@/features/account-edit/model/save-account";
 import { readMailConfig } from "@/shared/api/mail/config";
 import { createMailSender } from "@/shared/api/mail/send";
-import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
 import { handlePrivateJsonPost } from "@/shared/lib/http/private-json";
 
@@ -15,7 +14,6 @@ export async function POST(req: NextRequest) {
     const result = await saveAccount(
       {
         client: supabase,
-        admin: createAdminSupabase(),
         viewer: await readViewer(supabase),
         getMailer: () => {
           const mail = readMailConfig(process.env);
@@ -24,7 +22,7 @@ export async function POST(req: NextRequest) {
       },
       body,
     );
-    if (result.ok) return { status: 200, body: { pendingEmail: result.pendingEmail } };
+    if (result.ok) return { status: 200, body: { ok: true } };
     return { status: result.status, body: result.field ? { field: result.field, message: result.message } : { message: result.message } };
   });
 }

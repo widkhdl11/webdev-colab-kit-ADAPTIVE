@@ -263,7 +263,7 @@ export function privacyDoc(info: SiteInfo = SITE_INFO): LegalDoc {
           kind: "rows",
           rows: [
             { title: vendor("알림톡 발송 대행사", info.vendors.alimtalk), fields: [["위탁 업무", "카카오 알림톡·문자 발송(가입·휴대폰 번호 변경 인증번호, 선물 진행 알림)"]] },
-            { title: vendor("메일 발송 대행사", info.vendors.mail), fields: [["위탁 업무", "확인 메일과 알림 메일 발송"]] },
+            { title: vendor("메일 발송 대행사", info.vendors.mail), fields: [["위탁 업무", "가입·계정 안내 메일과 알림 메일 발송"]] },
             { title: vendor("택배사", info.vendors.carrier), fields: [["위탁 업무", "송장 출력과 배송"]] },
             // 택배 예약 중개 업체는 쓸 때만 줄을 둔다 — 2026-12-02 로지아이 취소 뒤로는 택배기사 개인 계약이라 중개 업체가 없다
             ...(info.vendors.courierBroker.trim() === "" ? [] : [{ title: info.vendors.courierBroker, fields: [["위탁 업무", "택배 예약·송장 출력"]] as [string, string][] }]),
@@ -316,9 +316,9 @@ export function privacyDoc(info: SiteInfo = SITE_INFO): LegalDoc {
                       ["이전 국가", "일본(메일 발송), 미국(발송 기록 저장)"],
                       ["이전 항목", "받는 사람 이메일 주소, 메일 내용(닉네임, 주문번호 등 알림 내용)"],
                       ["이전 시기와 방법", "메일을 보낼 때마다 암호화된 통신으로 전송"],
-                      ["이전 목적", "확인 메일과 알림 메일 발송"],
+                      ["이전 목적", "가입·계정 안내 메일과 알림 메일 발송"],
                       ["보유 기간", "발송에 필요한 기간 동안 보관하며, 위탁 계약이 끝나면 파기"],
-                      ["거부 방법", "고객센터로 요청할 수 있습니다. 거부하면 확인 메일을 받을 수 없어 이메일 확인이 필요한 가입·계정 기능을 이용할 수 없습니다."],
+                      ["거부 방법", "고객센터로 요청할 수 있습니다. 거부하면 이메일 알림과 가입·계정 안내 메일을 받을 수 없습니다. 카카오톡 알림과 사이트 이용은 그대로입니다."],
                     ] as [string, string][],
                   },
                 ],

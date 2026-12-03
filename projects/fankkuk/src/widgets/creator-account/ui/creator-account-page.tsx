@@ -268,7 +268,7 @@ export function CreatorAccountPage({
           <Switch
             id={f("n2")}
             title="이메일 알림"
-            desc="동일한 소식을 확인된 이메일로 수신"
+            desc="카카오톡 알림과 같은 소식을 이메일로 수신"
             on={alarm.email}
             busy={saving}
             describedBy={f("must")}

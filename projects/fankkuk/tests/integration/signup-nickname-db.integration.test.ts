@@ -355,7 +355,6 @@ describe("INV-U13·my-account INV-A5: 내 정보에서 닉네임을 바꿀 때�
     const r = await saveAccount(
       {
         client: fan,
-        admin: adminClient(),
         viewer: { userId: SEED.fanId, role: "fan" },
         getMailer: () => {
           throw new Error("메일을 보낼 일이 없다");

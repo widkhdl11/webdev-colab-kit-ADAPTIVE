@@ -66,7 +66,6 @@ const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
 const FORM_INVALID = { ok: false, status: 400, field: "form", message: "입력한 정보를 확인해 주세요." } as const;
 
 // 확인 메일 발급 줄 — 채널을 만들기 전 크리에이터는 닉네임이 비어 있다(INV-U21)
-const issuedSchema = z.array(z.object({ token: z.string(), email: z.string(), nickname: z.string().nullable() })).length(1);
 
 /** utm: 처음 들어온 공유 링크의 utm — 라우트가 쿠키에서 읽어 다시 거른 값(없으면 null). 본문의 utm 칸은 읽지 않는다. */
 export async function signUp(deps: SignUpDeps, body: unknown, utm: Utm | null = null): Promise<SignUpResult> {
@@ -164,7 +163,7 @@ export async function signUp(deps: SignUpDeps, body: unknown, utm: Utm | null = 
     loggedIn = false;
   }
 
-  return { ok: true, loggedIn, mailSent: await sendSignupMail(deps, userId) };
+  return { ok: true, loggedIn, mailSent: await sendSignupMail(deps, input) };
 }
 
 /** INV-U4: 계정 만들기가 실패하면 방금 만든 로그인 정보를 지운다. 한 번 더 시도하고, 그래도 안 되면 오류로 올린다. */
@@ -205,17 +204,16 @@ async function recordSignupSource(deps: SignUpDeps, userId: string, heardFrom: s
   }
 }
 
-async function sendSignupMail(deps: SignUpDeps, userId: string): Promise<boolean> {
+/** INV-U7(2026-12-03): 가입 환영 메일 — 적은 주소로 바로 보낸다(확인 링크 없음). 크리에이터는 채널을 만들기 전이라 닉네임이 없다(INV-U21). */
+async function sendSignupMail(deps: SignUpDeps, input: { email: string; role: "fan" | "creator"; nickname?: string | null }): Promise<boolean> {
   try {
-    const issued = await deps.admin.rpc("issue_email_verification", { p_account_id: userId });
-    if (issued.error) return false;
-    const row = issuedSchema.parse(issued.data)[0]!;
     const mailer = deps.getMailer();
-    await mailer.send(buildSignupMail({ to: row.email, nickname: row.nickname, token: row.token, appOrigin: mailer.appOrigin }));
+    const nickname = input.role === "fan" ? (input.nickname ?? null) : null;
+    await mailer.send(buildSignupMail({ to: input.email, nickname, role: input.role, appOrigin: mailer.appOrigin }));
     return true;
   } catch (e) {
     // 가입은 막지 않는다 — 기록은 오류 코드만(주소·본문은 남기지 않는다)
-    console.error(`가입 확인 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
+    console.error(`가입 환영 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
     return false;
   }
 }

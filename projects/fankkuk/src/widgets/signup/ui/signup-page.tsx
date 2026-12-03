@@ -698,7 +698,7 @@ export function SignupPage({ sealingKeyPem = null }: { sealingKeyPem?: string | 
                     ) : null}
                     {liveLine("email")}
                     <p className="hint" id={f("mail-h")}>
-                      <Sentences text={"가입 후 확인 메일을 발송합니다. 메일의 링크에서 주소를 확인하면 선물 소식을 이메일로 받을 수 있습니다."} />
+                      <Sentences text={"선물 소식을 이 주소로도 보내 드립니다. 이메일 알림은 가입 후 계정 설정에서 끌 수 있습니다."} />
                     </p>
                   </div>
                   <div>

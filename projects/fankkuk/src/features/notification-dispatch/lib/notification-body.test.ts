@@ -73,10 +73,10 @@ describe("알림 본문 틀 (INV-N1)", () => {
       boxCount: 2,
     });
     expect(b.subject).toBe("[팬꾹] 새 선물 승인 요청");
-    expect(b.text.split("\n").slice(0, 3)).toEqual(["하루님,", "별빛님 외 2명이 선물을 보내려고 승인을 요청했습니다.", "승인 대기: 총 3건"]);
+    expect(b.text.split("\n").slice(0, 4)).toEqual(["안녕하세요, 하루님.", "", "별빛님 외 2명이 선물을 보내려고 승인을 요청했습니다.", "승인 대기: 총 3건"]);
     expect(b.buttonLabel).toBe("승인 화면 열기");
-    expect(b.text).toContain("선물 상세 정보는 알림에 표시하지 않습니다");
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(b.text).toContain("선물 내용은 메일에 적지 않습니다");
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
     for (const word of ["FC-7K3M9", "주문번호", "향수", "2개", "상자"]) expect([word, b.text.includes(word) || b.subject.includes(word)]).toEqual([word, false]);
   });
 
@@ -84,7 +84,7 @@ describe("알림 본문 틀 (INV-N1)", () => {
     for (const kind of ["approval_request", "approval_reminder"] as const) {
       for (const over of [{ senderName: null }, { senderName: " " }, { senderCount: null }, { senderCount: 0 }]) {
         const b = buildNotificationBody({ ...inputFor(kind), ...over });
-        expect([kind, b.text.split("\n")[1]!.startsWith("팬이 "), /(^|\s)님/.test(b.text)]).toEqual([kind, true, false]);
+        expect([kind, b.text.split("\n")[2]!.startsWith("팬이 "), /(^|\s)님/.test(b.text)]).toEqual([kind, true, false]);
       }
     }
   });
@@ -99,14 +99,15 @@ describe("알림 본문 틀 (INV-N1)", () => {
   it("INV-NB2 · INV-NB3 (S2c): 승인 재알림 — 보낸 팬·「승인 대기: 총 N건」·「X일 뒤에는 … 자동으로 반려」, 주문번호 없음, 꼭 가는 알림", () => {
     const b = buildNotificationBody({ ...inputFor("approval_reminder"), waitingCount: 3, daysLeft: 1 });
     expect(b.subject).toBe("[팬꾹] 선물 승인 기한 안내");
-    expect(b.text.split("\n").slice(0, 4)).toEqual([
-      "하루님,",
+    expect(b.text.split("\n").slice(0, 5)).toEqual([
+      "안녕하세요, 하루님.",
+      "",
       "별빛님이 요청한 선물 승인이 아직 대기 중입니다.",
       "승인 대기: 총 3건",
       "1일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.",
     ]);
     expect(b.buttonLabel).toBe("승인 화면 열기");
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
     expect(b.text).not.toContain("FC-7K3M9");
   });
 
@@ -121,10 +122,10 @@ describe("알림 본문 틀 (INV-N1)", () => {
   it("INV-NB5 · INV-NB3 (S5): 하루 묶음 — 닉네임·소식 건수·선물 목록 링크만, 팬은 /gifts · 크리에이터는 /creator/actions, 끌 수 있는 알림", () => {
     const fan = buildNotificationBody(inputFor("status_digest"));
     expect(fan.subject).toBe("[팬꾹] 새 선물 소식");
-    expect(fan.text.split("\n").slice(0, 3)).toEqual(["하루님,", "새 선물 소식 4건이 있습니다.", "선물 진행 상황은 로그인 후 확인해 주세요."]);
+    expect(fan.text.split("\n").slice(0, 4)).toEqual(["안녕하세요, 하루님.", "", "새 선물 소식 4건이 있습니다.", "선물 진행 상황은 로그인 후 확인해 주세요."]);
     expect(fan.buttonLabel).toBe("선물 보기");
     expect(fan.link).toBe(`${ORIGIN}/gifts`);
-    expect(fan.text).toContain("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.");
+    expect(fan.text).toContain("이메일 알림은 계정 설정 페이지에서 설정해 주세요.");
     expect(fan.text).not.toContain("필수 알림");
     expect(fan.text).not.toContain("FC-7K3M9");
     const creator = buildNotificationBody({ ...inputFor("status_digest"), recipientIsCreator: true });
@@ -230,7 +231,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("보내신 상자가 신청하신 크기보다 커서 추가 결제가 필요해요.");
     expect(b.text).toContain("추가 결제가 끝나면 크리에이터에게 보내 드려요.");
     expect(b.text).toContain("7일 안에 결제하지 않으면 보내신 주소로 돌려보내요.");
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다."); // 꼭 가는 알림이다(INV-N6, 2026-10-12)
+    expect(isMustDeliver("difference_due")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
     for (const word of ["2000", "2,000", "원", "중형", "medium", "소형", "대형"]) expect(b.text).not.toContain(word);
   });
 
@@ -242,7 +243,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("카드사에 따라 돌려받기까지 며칠 걸릴 수 있어요.");
     expect(b.text).toContain("선물을 보내시려면 다시 등록해 주세요.");
     expect(b.text).not.toMatch(/\d[\d,]*원/);
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다."); // 꼭 가는 알림이다(INV-N6, 2026-10-12)
+    expect(isMustDeliver("payment_canceled")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
   });
 
   it("INV-N19 (S19): 차액 결제 전액 취소 안내 — 선물 상세 링크, 추가 결제를 다시 해 달라는 말", () => {
@@ -252,7 +253,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("추가 결제를 다시 해 주세요.");
     expect(b.text).not.toContain("다시 등록");
     expect(b.text).not.toMatch(/\d[\d,]*원/);
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다."); // 꼭 가는 알림이다(INV-N6, 2026-10-12)
+    expect(isMustDeliver("difference_canceled")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
   });
 
   it("INV-N17 (S17): 아직 안 온 상자 안내 — 선물 상세 링크, 택배비 뺀 금액을 먼저 돌려준다·늦게 오면 반송·7일 안에 안 오면 택배비도라는 말뿐이고 거절 종류·6자리는 없다", () => {
@@ -268,7 +269,7 @@ describe("알림 링크 (INV-N9)", () => {
     // 기한은 결제하고 30일(payment INV-M18 ③, 2026-10-21 기한 정리 — 그 전 「7일 안에」)
     expect(b.text).toContain("이미 보내셨다면 도착하는 대로 돌려보내 드려요. 결제하고 30일 안에 도착하지 않으면 택배비도 돌려드려요.");
     expect(b.text).not.toContain("7일");
-    expect(b.text).not.toContain("1:1 문의");
+    expect(b.text.split("선물 내용은 메일에")[0]).not.toContain("1:1 문의"); // 본문에는 없다 — 끝 줄의 1:1 문의 링크(2026-12-03)는 모든 메일에 같다
     for (const word of ["거절", "반려", "차단", "K7M3XA"]) expect(b.text).not.toContain(word);
     expect(b.text).not.toMatch(/[3479ACDEFHJKMNPRTWXY]{6}/);
   });
@@ -312,7 +313,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.subject).toBe("[팬꾹] 선물 수령 여부 확인 요청");
     expect(b.text).toContain("수령 여부를 확인할 상자가 있습니다.");
     expect(b.text).toContain("검수 완료 후 7일 이내에 선택하지 않으면 반송 처리됩니다.");
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
     for (const word of ["별빛", "블루투스", "RF", "추적", "전자"]) expect([word, b.text.includes(word) || b.subject.includes(word)]).toEqual([word, false]);
   });
 
@@ -325,9 +326,9 @@ describe("알림 링크 (INV-N9)", () => {
     expect(new URL(b.link).hash).toBe("#todo");
     const lines = b.text.split("\n");
     // 인사 · 문구 한 줄 · (빈 줄) · 링크 · (빈 줄) · 공통 꼬리말 · 꺼도 간다는 안내 — 주문번호 줄·도착일·기한 문장은 없다
-    expect(lines.slice(0, 2)).toEqual(["하루님,", "팬꾹 주소 없이 보낸 상자가 있어요."]);
-    expect(lines[3]).toBe(b.link);
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(lines.slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "팬꾹 주소 없이 보낸 상자가 있어요."]);
+    expect(lines[5]).toBe(b.link);
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
     expect(b.text).not.toContain("주문번호");
     for (const word of ["송장", "택배", "CJ", "도착한", "크리에이터"]) expect([word, b.text.includes(word)]).toEqual([word, false]);
   });
@@ -337,35 +338,37 @@ describe("알림 링크 (INV-N9)", () => {
       const b = buildNotificationBody(inputFor(kind));
       const all = [b.subject, b.text, b.buttonLabel].join("\n");
       expect([kind, all.includes("보낸 분"), all.includes("받는 분")]).toEqual([kind, false, false]);
-      expect([kind, b.text.includes("선물 상세 정보는 알림에 표시하지 않습니다.")]).toEqual([kind, true]);
+      expect([kind, b.text.includes("선물 내용은 메일에 적지 않습니다.")]).toEqual([kind, true]);
     }
   });
 
-  it("INV-N6: 꼭 가는 알림에는 「꺼 두어도 가요」, 끌 수 있는 알림에는 「끌 수 있어요」 — 종류별 표 그대로", () => {
+  it("INV-N6 (2026-12-03): 모든 메일이 같은 끝 줄 — 알림 설정 안내·링크 뒤에 1:1 문의가 마지막, 「꼭 가는 알림」 안내는 없다(이메일을 끄면 꼭 가는 알림도 메일로 가지 않는다)", () => {
     for (const kind of SENDABLE) {
-      const text = buildNotificationBody(inputFor(kind)).text;
-      const must = isMustDeliver(kind);
-      expect([kind, text.includes("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.")]).toEqual([kind, must]);
-      expect([kind, text.includes("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.")]).toEqual([kind, !must]);
+      const lines = buildNotificationBody(inputFor(kind)).text.split("\n");
+      expect([kind, lines.slice(-5)[0], lines.slice(-2)]).toEqual([kind, "이메일 알림은 계정 설정 페이지에서 설정해 주세요.", ["궁금한 점은 1:1 문의로 남겨 주세요.", `${ORIGIN}/support#inquiry-title`]]);
+      expect([kind, lines.join("\n").includes("수신 설정과 관계없이")]).toEqual([kind, false]);
     }
   });
 
-  it("INV-N6: 「꺼 두어도 가요」는 꺼낸 줄의 꼭 가는 알림 표시(DB 판정)를 따른다 — 앱 목록과 달라도 줄의 값대로", () => {
-    expect(buildNotificationBody({ ...inputFor("arrived"), mustDeliver: true }).text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
-    const optional = buildNotificationBody({ ...inputFor("difference_due"), mustDeliver: false }).text;
-    expect(optional).not.toContain("꺼 두어도 가요");
-    expect(optional).toContain("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.");
+  it("INV-N6: 알림 설정 링크는 받는 사람의 설정 자리 — 팬은 계정 설정(/me), 크리에이터는 알림 설정(/creator/account)", () => {
+    const settingsOf = (t: string) => t.split("\n").slice(-4)[0];
+    expect(settingsOf(buildNotificationBody(inputFor("shipped")).text)).toBe(`${ORIGIN}/me`);
+    // 역조공 상자 도착은 보낸 크리에이터가 받는다
+    expect(settingsOf(buildNotificationBody({ ...inputFor("box_arrived"), orderNo: "RG-7K3M9" }).text)).toBe(`${ORIGIN}/creator/account`);
+    expect(settingsOf(buildNotificationBody(inputFor("approval_request")).text)).toBe(`${ORIGIN}/creator/account`);
+    expect(settingsOf(buildNotificationBody({ ...inputFor("status_digest"), recipientIsCreator: true }).text)).toBe(`${ORIGIN}/creator/account`);
   });
 
-  it("INV-N6: 끌 수 있는 알림의 안내는 받는 사람의 설정 자리를 가리킨다 — 팬은 내 팬꾹, 크리에이터는 주소와 설정", () => {
-    expect(buildNotificationBody(inputFor("shipped")).text).toContain("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.");
-    // 역조공 상자 도착은 보낸 크리에이터가 받는다
-    const revgift = buildNotificationBody({ ...inputFor("box_arrived"), orderNo: "RG-7K3M9" }).text;
-    expect(revgift).toContain("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.");
-    const creator = buildNotificationBody({ ...inputFor("approval_request"), mustDeliver: false }).text;
-    expect(creator).toContain("알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.");
-    for (const kind of SENDABLE) expect(buildNotificationBody(inputFor(kind)).text).not.toContain("내 정보에서");
+  it("메일 틀(2026-12-03): 첫 줄은 「안녕하세요, 닉네임님.」과 빈 줄, 링크 위에는 버튼 이름 한 줄", () => {
+    for (const kind of SENDABLE) {
+      const b = buildNotificationBody(inputFor(kind));
+      const lines = b.text.split("\n");
+      expect([kind, lines[0], lines[1]]).toEqual([kind, "안녕하세요, 하루님.", ""]);
+      const at = lines.indexOf(b.link);
+      expect([kind, lines[at - 1]]).toEqual([kind, b.buttonLabel]);
+    }
   });
+
 
   it("INV-C8: 역조공 상자 도착 알림은 보낸 크리에이터의 「보낸 역조공」 화면으로 잇는다", () => {
     const b = buildNotificationBody({ ...inputFor("box_arrived"), orderNo: "RG-7K3M9" });
@@ -411,7 +414,7 @@ describe("받았어요·답장 알림 (gift-reply INV-G5)", () => {
 
   it("INV-N1 · INV-G5: 답장 도착은 답장한 크리에이터 이름을 적는다(2026-11-04) — 받았다고 확인됐어요에는 넣지 않는다", () => {
     const reply = buildNotificationBody({ ...inputFor("gift_reply"), senderName: "모모" });
-    expect(reply.text.split("\n").slice(0, 2)).toEqual(["하루님,", "모모님이 하루님이 보낸 선물에 답장을 보냈습니다."]);
+    expect(reply.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "모모님이 하루님이 보낸 선물에 답장을 보냈습니다."]);
     const received = buildNotificationBody({ ...inputFor("gift_received"), senderName: "모모" });
     expect(received.text).not.toContain("모모");
   });
@@ -419,7 +422,7 @@ describe("받았어요·답장 알림 (gift-reply INV-G5)", () => {
   it("INV-N1 (실패경로): 답장한 크리에이터 이름이 비면 이름 없는 문장 — 빈 이름(「님이」)을 쓰지 않는다", () => {
     for (const senderName of [null, "", "  "]) {
       const b = buildNotificationBody({ ...inputFor("gift_reply"), senderName });
-      expect(b.text.split("\n")[1]).toBe("보내신 선물에 답장이 도착했습니다.");
+      expect(b.text.split("\n")[2]).toBe("보내신 선물에 답장이 도착했습니다.");
     }
   });
 
@@ -453,7 +456,7 @@ describe("역조공 받기 알림 (INV-N20 · reverse-gift INV-R12)", () => {
     expect(b.text).toContain("모모님");
     expect(b.text).not.toContain("주문번호");
     expect(b.text).not.toMatch(/소형|중형|대형|\d{1,3},\d{3}/);
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
   });
 
   it("INV-N20 (S20b): 72시간 재알림은 제목이 다르다", () => {
@@ -479,9 +482,9 @@ describe("팬꾹 주소 없이 보낸 상자 알림 — 크리에이터 (INV-N21
     const b = buildNotificationBody({ ...inputFor("box_no_code"), orderNo: "RG-7K3M90" });
     expect(new URL(b.link).pathname).toBe("/creator/revgifts");
     expect(b.buttonLabel).toBe("내 상자 찾기");
-    expect(b.text.split("\n").slice(0, 2)).toEqual(["하루님,", "팬꾹 주소 없이 보낸 상자가 있어요."]);
+    expect(b.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "팬꾹 주소 없이 보낸 상자가 있어요."]);
     expect(b.text).not.toContain("RG-7K3M90");
-    expect(b.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
   });
 
   it("INV-N21 (실패경로): 팬 선물 주문이면 지금처럼 선물 상세의 「팬꾹 주소 없이 보냈어요」로", () => {
@@ -499,7 +502,7 @@ describe("반송 주소 알림 (INV-N22)", () => {
     expect(gift.text).toContain("돌려보낼 상자가 있어요.");
     expect(gift.text).toContain("돌려받을 주소를 확인해 주세요. 30일 안에 확인하지 않으면 상자를 처분해요.");
     expect(gift.buttonLabel).toBe("반송 주소 확인하기");
-    expect(gift.text).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
+    expect(gift.text).not.toContain("수신 설정과 관계없이");
     for (const word of ["return_address", "dispose_due", "반송지", "폐기"]) expect(gift.text + gift.subject + gift.buttonLabel).not.toContain(word);
     // 보낸 역조공 반송 주소는 크리에이터 처리할 일의 줄에서 확인한다(action-center INV-J5)
     const share = buildNotificationBody({ ...inputFor("return_address"), orderNo: "RG-7K3M90" });

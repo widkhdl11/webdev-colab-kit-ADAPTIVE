@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **옛 이메일 확인 화면·함수 걷어 내기** (2026-12-03) — 확인 절차를 없앴다(my-account INV-A7). `/me/email/confirm` 화면·`/api/me/email/confirm`·`features/email-confirm`·DB 의 issue_email_verification·confirm_my_email 은 옛 링크에 「사용할 수 없는 링크」를 보이는 일만 남았다 · 되살릴 조건: 옛 확인 메일 링크가 다 만료된 뒤(가장 늦게 보낸 메일 + 24시간, 즉 manual 0044 적용 다음 날부터)
 - [ ] **멈춤 기록 함수 단단하게 (보안 검토 낮음 둘)** (2026-12-03) — ① 거절 코드를 알려진 목록(url_*·fkv*·22023)으로만 받기(지금은 본인이 직접 부르면 자기 계정에 거절 기록을 지어 쓸 수 있다) ② 세기 전에 `pg_advisory_xact_lock` 으로 같은 계정 요청을 차례로(동시 요청이면 한 시간 30줄을 조금 넘김) · `supabase/migrations/20261203000010_creator_signup_stops.sql` 기록 함수 · 되살릴 조건: 기록을 판정·통계에 쓰기 시작할 때
 - [ ] **회원 상세에 크리에이터 멈춤 기록 보이기** (2026-12-03) — 기록은 쌓이기 시작함(creator-verification INV-V23, 표 `creator_signup_stops`, 운영자 읽기 함수 `admin_creator_signup_stops`). 회원 상세 화면을 다른 세션이 고치던 중이라 표시는 미룸 — 그때까지는 `supabase/manual/ops/member-lookup-3-creator-progress.sql` 의 last_stop 칸으로 본다 · 되살릴 조건: 회원 상세 화면 작업이 커밋된 뒤
 - [x] **[출시 전 필수] Resend 메일을 켜기 전에 처리방침 6항 「국외 이전」을 고친다** (2026-12-03 같은 날 끝남 — 일본 발송·미국 기록 저장으로 이전 표를 넣음. 메일 작업에서 도쿄 말고 다른 지역을 고르면 6항 「이전 국가」를 같이 고친다) (2026-12-03, 메일 발송 업체 Resend 결정) — 지금 6항은 「Supabase·Vercel 은 서울 리전, 개인정보를 국외로 이전하지 않습니다」다. Resend 는 미국 회사(Plus Five Five, Inc.)라 메일을 보내면 이메일 주소·메일 내용이 국외로 간다. 개인정보보호법 제28조의8 이 요구하는 항목(이전받는 자와 연락처·국가·항목·시기와 방법·목적·보유 기간·거부 방법과 그 결과)으로 다시 쓴다. 정할 것: Resend 에서 고를 발송 지역(국가가 이것으로 정해짐), Resend 의 발송 기록 보관 기간. `src/widgets/legal/model/privacy-doc.ts` 6항 · 되살릴 조건: 메일 작업에서 지역을 고를 때

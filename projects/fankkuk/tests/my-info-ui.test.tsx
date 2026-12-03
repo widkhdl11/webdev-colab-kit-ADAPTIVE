@@ -130,11 +130,11 @@ describe("계정 설정(팬) — 뺀 문장과 남은 칸", () => {
     expect(new FormData(form).get("email")).toBe("fan@example.com");
   });
 
-  it("이메일 변경 대기 중이면 보조 글이 대기 안내로 바뀐다", () => {
+  it("my-account INV-A7(2026-12-03): 이메일 칸 보조 글은 확인 메일 안내가 아니라 바로 쓰인다는 안내 — 예전 확인 대기 값이 있어도 같다", () => {
     render({ account: { ...account, pendingEmail: "new@example.com" } });
     const input = emailLocal();
     const help = document.getElementById(input.getAttribute("aria-describedby")!)!;
-    expect(help.textContent).toBe("새 이메일(new@example.com)로 확인 메일을 보냈습니다. 메일의 링크에서 확인을 마치면 변경됩니다.");
+    expect(help.textContent).toBe("이메일 알림은 이 주소로 보내 드립니다. 바꾸면 이전 주소로 변경 안내를 보내 드립니다.");
   });
 });
 

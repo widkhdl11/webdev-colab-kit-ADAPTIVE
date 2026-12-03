@@ -3,32 +3,32 @@ import { z } from "zod";
 import { nicknameRejection } from "@/entities/session/model/nickname-rule";
 import type { Viewer } from "@/entities/session/model/viewer";
 import { MailError, type SendMail } from "@/shared/api/mail/send";
-import { buildVerificationMail } from "../lib/verification-mail";
+import { buildEmailChangedMail } from "../lib/email-changed-mail";
 import { accountInputSchema } from "./account-input";
 
 // 내 정보 저장. 두 단계다(「바로 받기」가 있으면 1 뒤에 set_notification_instant 를 한 번 더).
 // 1) 요청한 사람의 세션 클라이언트로 update_my_account — DB 가 로그인 토큰으로 사람을 정하고(INV-A3) 입력을 다시 검사한다(INV-A5).
-//    이메일이 확인된 이메일과 다르면 확인 대기로만 저장하고 true 를 돌려준다(INV-A7).
-// 2) true 면 앱 서버 키로 issue_email_verification — 링크 값은 로그인 사용자에게 돌려주지 않으려고 앱 서버 키 전용이다.
-//    넘기는 계정 ID 는 세션에서 확인한 ID 뿐이다(INV-L3). 받은 링크 값은 메일에만 넣고 응답에는 넣지 않는다.
+//    이메일은 저장하면 바로 쓰인다(INV-A7, 2026-12-03 — 확인 절차를 없앴다). 주소가 바뀌면 DB 가 true 를 돌려준다.
+// 2) 바뀌었으면 예전 주소로 「이메일 주소가 변경되었습니다」 안내를 한 통 보낸다 — 예전 주소는 저장 전에 my_account 로 읽어 둔다.
+//    안내를 못 보내도(예전 주소 없음·메일 실패) 저장은 그대로다. 기록은 오류 코드만.
 // 팬만 쓴다 — 크리에이터 설정은 따로다(my-account 비범위).
 // 메일 설정은 메일이 필요할 때만 읽는다 — 설정이 빠져도 닉네임·알림 저장은 된다.
 // 닉네임이 남과 겹치거나(FKU04) 필터에 걸리면(FKU05~07) 닉네임 칸 오류로 돌려준다(signup INV-U13).
 
 export type SaveAccountDeps = {
   client: Pick<SupabaseClient, "rpc">;
-  admin: Pick<SupabaseClient, "rpc">;
   viewer: Viewer | null;
   getMailer: () => { send: SendMail; appOrigin: string };
 };
 
 export type SaveAccountResult =
-  | { ok: true; pendingEmail: string | null }
+  | { ok: true }
   | { ok: false; status: 400 | 401 | 403 | 409 | 429 | 502; message: string; field?: "nickname" };
 
-const issuedSchema = z.array(z.object({ token: z.string(), email: z.string(), nickname: z.string() })).length(1);
+/** 저장 전에 읽는 예전 주소·닉네임(my_account) — 꼴이 틀려도 저장은 막지 않는다(안내만 건너뛴다) */
+const beforeSchema = z.array(z.object({ email: z.string().nullable(), nickname: z.string() }).passthrough()).min(1);
 
-const TOO_MANY = "확인 메일 발송 횟수를 초과했습니다. 1시간 후 다시 시도해 주세요.";
+const TOO_MANY = "이메일 변경 횟수를 초과했습니다. 1시간 후 다시 시도해 주세요.";
 
 export async function saveAccount(deps: SaveAccountDeps, body: unknown): Promise<SaveAccountResult> {
   if (!deps.viewer) return { ok: false, status: 401, message: "로그인이 필요합니다." };
@@ -41,6 +41,16 @@ export async function saveAccount(deps: SaveAccountDeps, body: unknown): Promise
     return issue?.path[0] === "nickname" ? { ok: false, status: 400, field: "nickname", message } : { ok: false, status: 400, message };
   }
   const input = parsed.data;
+
+  // 예전 주소 — 바뀌면 이 주소로 변경 안내를 보낸다. 못 읽으면 안내만 건너뛴다
+  let before: { email: string | null; nickname: string } | null = null;
+  try {
+    const read = await deps.client.rpc("my_account");
+    const parsedBefore = read.error ? null : beforeSchema.safeParse(read.data);
+    before = parsedBefore?.success ? parsedBefore.data[0]! : null;
+  } catch {
+    before = null;
+  }
 
   const updated = await deps.client.rpc("update_my_account", {
     p_nickname: input.nickname,
@@ -64,29 +74,15 @@ export async function saveAccount(deps: SaveAccountDeps, body: unknown): Promise
       throw new Error(`바로 받기를 저장하지 못했다: ${instant.error.code}`);
     }
   }
-  if (updated.data !== true) return { ok: true, pendingEmail: null };
-
-  const issued = await deps.admin.rpc("issue_email_verification", { p_account_id: deps.viewer.userId });
-  if (issued.error) {
-    if (issued.error.code === "FK429") return { ok: false, status: 429, message: TOO_MANY };
-    throw new Error(`확인 링크를 만들지 못했다: ${issued.error.code}`);
-  }
-  const rows = issuedSchema.safeParse(issued.data);
-  if (!rows.success) throw new Error("확인 링크 응답의 형식이 틀렸다");
-  const row = rows.data[0]!;
+  if (updated.data !== true || !before?.email || before.email.toLowerCase() === input.email.trim().toLowerCase()) return { ok: true };
 
   try {
-    // 설정 읽기도 try 안에서 — 메일 설정이 빠져도 이미 저장한 정보는 그대로 두고 발송 실패로 알린다
+    // 설정 읽기도 try 안에서 — 메일 설정이 빠져도 저장은 그대로다
     const mailer = deps.getMailer();
-    await mailer.send(buildVerificationMail({ to: row.email, nickname: row.nickname, token: row.token, appOrigin: mailer.appOrigin }));
+    await mailer.send(buildEmailChangedMail({ to: before.email, nickname: input.nickname, appOrigin: mailer.appOrigin }));
   } catch (e) {
     // 기록은 오류 코드만 — 주소·본문은 남기지 않는다
-    console.error(`이메일 확인 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
-    return {
-      ok: false,
-      status: 502,
-      message: "다른 정보는 저장되었지만 확인 메일을 발송하지 못했습니다. 잠시 후 다시 저장해 주세요.",
-    };
+    console.error(`이메일 변경 안내를 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
   }
-  return { ok: true, pendingEmail: row.email };
+  return { ok: true };
 }

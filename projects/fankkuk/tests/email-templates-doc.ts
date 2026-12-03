@@ -1,6 +1,6 @@
 import { isMustDeliver, NOTIFICATION_KINDS } from "@/entities/notification/model/delivery-policy";
 import { kindLabel } from "@/entities/notification/api/read-notification-failures";
-import { buildVerificationMail } from "@/features/account-edit/lib/verification-mail";
+import { buildEmailChangedMail } from "@/features/account-edit/lib/email-changed-mail";
 import { buildNotificationBody, type NotificationBodyInput } from "@/features/notification-dispatch/lib/notification-body";
 import { buildSignupMail } from "@/features/signup/lib/signup-mail";
 
@@ -11,7 +11,6 @@ import { buildSignupMail } from "@/features/signup/lib/signup-mail";
 export const EMAIL_TEMPLATES_DOC_PATH = "docs/copy/email-templates.md";
 
 const ORIGIN = "https://fankkuk.com";
-const TOKEN = "0".repeat(64);
 const SAMPLE_TO = "member@example.com";
 
 function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBodyInput> = {}): NotificationBodyInput {
@@ -51,12 +50,13 @@ const HEAD = `# 이메일 문구 모음
 > **이 문서는 코드에서 뽑은 사본이다 — 손으로 고치지 않는다.** 실제로 나가는 문구의 정본은 아래 코드이고, 이 문서는 한눈에 보고 고칠 곳을 고르기 위한 것이다.
 > 메일 문구를 고친 뒤 \`npm run copy:emails\` 로 이 문서를 다시 뽑는다. 문서와 코드가 다르면 시험(\`tests/email-templates-doc.test.ts\`)이 실패한다.
 >
-> - 가입 확인 메일: \`src/features/signup/lib/signup-mail.ts\`
-> - 이메일 변경 확인 메일: \`src/features/account-edit/lib/verification-mail.ts\`
+> - 가입 환영 메일: \`src/features/signup/lib/signup-mail.ts\`
+> - 이메일 변경 안내(예전 주소로): \`src/features/account-edit/lib/email-changed-mail.ts\`
+> - 메일 끝 안내(알림 설정·1:1 문의 링크): \`src/shared/config/mail-footer.ts\`
 > - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
 >
 > 메일은 모두 글자(텍스트)로만 보낸다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
-> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건. 확인 링크의 토큰은 \`000…\`(시험값).
+> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
 > 배송 중(\`in_transit\`)·수령(\`delivered\`) 알림은 아직 보내는 경로가 없어 본문이 없다.
 
 ## 계정 메일
@@ -65,9 +65,9 @@ const HEAD = `# 이메일 문구 모음
 
 export function renderEmailTemplatesDoc(): string {
   const account = [
-    block("가입 확인 메일", buildSignupMail({ to: SAMPLE_TO, nickname: "하루", token: TOKEN, appOrigin: ORIGIN })),
-    block("가입 확인 메일 — 닉네임 없는 크리에이터(채널 만들기 전)", buildSignupMail({ to: SAMPLE_TO, nickname: null, token: TOKEN, appOrigin: ORIGIN })),
-    block("이메일 변경 확인 메일", buildVerificationMail({ to: SAMPLE_TO, nickname: "하루", token: TOKEN, appOrigin: ORIGIN })),
+    block("가입 환영 메일 — 팬", buildSignupMail({ to: SAMPLE_TO, nickname: "하루", role: "fan", appOrigin: ORIGIN })),
+    block("가입 환영 메일 — 크리에이터(채널 만들기 전이라 닉네임 없음)", buildSignupMail({ to: SAMPLE_TO, nickname: null, role: "creator", appOrigin: ORIGIN })),
+    block("이메일 변경 안내 — 예전 주소로", buildEmailChangedMail({ to: SAMPLE_TO, nickname: "하루", appOrigin: ORIGIN })),
   ];
   const notifications: string[] = [];
   for (const kind of NOTIFICATION_KINDS) {
@@ -77,5 +77,5 @@ export function renderEmailTemplatesDoc(): string {
       notifications.push(block(`${kindLabel(kind, 1).replace(/ \(.*\)$/, "")} \`${kind}\`${suffix}${isMustDeliver(kind) ? " (꼭 가는 알림)" : ""}`, m));
     }
   }
-  return `${HEAD}${account.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다(notifications INV-N6). 끝 줄 안내가 다르다.\n\n${notifications.join("\n")}`;
+  return `${HEAD}${account.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 메일 문구는 같다.\n\n${notifications.join("\n")}`;
 }

@@ -429,7 +429,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     expect(`${missing.p_outcome}:${missing.p_error_code}`).toBe("skipped:body_unavailable");
   });
 
-  it("INV-N6: 본문 끝 「꺼 두어도 가요」는 꺼낸 줄의 must_deliver(DB 판정)로 고른다 — 앱 목록을 다시 보지 않는다", async () => {
+  it("INV-N6 (2026-12-03): 꼭 가는 알림도 메일 끝 줄은 같다 — 알림 설정 안내가 붙고 「수신 설정과 관계없이」는 없다", async () => {
     const email = channel();
     const { admin } = fakeAdmin({
       rows: [
@@ -440,8 +440,10 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
     const text = (id: string) => email.sent.find((m) => m.outboxId === id)!.text;
-    expect(text("must")).toContain("서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.");
-    expect(text("optional")).not.toContain("꺼 두어도 가요");
+    for (const id of ["must", "optional"]) {
+      expect(text(id)).toContain("이메일 알림은 계정 설정 페이지에서 설정해 주세요.");
+      expect(text(id)).not.toContain("수신 설정과 관계없이");
+    }
   });
 
   it("INV-N6 (실패경로): 꺼낸 줄에 must_deliver 가 없으면 꼴이 다른 줄이라 보내지 않는다", async () => {

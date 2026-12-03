@@ -6,6 +6,7 @@ import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { approvalSenderLabel } from "@/entities/notification/model/sender-label";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { formatMonthDayKo } from "@/shared/lib/format/datetime";
+import { mailFooterLines } from "@/shared/config/mail-footer";
 
 // 알림 본문 틀 (notifications INV-N1·N9). 카카오 알림톡과 이메일이 같은 틀을 쓴다(INV-N7) — 카카오 템플릿도 이 문구로 심사받는다.
 // 본문은 잠금 화면·메일함·대행사 서버처럼 우리가 지킬 수 없는 곳에 남는다. 그래서 받는 칸을 정해 두어
@@ -100,12 +101,8 @@ export type NotificationBody = { subject: string; text: string; buttonLabel: str
 
 const ORDER_NO = /^[A-Z0-9][A-Z0-9-]{0,39}$/;
 
-const FOOTER = "선물 상세 정보는 알림에 표시하지 않습니다. 로그인 후 위 링크에서 확인해 주세요.";
-const FOOTER_OPTIONAL: Record<NotificationAudience, string> = {
-  fan: "알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.",
-  creator: "알림 수신 여부는 ‘계정 설정 > 알림’에서 변경할 수 있습니다.",
-};
-const FOOTER_MUST = "서비스 이용에 필요한 필수 알림으로, 수신 설정과 관계없이 발송됩니다.";
+/** 메일 끝 — 선물 내용을 적지 않는 이유 한 줄(INV-N1). 그 뒤에 알림 설정·1:1 문의 링크(shared/config/mail-footer, 2026-12-03). */
+const NO_DETAIL = "선물 내용은 메일에 적지 않습니다. 로그인한 뒤 위 링크에서 확인해 주세요.";
 
 /** 팬이 보낸 선물의 단계 알림 — 제목과 첫 문장 */
 const FAN_STEP = {
@@ -392,7 +389,9 @@ export function buildNotificationBody(input: NotificationBodyInput): Notificatio
   const link = `${origin}${d.path}`;
   return {
     subject: d.subject,
-    text: [...d.lines, "", link, "", FOOTER, input.mustDeliver ? FOOTER_MUST : FOOTER_OPTIONAL[audienceOf(input, orderNo)]].join("\n"),
+    // 메일만의 틀(2026-12-03): 인사 · 빈 줄 · 본문(알림톡과 같은 문장, INV-N7) · 버튼 이름과 링크 · 끝 안내.
+    // 꼭 가는 알림이라는 안내는 두지 않는다 — 이메일을 끈 사람에게는 꼭 가는 알림도 메일로 가지 않는다(INV-N6, 2026-12-03)
+    text: [`안녕하세요, ${input.nickname}님.`, "", ...d.lines.slice(1), "", d.buttonLabel, link, "", NO_DETAIL, "", ...mailFooterLines(origin, audienceOf(input, orderNo))].join("\n"),
     buttonLabel: d.buttonLabel,
     link,
   };

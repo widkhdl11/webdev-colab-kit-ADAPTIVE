@@ -91,7 +91,7 @@ export function kindLabel(kind: string, round = 1): string {
 
 /** 일꾼과 DB 가 남기는 오류 코드 → 운영자가 읽는 말. 모르는 코드는 코드 그대로 보인다. */
 const ERROR_LABEL: Record<string, string> = {
-  no_contact: "알림을 꺼 두었거나 확인된 이메일·휴대폰 번호가 없어요",
+  no_contact: "알림을 꺼 두었거나 이메일·휴대폰 번호가 없어요",
   request_not_waiting: "보내기 전에 승인·거절·반려돼서 보내지 않았어요",
   no_waiting_requests: "보내기 전에 승인 대기가 모두 처리돼서 보내지 않았어요",
   approval_window_open: "10분 안에 승인 요청 알림이 이미 가서 보내지 않았어요",

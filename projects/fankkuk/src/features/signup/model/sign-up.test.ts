@@ -133,15 +133,14 @@ describe("가입 — 정상 경로", () => {
     expect(h.deleted).toEqual([]);
   });
 
-  it("INV-U7 (S7): 확인 메일은 가입 때 적은 주소로 한 통, 본문에 휴대폰 번호가 없다", async () => {
+  it("INV-U7 (S7, 2026-12-03): 가입 환영 메일은 가입 때 적은 주소로 바로 한 통 — 확인 링크·확인 링크 발급이 없고, 본문에 휴대폰 번호가 없다", async () => {
     const h = harness();
     await signUp(h.deps, body());
-    expect(h.rpcCalls.filter((c) => c.fn === "issue_email_verification")).toEqual([
-      { fn: "issue_email_verification", args: { p_account_id: USER_ID } },
-    ]);
+    expect(h.rpcCalls.filter((c) => c.fn === "issue_email_verification")).toEqual([]);
     expect(h.mails).toHaveLength(1);
     expect(h.mails[0]!.to).toBe("new.fan@example.com");
-    expect(h.mails[0]!.text).toContain(`/me/email/confirm?token=${"a".repeat(64)}`);
+    expect(h.mails[0]!.subject).toBe("[팬꾹] 가입을 환영합니다");
+    expect(h.mails[0]!.text).not.toContain("/me/email/confirm");
     expect(h.mails[0]!.text).not.toMatch(/5555|6666|010/);
   });
 
@@ -422,19 +421,21 @@ describe("INV-U21: 크리에이터 가입은 닉네임·팬덤 이름·태그 �
     }
   });
 
-  it("INV-U21 INV-U7: 닉네임이 없는 크리에이터에게도 확인 메일이 간다 — 인사말에 빈 이름·null 이 없다", async () => {
+  it("INV-U21 INV-U7: 닉네임이 없는 크리에이터에게도 환영 메일이 간다 — 인사말에 빈 이름·null 이 없고, 설정 링크는 크리에이터 알림 설정", async () => {
     const h = harness({ mailNickname: null });
     expect(await signUp(h.deps, creatorBody())).toMatchObject({ ok: true, mailSent: true });
     expect(h.mails).toHaveLength(1);
     const first = h.mails[0]!.text.split(String.fromCharCode(10))[0]!;
     expect(first).not.toMatch(/null|undefined|^님/);
-    expect(first).toContain("팬꾹에 가입해 주셔서 고마워요.");
+    expect(first).toBe("안녕하세요.");
+    expect(h.mails[0]!.text).toContain("/creator/account");
   });
 
   it("INV-U7: 닉네임이 있으면 인사말에 그대로 쓴다", async () => {
     const h = harness({ mailNickname: "새팬" });
     await signUp(h.deps, body());
-    expect(h.mails[0]!.text.split(String.fromCharCode(10))[0]).toBe("새팬님, 팬꾹에 가입해 주셔서 고마워요.");
+    expect(h.mails[0]!.text.split(String.fromCharCode(10))[0]).toBe("안녕하세요, 새팬님.");
+    expect(h.mails[0]!.text).toContain("/me");
   });
 });
 

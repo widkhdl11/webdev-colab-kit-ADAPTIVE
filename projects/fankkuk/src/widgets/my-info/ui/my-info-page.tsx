@@ -21,7 +21,7 @@ import s from "./my-info.module.css";
 // 보안 → 개인정보(아이디·이메일) → 알림 → 저장 줄 → 회원 탈퇴. 저장하기가 보내는 이메일·알림을 저장 줄 바로 위에 둔다.
 // 지금 있는 기능만 옮겨 담았다:
 // - 비밀번호 변경(session-login INV-L12)·번호 변경(카카오 재인증, signup INV-U12)은 「변경」을 눌러야 그 줄 아래에 칸이 펼쳐진다. 두 칸은 저장과 따로 서버에 보낸다.
-// - 이메일·알림 둘은 아래 「저장」으로 보낸다(/api/me). 이메일은 바로 바뀌지 않고 확인 메일의 링크를 눌러야 바뀐다(my-account INV-A7).
+// - 이메일·알림 둘은 아래 「저장」으로 보낸다(/api/me). 이메일은 저장하면 바로 바뀌고 예전 주소로 변경 안내가 간다(my-account INV-A7, 2026-12-03).
 //   닉네임은 프로필 수정 화면에서 고친다 — 여기서는 지금 값을 그대로 실어 보낸다(내 정보 저장이 닉네임 칸을 같이 받는다).
 // - 회원 탈퇴는 다른 줄처럼 「탈퇴 안내」를 눌러야 펼쳐진다(문의만으로 삭제가 끝나는 것처럼 보이지 않게, 문구 다듬은본 10-26). 펼치면 본인 탈퇴 칸(my-account INV-A17 — 지금 비밀번호 확인 뒤 바로 처리, features/account-withdraw-self).
 // - 알림 스위치 설명은 시안의 스위치별 문구 그대로다. 시안에 없는 안내 문구는 두지 않는다(2026-10-16 사용자 — 문구 남발 금지).
@@ -79,7 +79,7 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
     if (outcome.kind === "failed") return setNotice({ tone: "error", text: outcome.message });
     setNotice({
       tone: "ok",
-      text: outcome.pendingEmail ? `저장되었습니다. 새 이메일(${outcome.pendingEmail})로 확인 메일을 보냈습니다.` : "저장되었습니다.",
+      text: "저장되었습니다.",
     });
     router.refresh();
   };
@@ -158,9 +158,8 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
             </label>
             <AccountEmailField id={f("mail")} formId={f("form")} initial={account.email ?? ""} describedBy={f("mail-h")} />
             <p className={s.sub} id={f("mail-h")}>
-              {account.pendingEmail
-                ? `새 이메일(${account.pendingEmail})로 확인 메일을 보냈습니다. 메일의 링크에서 확인을 마치면 변경됩니다.`
-                : "새 이메일로 확인 메일을 발송합니다. 메일의 링크에서 확인을 마치면 변경됩니다."}
+              {/* my-account INV-A7(2026-12-03): 확인 절차 없이 저장하면 바로 바뀐다. 바꾸면 예전 주소로 변경 안내가 한 통 간다 */}
+              이메일 알림은 이 주소로 보내 드립니다. 바꾸면 이전 주소로 변경 안내를 보내 드립니다.
             </p>
           </div>
         </div>
@@ -172,7 +171,7 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
         </h2>
         <div className={s.rows}>
           <Switch id={f("n1")} title="카카오톡 알림" desc="승인·배송 등 선물 관련 알림톡 수신" on={kakao} onChange={setKakao} />
-          <Switch id={f("n2")} title="이메일 알림" desc="영수증·안내 메일 수신" on={mail} onChange={setMail} />
+          <Switch id={f("n2")} title="이메일 알림" desc="선물 소식을 이메일로 함께 수신" on={mail} onChange={setMail} />
           {/* 상태 알림 다섯은 기본이 하루 한 번 묶음(notification-batching INV-NB5, UX 명세 notify-settings) */}
           <Switch id={f("n3")} title="선물 소식 바로 받기" desc="끄면 하루 한 번 오후 7시에 모아서 보냅니다" on={instant} onChange={setInstant} />
           {/* 꼭 가는 알림은 두 칸을 꺼도 간다(notifications INV-N6 표, 2026-10-12 문제집 D7) — 접지 않고 늘 보인다(my-account INV-A11) */}

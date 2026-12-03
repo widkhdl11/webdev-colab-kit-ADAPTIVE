@@ -2,10 +2,11 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { saveAccount } from "@/features/account-edit/model/save-account";
 import { createMailSender } from "@/shared/api/mail/send";
 import { readMailConfig } from "@/shared/api/mail/config";
-import { adminClient, psql, SEED, signedInClient } from "./helpers";
+import { psql, SEED, signedInClient } from "./helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 
-// 내 정보 저장 → 확인 메일 → 링크 확인을 실제 DB·실제 메일 서버(로컬 Mailpit)로 한 바퀴 돈다.
+// 내 정보에서 이메일 바꾸기를 실제 DB·실제 메일 서버(로컬 Mailpit)로 한 바퀴 돈다(my-account INV-A7, 2026-12-03 — 확인 절차 없음).
+// 이 시험은 개인정보 구역 수동 SQL manual/0044_email_no_confirm.sql 이 로컬 DB 에 적용돼 있어야 통과한다(사람이 적용한다).
 // 메일 확인 화면 API: http://127.0.0.1:55324 (config.toml [local_smtp]). 보내는 포트 55325.
 
 const MAILPIT = "http://127.0.0.1:55324";
@@ -35,14 +36,14 @@ function reset(): void {
 beforeEach(reset);
 afterAll(reset);
 
-describe("INV-A7: 이메일을 바꾸면 새 주소로 확인 메일이 가고, 링크를 눌러야 바뀐다", () => {
-  it("INV-A7 S7·S7b: 저장 → 새 주소 메일함에 링크 한 통 → 링크 확인 뒤에만 확인된 이메일이 바뀐다", async () => {
+describe("INV-A7: 이메일을 바꾸면 바로 바뀌고, 예전 주소로 변경 안내가 한 통 간다", () => {
+  it("INV-A7: 저장 → 확인된 이메일이 바로 새 주소 · 예전 주소 메일함에 변경 안내 한 통(새 주소는 적지 않음) · 새 주소로는 아무것도 가지 않는다", async () => {
     const to = `byeol.${Date.now()}@example.com`;
+    const beforeMails = (await mailsTo(BYEOL_EMAIL)).length;
     const fan = await signedInClient("byeolbit_fan");
     const r = await saveAccount(
       {
         client: fan,
-        admin: adminClient(),
         viewer: FAN,
         getMailer: () => ({
           send: createMailSender(readMailConfig({ NODE_ENV: "test" })),
@@ -51,24 +52,18 @@ describe("INV-A7: 이메일을 바꾸면 새 주소로 확인 메일이 가고, 
       },
       { nickname: "별빛", email: to, notifyKakao: true, notifyEmail: true },
     );
-    expect(r).toEqual({ ok: true, pendingEmail: to });
+    expect(r).toEqual({ ok: true });
 
-    const mails = await mailsTo(to);
-    expect(mails).toHaveLength(1);
-    const text = await mailText(mails[0]!.ID);
-    const token = /\/me\/email\/confirm\?token=([0-9a-f]{64})/.exec(text)?.[1];
-    expect(token).toBeDefined();
-
-    // INV-A8 S8b: 메일 본문에 번호·주소 꼴이 없다
-    expect(text).not.toMatch(PHONE_IN_TEXT);
-
-    // 링크를 누르기 전에는 원래 주소 그대로
-    const before = await fan.rpc("my_account");
-    expect((before.data as { email: string }[])[0]!.email).toBe(BYEOL_EMAIL);
-
-    const confirmed = await fan.rpc("confirm_my_email", { p_token: token });
-    expect(confirmed.error).toBeNull();
     const after = await fan.rpc("my_account");
     expect((after.data as { email: string; pending_email: string | null }[])[0]).toMatchObject({ email: to, pending_email: null });
+
+    const oldMails = await mailsTo(BYEOL_EMAIL);
+    expect(oldMails.length).toBe(beforeMails + 1);
+    const text = await mailText(oldMails[0]!.ID);
+    expect(text).toContain("이메일 주소가 변경되었습니다");
+    expect(text).not.toContain(to);
+    // INV-A8: 메일 본문에 번호·주소 꼴이 없다
+    expect(text).not.toMatch(PHONE_IN_TEXT);
+    expect(await mailsTo(to)).toHaveLength(0);
   });
 });

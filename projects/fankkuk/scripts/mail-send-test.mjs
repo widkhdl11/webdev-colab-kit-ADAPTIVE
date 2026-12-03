@@ -1,19 +1,20 @@
 // 운영 메일(Resend) 발송 시험 — 적은 주소로 실제 메일과 같은 제목·본문의 메일 한 통을 보낸다. DB 는 건드리지 않는다. 사람이 돌린다.
-// 본문은 앱의 메일 틀 그대로다 — 가입 확인(기본) 또는 이메일 변경 확인(--change). 확인 링크의 토큰만 DB 에 없는 시험값이라, 눌러도 확인되지 않는다.
+// 본문은 앱의 메일 틀 그대로다 — 가입 환영(기본, --creator 면 크리에이터용 설정 링크) 또는 이메일 변경 안내(--change).
 // 앱과 같은 코드를 그대로 불러 쓴다 — 보내는 이름·주소·답장 주소(src/shared/api/mail/config.ts), 발송(send.ts).
 // 앱 코드는 `@/…` 경로를 써서 node 만으로는 못 불러오므로 jiti 로 그 경로를 src 로 풀어 불러온다(email-confirm-reissue.mjs 와 같다).
 // 출력에는 받는 주소·키를 찍지 않는다 — 결과(Resend 발송 id 또는 오류 코드)만.
 //
 // 실행(projects/fankkuk 에서):
-//   node --env-file=<환경 파일> scripts/mail-send-test.mjs <받을 이메일> [닉네임] [--change]
-//   닉네임을 빼면 「시험」으로 인사한다. --change 는 이메일 변경 확인 메일.
-//   환경 파일에 RESEND_API_KEY 가 있어야 한다(APP_ORIGIN 이 없으면 https://fankkuk.com 으로 본다 — 본문 확인 링크의 사이트 주소).
+//   node --env-file=<환경 파일> scripts/mail-send-test.mjs <받을 이메일> [닉네임] [--change | --creator]
+//   닉네임을 빼면 「시험」으로 인사한다. --change 는 이메일 변경 안내, --creator 는 크리에이터 가입 환영.
+//   환경 파일에 RESEND_API_KEY 가 있어야 한다(APP_ORIGIN 이 없으면 https://fankkuk.com 으로 본다 — 본문 링크의 사이트 주소).
 
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 
 const args = process.argv.slice(2);
 const change = args.includes("--change");
+const creator = args.includes("--creator");
 const [to = "", nickname = "시험"] = args.filter((a) => !a.startsWith("--"));
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
   console.error("받을 이메일 주소 하나를 넘긴다: node --env-file=<파일> scripts/mail-send-test.mjs you@example.com");
@@ -28,15 +29,15 @@ const jiti = createJiti(import.meta.url, { alias: { "@": fileURLToPath(new URL("
 const { readMailConfig } = await jiti.import("../src/shared/api/mail/config.ts");
 const { createMailSender, MailError } = await jiti.import("../src/shared/api/mail/send.ts");
 const { buildSignupMail } = await jiti.import("../src/features/signup/lib/signup-mail.ts");
-const { buildVerificationMail } = await jiti.import("../src/features/account-edit/lib/verification-mail.ts");
+const { buildEmailChangedMail } = await jiti.import("../src/features/account-edit/lib/email-changed-mail.ts");
 
 const mail = readMailConfig({ ...process.env, NODE_ENV: "production", APP_ORIGIN: process.env.APP_ORIGIN ?? "https://fankkuk.com" });
-console.log(`보내는 곳: ${mail.transport.kind === "resend" ? "Resend" : "로컬"} · 보내는 사람 ${mail.from} · 답장 ${mail.replyTo} · 메일 ${change ? "이메일 변경 확인" : "가입 확인"}`);
+console.log(`보내는 곳: ${mail.transport.kind === "resend" ? "Resend" : "로컬"} · 보내는 사람 ${mail.from} · 답장 ${mail.replyTo} · 메일 ${change ? "이메일 변경 안내" : "가입 환영"}`);
 
 try {
-  // 확인 링크의 토큰은 DB 에 없는 시험값(64자) — 실제 메일과 꼴은 같고, 눌러도 아무것도 바뀌지 않는다
-  const input = { to, nickname, token: "0".repeat(64), appOrigin: mail.appOrigin };
-  const receipt = await createMailSender(mail)(change ? buildVerificationMail(input) : buildSignupMail(input));
+  const receipt = await createMailSender(mail)(
+    change ? buildEmailChangedMail({ to, nickname, appOrigin: mail.appOrigin }) : buildSignupMail({ to, nickname, role: creator ? "creator" : "fan", appOrigin: mail.appOrigin }),
+  );
   console.log(`보냄 — Resend 발송 id: ${receipt?.id ?? "(없음)"}`);
 } catch (e) {
   console.error(`보내지 못함: ${e instanceof MailError ? e.code : "알 수 없는 오류"}`);
