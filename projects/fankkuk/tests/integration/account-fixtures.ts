@@ -1,8 +1,9 @@
 import { passwordAttemptsOf } from "@/entities/session/api/password-attempts";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { AccountPasswordDeps, DetachedAuth } from "@/entities/session/api/account-password";
-import type { SendMail } from "@/shared/api/mail/smtp";
-import { createSmtpSender } from "@/shared/api/mail/smtp";
+import type { SendMail } from "@/shared/api/mail/send";
+import { createMailSender } from "@/shared/api/mail/send";
+import { readMailConfig } from "@/shared/api/mail/config";
 import { adminClient, deleteTestSignups, phoneColumnsSql, psql, TEST_SIGNUP_ID_PREFIX, TEST_SIGNUP_PHONE_PREFIX } from "./helpers";
 
 // 비밀번호·휴대폰 번호를 바꾸는 시험 전용 계정. 시드 계정의 비밀번호·번호는 건드리지 않는다.
@@ -103,7 +104,7 @@ export function accountPasswordDeps(): AccountPasswordDeps {
 }
 
 export function localMailer(): { send: SendMail; appOrigin: string } {
-  return { send: createSmtpSender({ host: "127.0.0.1", port: 55325, from: "팬꾹 <no-reply@fankkuk.test>" }), appOrigin: APP_ORIGIN };
+  return { send: createMailSender(readMailConfig({ NODE_ENV: "test" })), appOrigin: APP_ORIGIN };
 }
 
 type MailSummary = { ID: string; Subject: string };

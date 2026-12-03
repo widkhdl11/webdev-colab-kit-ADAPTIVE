@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { accountLoginEmail, isReservedLoginId } from "@/entities/session/model/login-id";
 import { nicknameRejection } from "@/entities/session/model/nickname-rule";
-import type { SendMail } from "@/shared/api/mail/smtp";
+import { MailError, type SendMail } from "@/shared/api/mail/send";
 import type { Utm } from "@/shared/lib/attribution/utm";
 import { phoneBundle, phoneHash, readPhoneKeys } from "@/shared/api/phone-crypto/phone-crypto";
 import { choosePhoneVerifier } from "@/shared/api/phone-verifier/verifier";
@@ -213,7 +213,9 @@ async function sendSignupMail(deps: SignUpDeps, userId: string): Promise<boolean
     const mailer = deps.getMailer();
     await mailer.send(buildSignupMail({ to: row.email, nickname: row.nickname, token: row.token, appOrigin: mailer.appOrigin }));
     return true;
-  } catch {
+  } catch (e) {
+    // 가입은 막지 않는다 — 기록은 오류 코드만(주소·본문은 남기지 않는다)
+    console.error(`가입 확인 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
     return false;
   }
 }

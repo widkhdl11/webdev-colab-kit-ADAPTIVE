@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { saveAccount } from "@/features/account-edit/model/save-account";
-import { createSmtpSender } from "@/shared/api/mail/smtp";
+import { createMailSender } from "@/shared/api/mail/send";
+import { readMailConfig } from "@/shared/api/mail/config";
 import { adminClient, psql, SEED, signedInClient } from "./helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 
@@ -44,7 +45,7 @@ describe("INV-A7: 이메일을 바꾸면 새 주소로 확인 메일이 가고, 
         admin: adminClient(),
         viewer: FAN,
         getMailer: () => ({
-          send: createSmtpSender({ host: "127.0.0.1", port: 55325, from: "팬꾹 <no-reply@fankkuk.test>" }),
+          send: createMailSender(readMailConfig({ NODE_ENV: "test" })),
           appOrigin: "http://127.0.0.1:3311",
         }),
       },

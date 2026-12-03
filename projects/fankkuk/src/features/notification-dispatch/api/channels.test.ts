@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OutgoingMail } from "@/shared/api/mail/smtp";
+import { MailError, type OutgoingMail } from "@/shared/api/mail/send";
 import type { AlimtalkRequest, SolapiDelivery, SolapiPort } from "@/shared/api/solapi/solapi";
 import { SolapiError } from "@/shared/api/solapi/solapi";
 import { ChannelError, chooseNotificationChannels, OUTBOX_FIELD, solapiKakaoChannel } from "./channels";
@@ -50,7 +50,31 @@ describe("알림 발송 통로 고르기 (INV-N11)", () => {
     const box = mailbox();
     const ch = chooseNotificationChannels({ NODE_ENV: "production" }, { sendMail: box.sendMail, hasKakaoTemplates: false });
     expect(await ch.email.send(MESSAGE)).toEqual({ providerMessageId: null });
-    expect(box.sent).toEqual([{ to: "haru@example.com", subject: "[팬꾹] 제목", text: "본문" }]);
+    expect(box.sent).toEqual([{ to: "haru@example.com", subject: "[팬꾹] 제목", text: "본문", idempotencyKey: `notification-${MESSAGE.outboxId}` }]);
+  });
+
+  it("INV-N5: 메일 줄은 줄 id 를 같은 메일의 이름으로 넘기고, 서비스가 준 발송 id 를 남긴다 — 멈춘 줄을 다시 보내도 한 번만 간다", async () => {
+    const keys: (string | undefined)[] = [];
+    const ch = chooseNotificationChannels({ NODE_ENV: "production" }, {
+      sendMail: async (m) => {
+        keys.push(m.idempotencyKey);
+        return { id: "resend-1" };
+      },
+      hasKakaoTemplates: false,
+    });
+    expect(await ch.email.send(MESSAGE)).toEqual({ providerMessageId: "resend-1" });
+    expect(await ch.email.send({ ...MESSAGE, text: "건수가 바뀐 본문" })).toEqual({ providerMessageId: "resend-1" });
+    expect(keys).toEqual([`notification-${MESSAGE.outboxId}`, `notification-${MESSAGE.outboxId}`]);
+  });
+
+  it("INV-N10: 메일 서비스의 오류 코드는 그대로 기록 코드로 넘긴다", async () => {
+    const ch = chooseNotificationChannels({ NODE_ENV: "production" }, {
+      sendMail: async () => {
+        throw new MailError("resend_rate_limit_exceeded");
+      },
+      hasKakaoTemplates: false,
+    });
+    await expect(ch.email.send(MESSAGE)).rejects.toMatchObject({ code: "resend_rate_limit_exceeded" });
   });
 
   it("INV-N7: 템플릿 코드 없이 카카오로 보내려 하면 보내지 않고 오류 코드", async () => {
@@ -69,7 +93,7 @@ describe("알림 발송 통로 고르기 (INV-N11)", () => {
     });
     const err = await ch.email.send(MESSAGE).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ChannelError);
-    expect((err as ChannelError).code).toBe("smtp_error");
+    expect((err as ChannelError).code).toBe("mail_error");
     expect(String((err as Error).message)).not.toContain("haru@example.com");
   });
 

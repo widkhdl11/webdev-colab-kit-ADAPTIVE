@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { decryptPhone, phoneHash, readPhoneKeys } from "@/shared/api/phone-crypto/phone-crypto";
 import { describe, expect, it } from "vitest";
-import type { OutgoingMail } from "@/shared/api/mail/smtp";
+import type { OutgoingMail } from "@/shared/api/mail/send";
 import { signUp, type SignUpDeps } from "./sign-up";
 import { TERMS_VERSIONS } from "./signup-input";
 

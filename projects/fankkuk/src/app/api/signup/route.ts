@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { VERIFICATION_COOKIE, verificationCookieOptions, withVerificationFromCookie } from "@/features/signup/lib/verification-cookie";
 import { signUp } from "@/features/signup/model/sign-up";
 import { readMailConfig } from "@/shared/api/mail/config";
-import { createSmtpSender } from "@/shared/api/mail/smtp";
+import { createMailSender } from "@/shared/api/mail/send";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { createDeferredRequestSupabase } from "@/shared/api/supabase/server";
 import { sessionOnlyMarker } from "@/shared/api/supabase/session-cookies";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
           auth: supabase.auth,
           getMailer: () => {
             const mail = readMailConfig(process.env);
-            return { send: createSmtpSender(mail), appOrigin: mail.appOrigin };
+            return { send: createMailSender(mail), appOrigin: mail.appOrigin };
           },
         },
         withVerificationFromCookie(body, jar.get(VERIFICATION_COOKIE)?.value),

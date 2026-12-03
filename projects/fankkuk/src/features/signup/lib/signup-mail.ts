@@ -1,5 +1,5 @@
 import { confirmLink } from "@/entities/fan/lib/confirm-link";
-import type { OutgoingMail } from "@/shared/api/mail/smtp";
+import type { OutgoingMail } from "@/shared/api/mail/send";
 
 // 가입 확인 메일(INV-U7). 본문에는 링크와 닉네임만 — 휴대폰 번호·주소·선물 내용은 넣지 않는다(INV-A8 과 같다).
 // 채널을 만들기 전 크리에이터는 닉네임이 없다(INV-U21) — 이름 없이 인사한다(로그인 아이디는 메일에 쓰지 않는다).

@@ -1,21 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { readMailConfig } from "./config";
+import { SITE_INFO } from "@/shared/config/site-info";
+import { MAIL_FROM_ADDRESS, MAIL_REPLY_TO, MAIL_SENDER_NAME, readMailConfig } from "./config";
+
+const PROD = { NODE_ENV: "production", RESEND_API_KEY: "re_test", APP_ORIGIN: "https://fankkuk.example.com" };
 
 describe("메일 설정 읽기", () => {
-  it("개발에서는 값이 없으면 로컬 메일 확인 화면으로 보낸다", () => {
-    expect(readMailConfig({ NODE_ENV: "development" })).toEqual({
-      host: "127.0.0.1",
-      port: 55325,
-      from: "팬꾹 <no-reply@fankkuk.test>",
+  it("개발에서는 값이 없으면 로컬 메일 확인 화면으로 보낸다 — Resend 키가 있어도 쓰지 않는다", () => {
+    const dev = readMailConfig({ NODE_ENV: "development", RESEND_API_KEY: "re_real" });
+    expect(dev).toEqual({
+      transport: { kind: "local", host: "127.0.0.1", port: 55325 },
+      from: `${MAIL_SENDER_NAME} <no-reply@fankkuk.test>`,
+      replyTo: MAIL_REPLY_TO,
       appOrigin: "http://127.0.0.1:3311",
     });
   });
 
-  it("운영에서는 기본값을 쓰지 않는다 — 빠진 값이 있으면 시작하지 않는다", () => {
-    const full = { NODE_ENV: "production", SMTP_HOST: "smtp.example.com", SMTP_PORT: "587", MAIL_FROM: "팬꾹 <a@example.com>", APP_ORIGIN: "https://fankkuk.example.com" };
-    expect(readMailConfig(full).appOrigin).toBe("https://fankkuk.example.com");
-    for (const name of ["SMTP_HOST", "SMTP_PORT", "MAIL_FROM", "APP_ORIGIN"] as const) {
-      expect(() => readMailConfig({ ...full, [name]: undefined })).toThrow(name);
+  it("운영은 Resend 로, 보내는 이름·주소·답장 주소는 설정 파일의 값으로 보낸다", () => {
+    expect(readMailConfig(PROD)).toEqual({
+      transport: { kind: "resend", apiKey: "re_test" },
+      from: `${MAIL_SENDER_NAME} <${MAIL_FROM_ADDRESS}>`,
+      replyTo: MAIL_REPLY_TO,
+      appOrigin: "https://fankkuk.example.com",
+    });
+  });
+
+  it("답장 주소는 고객센터 이메일(site-info 정본)과 같다", () => {
+    expect(MAIL_REPLY_TO).toBe(SITE_INFO.supportEmail);
+    expect(MAIL_REPLY_TO).toBe("support@fankkuk.com");
+  });
+
+  it("운영에서는 기본값을 쓰지 않는다 — 키나 사이트 주소가 빠지면 시작하지 않는다", () => {
+    for (const name of ["RESEND_API_KEY", "APP_ORIGIN"] as const) {
+      expect(() => readMailConfig({ ...PROD, [name]: undefined })).toThrow(name);
+    }
+    expect(() => readMailConfig({ ...PROD, RESEND_API_KEY: "   " })).toThrow("RESEND_API_KEY");
+  });
+
+  it("키 값은 오류 메시지에 넣지 않는다", () => {
+    try {
+      readMailConfig({ ...PROD, APP_ORIGIN: "fankkuk" });
+      expect.unreachable();
+    } catch (e) {
+      expect(String(e)).not.toContain("re_test");
     }
   });
 
@@ -23,9 +49,7 @@ describe("메일 설정 읽기", () => {
     expect(readMailConfig({ APP_ORIGIN: "http://127.0.0.1:3311/" }).appOrigin).toBe("http://127.0.0.1:3311");
     expect(() => readMailConfig({ APP_ORIGIN: "http://127.0.0.1:3311/me" })).toThrow(/경로/);
     expect(() => readMailConfig({ APP_ORIGIN: "fankkuk" })).toThrow(/주소가 아니다/);
-    expect(() =>
-      readMailConfig({ NODE_ENV: "production", SMTP_HOST: "h", SMTP_PORT: "587", MAIL_FROM: "f", APP_ORIGIN: "http://fankkuk.example.com" }),
-    ).toThrow(/https/);
+    expect(() => readMailConfig({ ...PROD, APP_ORIGIN: "http://fankkuk.example.com" })).toThrow(/https/);
   });
 
   it("운영 판정은 앱 전체와 같다 — VERCEL_ENV 만 운영이어도 기본값을 쓰지 않는다", () => {

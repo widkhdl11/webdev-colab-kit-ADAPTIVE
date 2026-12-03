@@ -30,7 +30,6 @@ const wanted = {
   NEXT_PUBLIC_TOSS_CLIENT_KEY: "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm",
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: "55325",
-  MAIL_FROM: "팬꾹 <no-reply@fankkuk.test>",
   APP_ORIGIN: "http://127.0.0.1:3311",
 };
 

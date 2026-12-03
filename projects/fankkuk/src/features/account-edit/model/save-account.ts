@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { nicknameRejection } from "@/entities/session/model/nickname-rule";
 import type { Viewer } from "@/entities/session/model/viewer";
-import type { SendMail } from "@/shared/api/mail/smtp";
+import { MailError, type SendMail } from "@/shared/api/mail/send";
 import { buildVerificationMail } from "../lib/verification-mail";
 import { accountInputSchema } from "./account-input";
 
@@ -75,10 +75,13 @@ export async function saveAccount(deps: SaveAccountDeps, body: unknown): Promise
   if (!rows.success) throw new Error("확인 링크 응답의 형식이 틀렸다");
   const row = rows.data[0]!;
 
-  const mailer = deps.getMailer();
   try {
+    // 설정 읽기도 try 안에서 — 메일 설정이 빠져도 이미 저장한 정보는 그대로 두고 발송 실패로 알린다
+    const mailer = deps.getMailer();
     await mailer.send(buildVerificationMail({ to: row.email, nickname: row.nickname, token: row.token, appOrigin: mailer.appOrigin }));
-  } catch {
+  } catch (e) {
+    // 기록은 오류 코드만 — 주소·본문은 남기지 않는다
+    console.error(`이메일 확인 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
     return {
       ok: false,
       status: 502,

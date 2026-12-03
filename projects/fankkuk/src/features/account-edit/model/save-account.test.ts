@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OutgoingMail } from "@/shared/api/mail/smtp";
+import type { OutgoingMail } from "@/shared/api/mail/send";
 import { saveAccount } from "./save-account";
 
 const FAN = { userId: "00000000-0000-4000-a000-000000000001", role: "fan" } as const;

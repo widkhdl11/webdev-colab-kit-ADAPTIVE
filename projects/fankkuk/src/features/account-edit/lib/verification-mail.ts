@@ -1,5 +1,5 @@
 import { confirmLink } from "@/entities/fan/lib/confirm-link";
-import type { OutgoingMail } from "@/shared/api/mail/smtp";
+import type { OutgoingMail } from "@/shared/api/mail/send";
 
 // 이메일 확인 메일. 본문에는 링크와 닉네임만 넣는다 — 휴대폰 번호·주소·선물 내용은 넣지 않는다(INV-A8).
 // 남이 적은 주소로 갈 수 있는 메일이라, 주인이 아니면 무시하면 된다는 안내를 같이 둔다.

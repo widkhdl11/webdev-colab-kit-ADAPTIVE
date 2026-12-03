@@ -1,5 +1,5 @@
 import { readMailConfig } from "@/shared/api/mail/config";
-import { createSmtpSender } from "@/shared/api/mail/smtp";
+import { createMailSender } from "@/shared/api/mail/send";
 import { readPhoneKeys } from "@/shared/api/phone-crypto/phone-crypto";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { dispatchNotifications, emptyCounts, type DispatchResult } from "../model/dispatch-notifications";
@@ -15,7 +15,7 @@ export async function runServerDispatcher(): Promise<DispatchResult> {
   } catch {
     return { ok: false, reason: "config", counts: emptyCounts() };
   }
-  const sendMail = createSmtpSender(mail);
+  const sendMail = createMailSender(mail);
   return dispatchNotifications({
     admin: createAdminSupabase(),
     appOrigin: mail.appOrigin,

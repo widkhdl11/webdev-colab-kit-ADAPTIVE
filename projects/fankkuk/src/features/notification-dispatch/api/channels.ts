@@ -1,5 +1,5 @@
 import { isProduction, type DeployEnv } from "@/shared/lib/env/is-production";
-import type { SendMail } from "@/shared/api/mail/smtp";
+import { MailError, type SendMail } from "@/shared/api/mail/send";
 import { createSolapiPort, readSolapiConfig, SolapiError, type SolapiPort } from "@/shared/api/solapi/solapi";
 
 // 알림 발송 통로 (notifications INV-N7·N10·N11). 통로를 고르는 곳은 이 함수 하나다.
@@ -47,13 +47,16 @@ export const FAKE_KAKAO_INBOX = "kakao-fake@fankkuk.test";
 function emailChannel(sendMail: SendMail, fake: boolean): NotificationChannel {
   return {
     fake,
-    async send({ to, subject, text }) {
+    async send({ outboxId, to, subject, text }) {
+      let receipt;
       try {
-        await sendMail({ to, subject, text });
-      } catch {
-        throw new ChannelError("smtp_error");
+        // 줄 id 를 같은 메일의 이름으로 넘긴다 — 결과를 모른 채 멈춘 줄을 다시 보내도(INV-N5) 메일 서비스가 한 번만 보낸다
+        receipt = await sendMail({ to, subject, text, idempotencyKey: `notification-${outboxId}` });
+      } catch (e) {
+        // 메일 서비스가 준 오류 이름만 코드로(이미 소문자·숫자·밑줄 40자) — 오류 문장은 넘기지 않는다(INV-N10)
+        throw new ChannelError(e instanceof MailError ? e.code : "mail_error");
       }
-      return { providerMessageId: null };
+      return { providerMessageId: receipt?.id ?? null };
     },
     lookup: null,
   };

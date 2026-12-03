@@ -100,7 +100,20 @@ const ERROR_LABEL: Record<string, string> = {
   contact_failed: "연락처를 읽지 못했어요",
   channel_unavailable: "카카오 알림톡 대행사가 연결되지 않았어요",
   template_missing: "이 종류의 카카오 템플릿 코드가 없어요",
+  // 2026-12-03 Resend 연결 전의 기록 — 옛 줄이 남아 있어 지우지 않는다
   smtp_error: "메일 서버가 받지 않았어요",
+  mail_error: "메일을 보내지 못했어요(알 수 없는 오류)",
+  local_smtp_error: "로컬 메일 확인 화면이 받지 않았어요",
+  resend_network: "Resend 에 연결하지 못했어요",
+  resend_validation_error: "Resend 가 거부했어요 — 보내는 도메인 인증이나 키를 확인해 주세요",
+  resend_missing_api_key: "Resend 키가 없어요",
+  resend_invalid_api_key: "Resend 키가 틀렸어요",
+  resend_restricted_api_key: "Resend 키에 보내기 권한이 없어요",
+  resend_suspended_api_key: "Resend 키가 정지됐어요",
+  resend_rate_limit_exceeded: "Resend 초당 발송 한도를 넘었어요 — 다음 차례에 다시 보내요",
+  resend_daily_quota_exceeded: "Resend 하루 발송 한도를 넘었어요",
+  resend_monthly_quota_exceeded: "Resend 한 달 발송 한도를 넘었어요",
+  resend_concurrent_idempotent_requests: "같은 메일이 아직 처리 중이라 다음 차례에 다시 봐요",
   fake_kakao_error: "로컬 가짜 카카오가 보내지 못했어요",
   send_failed: "보내는 중 알 수 없는 오류가 났어요",
   row_unreadable: "발송 기록을 읽지 못했어요",
@@ -110,5 +123,11 @@ const ERROR_LABEL: Record<string, string> = {
 
 export function errorCodeLabel(code: string | null): string {
   if (!code) return "—";
-  return ERROR_LABEL[code] ?? code;
+  const label = ERROR_LABEL[code];
+  if (label) return label;
+  // 표에 없는 Resend 오류는 코드를 그대로 붙여 무엇이 났는지 남긴다
+  const http = /^resend_http_(\d{3})$/.exec(code);
+  if (http) return `Resend 오류(응답 ${http[1]})`;
+  if (code.startsWith("resend_")) return `Resend 가 거부했어요(${code})`;
+  return code;
 }

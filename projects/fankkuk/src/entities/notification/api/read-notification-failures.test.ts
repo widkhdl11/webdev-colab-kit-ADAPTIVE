@@ -60,6 +60,11 @@ describe("운영자 실패 목록 읽기 (INV-N10)", () => {
     expect(errorCodeLabel("no_waiting_requests")).toMatch(/승인 대기/);
     expect(errorCodeLabel("approval_window_open")).toMatch(/10분/);
     expect(errorCodeLabel("weird_code")).toBe("weird_code");
+    // 메일 서비스(Resend) 오류 — 표에 있는 것은 사람 말, 없는 것은 코드를 붙여 보인다
+    expect(errorCodeLabel("resend_rate_limit_exceeded")).toMatch(/한도/);
+    expect(errorCodeLabel("resend_validation_error")).toMatch(/도메인 인증/);
+    expect(errorCodeLabel("resend_http_502")).toBe("Resend 오류(응답 502)");
+    expect(errorCodeLabel("resend_something_new")).toContain("resend_something_new");
     expect(errorCodeLabel(null)).toBe("—");
   });
 });

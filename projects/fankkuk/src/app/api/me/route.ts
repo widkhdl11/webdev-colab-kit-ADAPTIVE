@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { readViewer } from "@/entities/session/model/viewer";
 import { saveAccount } from "@/features/account-edit/model/save-account";
 import { readMailConfig } from "@/shared/api/mail/config";
-import { createSmtpSender } from "@/shared/api/mail/smtp";
+import { createMailSender } from "@/shared/api/mail/send";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
 import { handlePrivateJsonPost } from "@/shared/lib/http/private-json";
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
         viewer: await readViewer(supabase),
         getMailer: () => {
           const mail = readMailConfig(process.env);
-          return { send: createSmtpSender(mail), appOrigin: mail.appOrigin };
+          return { send: createMailSender(mail), appOrigin: mail.appOrigin };
         },
       },
       body,
