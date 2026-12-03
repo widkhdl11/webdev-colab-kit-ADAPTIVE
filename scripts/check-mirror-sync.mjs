@@ -122,8 +122,12 @@ export function pairsIn(root) {
     try { return statSync(join(base, d.name)).isDirectory(); } catch { return false; }
   };
   const listed = (p) => (existsSync(p) ? readdirSync(p, { withFileTypes: true }).filter((d) => isDirLike(p, d)).map((d) => d.name) : []);
-  const a = listed(canonSkills);
-  const b = listed(mirrorSkills);
+  // git 이 무시하는 스킬 폴더는 킷의 두 벌이 아니다 — 이 컴퓨터에만 설치한 외부 스킬이다.
+  // 그런 스킬은 원문이 두 경로를 일부러 다 적기도 해서(design-taste-frontend 의 Stop 훅 명령) 「치환 누락」으로
+  // 잘못 신고되고, 레포에 없는 파일 때문에 게이트 전체가 실패했다(2026-12-03). git 레포가 아니면 아무것도 빼지 않는다.
+  const gitIgnored = (rel) => spawnSync("git", ["check-ignore", "-q", "--", rel], { cwd: root }).status === 0;
+  const a = listed(canonSkills).filter((n) => !gitIgnored(`.claude/skills/${n}`));
+  const b = listed(mirrorSkills).filter((n) => !gitIgnored(`.agents/skills/${n}`));
   // 두 쪽이 같은 실물 폴더면 한 벌이다 — 어긋날 수 없고, 자기 자신과 대조할 것도 없다
   const sameFolder = (name) => {
     try { return realpathSync(join(canonSkills, name)) === realpathSync(join(mirrorSkills, name)); } catch { return false; }
@@ -254,6 +258,25 @@ const ok = (id, what, pass, note = "") => results.push({ id, what, pass, note })
      `같은 폴더 신고 ${linkedErrs.length}건(0이어야) ${linkedErrs[0] ?? ""} · 다른 폴더 신고 ${differsErrs.length}건(1 이상이어야)`);
 
   rmSync(dir, { recursive: true, force: true });
+}
+
+{
+  // B3 — git 이 무시하는 스킬 폴더는 대조하지 않는다. 같은 폴더를 무시 목록에서 빼면 다시 신고한다
+  //      (무시 목록이라고 통째로 눈감지 않는지 — 빼는 것은 무시된 폴더뿐이어야 한다)
+  const dir = fixture();
+  spawnSync("git", ["init", "-q"], { cwd: dir });
+  for (const base of [".claude", ".agents"]) {
+    mkdirSync(join(dir, base, "skills", "local-only"), { recursive: true });
+    writeFileSync(join(dir, base, "skills", "local-only", "SKILL.md"), "- 경로: .claude/skills/local-only\n");
+  }
+  writeFileSync(join(dir, ".gitignore"), ".claude/skills/local-only/\n.agents/skills/local-only/\n");
+  const ignoredErrs = checkRepo(dir);
+  writeFileSync(join(dir, ".gitignore"), "");
+  const trackedErrs = checkRepo(dir).filter((e) => e.includes("skills/local-only"));
+  rmSync(dir, { recursive: true, force: true });
+  ok("B3", "무시 폴더  git 이 무시하는 스킬은 대조하지 않고, 무시를 풀면 다시 신고한다",
+     ignoredErrs.length === 0 && trackedErrs.length > 0,
+     `무시됐을 때 ${ignoredErrs.length}건(0이어야) ${ignoredErrs[0] ?? ""} · 풀었을 때 ${trackedErrs.length}건(1 이상이어야)`);
 }
 
 {
