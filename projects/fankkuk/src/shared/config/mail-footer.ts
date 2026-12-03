@@ -14,12 +14,12 @@ export const MAIL_NOTIFY_SETTINGS_PATH: Readonly<Record<MailAudience, string>> =
 export const MAIL_INQUIRY_PATH = "/support#inquiry-title";
 
 /** 텍스트판으로 읽었을 때의 문장 — 시험·문서 대조용 */
-export const MAIL_SETTINGS_LINE = "이메일 알림은 계정 설정 페이지에서 설정해 주세요.";
+export const MAIL_SETTINGS_LINE = "이메일 알림은 계정 설정에서 변경할 수 있습니다.";
 export const MAIL_INQUIRY_LINE = "궁금한 점은 1:1 문의로 남겨 주세요.";
 
 /** 메일 끝 줄들. settings: false 면 알림 설정 줄을 뺀다(예전 주소로 보내는 이메일 변경 안내처럼 앞으로 메일이 가지 않는 주소). */
 export function mailFooterLines(origin: string, audience: MailAudience, opts: { settings?: boolean } = {}): MailLine[] {
   const settings: MailLine[] =
-    opts.settings === false ? [] : [["이메일 알림은 ", { text: "계정 설정", href: `${origin}${MAIL_NOTIFY_SETTINGS_PATH[audience]}` }, " 페이지에서 설정해 주세요."], ""];
+    opts.settings === false ? [] : [["이메일 알림은 ", { text: "계정 설정", href: `${origin}${MAIL_NOTIFY_SETTINGS_PATH[audience]}` }, "에서 변경할 수 있습니다."], ""];
   return [...settings, ["궁금한 점은 ", { text: "1:1 문의", href: `${origin}${MAIL_INQUIRY_PATH}` }, "로 남겨 주세요."]];
 }

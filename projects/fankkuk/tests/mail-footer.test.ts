@@ -16,7 +16,7 @@ describe("메일 끝 안내", () => {
     const o = "https://fankkuk.com";
     expect(mailText(mailFooterLines(o, "creator"))).toBe(
       [
-        "이메일 알림은 계정 설정 페이지에서 설정해 주세요.",
+        "이메일 알림은 계정 설정에서 변경할 수 있습니다.",
         "https://fankkuk.com/creator/account",
         "",
         "궁금한 점은 1:1 문의로 남겨 주세요.",
@@ -28,7 +28,7 @@ describe("메일 끝 안내", () => {
 
   it("HTML판: 「계정 설정」「1:1 문의」가 눌리는 링크다", () => {
     const html = mailHtml(mailFooterLines("https://fankkuk.com", "fan"));
-    expect(html).toMatch(/이메일 알림은 <a href="https:\/\/fankkuk\.com\/me"[^>]*>계정 설정<\/a> 페이지에서 설정해 주세요\./);
+    expect(html).toMatch(/이메일 알림은 <a href="https:\/\/fankkuk\.com\/me"[^>]*>계정 설정<\/a>에서 변경할 수 있습니다\./);
     expect(html).toMatch(/궁금한 점은 <a href="https:\/\/fankkuk\.com\/support#inquiry-title"[^>]*>1:1 문의<\/a>로 남겨 주세요\./);
   });
 });

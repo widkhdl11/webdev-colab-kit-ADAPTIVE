@@ -441,7 +441,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     await dispatchNotifications(deps(admin, { email, kakao: null }));
     const text = (id: string) => email.sent.find((m) => m.outboxId === id)!.text;
     for (const id of ["must", "optional"]) {
-      expect(text(id)).toContain("이메일 알림은 계정 설정 페이지에서 설정해 주세요.");
+      expect(text(id)).toContain("이메일 알림은 계정 설정에서 변경할 수 있습니다.");
       expect(text(id)).not.toContain("수신 설정과 관계없이");
     }
     // 일꾼은 HTML판도 넘긴다 — 메일 앱에서는 링크 이름이 눌리는 판(2026-12-03)

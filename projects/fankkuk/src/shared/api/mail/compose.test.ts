@@ -8,13 +8,13 @@ const LINES: MailLine[] = [
   "",
   { text: "선물 보기", href: "https://fankkuk.com/gifts/FC-1" },
   "",
-  ["이메일 알림은 ", { text: "계정 설정", href: "https://fankkuk.com/me" }, " 페이지에서 설정해 주세요."],
+  ["이메일 알림은 ", { text: "계정 설정", href: "https://fankkuk.com/me" }, "에서 변경할 수 있습니다."],
 ];
 
 describe("메일 본문 조립", () => {
   it("텍스트판은 링크 이름을 그 자리에, 주소를 그 줄 아래에 둔다", () => {
     expect(mailText(LINES)).toBe(
-      ["안녕하세요, 하루님.", "", "선물 보기", "https://fankkuk.com/gifts/FC-1", "", "이메일 알림은 계정 설정 페이지에서 설정해 주세요.", "https://fankkuk.com/me"].join("\n"),
+      ["안녕하세요, 하루님.", "", "선물 보기", "https://fankkuk.com/gifts/FC-1", "", "이메일 알림은 계정 설정에서 변경할 수 있습니다.", "https://fankkuk.com/me"].join("\n"),
     );
   });
 
@@ -23,7 +23,7 @@ describe("메일 본문 조립", () => {
     expect(html).toContain('<a href="https://fankkuk.com/gifts/FC-1"');
     expect(html).toContain(">선물 보기</a>");
     expect(html).toContain('이메일 알림은 <a href="https://fankkuk.com/me"');
-    expect(html).toContain(">계정 설정</a> 페이지에서 설정해 주세요.");
+    expect(html).toContain(">계정 설정</a>에서 변경할 수 있습니다.");
     expect(html.replace(/href="[^"]*"/g, "")).not.toContain("https://");
     expect(html.match(/<p /g)).toHaveLength(3);
   });

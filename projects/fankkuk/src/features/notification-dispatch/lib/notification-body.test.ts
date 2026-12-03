@@ -127,7 +127,7 @@ describe("알림 본문 틀 (INV-N1)", () => {
     expect(fan.text.split("\n").slice(0, 4)).toEqual(["안녕하세요, 하루님.", "", "새로 확인할 선물 소식이 4건 있습니다.", "로그인 후 선물별 진행 상황을 확인해 주세요."]);
     expect(fan.buttonLabel).toBe("선물 보기");
     expect(fan.link).toBe(`${ORIGIN}/gifts`);
-    expect(fan.text).toContain("이메일 알림은 계정 설정 페이지에서 설정해 주세요.");
+    expect(fan.text).toContain("이메일 알림은 계정 설정에서 변경할 수 있습니다.");
     expect(fan.text).not.toContain("필수 알림");
     expect(fan.text).not.toContain("FC-7K3M9");
     const creator = buildNotificationBody({ ...inputFor("status_digest"), recipientIsCreator: true });
@@ -347,7 +347,7 @@ describe("알림 링크 (INV-N9)", () => {
   it("INV-N6 (2026-12-03): 모든 메일이 같은 끝 줄 — 알림 설정 안내·링크 뒤에 1:1 문의가 마지막, 「꼭 가는 알림」 안내는 없다(이메일을 끄면 꼭 가는 알림도 메일로 가지 않는다)", () => {
     for (const kind of SENDABLE) {
       const lines = buildNotificationBody(inputFor(kind)).text.split("\n");
-      expect([kind, lines.slice(-5)[0], lines.slice(-2)]).toEqual([kind, "이메일 알림은 계정 설정 페이지에서 설정해 주세요.", ["궁금한 점은 1:1 문의로 남겨 주세요.", `${ORIGIN}/support#inquiry-title`]]);
+      expect([kind, lines.slice(-5)[0], lines.slice(-2)]).toEqual([kind, "이메일 알림은 계정 설정에서 변경할 수 있습니다.", ["궁금한 점은 1:1 문의로 남겨 주세요.", `${ORIGIN}/support#inquiry-title`]]);
       expect([kind, lines.join("\n").includes("수신 설정과 관계없이")]).toEqual([kind, false]);
     }
   });
