@@ -29,7 +29,7 @@ export function giftProgressOf(g: TogetherGift, shippedBoxes: number): GiftProgr
     case "registered":
       return { kind: "moving", tone: "warn", label: "도착 대기", title: "팬꾹 도착을 기다리고 있습니다", done, total };
     case "received":
-      return { kind: "moving", tone: "info", label: "입고 완료", title: "검수 중", done, total };
+      return { kind: "moving", tone: "info", label: "도착 완료", title: "검수 중", done, total };
     case "inspected":
       return g.approved
         ? { kind: "moving", tone: "info", label: "검수 완료", title: "출고 대기", done, total }

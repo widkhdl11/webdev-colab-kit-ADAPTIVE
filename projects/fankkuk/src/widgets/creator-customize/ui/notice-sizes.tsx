@@ -35,7 +35,7 @@ export function NoticeSizes({ creatorId, ready, siteOrigin, linkPlace }: { creat
       </p>
     ) : (
       <p className={s.lock}>
-        채널 소유자 확인 후 ‘<a href="#link">선물 링크</a>’에서 링크 주소를 등록하면 다운로드할 수 있습니다.
+        채널 소유자 확인 후 ‘<a href="#link">내 팬꾹 링크</a>’에서 링크 주소를 등록하면 다운로드할 수 있습니다.
       </p>
     );
   return (

@@ -121,8 +121,8 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
       return (
         <Row
           key={keyOf(it)}
-          title="채널 만들기"
-          meta="채널 없음 · 선물함과 팬꾹 링크를 만들려면 채널이 필요합니다"
+          title="내 팬꾹 만들기"
+          meta="내 팬꾹 만들기 전 · 선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다"
           action={
             <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>
               만들기
@@ -228,7 +228,7 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
   function sentRow(it: UnconfirmedItem | SentGiftItem | ReturnAddressItem) {
     if (it.kind === "return_address") {
       // 보낸 역조공 몫(상자 순번 없음) 또는 보낸 팬 선물의 상자 — 용어집 return_address·dispose_due 행
-      const title = it.boxSeq === null ? `${it.nickname}님께 보낸 역조공` : `${it.nickname}님께 보낸 선물 · 상자 ${it.boxSeq}`;
+      const title = it.boxSeq === null ? `${it.nickname}님께 보낸 선물` : `${it.nickname}님께 보낸 선물 · 상자 ${it.boxSeq}`;
       return (
         <Row
           key={keyOf(it)}
@@ -318,7 +318,7 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
       {items.length === 0 && boxCards.length === 0 ? (
         <section className={`card ${s.empty}`} aria-labelledby="ca-empty">
           <img className={s.emptyImg} src="/images/home/icon-approve.webp" alt="" width={72} height={72} />
-          <h2 id="ca-empty">현재 처리할 일이 없습니다</h2>
+          <h2 id="ca-empty">지금 할 일이 없습니다</h2>
           <Link className="btn btn--line" href="/creator">
             홈으로
           </Link>

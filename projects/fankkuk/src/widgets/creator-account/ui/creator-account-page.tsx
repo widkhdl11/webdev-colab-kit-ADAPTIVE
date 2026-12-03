@@ -165,10 +165,10 @@ export function CreatorChannelOwnerRow({ verification }: { verification: Creator
               <h2 className={panel.titleText} id={`${id}-h`}>
                 채널 소유자 확인
               </h2>
-              <span className={s.v}>채널 없음</span>
+              <span className={s.v}>내 팬꾹 만들기 전</span>
             </div>
             <Link className="btn btn--line btn--sm" href={CREATOR_CHANNEL_CREATE_PATH}>
-              채널 만들기
+              내 팬꾹 만들기
             </Link>
           </div>
         ) : (

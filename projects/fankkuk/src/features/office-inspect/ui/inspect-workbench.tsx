@@ -595,7 +595,7 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
                   : restriction === "creator_confirm"
                     ? "크리에이터 확인은 사무실에 둔 채 크리에이터의 답을 기다려요. 반송은 바로 반송 대기로 넘어가요."
                   : restriction === "return_only"
-                    ? "문제가 나온 역조공 상자는 반송 대기로 넘어가요."
+                    ? "문제가 나온 팬에게 보내기 상자는 반송 대기로 넘어가요."
                     : restriction === "needs_verdict"
                       ? "추적기 판정을 먼저 고르면 결과를 고를 수 있어요."
                       : "통과하면 출고 단계로 넘어가요. 반송은 반송 대기로 넘어가요. 추적기 보관은 위치 추적기로 판정했을 때만 고를 수 있어요. 크리에이터 확인은 추적기가 아니라고 판정했을 때만 골라요."}

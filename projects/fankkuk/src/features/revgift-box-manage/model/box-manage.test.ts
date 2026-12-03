@@ -136,7 +136,7 @@ describe("채널 없는 크리에이터 (signup INV-U21)", () => {
     expect(await createBox({ client: f.client, viewer: HARU }, { name: "겨울 선물", capacity: 3, isPublic: true })).toEqual({
       ok: false,
       status: 409,
-      message: "채널을 먼저 만들어 주세요.",
+      message: "내 팬꾹을 먼저 만들어 주세요.",
     });
   });
 });

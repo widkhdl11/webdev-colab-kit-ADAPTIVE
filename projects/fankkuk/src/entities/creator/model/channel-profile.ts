@@ -14,8 +14,8 @@ export const CHANNEL_REQUIRED_CODE = "FKN01";
 /** DB 오류 코드: 이미 채널을 만들었다(채널 만들기는 한 번) */
 export const CHANNEL_EXISTS_CODE = "FKN02";
 
-export const CHANNEL_REQUIRED_MESSAGE = "채널을 먼저 만들어 주세요.";
-export const CHANNEL_EXISTS_MESSAGE = "이미 채널을 만들었습니다.";
+export const CHANNEL_REQUIRED_MESSAGE = "내 팬꾹을 먼저 만들어 주세요.";
+export const CHANNEL_EXISTS_MESSAGE = "이미 내 팬꾹을 만들었습니다.";
 
 /** 팬덤 이름이 DB 필터에 걸렸을 때(P0084~P0086) — 채널 만들기·상세 설정이 같은 문구를 쓴다 */
 export const FAN_NAME_FILTER_MESSAGES: Readonly<Record<string, string>> = {

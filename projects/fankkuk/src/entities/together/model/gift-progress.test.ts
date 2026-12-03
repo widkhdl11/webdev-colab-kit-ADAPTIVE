@@ -31,7 +31,7 @@ describe("giftProgressOf", () => {
 
   it("출고 전에는 지금 단계 — 등록·입고·검수(승인 대기 / 곧 출고)", () => {
     expect(giftProgressOf(base, 0)).toEqual({ kind: "moving", tone: "warn", label: "도착 대기", title: "팬꾹 도착을 기다리고 있습니다", done: 1, total: 6 });
-    expect(giftProgressOf({ ...base, stage: "received" }, 0)).toMatchObject({ label: "입고 완료", title: "검수 중", done: 2 });
+    expect(giftProgressOf({ ...base, stage: "received" }, 0)).toMatchObject({ label: "도착 완료", title: "검수 중", done: 2 });
     expect(giftProgressOf({ ...base, stage: "inspected" }, 0)).toMatchObject({ tone: "warn", label: "승인 대기", done: 3 });
     expect(giftProgressOf({ ...base, stage: "inspected", approved: true }, 0)).toMatchObject({ tone: "info", title: "출고 대기" });
   });

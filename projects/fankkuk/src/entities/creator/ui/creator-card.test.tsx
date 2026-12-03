@@ -140,7 +140,7 @@ describe("크리에이터 카드 v28 — 사진 왼쪽 + 이름 줄·뱃지 줄,
   it("본인 카드 — 아래 줄은 그대로(색 없음), 버튼 둘 대신 「내 페이지」 태그 하나", () => {
     const row = dom(renderToStaticMarkup(<CreatorCardMineRow />)).querySelector("[data-card-actions]")!;
     expect(row.childElementCount).toBe(1);
-    expect(row.textContent).toBe("내 페이지");
+    expect(row.textContent).toBe("내 팬꾹");
     expect(row.hasAttribute("style")).toBe(false);
     expect(row.querySelector("a, button")).toBeNull();
   });

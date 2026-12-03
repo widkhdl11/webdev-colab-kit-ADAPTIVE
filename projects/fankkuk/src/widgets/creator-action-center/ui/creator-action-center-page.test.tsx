@@ -236,7 +236,7 @@ describe("크리에이터 처리할 일 화면 (INV-J5·J6)", () => {
   it("INV-J6: 줄이 없으면 빈 상태 하나 — 판도 숫자도 없다", () => {
     render([]);
     expect(host.querySelector("h1")?.textContent).toBe("지금 할 일");
-    expect(host.textContent).toContain("현재 처리할 일이 없습니다");
+    expect(host.textContent).toContain("지금 할 일이 없습니다");
     expect(rows()).toHaveLength(0);
   });
 });
@@ -347,7 +347,8 @@ describe("보낸 선물의 반송 주소 줄 (action-center INV-J5, office-workf
   it("INV-J5: 보낸 역조공·보낸 팬 선물 상자 줄이 보낸 선물 판에 — 종류 「반송 주소 확인」, 처분 예정 날짜 문장", () => {
     render([UNCONFIRMED, RETURN_SHARE, RETURN_BOX]);
     const [, share, box] = rows();
-    expect(share!.textContent).toContain("별빛님께 보낸 역조공");
+    expect(share!.textContent).not.toContain("역조공");
+    expect(share!.textContent).toContain("별빛님께 보낸 선물");
     expect(box!.textContent).toContain("하루님께 보낸 선물 · 상자 2");
     for (const r of [share!, box!]) {
       expect(r.textContent).toContain("반송 주소 확인");
@@ -402,7 +403,7 @@ describe("채널 만들기 줄 (signup INV-U21)", () => {
   it("INV-U21: 채널 만들기 줄은 「계정 설정」 묶음 맨 위의 촘촘한 줄 — 「만들기」가 가입 4단계(/signup/creator)로 간다", () => {
     render([{ kind: "channel_create" }, { kind: "signature_link" }, BT_OPEN]);
     const rows = [...host.querySelectorAll("[data-row]")];
-    expect(rows[0]?.querySelector("[data-title]")?.textContent).toBe("채널 만들기");
+    expect(rows[0]?.querySelector("[data-title]")?.textContent).toBe("내 팬꾹 만들기");
     const go = [...rows[0]!.querySelectorAll("a")].find((a) => a.textContent === "만들기");
     expect(go?.getAttribute("href")).toBe("/signup/creator");
     expect(rows[1]?.querySelector("[data-title]")?.textContent).toBe("카카오톡 인증 알림 연결");
@@ -413,7 +414,7 @@ describe("채널 만들기 줄 (signup INV-U21)", () => {
 
   it("INV-U21 (실패경로): 채널을 만든 크리에이터(줄 없음)에게는 채널 만들기 줄이 보이지 않는다", () => {
     render([{ kind: "signature_link" }]);
-    expect(host.textContent).not.toContain("채널 만들기");
+    expect(host.textContent).not.toContain("내 팬꾹 만들기");
   });
 });
 
@@ -421,7 +422,7 @@ describe("배송지 등록 줄 (signup INV-U22)", () => {
   it("INV-U22 (S22b): 「계정 설정」 묶음 맨 위(읽기가 준 순서 그대로) — 「등록」이 주소 설정 칸으로 간다", () => {
     render([{ kind: "address_register" }, { kind: "channel_create" }, { kind: "signature_link" }, BT_OPEN]);
     const rows = [...host.querySelectorAll("[data-row]")];
-    expect(rows.slice(0, 3).map((r) => r.querySelector("[data-title]")?.textContent)).toEqual(["배송지 등록", "채널 만들기", "카카오톡 인증 알림 연결"]);
+    expect(rows.slice(0, 3).map((r) => r.querySelector("[data-title]")?.textContent)).toEqual(["배송지 등록", "내 팬꾹 만들기", "카카오톡 인증 알림 연결"]);
     const go = [...rows[0]!.querySelectorAll("a")].find((a) => a.textContent === "등록");
     expect(go?.getAttribute("href")).toBe("/creator/settings#address");
     expect(host.querySelector("#ca-account")?.textContent).toBe("계정 설정 3건");

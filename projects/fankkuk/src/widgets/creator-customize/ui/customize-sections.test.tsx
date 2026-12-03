@@ -153,9 +153,9 @@ describe("배치 (시안 pilot-2026-10-22/customize.html 안쪽 그대로 · 202
 
   it("공지 이미지를 받을 수 없으면 안내 속 「선물 링크」가 같은 채널 탭의 선물 링크 구역으로 가는 링크(2026-11-14)", async () => {
     await render({ handle: null });
-    const a = [...host.querySelectorAll<HTMLAnchorElement>("a")].find((x) => x.textContent === "선물 링크");
+    const a = [...host.querySelectorAll<HTMLAnchorElement>("a")].find((x) => x.textContent === "내 팬꾹 링크");
     expect(a?.getAttribute("href")).toBe("#link");
-    expect(a?.closest("p")?.textContent).toBe("채널 소유자 확인 후 ‘선물 링크’에서 링크 주소를 등록하면 다운로드할 수 있습니다.");
+    expect(a?.closest("p")?.textContent).toBe("채널 소유자 확인 후 ‘내 팬꾹 링크’에서 링크 주소를 등록하면 다운로드할 수 있습니다.");
   });
 
   it("(실패경로) 선물 링크 판이 빠진 단계(링크용 아이디 없음)에는 안내가 채널 소유자 확인 판으로 간다 — 없는 #link 로 보내지 않는다", async () => {

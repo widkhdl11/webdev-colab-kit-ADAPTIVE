@@ -69,7 +69,7 @@ export function LinkSection({
     // 판 겉모양은 공용 settings-panel — 채널 탭의 다른 구역과 같은 판·같은 제목 단계(h2)
     <section id="link" className={panel.panel} aria-labelledby="link-h">
       <h2 className={panel.title} id="link-h">
-        선물 링크
+        내 팬꾹 링크
       </h2>
       {/* 2026-11-14 시안 settings-profile-20261113 — 앞부분 「fankkuk.com/」이 안에 붙은 주소 칸 + 옆 선 버튼(누르면 확인 창), 아래 지금 주소 줄 + 복사 */}
       <div className={panel.sec}>
@@ -102,7 +102,7 @@ export function LinkSection({
             `링크 주소 변경까지 ${lockedDays}일 남았습니다.`
           ) : (
             <>
-              선물 링크 주소: {LINK_HOST}/입력한주소
+              내 팬꾹 링크: {LINK_HOST}/입력한주소
               <br />
               영문·숫자·밑줄(_) 3~{HANDLE_MAX}자 · 로그인 아이디와 다르게 설정
               <br />
@@ -117,7 +117,7 @@ export function LinkSection({
           <div className={s.linkNow}>
             <p className={s.linkText}>
               <span className={s.u}>{linkText(handle)}</span>
-              <span className={s.m}>{verified ? "이 주소로 내 페이지에 접속할 수 있습니다." : "채널 소유자 확인 후 이 주소로 내 페이지에 접속할 수 있습니다."}</span>
+              <span className={s.m}>{verified ? "이 주소로 내 팬꾹에 접속할 수 있습니다." : "채널 소유자 확인 후 이 주소로 내 팬꾹에 접속할 수 있습니다."}</span>
             </p>
             <CopyButton
               className="btn btn--line btn--sm"

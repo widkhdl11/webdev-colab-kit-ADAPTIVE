@@ -57,7 +57,7 @@ export type LabelOutcome =
 
 // 송장 출력 함수의 거부 → 화면 문구. 409 + not_shippable 이라 화면이 상자를 다시 읽는다. 팬 선물·역조공 둘 다에 맞는 말로 쓴다.
 const DENY_MESSAGE: Record<Exclude<AccessDenyReason, "not_owner">, string> = {
-  no_valid_approval: "승인이 확인되지 않아 주소를 열지 않았어요(팬 선물은 크리에이터 승인 서명, 역조공은 팬의 받기).",
+  no_valid_approval: "승인이 확인되지 않아 주소를 열지 않았어요(팬 선물은 크리에이터 승인 서명, 팬에게 보내기는 팬의 받기).",
   order_mismatch: "주문번호가 이 상자의 주문과 맞지 않아 주소를 열지 않았어요.",
   order_not_printable: "지금은 송장을 출력할 수 없는 단계예요.",
   difference_unpaid: "차액이 결제되지 않아 송장을 출력할 수 없어요.",

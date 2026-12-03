@@ -156,7 +156,7 @@ describe("INV-J6: 실제 라우트 — 사이드바 숫자·홈 「처리할 일
     expect([...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.textContent?.startsWith("지금 할 일"))?.textContent).toBe("지금 할 일0건");
     reads.calls = 0;
     expect((await draw(CreatorActionsRoute({ searchParams: Promise.resolve({}) }))).badge).toBeNull();
-    expect(host.textContent).toContain("현재 처리할 일이 없습니다");
+    expect(host.textContent).toContain("지금 할 일이 없습니다");
   });
 });
 

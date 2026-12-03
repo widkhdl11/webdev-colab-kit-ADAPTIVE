@@ -7,7 +7,7 @@ export const CHANNEL_CREATE_PATH = "/api/creator/channel";
 
 export type SendChannelCreateOutcome = { kind: "ok" } | { kind: "login" } | { kind: "failed"; field: ChannelCreateField; message: string };
 
-const FALLBACK = "채널을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
+const FALLBACK = "내 팬꾹을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
 const FIELDS: readonly ChannelCreateField[] = ["nickname", "fanName", "tags", "form"];
 
 export async function sendChannelCreate(body: ChannelCreateBody): Promise<SendChannelCreateOutcome> {

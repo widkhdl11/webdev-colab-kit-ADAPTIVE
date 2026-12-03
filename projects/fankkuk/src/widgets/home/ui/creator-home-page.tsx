@@ -43,7 +43,7 @@ type Props = {
 
 export const CREATOR_HOME_LOG_ROWS = 1;
 const ACTION_LABEL: Record<CreatorActionItem["kind"], string> = {
-  channel_create: "채널 없음", address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
+  channel_create: "만들기 전", address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
   difference: "추가 결제", missing_box: "내 상자 찾기", return_address: "반송 주소 확인", unpaid: "결제 대기",
 };
 const countNote = (n: number | null) => n === null ? "" : `${n}건`;
@@ -81,7 +81,7 @@ export function creatorActionRows(actions: readonly CreatorActionItem[]): HomePr
   return actions.map((item): HomeProgressRow => {
     // signup INV-U21: 채널을 만들기 전 — 가입 4단계(채널 만들기)로
     if (item.kind === "channel_create") {
-      return { id: item.kind, title: "채널 만들기", description: "선물함과 팬꾹 링크를 만들려면 채널이 필요합니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+      return { id: item.kind, title: "내 팬꾹 만들기", description: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
     }
     // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
     if (item.kind === "address_register") {
@@ -120,14 +120,14 @@ export function CreatorHomePage({ profile, actionCount, actions, accessLog, noti
           {/* 2026-11-27 사용자: 팬덤 이름 칸·고양이 그림을 빼고 다시 배치 — 왼쪽 인사, 오른쪽(좁으면 아래) 지금 할 일 상태 하나 */}
           {actionCount !== null ? <p className={welcome.state}>
               {actionCount === 0
-                ? <span className={welcome.done}><svg data-icon="line" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>지금은 처리할 일이 없어요</span>
+                ? <span className={welcome.done}><svg data-icon="line" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>지금 할 일이 없습니다</span>
                 : <Link className={welcome.go} href={CREATOR_ACTION_CENTER_HREF}>지금 할 일 {actionCount}건 확인하기 →</Link>}
           </p> : null}
         </section>
       </div>
     } tiles={tiles} tilesLabel="내 바로가기" tilesClassName={welcome.tiles} banner={banner}>
       <SlotSection id="creator-actions" title="지금 할 일" meta={countNote(actionCount)} more={{ href: CREATOR_ACTION_CENTER_HREF, label: "지금 할 일 모두 보기" }}>
-        {actionRows.length > 0 ? <SummaryRows rows={actionRows} href={CREATOR_ACTION_CENTER_HREF} label="지금 할 일" /> : <EmptyCard icon="check" text={actionCount === null ? "지금 할 일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "현재 처리할 일이 없습니다."} />}
+        {actionRows.length > 0 ? <SummaryRows rows={actionRows} href={CREATOR_ACTION_CENTER_HREF} label="지금 할 일" /> : <EmptyCard icon="check" text={actionCount === null ? "지금 할 일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "지금 할 일이 없습니다."} />}
       </SlotSection>
       <SlotSection id="creator-progress" title="진행 중인 선물" meta={countNote(ongoingCount)} more={{ href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황 모두 보기" }}>
         {progressRows.length > 0 ? <SummaryRows rows={progressRows} href={CREATOR_GIFT_PROGRESS_HREF} label="진행 중인 선물" /> : <EmptyCard icon="gift" text={ongoingCount === null ? "선물 현황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "진행 중인 선물이 없습니다."} />}

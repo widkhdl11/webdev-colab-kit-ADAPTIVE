@@ -98,7 +98,7 @@ export function RevgiftSendForm({
         // 화면을 연 뒤 요금이 바뀌었다(INV-K3) — 서버 page 를 다시 그려 새 요금표로 금액을 보여 준다. 고른 팬은 그대로 남는다
         setPayError(result.message ?? PRICE_CHANGED_MESSAGE);
         router.refresh();
-      } else setPayError(result.message ?? "역조공 신청을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      } else setPayError(result.message ?? "팬에게 보낼 선물을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       return;
     }
     const { tossOrderId, amountKrw, orderNos } = result.value;
@@ -280,7 +280,7 @@ export function RevgiftSendForm({
           <button className={`btn btn--block ${s.payBtn}`} type="button" onClick={pay} disabled={picked.length === 0} aria-busy={paying || undefined}>
             {won(total)} 결제하기
           </button>
-          <p className={s.after}>한 번에 결제 · 환불은 팬별 처리<br />받지 않은 팬의 상자만 환불 대상입니다. 반송 시 택배비를 차감하며, 입고 전 환불 시점은 취소·환불 규정에 따릅니다.</p>
+          <p className={s.after}>한 번에 결제 · 환불은 팬별 처리<br />받지 않은 팬의 상자만 환불 대상입니다. 반송 시 택배비를 차감하며, 사무실 도착 전 환불 시점은 취소·환불 규정에 따릅니다.</p>
         </div>
       </section>
     </div>

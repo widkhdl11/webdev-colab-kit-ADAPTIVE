@@ -19,7 +19,7 @@ import s from "./signup.module.css";
 // 5단계: 채널이 없으면(닉네임 없음, channel_new) 채널 만들기 칸만, 만든 뒤(channel_made)에는 요약 한 줄 아래 채널 소유자 확인(VerificationPanel, design-rules 42절).
 // 요청을 보냈거나 확인을 마치면 마지막 단계가 끝나 「가입 완료」만 남는다. 그 전에는 「나중에 하기 | 가입 완료(꺼짐)」 한 줄 — 두 상태 모두 같다.
 
-const STEPS = ["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "채널 만들기"] as const;
+const STEPS = ["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"] as const;
 const STEP_PATH = CREATOR_CHANNEL_CREATE_PATH;
 
 function CheckIcon() {

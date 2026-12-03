@@ -28,7 +28,7 @@ export function adminInquiriesFromRows(rows: unknown): AdminInquiry[] | null {
   return parsed.data.map((r) => ({
     ...inquiryBaseFromRow(r),
     authorLoginId: r.author_login_id,
-    authorNickname: r.author_nickname ?? "채널 없음",
+    authorNickname: r.author_nickname ?? "크리에이터 페이지 없음",
     answeredByNickname: r.answered_by_nickname,
     authorRestricted: r.author_restricted,
     authorRestrictionReason: r.author_restriction_reason,

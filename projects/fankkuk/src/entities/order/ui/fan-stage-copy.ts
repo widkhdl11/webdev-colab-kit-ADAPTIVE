@@ -113,7 +113,7 @@ export function fanStepDetail(step: FanStep, view: FanGiftView): string | null {
   if (step.state === "stopped") return at ? `${at} · 반송` : "반송";
   if (step.state === "current") {
     if (step.key === "shipped" && view.approval.state !== "done") return "크리에이터 승인 등 출고 조건이 충족되면 발송됩니다. 출고 여부는 ‘보낸 선물’에서 확인할 수 있습니다";
-    if (step.key === "received") return "팬꾹 도착 후 입고일 표시";
+    if (step.key === "received") return "사무실에 도착하면 날짜 표시";
     if (step.key === "inspected") return view.inspectionChecking ? CHECKING_LABEL : "모든 상자는 탐지기 검수 후 출고됩니다";
     return null;
   }

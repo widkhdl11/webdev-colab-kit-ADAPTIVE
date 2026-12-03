@@ -175,7 +175,7 @@ describe("채널 없는 크리에이터 (signup INV-U21)", () => {
     const { deps } = setup({ replies: { request_creator_verification: { error: { code: "FKN01" } } } });
     expect(await runVerificationAction(deps, { action: "request", channelUrl: "https://www.youtube.com/@honeypot" })).toEqual({
       status: 409,
-      body: { message: "채널을 먼저 만들어 주세요." },
+      body: { message: "내 팬꾹을 먼저 만들어 주세요." },
     });
   });
 });

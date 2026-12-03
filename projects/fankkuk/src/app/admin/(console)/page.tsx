@@ -32,7 +32,7 @@ export default async function Page() {
     settle("보류 상자", readUnmatchedParcels(supabase)),
     settle("문의", readAdminInquiries(supabase)),
     settle("결제", readAdminPayments(supabase)),
-    settle("역조공", readRevgiftShares(supabase)),
+    settle("팬에게 보내기", readRevgiftShares(supabase)),
     settle("자동 처리", readExpiryDue(supabase)),
   ]);
   const now = new Date().toISOString();

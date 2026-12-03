@@ -61,7 +61,7 @@ describe("상세 설정 — 팬덤·선물 링크 구역이 빠진다 (2026-11-1
     expect(host.querySelector("#link")).toBeNull();
     expect(host.querySelector("#link-handle")).toBeNull();
     expect(host.querySelector("#gift-link")).toBeNull();
-    expect(foldTitles()).not.toContain("선물 링크");
+    expect(foldTitles()).not.toContain("내 팬꾹 링크");
   });
 
   it("묶음은 화면 전체 — 따로 제목(h2)을 두지 않고 h1 「계정 설정」으로 이름을 읽는다(2026-11-13 ux 리뷰)", () => {

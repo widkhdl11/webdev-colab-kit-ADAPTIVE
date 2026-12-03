@@ -65,7 +65,7 @@ describe("INV-A17: 본인 탈퇴 칸", () => {
     render();
     expect([...host.querySelectorAll("li")].map((l) => l.textContent)).toEqual([
       "닉네임·연락처·주소·프로필(사진·배경 사진·소개)은 바로 삭제됩니다.",
-      "주문·결제 기록은 주문번호만 남겨 정해진 기간 동안 보관합니다.",
+      "선물·결제 기록은 주문번호만 남겨 정해진 기간 동안 보관합니다.",
     ]);
     const label = host.querySelector("label")!;
     expect(label.textContent).toBe("현재 비밀번호");

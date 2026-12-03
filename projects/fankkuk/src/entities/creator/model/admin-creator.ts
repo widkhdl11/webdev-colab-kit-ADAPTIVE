@@ -5,7 +5,7 @@ import { VERIFICATION_METHODS, type VerificationMethod } from "./creator-verific
 // 꼴이 다른 줄이 하나라도 있으면 null — 처리 기록이 몰래 빠지지 않게.
 
 /** 채널을 만들기 전 크리에이터의 이름 자리(signup INV-U21) — 운영자 화면 표기 */
-export const NO_CHANNEL_NAME = "채널 없음";
+export const NO_CHANNEL_NAME = "크리에이터 페이지 없음";
 
 /** 운영자 화면에 보일 크리에이터 이름 — 채널이 없으면 「채널 없음」 */
 export function adminCreatorName(c: Pick<AdminCreator, "name">): string {

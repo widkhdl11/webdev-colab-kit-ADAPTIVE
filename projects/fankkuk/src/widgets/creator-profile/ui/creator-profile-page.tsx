@@ -99,7 +99,7 @@ function Chevron() {
  *  설명은 소개 페이지 문장(검수·승인·출고) + 시안이 제안한 두 문장(등록·결제, 입고). gate = 확인하는 단계(그림 칸 옅은 하늘 면). */
 const FLOW_STEPS = [
   { icon: "icon-fee.webp", title: "등록·결제", body: "선물을 등록하면서 결제합니다.", gate: false },
-  { icon: "icon-gift.webp", title: "입고", body: "팬꾹 주소로 보낸 상자가 도착합니다.", gate: false },
+  { icon: "icon-gift.webp", title: "팬꾹 도착", body: "팬꾹 주소로 보낸 상자가 도착합니다.", gate: false },
   { icon: "icon-inspect.webp", title: "검수", body: "팬이 보낸 모든 상자를 탐지기로 검사합니다.", gate: true },
   { icon: "promise-message.webp", title: "크리에이터 승인", body: "크리에이터가 선물마다 카카오톡 인증으로 승인합니다.", gate: true },
   { icon: "icon-truck.webp", title: "출고·배송", body: "승인과 검수가 완료된 선물을 출고합니다.", gate: false },
@@ -137,7 +137,7 @@ function Actions({ send, creator, followMode, restingText, sendClosed }: { send:
   if (send === "self") {
     return (
       <div className={s.btnrow}>
-        <span className={`tag ${s.selfTag}`}>내 페이지</span>
+        <span className={`tag ${s.selfTag}`}>내 팬꾹</span>
       </div>
     );
   }
@@ -356,7 +356,7 @@ export function CreatorProfilePage({
           <SimilarCarousel count={others.length}>
             {others.map((o) => (
               <li key={o.id}>
-                <Link className={s.other} href={creatorPagePath(o)} aria-label={`${o.name}님의 선물 링크 페이지`}>
+                <Link className={s.other} href={creatorPagePath(o)} aria-label={`${o.name}님의 팬꾹`}>
                   <CreatorPhoto photoUrl={o.photoUrl} tone={o.faceTone} className={`face ${s.otherFace}`} />
                   <span className={s.otherWho}>
                     <b>{o.name}</b>

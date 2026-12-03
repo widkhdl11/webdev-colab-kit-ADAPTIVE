@@ -61,7 +61,7 @@ export async function registerRevgift(
   body: unknown,
 ): Promise<RegisterRevgiftResult> {
   if (!deps.viewer) return { ok: false, status: 401, message: "로그인이 필요합니다." };
-  if (deps.viewer.role !== "creator") return { ok: false, status: 403, message: "역조공은 크리에이터 계정만 이용할 수 있습니다." };
+  if (deps.viewer.role !== "creator") return { ok: false, status: 403, message: "팬에게 보내기는 크리에이터 계정만 이용할 수 있습니다." };
 
   const parsed = inputSchema.safeParse(body);
   if (!parsed.success) return { ok: false, status: 400, message: `받을 팬과 상자를 확인해 주세요. 한 번에 최대 ${MAX_REVGIFT_SHARES}명까지 선택할 수 있으며, 같은 팬을 중복 선택할 수 없습니다.` };

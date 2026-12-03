@@ -61,7 +61,7 @@ describe("상자 송장번호 저장 (팬 선물 상자)", () => {
     const run = async (code: string) => saveBoxWaybill({ client: fakeClient({ code }).client, viewer: FAN }, { boxId: BOX, waybill: "640123457788" });
     expect(await run("22023")).toEqual({ status: 400, body: { message: "송장번호를 숫자 10~14자리로 입력해 주세요." } });
     expect(await run("P0002")).toEqual({ status: 404, body: { message: "요청한 항목을 찾을 수 없습니다." } });
-    expect(await run("55000")).toEqual({ status: 409, body: { message: "이미 입고된 상자입니다." } });
+    expect(await run("55000")).toEqual({ status: 409, body: { message: "이미 사무실에 도착한 상자입니다." } });
     expect((await run("XX000")).status).toBe(500);
   });
 
@@ -74,7 +74,7 @@ describe("상자 송장번호 저장 (팬 선물 상자)", () => {
     const run = async (data: unknown, error: { code: string } | null = null) =>
       saveBoxWaybill({ client: fakeClient(error, data).client, viewer: FAN }, { boxId: BOX, waybill: "640123457788" });
     expect(await run("not_found")).toEqual({ status: 404, body: { message: "요청한 항목을 찾을 수 없습니다." } });
-    expect(await run("already_received")).toEqual({ status: 409, body: { message: "이미 입고된 상자입니다." } });
+    expect(await run("already_received")).toEqual({ status: 409, body: { message: "이미 사무실에 도착한 상자입니다." } });
     expect(await run(null, { code: "P0045" })).toEqual({ status: 429, body: { message: "오늘의 송장번호 등록 횟수를 초과했습니다. 내일 다시 시도해 주세요." } });
   });
 
@@ -103,7 +103,7 @@ describe("역조공 몫 송장번호 저장 (보낸 크리에이터)", () => {
 
   it("이미 입고된 몫이면 409", async () => {
     const r = await saveShareWaybill({ client: fakeClient({ code: "55000" }).client, viewer: CREATOR }, { shareId: BOX, waybill: "640199882271" });
-    expect(r).toEqual({ status: 409, body: { message: "이미 입고된 상자입니다." } });
+    expect(r).toEqual({ status: 409, body: { message: "이미 사무실에 도착한 상자입니다." } });
   });
 });
 

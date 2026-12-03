@@ -124,7 +124,7 @@ export function CardButtonLabel({ icon, hideText = false, children }: { icon: Ca
 export function CreatorCardMineRow() {
   return (
     <div className={`${s.acts} ${s.mine}`} data-card-actions="" data-card-band="">
-      <span className="tag">내 페이지</span>
+      <span className="tag">내 팬꾹</span>
     </div>
   );
 }

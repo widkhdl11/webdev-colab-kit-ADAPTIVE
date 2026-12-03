@@ -13,7 +13,7 @@ import { MESSAGE_LOGIN_ID, shapeLoginId } from "./login-id";
 export const MESSAGE_WITHDRAW_OWNER_ONLY = "회원 탈퇴는 대표만 처리할 수 있어요.";
 export { MESSAGE_LOGIN_ID } from "./login-id";
 export const MESSAGE_NOT_MEMBER = "탈퇴할 수 있는 회원이 아니에요. 아이디를 확인해 주세요.";
-export const MESSAGE_OPEN_WORK = "진행 중인 선물·역조공이 있거나 환불이 끝나지 않아 탈퇴할 수 없어요. 먼저 끝내 주세요.";
+export const MESSAGE_OPEN_WORK = "진행 중인 선물(팬에게 보낸 선물 포함)이 있거나 환불이 끝나지 않아 탈퇴할 수 없어요. 먼저 끝내 주세요.";
 export const MESSAGE_KAKAO_SIGNATURE = "카카오 서명 기록이 있어 아직 탈퇴를 처리할 수 없어요.";
 export const MESSAGE_PHOTOS_LEFT = "사진 일부는 아직 지우지 못해 다음 날 자동으로 다시 지워요.";
 const MESSAGE_FAILED = "탈퇴 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";

@@ -73,7 +73,7 @@ export function PreviewPickSection(p: PreviewPickSectionProps) {
       </h2>
       <div className={panel.sec}>
         <p className={panel.hint} id="cz-og-h">
-          메신저·SNS에 선물 링크를 공유할 때 표시되는 이미지입니다.
+          메신저·SNS에 내 팬꾹 링크를 공유할 때 표시되는 이미지입니다.
         </p>
         <div className={s.picks} role="radiogroup" aria-labelledby="h-og" aria-describedby="cz-og-h cz-pick-msg" aria-busy={pickSaving}>
           <label className={s.pickOpt}>
@@ -127,7 +127,7 @@ export function NoticeSection(p: NoticeSectionProps) {
       </h2>
       <div className={panel.sec}>
         <p className={panel.hint}>
-          내 채널에 선물 링크를 알릴 때 사용하는 이미지입니다.
+          내 채널에 내 팬꾹 링크를 알릴 때 사용하는 이미지입니다.
           <br />
           배경 사진·프로필 사진·이름·소개·‘팬꾹으로 선물 보내기’ 문구·링크 주소가 포함됩니다.
           <br />

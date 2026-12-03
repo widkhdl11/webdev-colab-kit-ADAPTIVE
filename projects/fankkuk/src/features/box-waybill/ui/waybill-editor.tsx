@@ -131,7 +131,7 @@ export function WaybillEditor({ target, boxName, initial, layout, hint }: Props)
           </p>
         ) : null}
         <p className="hint" id={`${id}-hint`}>
-          {saved ? (layout === "box" ? "팬꾹 도착 전까지 수정 가능" : "입고 전까지 수정할 수 있습니다.") : hint}
+          {saved ? (layout === "box" ? "팬꾹 도착 전까지 수정 가능" : "사무실 도착 전까지 수정할 수 있습니다.") : hint}
         </p>
       </form>
     </div>

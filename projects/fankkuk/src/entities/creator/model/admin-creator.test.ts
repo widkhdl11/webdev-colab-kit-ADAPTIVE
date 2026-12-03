@@ -66,7 +66,7 @@ describe("채널 없는 크리에이터 (signup INV-U21)", () => {
     const row = { id: ID, slug: "c-1", name: null, channel: "", channel_title: "", login_id: "honeypot", verified: false, last_action_at: null, last_actor_nickname: null };
     const read = adminCreatorsFromRows([row]);
     expect(read?.[0]?.name).toBeNull();
-    expect(adminCreatorName(read![0]!)).toBe("채널 없음");
+    expect(adminCreatorName(read![0]!)).toBe("크리에이터 페이지 없음");
     expect(adminCreatorName({ name: "하루" })).toBe("하루");
   });
 });

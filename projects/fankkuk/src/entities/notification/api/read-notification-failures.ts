@@ -69,7 +69,7 @@ const KIND_LABEL: Record<NotificationKind, string> = {
   gift_received: "받았어요 확인",
   creator_check: "크리에이터 확인",
   box_no_code: "6자리 없는 상자",
-  revgift_offer: "역조공 받기",
+  revgift_offer: "팬에게 보낸 선물 받기",
   // 반송 주소 확인·재알림(INV-N22) — 운영자 화면 표기(용어집 return_address 행)
   return_address: "반송 주소 확인",
   return_address_reminder: "반송 주소 확인 (14일 재알림)",

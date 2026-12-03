@@ -85,7 +85,7 @@ describe("상세 내용 여닫기", () => {
 
   it("전달 과정은 다섯 단계 — 검수·크리에이터 승인이 있다", () => {
     render();
-    expect([...host.querySelectorAll("#flow-h + ol h3")].map((h) => h.textContent)).toEqual(["등록·결제", "입고", "검수", "크리에이터 승인", "출고·배송"]);
+    expect([...host.querySelectorAll("#flow-h + ol h3")].map((h) => h.textContent)).toEqual(["등록·결제", "팬꾹 도착", "검수", "크리에이터 승인", "출고·배송"]);
   });
 
   it("(실패경로) 받고 싶은 선물·나에게 온 감사 카드 영역은 그리지 않는다", () => {

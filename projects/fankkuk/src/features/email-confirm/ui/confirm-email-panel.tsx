@@ -57,7 +57,7 @@ export function ConfirmEmailPanel({ token }: { token: string }) {
         <div className={`btnrow ${s.actions}`}>
           {finished ? (
             <Link className="btn" href="/me" ref={nextRef}>
-              내 팬꾹으로 가기
+              계정 설정으로 가기
             </Link>
           ) : (
             <button className="btn" type="button" onClick={confirm} aria-disabled={state.kind === "sending"} aria-busy={state.kind === "sending"}>

@@ -7,7 +7,7 @@ import a from "@/shared/ui/admin.module.css";
 // 웹훅이 24시간 넘게 오지 않은 것(경고)과 아직 구독하지 못한 것을 보여 준다. 줄마다·한꺼번에 수동 조회.
 // 송장번호는 끝 네 자리만, 이력·위치·사람 칸은 없다(INV-DS10). 살펴볼 것이 없으면 한 줄만.
 
-const KIND_LABEL: Record<DeliveryWatchRow["kind"], string> = { gift: "팬 선물", revgift: "역조공", gift_box: "선물함" };
+const KIND_LABEL: Record<DeliveryWatchRow["kind"], string> = { gift: "팬 선물", revgift: "팬에게 보내기", gift_box: "선물함" };
 const CARRIER_LABEL: Record<NonNullable<DeliveryWatchRow["carrierState"]>, string> = { picked_up: "집하", in_transit: "배송 중", delivered: "배달 완료" };
 const TRACE_LIMIT = 50;
 

@@ -4,7 +4,7 @@ import type { NextStep, OfficeTier, ParcelKind, ParcelState } from "./office-par
 // 사무실 상자의 화면 문구 (design-rules 8절·8-1, 시안 admin/parcels.html). 상태를 바꾸는 버튼 대신
 // 「다음 단계」에 무엇을 스캔하면 되는지만 쓴다(office-workflow INV-W1).
 
-export const KIND_LABEL: Record<ParcelKind, string> = { gift: "팬 선물", revgift: "역조공" };
+export const KIND_LABEL: Record<ParcelKind, string> = { gift: "팬 선물", revgift: "팬에게 보내기" };
 
 export const TIER_LABEL: Record<OfficeTier, string> = { small: "소형", medium: "중형", large: "대형", oversize: "대형 초과" };
 

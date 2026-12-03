@@ -71,7 +71,7 @@ export function buildDashboardTiles(s: DashboardSources, nowIso: string): Dashbo
     },
     { key: "inquiries", label: "답 안 한 문의", href: "/admin/inquiries", value: count(s.inquiries, (q) => q.status === "open"), foot: oldestOpenInquiry(s.inquiries) },
     { key: "refunds", label: "환불 대기", href: "/admin/payments", value: count(s.payments, (p) => REFUND_WAITING.includes(p.refund.status)), foot: "환불 대기·환불 실패" },
-    { key: "revgifts", label: "역조공 기한 임박", href: "/admin/revgifts", value: count(s.shares, soon), foot: "받기 기한 48시간 안" },
+    { key: "revgifts", label: "팬에게 보내기 기한 임박", href: "/admin/revgifts", value: count(s.shares, soon), foot: "받기 기한 48시간 안" },
     { key: "expiry", label: "자동 처리 대기", href: "/admin/automation", value: count(s.expiry, () => true), foot: "기한이 지난 건" },
   ];
   // 읽지 못한 칸은 설명 줄을 비운다 — 숫자가 없는데 「사무실 도착 전」 같은 설명만 남지 않게

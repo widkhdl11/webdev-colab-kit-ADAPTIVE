@@ -101,7 +101,7 @@ export function ChannelCreateForm({ tagOptions }: { tagOptions: readonly TagOpti
 
   return (
     <form className={`${s.step} ${s["chan-form"]}`} noValidate onSubmit={(e) => void submit(e)}>
-      <h2 className="t-card">채널 만들기</h2>
+      <h2 className="t-card">내 팬꾹 만들기</h2>
       <div className="form">
         <div>
           <label className="label" htmlFor={f("nick")}>
@@ -204,7 +204,7 @@ export function ChannelCreateForm({ tagOptions }: { tagOptions: readonly TagOpti
         ) : null}
         <div>
           <button className={`btn ${s["make-btn"]}`} type="submit" aria-disabled={busy ? true : undefined}>
-            {busy ? "만드는 중…" : "채널 만들기"}
+            {busy ? "만드는 중…" : "내 팬꾹 만들기"}
           </button>
         </div>
       </div>
@@ -216,11 +216,11 @@ export function ChannelCreateForm({ tagOptions }: { tagOptions: readonly TagOpti
 export function ChannelMadeSummary({ nickname, fanName }: { nickname: string; fanName: string | null }) {
   return (
     <div>
-      <h2 className={`t-card ${s["chan-head"]}`}>채널 만들기</h2>
+      <h2 className={`t-card ${s["chan-head"]}`}>내 팬꾹 만들기</h2>
       <div className={s.made} role="status">
         <CheckIcon />
         <div>
-          <p className={s["made-t"]}>채널을 만들었습니다</p>
+          <p className={s["made-t"]}>내 팬꾹을 만들었습니다</p>
           <p className={s["made-n"]}>{fanName ? `${nickname} · ${fanName}` : nickname}</p>
         </div>
       </div>

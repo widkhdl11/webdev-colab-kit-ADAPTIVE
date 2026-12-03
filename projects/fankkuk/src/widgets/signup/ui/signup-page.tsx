@@ -47,7 +47,7 @@ import s from "./signup.module.css";
 const FORM_STEPS = ["유형 선택", "정보 입력", "휴대폰 확인"] as const;
 // 크리에이터 단계 이름 — 3단계는 「카카오톡 연결」(장애 대비 길에서도 같다). 4·5단계는 계정을 만든 뒤라 로그인한 화면(/signup/creator, widgets/signup/ui/signup-creator-steps)이 맡는다
 const CREATOR_FORM_STEPS = ["유형 선택", "정보 입력", "카카오톡 연결"] as const;
-const CREATOR_STEPS = ["배송지 등록", "채널 만들기"] as const;
+const CREATOR_STEPS = ["배송지 등록", "내 팬꾹 만들기"] as const;
 const CREATOR_STEP_PATH = "/signup/creator";
 /** 장애 대비 길 안내(UX 명세 2026-11-10 kakao_down) — 두 번째 문장은 선물을 받으려면 남은 일이 있다는 결과라 뺄 수 없다 */
 const KAKAO_DOWN_TEXT = "카카오톡 인증을 지금 사용할 수 없습니다. 인증번호로 가입해 주세요. 카카오톡 인증 알림 연결은 가입 후 크리에이터 홈에서 할 수 있습니다.";

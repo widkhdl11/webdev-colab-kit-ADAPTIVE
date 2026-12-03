@@ -50,7 +50,7 @@ describe("승인된 세 역할 홈", () => {
   it("진행 상태는 색 갈래가 붙은 뱃지, 빈 상태는 같은 문구 그대로(35절)", () => {
     draw(creator({ progressRows: [{ id: "FC-1", title: "별빛님이 보낸 선물", description: "목도리", status: "배송 중", tone: "info" }], ongoingCount: 1 }));
     expect(host.querySelector('[aria-labelledby="creator-progress-title"] [data-tone="info"]')?.textContent).toBe("배송 중");
-    expect(host.querySelector('[aria-labelledby="creator-actions-title"]')!.textContent).toContain("현재 처리할 일이 없습니다.");
+    expect(host.querySelector('[aria-labelledby="creator-actions-title"]')!.textContent).toContain("지금 할 일이 없습니다.");
     expect(host.querySelector('[aria-labelledby="creator-log-title"]')!.textContent).toContain("주소 열람 기록이 없습니다.");
   });
 
@@ -99,7 +99,7 @@ describe("승인된 세 역할 홈", () => {
     expect(hero.textContent?.match(/하루/g)).toHaveLength(1);
     expect(hero.textContent).not.toContain("하늘별");
     expect(hero.querySelector("dl, img")).toBeNull();
-    expect(hero.textContent).toContain("지금은 처리할 일이 없어요");
+    expect(hero.textContent).toContain("지금 할 일이 없습니다");
     expect(hero.textContent).not.toContain("프로필 수정");
   });
 
@@ -107,9 +107,9 @@ describe("승인된 세 역할 홈", () => {
     draw(creator({ actionCount: 4 }));
     const hero = () => host.querySelector('[aria-labelledby="hero-title"]')!;
     expect(hero().querySelector('a[href="/creator/actions"]')?.textContent).toContain("4건");
-    expect(hero().textContent).not.toContain("처리할 일이 없어요");
+    expect(hero().textContent).not.toContain("지금 할 일이 없습니다");
     draw(creator({ actionCount: null }));
-    expect(hero().textContent).not.toContain("처리할 일이 없어요");
+    expect(hero().textContent).not.toContain("지금 할 일이 없습니다");
     expect(hero().textContent).not.toContain("0건");
   });
 });

@@ -17,7 +17,7 @@ import { withdrawalResultShape, type RemoveWithdrawnPhotos } from "@/entities/wi
 export const MESSAGE_LOGIN = "로그인이 필요합니다.";
 export const MESSAGE_MEMBERS_ONLY = "팬·크리에이터 계정만 탈퇴할 수 있습니다.";
 export const MESSAGE_FAN_OPEN_WORK = "진행 중인 선물·선물함 신청이 있거나 환불이 끝나지 않아 탈퇴할 수 없습니다. 선물이 모두 끝난 뒤 다시 탈퇴해 주세요.";
-export const MESSAGE_CREATOR_OPEN_WORK = "진행 중인 주문이 있거나 환불이 끝나지 않아 탈퇴할 수 없습니다. 1:1 문의로 탈퇴를 신청해 주세요.";
+export const MESSAGE_CREATOR_OPEN_WORK = "진행 중인 선물이 있거나 환불이 끝나지 않아 탈퇴할 수 없습니다. 1:1 문의로 탈퇴를 신청해 주세요.";
 export const MESSAGE_SIGNATURE = "카카오 서명 기록이 있어 이 화면에서 탈퇴할 수 없습니다. 1:1 문의로 탈퇴를 신청해 주세요.";
 const MESSAGE_INPUT = "입력한 정보를 확인해 주세요.";
 const MESSAGE_RETRY = "탈퇴를 처리하지 못했습니다. 다시 시도해 주세요.";

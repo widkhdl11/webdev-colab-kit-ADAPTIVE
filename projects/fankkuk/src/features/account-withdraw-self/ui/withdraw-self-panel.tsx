@@ -62,7 +62,7 @@ export function WithdrawSelfPanel({ role, onLoginExpired }: { role: "fan" | "cre
     <form className={s.panel} id={f("panel")} onSubmit={onSubmit} aria-label="회원 탈퇴" noValidate>
       <ul className={s.facts}>
         <li>{ERASED[role]}</li>
-        <li>주문·결제 기록은 주문번호만 남겨 정해진 기간 동안 보관합니다.</li>
+        <li>선물·결제 기록은 주문번호만 남겨 정해진 기간 동안 보관합니다.</li>
       </ul>
       <div className={`field ${s.field}`}>
         <label htmlFor={f("pw")}>현재 비밀번호</label>

@@ -217,7 +217,7 @@ export function GiftStatusPage({
         {stateTag ? (
           <span className={statusTagClass(stateTag.tone, "tag--dot")}>{stateTag.text}</span>
         ) : hasArrived(b.state) ? (
-          <span className={statusTagClass("success", "tag--dot")}>입고됨</span>
+          <span className={statusTagClass("success", "tag--dot")}>도착 완료</span>
         ) : isMissing(b.state) ? (
           <span className={statusTagClass("warn", "tag--dot")}>미도착</span>
         ) : b.notSentAt ? (
@@ -415,7 +415,7 @@ export function GiftStatusPage({
                                   <dd className={s.no}>{formatWaybill(b.waybillNo)}</dd>
                                 </div>
                               </dl>
-                              {hasArrived(b.state) ? <p className="hint">입고 후에는 송장번호를 수정할 수 없습니다.</p> : null}
+                              {hasArrived(b.state) ? <p className="hint">사무실에 도착한 뒤에는 송장번호를 수정할 수 없습니다.</p> : null}
                             </>
                           ) : null}
                         </div>

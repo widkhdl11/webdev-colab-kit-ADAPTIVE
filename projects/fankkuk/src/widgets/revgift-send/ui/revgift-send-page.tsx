@@ -27,7 +27,7 @@ export function RevgiftSendPage({ clientKey, prices, followers, notice }: { clie
               clientKey={clientKey}
               pending={registered}
               route={{
-                orderName: `팬꾹 역조공 ${registered.fanCount}명`,
+                orderName: `팬꾹 팬에게 보내기 ${registered.fanCount}명`,
                 successPath: "/api/revgifts/checkout/success",
                 failPath: "/creator/revgifts/new?payment=failed",
               }}

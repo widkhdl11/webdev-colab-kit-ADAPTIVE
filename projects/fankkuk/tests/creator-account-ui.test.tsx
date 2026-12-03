@@ -343,14 +343,14 @@ describe("채널 없는 크리에이터 (signup INV-U21 · UX 명세 「가입 �
     renderChannel({ ...baseState, name: null });
     const row = host.querySelector("#verify")!;
     expect(row.textContent).toContain("채널 소유자 확인");
-    expect(row.textContent).toContain("채널 없음");
-    expect([...row.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["채널 만들기", "/signup/creator"]]);
+    expect(row.textContent).toContain("내 팬꾹 만들기 전");
+    expect([...row.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 팬꾹 만들기", "/signup/creator"]]);
     expect(row.querySelector("input")).toBeNull();
   });
 
   it("INV-U21 (실패경로): 채널이 있으면 지금 채널 확인 그대로 — 「채널 만들기」 링크가 없다", () => {
     renderChannel();
-    expect(host.querySelector("#verify")?.textContent).not.toContain("채널 없음");
-    expect([...host.querySelectorAll("#verify a")].map((a) => a.textContent)).not.toContain("채널 만들기");
+    expect(host.querySelector("#verify")?.textContent).not.toContain("내 팬꾹 만들기 전");
+    expect([...host.querySelectorAll("#verify a")].map((a) => a.textContent)).not.toContain("내 팬꾹 만들기");
   });
 });

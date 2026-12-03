@@ -15,7 +15,7 @@ import { postReviewCancel } from "../api/post-review-cancel-client";
 const won = new Intl.NumberFormat("ko-KR");
 const SECTION_ID = "review-payments";
 
-const SOURCE_LABEL: Record<ReviewSource, string> = { initial: "선물 결제", difference: "차액", revgift: "역조공" };
+const SOURCE_LABEL: Record<ReviewSource, string> = { initial: "선물 결제", difference: "차액", revgift: "팬에게 보내기" };
 const CANCEL_TAG: Record<ReviewCancelStatus, { text: string; className: string } | null> = {
   none: null,
   requesting: { text: "취소 처리 중", className: a.tagWarn },

@@ -65,7 +65,7 @@ export function PricingPanel({ table, changes, carrier, boxFees, shipments, acce
         <PricingForm key={JSON.stringify(table)} table={table} editable={owner} />
 
         <p className={a.hint}>
-          구간 기준(크기·무게)은 이 화면에서 바꾸지 않아요. 크기와 무게 중 큰 쪽으로 구간을 정하고, 대형을 넘으면 개인접수예요. 역조공 요금은 받는 값 − 검수비로 늘 자동 계산해요.
+          구간 기준(크기·무게)은 이 화면에서 바꾸지 않아요. 크기와 무게 중 큰 쪽으로 구간을 정하고, 대형을 넘으면 개인접수예요. 팬에게 보내기 요금은 받는 값 − 검수비로 늘 자동 계산해요.
         </p>
 
         <CarrierPricingForm pricing={carrier} table={table} editable={owner} />

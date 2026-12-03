@@ -60,7 +60,7 @@ export function RevgiftsPanel({ rows, access, now }: Props) {
       <div className={a.pageHead}>
         <div>
           <h1 id="revgifts-title" tabIndex={-1}>
-            역조공 처리
+            팬에게 보내기
           </h1>
           <p>크리에이터가 팬에게 보낸 선물의 받는 팬별 상태예요. 받는 팬마다 환불이나 반송을 따로 해요.</p>
         </div>
@@ -98,7 +98,7 @@ export function RevgiftsPanel({ rows, access, now }: Props) {
         </p>
         <div className={a.tblWrap}>
           <table className={a.tbl} style={{ minWidth: 980 }}>
-            <caption className="sr-only">역조공 받는 팬별 목록</caption>
+            <caption className="sr-only">팬에게 보내기 받는 팬별 목록</caption>
             <thead>
               <tr>
                 <th scope="col">주문번호</th>
@@ -118,7 +118,7 @@ export function RevgiftsPanel({ rows, access, now }: Props) {
               {shown.length === 0 ? (
                 <tr>
                   <td colSpan={9} className={a.empty}>
-                    {rows.length === 0 ? "아직 역조공이 없어요." : "조건에 맞는 건이 없어요."}
+                    {rows.length === 0 ? "아직 팬에게 보낸 선물이 없어요." : "조건에 맞는 건이 없어요."}
                   </td>
                 </tr>
               ) : (

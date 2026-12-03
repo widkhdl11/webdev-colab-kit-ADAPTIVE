@@ -164,7 +164,7 @@ export function BoxListPage({
   const createButton = (ref?: typeof createBtnRef) =>
     !hasChannel ? (
       <Link className="btn" href={CREATOR_CHANNEL_CREATE_PATH}>
-        채널 만들기
+        내 팬꾹 만들기
       </Link>
     ) : (
       <button

@@ -97,7 +97,7 @@ describe("INV-U21: 채널 만들기 서버 처리", () => {
       ["P0086", { status: 400, field: "fanName" }],
       ["P0082", { status: 400, field: "tags", message: "태그에 전화번호·이메일·인터넷 주소를 입력할 수 없습니다." }],
       ["22023", { status: 400, field: "tags" }],
-      ["FKN02", { status: 409, field: "form", message: "이미 채널을 만들었습니다." }],
+      ["FKN02", { status: 409, field: "form", message: "이미 내 팬꾹을 만들었습니다." }],
       ["42501", { status: 403, field: "form" }],
     ];
     for (const [code, want] of cases) {
@@ -119,6 +119,6 @@ describe("INV-U21: 채널 만들기 서버 처리", () => {
   });
 
   it("INV-U21: 채널을 먼저 만들라는 문구는 한 곳에 있다", () => {
-    expect(CHANNEL_REQUIRED_MESSAGE).toBe("채널을 먼저 만들어 주세요.");
+    expect(CHANNEL_REQUIRED_MESSAGE).toBe("내 팬꾹을 먼저 만들어 주세요.");
   });
 });

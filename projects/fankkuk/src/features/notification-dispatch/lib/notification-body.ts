@@ -109,7 +109,7 @@ const FOOTER_MUST = "서비스 이용에 필요한 필수 알림으로, 수신 �
 
 /** 팬이 보낸 선물의 단계 알림 — 제목과 첫 문장 */
 const FAN_STEP = {
-  arrived: ["[팬꾹] 선물 입고 완료", "보내신 선물이 팬꾹에 도착했습니다."],
+  arrived: ["[팬꾹] 선물 도착 완료", "보내신 선물이 팬꾹에 도착했습니다."],
   inspected: ["[팬꾹] 선물 검수 완료", "보내신 선물의 검수가 완료되었습니다."],
   shipped: ["[팬꾹] 선물 출고 완료", "보내신 선물이 팬꾹에서 출고 처리되었습니다. 택배사 인계 후 배송이 진행됩니다."],
 } as const;
@@ -197,7 +197,7 @@ function draftOf(
     case "box_arrived":
       // 상자 하나가 사무실에 도착해 입고됐다.
       return {
-        subject: "[팬꾹] 상자 입고 완료",
+        subject: "[팬꾹] 상자 도착 완료",
         lines: [greet, "보내신 상자 하나가 팬꾹에 도착했습니다.", order],
         buttonLabel: "상자 확인하기",
         path: REVGIFT_ORDER_NO.test(orderNo) ? "/creator/revgifts" : `/gifts/${orderNo}`,

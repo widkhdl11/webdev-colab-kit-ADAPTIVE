@@ -20,7 +20,7 @@ export type ChannelCreateRejection = { status: 400 | 403 | 409; field: ChannelCr
 
 export type CreateChannelResult = { ok: true } | ({ ok: false; status: 400 | 401 | 403 | 409 } & Omit<ChannelCreateRejection, "status">);
 
-const CREATOR_ONLY = "크리에이터 계정만 채널을 만들 수 있습니다.";
+const CREATOR_ONLY = "크리에이터 계정만 내 팬꾹을 만들 수 있습니다.";
 const INPUT_CHECK_MESSAGE = "입력한 내용을 확인해 주세요.";
 
 /**

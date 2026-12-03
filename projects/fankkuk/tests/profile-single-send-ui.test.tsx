@@ -258,7 +258,7 @@ describe("크리에이터 상세 — 버튼 자리 상태표 (UX 명세 2026-10-
 
   it("self: 꼬리표 「내 페이지」 하나, 버튼 없음", () => {
     renderProfile("self", "hidden");
-    const tags = [...host.querySelectorAll("span")].filter((el) => el.textContent === "내 페이지");
+    const tags = [...host.querySelectorAll("span")].filter((el) => el.textContent === "내 팬꾹");
     expect(tags).toHaveLength(1);
     expect(actionsText()).toEqual([]);
   });

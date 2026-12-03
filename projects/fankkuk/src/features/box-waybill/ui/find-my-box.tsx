@@ -127,7 +127,7 @@ export function FindMyBox(props: Props) {
                 ))}
               </select>
               <p className="hint" id={`${id}-box-hint`}>
-                입고 전인 내 상자만 표시
+                사무실 도착 전인 내 상자만 표시
               </p>
             </div>
           )}
@@ -178,7 +178,7 @@ export function FindMyBox(props: Props) {
           </button>
         </form>
       ) : (
-        <p className={s["finder-none"]}>입고 전인 상자가 없습니다.</p>
+        <p className={s["finder-none"]}>사무실 도착 전인 상자가 없습니다.</p>
       )}
       <div role="status">
         {result?.kind === "ok" ? (

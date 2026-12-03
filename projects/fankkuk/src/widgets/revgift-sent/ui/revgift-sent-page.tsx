@@ -74,7 +74,7 @@ function ShareWaybill({ box, fanNickname }: { box: ShareBox; fanNickname: string
     <p className={`tags ${s["inv-tags"]}`}>
       {/* 줄 뱃지와 같은 점 + 글자(design-rules 39절) */}
       <span className={statusTagClass("success", "tag--dot")}>도착 완료</span>
-      <span className="t-meta">팬꾹 입고 확인</span>
+      <span className="t-meta">사무실 도착 확인</span>
     </p>
   );
 }
@@ -87,7 +87,7 @@ function WaybillFold({ views }: { views: readonly ShareView[] }) {
     <details className={`${s.fold} ${s.invFold}`}>
       <summary>송장번호 등록 (선택)</summary>
       <div className={s.in}>
-        <p className={s.hint}>입고 전까지 송장번호를 수정할 수 있습니다. 입고 후에는 ‘도착 완료’로 표시되며 수정할 수 없습니다.</p>
+        <p className={s.hint}>사무실 도착 전까지 송장번호를 수정할 수 있습니다. 도착 후에는 ‘도착 완료’로 표시되며 수정할 수 없습니다.</p>
         {items.map(({ x, box }) => (
           <div key={x.orderNo} className={s.invRow}>
             <p className={s.invName} title={`${x.fanNickname}님`}>
@@ -154,7 +154,7 @@ function AddressGuide({ headId }: { headId: string }) {
         팬별 팬꾹 주소
       </p>
       <p>
-        팬마다 상자를 따로 포장하고, 해당 팬의 팬꾹 주소를 끝 6자리까지 모두 입력해 보내 주세요. 송장의 보내는 분 이름에는 팬꾹 닉네임을 적고, 6자리는 다른 사람에게 공유하지 마세요. 팬의 수락 전에도 발송할 수 있습니다.<br />받지 않은 팬의 상자는 반송하며, 반송 택배비를 제외한 금액을 환불합니다. 입고 전 환불 시점은 아래 ‘반송·환불 안내’에서 확인해 주세요.
+        팬마다 상자를 따로 포장하고, 해당 팬의 팬꾹 주소를 끝 6자리까지 모두 입력해 보내 주세요. 송장의 보내는 분 이름에는 팬꾹 닉네임을 적고, 6자리는 다른 사람에게 공유하지 마세요. 팬의 수락 전에도 발송할 수 있습니다.<br />받지 않은 팬의 상자는 반송하며, 반송 택배비를 제외한 금액을 환불합니다. 사무실 도착 전 환불 시점은 아래 ‘반송·환불 안내’에서 확인해 주세요.
       </p>
     </div>
   );
@@ -243,7 +243,7 @@ export function RevgiftSentPage({
       <header className="page-head">
         <div className="ph-row">
           <h1 className="ph-title">
-            보낸 역조공<span className="ph-count">{batches.length}묶음</span>
+            팬에게 보낸 선물<span className="ph-count">{batches.length}묶음</span>
           </h1>
         </div>
       </header>
@@ -269,7 +269,7 @@ export function RevgiftSentPage({
           id="rv-sent-empty"
           className={s.sempty}
           art="/images/home/icon-gift.webp"
-          title="보낸 역조공이 없습니다"
+          title="팬에게 보낸 선물이 없습니다"
           body="나를 팔로우한 팬을 선택해 선물을 보낼 수 있습니다."
           action={{ href: "/creator/revgift-boxes", label: "팬에게 보내기" }}
         />
@@ -281,8 +281,8 @@ export function RevgiftSentPage({
         <div className={s.in}>
           <ul>
             <li>‘받지 않음’에는 팬이 거절하거나 결제 후 7일 이내에 수락하지 않은 경우가 포함됩니다.</li>
-            <li>입고된 상자: 크리에이터에게 반송 후 반송 택배비를 제외한 금액 환불</li>
-            <li>입고 전: 결제 후 30일까지 환불 보류. 기간 내 도착하면 반송 택배비를 제외해 환불하고, 미도착 시 해당 상자 요금 전액 환불</li>
+            <li>사무실에 도착한 상자: 크리에이터에게 반송 후 반송 택배비를 제외한 금액 환불</li>
+            <li>사무실 도착 전: 결제 후 30일까지 환불 보류. 기간 내 도착하면 반송 택배비를 제외해 환불하고, 미도착 시 해당 상자 요금 전액 환불</li>
             <li>다른 팬의 선물은 그대로 진행됩니다.</li>
             <li>상자를 추가로 보내려면 새로 신청해 주세요. 팬꾹 주소는 상자마다 다릅니다.</li>
           </ul>

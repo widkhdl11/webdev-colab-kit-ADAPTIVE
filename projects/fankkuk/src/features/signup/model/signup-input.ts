@@ -58,7 +58,7 @@ const passwordNotLoginId = <T extends { loginId: string; password: string }>(v: 
 const PASSWORD_IS_ID = { message: PASSWORD_SAME_AS_ID, path: ["password"] };
 
 /** INV-U21: 크리에이터에게 닉네임이 왔을 때 — 화면은 크리에이터에게 닉네임 칸을 그리지 않으므로 낡은 화면에서만 보인다 */
-export const CREATOR_NICKNAME_LATER = "크리에이터 닉네임은 가입 후 채널 만들기에서 정합니다.";
+export const CREATOR_NICKNAME_LATER = "크리에이터 닉네임은 가입 후 내 팬꾹 만들기에서 정합니다.";
 
 export const signupInputSchema = detailsObject
   .omit({ nickname: true })

@@ -61,12 +61,12 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
 
   it("INV-U21 (channel_new): 채널이 없으면 제목 「채널 만들기」 · 닉네임 · 팬덤 이름 · 태그 · 「채널 만들기」 버튼 — 채널 소유자 확인은 그리지 않는다. 단계 줄 5는 「채널 만들기」", () => {
     act(() => root.render(<SignupCreatorSteps verification={verification(null)} channel={{ kind: "none", tagOptions: TAGS }} />));
-    expect(host.querySelector(".card h2")?.textContent).toBe("채널 만들기");
+    expect(host.querySelector(".card h2")?.textContent).toBe("내 팬꾹 만들기");
     const labels = [...host.querySelectorAll(".card label")].map((l) => l.textContent?.trim());
     expect(labels.slice(0, 2)).toEqual(["닉네임", "팬덤 이름 (선택)"]);
-    expect([...host.querySelectorAll(".card button")].map((b) => b.textContent)).toEqual(expect.arrayContaining(["유튜브", "게임", "채널 만들기", "가입 완료"]));
+    expect([...host.querySelectorAll(".card button")].map((b) => b.textContent)).toEqual(expect.arrayContaining(["유튜브", "게임", "내 팬꾹 만들기", "가입 완료"]));
     expect(host.textContent).not.toContain(PANEL_TITLE);
-    expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("채널 만들기");
+    expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("내 팬꾹 만들기");
     // 아래 버튼 줄은 그대로 — 「나중에 하기」 링크 + 꺼진 「가입 완료」
     expect(host.querySelector(".card a")?.textContent).toBe("나중에 하기");
   });
@@ -75,7 +75,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     act(() => root.render(<SignupCreatorSteps verification={verification("꿀단지")} channel={{ kind: "made", nickname: "꿀단지", fanName: "꿀벌단" }} />));
     const made = host.querySelector("[role=status]");
     expect(made?.querySelector("svg")).not.toBeNull();
-    expect(made?.textContent).toBe("채널을 만들었습니다꿀단지 · 꿀벌단");
+    expect(made?.textContent).toBe("내 팬꾹을 만들었습니다꿀단지 · 꿀벌단");
     const panel = [...host.querySelectorAll("h2")].find((h) => h.textContent === PANEL_TITLE);
     expect(panel).toBeDefined();
     // 요약 줄이 채널 소유자 확인보다 위
@@ -85,14 +85,14 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
 
   it("INV-U21 (channel_made): 팬덤 이름이 없으면 요약 줄에 닉네임만", () => {
     act(() => root.render(<SignupCreatorSteps verification={verification("꿀단지")} channel={{ kind: "made", nickname: "꿀단지", fanName: null }} />));
-    expect(host.querySelector("[role=status]")?.textContent).toBe("채널을 만들었습니다꿀단지");
+    expect(host.querySelector("[role=status]")?.textContent).toBe("내 팬꾹을 만들었습니다꿀단지");
   });
 
   it("INV-U21 (실패경로): 빈 닉네임으로 「채널 만들기」를 누르면 서버에 보내지 않고 닉네임 칸 아래에 안내", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     act(() => root.render(<SignupCreatorSteps verification={verification(null)} channel={{ kind: "none", tagOptions: TAGS }} />));
-    const make = [...host.querySelectorAll("button")].find((b) => b.textContent === "채널 만들기")!;
+    const make = [...host.querySelectorAll("button")].find((b) => b.textContent === "내 팬꾹 만들기")!;
     await act(async () => make.click());
     const nick = host.querySelector<HTMLInputElement>("input[autocomplete=nickname]")!;
     expect(nick.getAttribute("aria-invalid")).toBe("true");
@@ -116,7 +116,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     });
     const chip = [...host.querySelectorAll("button")].find((b) => b.textContent === "유튜브")!;
     act(() => chip.click());
-    const make = [...host.querySelectorAll("button")].find((b) => b.textContent === "채널 만들기")!;
+    const make = [...host.querySelectorAll("button")].find((b) => b.textContent === "내 팬꾹 만들기")!;
     await act(async () => {
       make.click();
       await new Promise((r) => setTimeout(r, 600));
@@ -137,7 +137,7 @@ describe("address_new (signup INV-U22)", () => {
     act(() => root.render(<SignupCreatorSteps view="address" creatorId={CREATOR_ID} sealingKeyPem={PEM} />));
     expect(host.querySelector(".card h2")?.textContent).toBe("배송지 등록");
     const steps = [...host.querySelectorAll("nav li")];
-    expect(steps.map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "채널 만들기"]);
+    expect(steps.map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"]);
     expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("배송지 등록");
     const texts = [...host.querySelectorAll(".card a, .card button")].map((b) => b.textContent ?? "");
     // 2026-11-30 사용자 지시: 가입 직후엔 카카오톡 없이 바로 저장되므로(INV-P22 ④) 노란 「카카오톡 서명」이 아니라 일반 「배송지 등록」

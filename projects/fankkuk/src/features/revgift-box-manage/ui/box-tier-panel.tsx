@@ -109,7 +109,7 @@ export function BoxTierPanel({ box, price }: { box: MyBox; price: PriceTable }) 
       <div className={s.estimate} aria-live="polite">
         <span>예상 금액</span>
         <strong>{won(estimate)}</strong>
-        <span className={s.estimateNote}>입고 실측 후 확정됩니다</span>
+        <span className={s.estimateNote}>사무실 도착 후 실측해 확정됩니다</span>
       </div>
       <div role="alert">{error ? <p className="err">{error}</p> : null}</div>
       <div className={s.actions}>

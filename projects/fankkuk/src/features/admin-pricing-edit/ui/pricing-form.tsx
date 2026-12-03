@@ -124,7 +124,7 @@ export function PricingForm({ table, editable }: { table: PriceTable; editable: 
                 기본 서비스료 <span className={a.faint}>자동</span>
               </th>
               <th scope="col" className={a.num}>
-                역조공 요금 <span className={a.faint}>자동</span>
+                팬에게 보내기 요금 <span className={a.faint}>자동</span>
               </th>
             </tr>
           </thead>

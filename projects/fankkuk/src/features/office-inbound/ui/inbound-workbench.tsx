@@ -408,7 +408,7 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
               {card.parcel && (
                 <>
                   <dt>종류</dt>
-                  <dd>{card.parcel.kind === "gift" ? "팬 선물 (크리에이터에게 가는 상자)" : "역조공 (팬에게 가는 상자)"}</dd>
+                  <dd>{card.parcel.kind === "gift" ? "팬 선물 (크리에이터에게 가는 상자)" : "팬에게 보내기 (팬에게 가는 상자)"}</dd>
                   <dt>보낸 사람</dt>
                   <dd>{card.parcel.senderNickname}</dd>
                   <dt>구간</dt>
@@ -424,7 +424,7 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
             </div>
             <p className={w.bigNote}>라벨 1장 출력됨. 붙인 뒤 라벨 QR 을 스캔해 붙임 확인</p>
             <div className={w.nextStep}>
-              <h3>지금 할 일</h3>
+              <h3>다음 작업</h3>
               <ol className={w.steps} aria-label="입고 순서">
                 <li className={w.done}>
                   <b>1</b>원래 송장 스캔 · 6자리

@@ -17,7 +17,7 @@ function noteOf(e: AdminAccessEntry): string {
 }
 
 /** 「선물」 칸 — 반송 송장 줄(INV-P18)은 팬 선물·역조공 어느 쪽이든 「반송」 */
-const TARGET_TEXT: Record<AdminAccessEntry["target"], string> = { gift: "팬 선물", revgift: "역조공", return: "반송" };
+const TARGET_TEXT: Record<AdminAccessEntry["target"], string> = { gift: "팬 선물", revgift: "팬에게 보내기", return: "반송" };
 
 function whoOf(e: AdminAccessEntry): string {
   const role = ACCESS_REQUESTER_TEXT[e.requester];

@@ -12,7 +12,7 @@ import type { JsonReply } from "@/shared/lib/http/private-json";
 // 송장번호는 배송 조회용 선택 입력이다(inbound-address-code INV-C7) — 상자를 찾는 열쇠가 아니다. 계정마다 24시간에 10번까지(DB 판정, 429).
 //   같은 번호가 다른 상자에 있어도 거부하지 않고 늘 같은 「등록됐어요」로 답한다 — 남의 송장번호가 등록돼 있는지 떠볼 수 없게.
 
-export const MESSAGE_ALREADY_RECEIVED = "이미 입고된 상자입니다.";
+export const MESSAGE_ALREADY_RECEIVED = "이미 사무실에 도착한 상자입니다.";
 export const MESSAGE_NO_MATCH = "일치하는 상자가 없습니다. 송장번호와 택배사를 확인해 주세요. 주인을 확인하지 못한 상자는 팬꾹 도착 후 30일이 지나면 원래 송장 주소로 반송됩니다.";
 export const MESSAGE_MATCH_LIMIT = "오늘의 조회 횟수를 초과했습니다. 내일 다시 시도해 주세요.";
 export const MESSAGE_WAYBILL_LIMIT = "오늘의 송장번호 등록 횟수를 초과했습니다. 내일 다시 시도해 주세요.";
