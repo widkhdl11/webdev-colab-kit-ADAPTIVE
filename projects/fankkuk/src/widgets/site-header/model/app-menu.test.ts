@@ -8,8 +8,8 @@ const group = (label: string) => CREATOR_APP_MENU.find((g) => g.label === label)
 const labels = (label: string) => group(label).items.map((i) => i.label);
 
 describe("크리에이터 메뉴 — 묶음", () => {
-  it("기본·받기·보내기·내 팬꾹 순서, 칸은 시안 그대로 — 기본은 홈 → 선물 현황 → 지금 할 일 → 크리에이터 찾기, 「승인 대기」 칸은 없다(design-rules 13절, action-center INV-J6)", () => {
-    expect(CREATOR_APP_MENU.map((g) => g.label)).toEqual(["기본", "받기", "보내기", "내 팬꾹"]);
+  it("기본·받기·보내기·설정 순서, 칸은 시안 그대로 — 기본은 홈 → 선물 현황 → 지금 할 일 → 크리에이터 찾기, 「승인 대기」 칸은 없다(design-rules 13절, action-center INV-J6)", () => {
+    expect(CREATOR_APP_MENU.map((g) => g.label)).toEqual(["기본", "받기", "보내기", "설정"]);
     expect(labels("기본")).toEqual(["홈", "선물 현황", "지금 할 일", "크리에이터 찾기"]);
     expect(labels("받기")).toEqual(["승인 내역", "받은 선물", "열람 기록"]);
     // 「다른 크리에이터에게 선물」은 크리에이터끼리 선물이 열려 있을 때만(2026-11-11 사용자가 닫음 — creator-gift-open)
@@ -18,11 +18,11 @@ describe("크리에이터 메뉴 — 묶음", () => {
         ? ["팬에게 보내기", "다른 크리에이터에게 선물", "팔로우한 크리에이터", "보낸 내역"]
         : ["팬에게 보내기", "팔로우한 크리에이터", "보낸 내역"],
     );
-    expect(labels("내 팬꾹")).toEqual(["프로필 수정", "계정 설정"]);
+    expect(labels("설정")).toEqual(["프로필 수정", "계정 설정"]);
   });
 
-  it("내 팬꾹 (design-rules 12절): 프로필 수정·계정 설정(옛 상세 설정, 2026-11-13 이름 바꿈) 둘 — 꾸미기는 2026-11-14 없앰. 주소 — 주소 관리 줄은 없고 받는 주소는 계정 설정 안", () => {
-    expect(group("내 팬꾹").items.map((i) => [i.label, i.href, i.icon])).toEqual([
+  it("설정 묶음 (design-rules 12절, 2026-12-03 「내 팬꾹」에서 이름 바꿈): 프로필 수정·계정 설정(옛 상세 설정, 2026-11-13 이름 바꿈) 둘 — 꾸미기는 2026-11-14 없앰. 주소 — 주소 관리 줄은 없고 받는 주소는 계정 설정 안", () => {
+    expect(group("설정").items.map((i) => [i.label, i.href, i.icon])).toEqual([
       ["프로필 수정", "/creator/profile", "user-round"],
       ["계정 설정", "/creator/settings", "settings"],
     ]);
@@ -124,19 +124,19 @@ describe("팬 메뉴 — 묶음 없이 한 줄 (action-center 「팬 메뉴 재�
   });
 });
 
-describe("내 페이지 칸 (DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」)", () => {
-  it("공개 페이지 주소가 있으면 「내 팬꾹」 묶음 맨 앞에 「내 페이지」 — 그 주소로 간다", () => {
-    const mine = creatorAppMenu("/haru").find((g) => g.label === "내 팬꾹")!;
+describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」)", () => {
+  it("공개 페이지 주소가 있으면 「설정」 묶음 맨 앞에 「내 팬꾹」 — 그 주소로 간다", () => {
+    const mine = creatorAppMenu("/haru").find((g) => g.label === "설정")!;
     expect(mine.items.map((i) => [i.label, i.href])).toEqual([
-      ["내 페이지", "/haru"],
+      ["내 팬꾹", "/haru"],
       ["프로필 수정", "/creator/profile"],
       ["계정 설정", "/creator/settings"],
     ]);
-    expect(currentMenuItem(creatorAppMenu("/haru"), "/haru")?.label).toBe("내 페이지");
+    expect(currentMenuItem(creatorAppMenu("/haru"), "/haru")?.label).toBe("내 팬꾹");
   });
 
   it("(실패경로) 공개 페이지가 없으면(null) 칸이 없다 — 나머지 메뉴는 그대로", () => {
     expect(creatorAppMenu(null)).toEqual(CREATOR_APP_MENU);
-    expect(creatorAppMenu(null).flatMap((g) => g.items).some((i) => i.label === "내 페이지")).toBe(false);
+    expect(creatorAppMenu(null).flatMap((g) => g.items).some((i) => i.label === "내 팬꾹")).toBe(false);
   });
 });

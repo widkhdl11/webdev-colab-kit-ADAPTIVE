@@ -30,7 +30,7 @@ export async function readSiteHeader(
   if (viewer?.role === "creator") {
     const [items, myPageHref] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : Promise.resolve(actions), readMyPublicPageHref(client)]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
-    // 「내 페이지」 칸(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
+    // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
     return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref };
   }
   return { role: "guest", current };

@@ -124,7 +124,8 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
     ],
   },
   {
-    label: "내 팬꾹",
+    // 2026-12-03 사용자: 묶음 이름 「내 팬꾹」 → 「설정」(「내 팬꾹」은 공개 페이지 이름 — 용어집 7절). 묶음 밖으로 빼는 구조 변경은 회원 관리 뒤
+    label: "설정",
     items: [
       // 「꾸미기」는 2026-11-14 없앰 — 링크 미리보기 이미지·공지 이미지 다운로드는 프로필 수정 「채널」 탭(옛 주소 /creator/customize 는 그리로 넘긴다)
       { href: CREATOR_PROFILE_EDIT, label: "프로필 수정", icon: "user-round" },
@@ -135,12 +136,12 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
 ];
 
 /**
- * 크리에이터 메뉴 + 「내 페이지」 칸(DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 「내 팬꾹」 묶음 맨 앞에 한 칸.
+ * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 「설정」 묶음 맨 앞에 한 칸.
  * 없으면(본인 확인 전·읽기 실패) 칸이 없고 메뉴는 CREATOR_APP_MENU 그대로다.
  */
 export function creatorAppMenu(myPageHref: string | null): readonly AppMenuGroup[] {
   if (!myPageHref) return CREATOR_APP_MENU;
-  return CREATOR_APP_MENU.map((g) => (g.label === "내 팬꾹" ? { ...g, items: [{ href: myPageHref, label: "내 페이지", icon: "link" as const }, ...g.items] } : g));
+  return CREATOR_APP_MENU.map((g) => (g.label === "설정" ? { ...g, items: [{ href: myPageHref, label: "내 팬꾹", icon: "link" as const }, ...g.items] } : g));
 }
 
 /**

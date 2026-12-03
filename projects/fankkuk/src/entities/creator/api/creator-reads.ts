@@ -203,7 +203,7 @@ function looksOf(data: unknown): Record<string, CreatorLookPaths> {
 
 /**
  * 로그인한 크리에이터의 「내 페이지」 주소 — 공개 읽기(creator_by_id)에 나오는 본인 페이지가 있을 때만(본인 확인 전에는 열리지 않는다, creator-link INV-E5).
- * 사이드바 「내 팬꾹」 묶음의 「내 페이지」 칸(DECISIONS 2026-11-17 카드 d6)이 쓴다. 크리에이터 줄이 없거나 읽기가 실패하면 null — 메뉴 칸 하나 때문에 화면이 실패하지 않게.
+ * 사이드바 「설정」 묶음의 「내 팬꾹」 칸(옛 「내 페이지」)(DECISIONS 2026-11-17 카드 d6)이 쓴다. 크리에이터 줄이 없거나 읽기가 실패하면 null — 메뉴 칸 하나 때문에 화면이 실패하지 않게.
  */
 export async function readMyPublicPageHref(client: Pick<SupabaseClient, "rpc">): Promise<string | null> {
   try {

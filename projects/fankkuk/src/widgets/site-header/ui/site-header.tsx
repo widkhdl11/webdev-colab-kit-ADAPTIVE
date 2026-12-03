@@ -28,7 +28,7 @@ const SITE_NAV: NavItem[] = [
 export type SiteHeaderProps =
   | { role: "guest"; current?: string }
   | { role: "fan"; current?: string; nickname: string; actionCount: number; viewerId?: string }
-  | { role: "creator"; current?: string; nickname: string; actionCount: number; viewerId?: string; /** 「내 페이지」 칸 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?: string | null };
+  | { role: "creator"; current?: string; nickname: string; actionCount: number; viewerId?: string; /** 「내 팬꾹」 칸(옛 「내 페이지」) 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?: string | null };
 
 function GuestTopBar({ current }: { current?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
