@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { readAdminMemberKeys } from "@/entities/member/api/read-admin-members";
-import { EMPTY_MEMBER_KEYS, memberOwnsPaymentUnit, memberParamOf, type MemberKeys } from "@/entities/member/model/admin-member";
+import { EMPTY_MEMBER_KEYS, memberOwnsPaymentUnit, memberParamOf, rowsForMember, type MemberKeys } from "@/entities/member/model/admin-member";
 import { readAdminPayments } from "@/entities/payment/api/read-admin-payments";
 import { readPendingBoxes } from "@/entities/payment/api/read-pending-boxes";
 import { readReviewPayments } from "@/entities/payment/api/read-review-payments";
@@ -26,12 +26,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     readReviewPayments(supabase),
     member.kind === "member" ? readAdminMemberKeys(supabase, member.id) : Promise.resolve<MemberKeys>(EMPTY_MEMBER_KEYS),
   ]);
-  if (member.kind === "none") return <PaymentsPanel rows={rows} pendingBoxes={pendingBoxes} reviewPayments={reviewPayments} access={access} />;
   return (
     <PaymentsPanel
-      rows={rows.filter((r) => memberOwnsPaymentUnit(keys, r.unitKind, r.unitId))}
-      pendingBoxes={pendingBoxes.filter((b) => keys.box.has(b.boxId))}
-      reviewPayments={reviewPayments.filter((p) => keys.toss.has(p.tossOrderId))}
+      rows={rowsForMember(member, rows, (r) => memberOwnsPaymentUnit(keys, r.unitKind, r.unitId))}
+      pendingBoxes={rowsForMember(member, pendingBoxes, (b) => keys.box.has(b.boxId))}
+      reviewPayments={rowsForMember(member, reviewPayments, (p) => keys.toss.has(p.tossOrderId))}
       access={access}
     />
   );

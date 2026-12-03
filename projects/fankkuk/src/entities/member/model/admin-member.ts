@@ -207,6 +207,16 @@ export function memberParamOf(v: SearchValue): { kind: "none" } | { kind: "membe
   return { kind: "member", id: v.toLowerCase() };
 }
 
+/**
+ * `?member=` 값에 따라 보일 줄 — 없으면 전부, ID 꼴이면 그 회원 것만(keep), 그 밖의 값은 0건(INV-MA6: 거르기 없음으로 떨어지지 않는다).
+ * 결제·환불과 1:1 문의 화면이 같이 쓴다.
+ */
+export function rowsForMember<T>(param: ReturnType<typeof memberParamOf>, rows: readonly T[], keep: (row: T) => boolean): readonly T[] {
+  if (param.kind === "none") return rows;
+  if (param.kind === "invalid") return [];
+  return rows.filter(keep);
+}
+
 // ── 회원으로 거르기의 열쇠 (INV-MA6) ────────────────────
 
 export type MemberKeyKind = "gift" | "box" | "revgift" | "revgift_box" | "toss" | "inquiry";

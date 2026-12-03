@@ -248,6 +248,13 @@ describe("회원으로 거르는 주소 (member-admin INV-MA6)", () => {
     // 받은 쪽 크리에이터(하루)로 거르면 세 결제 모두 나온다
     const haruKeys = memberKeysFromRows((await owner.rpc("admin_member_keys", { p_member: SEED.creatorProfileId })).data)!;
     for (const o of [a, b, other]) expect(memberOwnsPaymentUnit(haruKeys, "gift", paymentOf(o.orderId))).toBe(true);
+    // 다른 크리에이터(모모)가 받은 결제는 하루로 거르면 없고, 모모로 거르면 있다
+    const toMomo = await registerTestOrder(1, { senderId: SEED.fanId, creatorId: "00000000-0000-4000-b000-000000000002" });
+    await payTestOrder(toMomo);
+    const haruAgain = memberKeysFromRows((await owner.rpc("admin_member_keys", { p_member: SEED.creatorProfileId })).data)!;
+    expect(memberOwnsPaymentUnit(haruAgain, "gift", paymentOf(toMomo.orderId))).toBe(false);
+    const momoKeys = memberKeysFromRows((await owner.rpc("admin_member_keys", { p_member: "00000000-0000-4000-a000-000000000012" })).data)!;
+    expect(memberOwnsPaymentUnit(momoKeys, "gift", paymentOf(toMomo.orderId))).toBe(true);
 
     // ID 꼴이 아닌 값은 거르기 없음이 아니라 빈 결과
     expect(memberParamOf("abc").kind).toBe("invalid");

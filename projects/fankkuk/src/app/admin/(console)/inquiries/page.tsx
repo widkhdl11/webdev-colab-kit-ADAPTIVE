@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { readAdminInquiries } from "@/entities/inquiry/api/read-admin-inquiries";
 import { readAdminMemberKeys } from "@/entities/member/api/read-admin-members";
-import { EMPTY_MEMBER_KEYS, memberParamOf, type MemberKeys } from "@/entities/member/model/admin-member";
+import { EMPTY_MEMBER_KEYS, memberParamOf, rowsForMember, type MemberKeys } from "@/entities/member/model/admin-member";
 import { InquiriesPanel } from "@/widgets/admin-inquiries/ui/inquiries-panel";
 import { loadAdminSession } from "@/widgets/admin-shell/api/admin-session";
 
@@ -21,6 +21,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     readAdminInquiries(supabase),
     member.kind === "member" ? readAdminMemberKeys(supabase, member.id) : Promise.resolve<MemberKeys>(EMPTY_MEMBER_KEYS),
   ]);
-  const shown = member.kind === "none" ? inquiries : inquiries.filter((q) => keys.inquiry.has(q.id));
+  const shown = rowsForMember(member, inquiries, (q) => keys.inquiry.has(q.id));
   return <InquiriesPanel inquiries={shown} canRestrict={access === "owner"} />;
 }

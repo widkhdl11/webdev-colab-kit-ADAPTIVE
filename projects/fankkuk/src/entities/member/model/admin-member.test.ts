@@ -7,6 +7,7 @@ import {
   memberKeysFromRows,
   memberOwnsPaymentUnit,
   memberParamOf,
+  rowsForMember,
   memberRpcArgs,
   memberViewHref,
 } from "./admin-member";
@@ -93,6 +94,13 @@ describe("회원으로 거르는 주소 (member-admin INV-MA6)", () => {
     expect(memberParamOf("abc")).toEqual({ kind: "invalid" });
     expect(memberParamOf("")).toEqual({ kind: "invalid" });
     expect(memberParamOf([ID, ID])).toEqual({ kind: "invalid" });
+  });
+
+  it("INV-MA6 (S6 실패경로): ?member=abc 면 0건 — 거르기 없음(전부)으로 떨어지지 않는다. 주소가 없으면 전부, 회원 ID 면 그 회원 것만", () => {
+    const rows = ["a", "b", "c"];
+    expect(rowsForMember(memberParamOf("abc"), rows, () => true)).toEqual([]);
+    expect(rowsForMember(memberParamOf(undefined), rows, () => false)).toEqual(rows);
+    expect(rowsForMember(memberParamOf(ID), rows, (r) => r === "b")).toEqual(["b"]);
   });
 
   it("INV-MA6: 열쇠로 결제 줄을 고른다 — 상자 환불 줄은 상자 ID 로", () => {

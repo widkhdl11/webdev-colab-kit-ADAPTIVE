@@ -1,3 +1,4 @@
+import { NO_CHANNEL_NAME } from "@/entities/creator/model/admin-creator";
 import { giftLinkText } from "@/entities/creator/model/gift-link-match";
 import type { MemberCreatorFacts, MemberRole } from "@/entities/member/model/admin-member";
 import { formatDotDate, formatStamp } from "@/shared/lib/format/datetime";
@@ -8,7 +9,7 @@ import a from "@/shared/ui/admin.module.css";
 export const ROLE_LABEL: Record<MemberRole, string> = { fan: "팬", creator: "크리에이터" };
 
 /** 채널을 아직 만들지 않은 크리에이터는 닉네임이 없다(signup INV-U21) — 1:1 문의 화면과 같은 표시 */
-export const NO_NICKNAME = "크리에이터 페이지 없음";
+export const NO_NICKNAME = NO_CHANNEL_NAME;
 
 /** "2026.12.03 14:05" (서울) */
 export function formatDayTime(iso: string): string {
