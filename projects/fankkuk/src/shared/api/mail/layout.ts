@@ -115,8 +115,11 @@ const STYLE = `<style>
 </style>`;
 
 /** HTML판 — 공통 양식에 메일별 칸을 채운다. 글자는 모두 이스케이프한다 */
-export function renderMailHtml(m: MailContent, opts: { assetOrigin: string }): string {
-  const logo = assetUrl(opts.assetOrigin, "/images/email/logo-80.png");
+/** 메일 맨 위 작은 로고 — 사이트 로고(public/images/logo-mark.png)를 80px 로 줄인 것 */
+export const MAIL_LOGO_PATH = "/images/email/logo-80.png";
+
+export function renderMailHtml(m: MailContent, opts: { assetOrigin: string; logoPath?: string }): string {
+  const logo = assetUrl(opts.assetOrigin, opts.logoPath ?? MAIL_LOGO_PATH);
   const illu = m.illustration
     ? `<img src="${assetUrl(opts.assetOrigin, m.illustration.path)}" width="${m.illustration.width}" height="${m.illustration.height}" alt="${esc(m.illustration.alt)}" style="display:block;border:0;outline:none;width:${m.illustration.width}px;height:${m.illustration.height}px;margin:0 0 16px">`
     : "";
