@@ -88,6 +88,10 @@
 .choice input:focus-visible { outline: none; }
 .choice strong { display: block; font-weight: var(--fw-btn); }
 .choice :global(.t-meta) { display: block; }
+/* 4단계 배송지 — 주소 암호화 안내를 하늘 면 + 자물쇠로 눈에 띄게(2026-12-03 사용자 「배송지는 암호화된다는 것을 강조」) */
+.secure { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-btn); background: var(--brand-soft); color: var(--brand-ink); }
+.secure svg { flex: none; margin-top: 2px; }
+.secure strong { font-weight: var(--fw-btn); }
 .note { margin-top: var(--space-4); color: var(--gray-600); }
 .note strong { font-weight: var(--fw-btn); }
 

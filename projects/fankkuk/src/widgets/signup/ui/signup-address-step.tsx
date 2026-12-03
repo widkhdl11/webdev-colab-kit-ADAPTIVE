@@ -24,7 +24,15 @@ export function SignupAddressStep({ creatorId, sealingKeyPem }: { creatorId: str
         {sealingKeyPem ? (
           <>
             <p className="sub">선물을 받을 주소를 등록해 주세요. 승인한 선물은 이 주소로 배송됩니다.</p>
-            <p className="t-meta">주소는 이 브라우저에서 암호화해 전송합니다.</p>
+            <p className={s.secure}>
+              <svg data-icon="line" width={20} height={20} viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span>
+                <strong>주소는 암호화해 보관합니다.</strong> 입력한 기기에서 암호화한 뒤 전송하며, 팬에게는 공개되지 않습니다.
+              </span>
+            </p>
             <AddressChangeForm
               creatorId={creatorId}
               sealingKeyPem={sealingKeyPem}

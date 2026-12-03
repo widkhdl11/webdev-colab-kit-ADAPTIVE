@@ -290,7 +290,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           <h2 id={`${ids}-h`}>채널 소유자 확인</h2>
           <StageTag panel={panel} />
         </div>
-        {lead ? <p className={s.lead}>다른 사람이 내 채널로 가입하지 못하도록, 채널 소유자를 확인해 주세요.</p> : null}
+        {lead ? <p className={s.lead}>사칭 방지를 위해 본인 채널임을 확인합니다.</p> : null}
         {panel.stage === "waiting" ? (
           <div className={s.body}>{sent}</div>
         ) : panel.stage === "locked" ? (
@@ -393,7 +393,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             <div className={s.recheck}>{recheck}</div>
           ) : (
             <>
-              {lead ? <p className={s.lead}>다른 사람이 내 채널로 가입하지 못하도록, 채널 소유자를 확인해 주세요.</p> : null}
+              {lead ? <p className={s.lead}>사칭 방지를 위해 본인 채널임을 확인합니다.</p> : null}
               {beforeBody(panel.stage === "rejected")}
             </>
           )}
