@@ -1,0 +1,81 @@
+import { isMustDeliver, NOTIFICATION_KINDS } from "@/entities/notification/model/delivery-policy";
+import { kindLabel } from "@/entities/notification/api/read-notification-failures";
+import { buildVerificationMail } from "@/features/account-edit/lib/verification-mail";
+import { buildNotificationBody, type NotificationBodyInput } from "@/features/notification-dispatch/lib/notification-body";
+import { buildSignupMail } from "@/features/signup/lib/signup-mail";
+
+// 이메일 문구 모음(docs/copy/email-templates.md)을 앱 코드로 만든다 — 메일 문구의 정본은 코드이고, 문서는 코드를 실제로 돌린 결과의 사본이다.
+// 쓰는 곳 둘: 문서 다시 뽑기(scripts/email-templates-doc.mjs, npm run copy:emails) · 문서가 코드와 같은지 보는 시험(email-templates-doc.test.ts).
+// 알림톡은 거꾸로 문서가 정본이고 alimtalk-body.test.ts 가 같은 일을 한다(알림톡은 검수받은 본문과 글자까지 같아야 나가서).
+
+export const EMAIL_TEMPLATES_DOC_PATH = "docs/copy/email-templates.md";
+
+const ORIGIN = "https://fankkuk.com";
+const TOKEN = "0".repeat(64);
+const SAMPLE_TO = "member@example.com";
+
+function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBodyInput> = {}): NotificationBodyInput {
+  const approval = kind === "approval_request" || kind === "approval_reminder";
+  return {
+    kind,
+    round: 1,
+    nickname: "하루",
+    orderNo: "FC-7K3M9",
+    appOrigin: ORIGIN,
+    waitingCount: approval ? 3 : null,
+    daysLeft: kind === "approval_reminder" ? 2 : null,
+    itemCount: kind === "status_digest" ? 4 : null,
+    recipientIsCreator: false,
+    undeliveredReason: kind === "gift_undelivered" ? "declined" : null,
+    senderName: kind === "revgift_offer" || kind === "gift_reply" ? "모모" : approval ? "별빛" : null,
+    senderCount: approval ? 1 : null,
+    disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
+    mustDeliver: isMustDeliver(kind),
+    ...over,
+  };
+}
+
+/** 같은 종류에서 문구가 갈리는 경우 — [제목 뒤에 붙일 말, 바꿀 값] */
+function variantsOf(kind: NotificationBodyInput["kind"]): [string, Partial<NotificationBodyInput>][] {
+  if (kind === "approval_request") return [["", {}], [" — 보낸 팬 여럿", { senderCount: 3 }]];
+  if (kind === "approval_reminder") return [[" — 3일째", {}], [" — 6일째", { round: 2 }]];
+  if (kind === "gift_undelivered") return [["", {}], [" — 7일 반려", { undeliveredReason: "expired" }]];
+  if (kind === "status_digest") return [["", {}], [" — 받는 사람이 크리에이터", { recipientIsCreator: true }]];
+  return [["", {}]];
+}
+
+const block = (title: string, m: { subject: string; text: string }) => `### ${title}\n\n- 제목: ${m.subject}\n\n\`\`\`\n${m.text}\n\`\`\`\n`;
+
+const HEAD = `# 이메일 문구 모음
+
+> **이 문서는 코드에서 뽑은 사본이다 — 손으로 고치지 않는다.** 실제로 나가는 문구의 정본은 아래 코드이고, 이 문서는 한눈에 보고 고칠 곳을 고르기 위한 것이다.
+> 메일 문구를 고친 뒤 \`npm run copy:emails\` 로 이 문서를 다시 뽑는다. 문서와 코드가 다르면 시험(\`tests/email-templates-doc.test.ts\`)이 실패한다.
+>
+> - 가입 확인 메일: \`src/features/signup/lib/signup-mail.ts\`
+> - 이메일 변경 확인 메일: \`src/features/account-edit/lib/verification-mail.ts\`
+> - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
+>
+> 메일은 모두 글자(텍스트)로만 보낸다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
+> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건. 확인 링크의 토큰은 \`000…\`(시험값).
+> 배송 중(\`in_transit\`)·수령(\`delivered\`) 알림은 아직 보내는 경로가 없어 본문이 없다.
+
+## 계정 메일
+
+`;
+
+export function renderEmailTemplatesDoc(): string {
+  const account = [
+    block("가입 확인 메일", buildSignupMail({ to: SAMPLE_TO, nickname: "하루", token: TOKEN, appOrigin: ORIGIN })),
+    block("가입 확인 메일 — 닉네임 없는 크리에이터(채널 만들기 전)", buildSignupMail({ to: SAMPLE_TO, nickname: null, token: TOKEN, appOrigin: ORIGIN })),
+    block("이메일 변경 확인 메일", buildVerificationMail({ to: SAMPLE_TO, nickname: "하루", token: TOKEN, appOrigin: ORIGIN })),
+  ];
+  const notifications: string[] = [];
+  for (const kind of NOTIFICATION_KINDS) {
+    if (kind === "in_transit" || kind === "delivered") continue;
+    for (const [suffix, over] of variantsOf(kind)) {
+      const m = buildNotificationBody(input(kind, over));
+      notifications.push(block(`${kindLabel(kind, 1).replace(/ \(.*\)$/, "")} \`${kind}\`${suffix}${isMustDeliver(kind) ? " (꼭 가는 알림)" : ""}`, m));
+    }
+  }
+  return `${HEAD}${account.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다(notifications INV-N6). 끝 줄 안내가 다르다.\n\n${notifications.join("\n")}`;
+}
