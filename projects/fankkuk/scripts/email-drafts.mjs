@@ -35,10 +35,13 @@ export function drafts(nick, ORIGIN = "https://fankkuk.com") {
         preheader: `승인 대기 총 3건 · ${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않으면 자동으로 반려됩니다.`,
         greeting: hello,
         heading: "승인을 기다리는 선물이 있습니다",
-        body: ["별빛님 외 2명이 선물을 보내기 위해 승인을 요청했습니다.", "선물 내용을 확인한 뒤 승인하거나 거절해 주세요."],
+        body: [
+          "별빛님 외 2명이 선물을 보내기 위해 승인을 요청했습니다.",
+          "선물 내용을 확인한 뒤 승인하거나 거절해 주세요.",
+          `${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.`,
+        ],
         facts: [
           { label: "승인 대기", value: "총 3건" },
-          { label: "자동 반려", value: `${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.` },
         ],
         action: { text: "승인 화면 열기", href: `${ORIGIN}/creator/actions` },
         notes: NO_DETAIL,
@@ -52,10 +55,13 @@ export function drafts(nick, ORIGIN = "https://fankkuk.com") {
         preheader: "추가 결제를 완료하면 크리에이터에게 발송합니다.",
         greeting: hello,
         heading: "추가 결제를 진행해 주세요",
-        body: ["보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.", "추가 결제를 완료하면 크리에이터에게 발송합니다."],
+        body: [
+          "보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.",
+          "추가 결제를 완료하면 크리에이터에게 발송합니다.",
+          "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.",
+        ],
         facts: [
           { label: "주문번호", value: "FC-7K3M9" },
-          { label: "결제 기한", value: "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다." },
         ],
         action: { text: "추가 결제하기", href: `${ORIGIN}/gifts/FC-7K3M9` },
         notes: NO_DETAIL,

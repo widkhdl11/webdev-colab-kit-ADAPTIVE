@@ -4,6 +4,14 @@ import { mailText, type MailLine, type MailLink } from "./compose";
 // 모든 메일이 같은 순서로 그려진다: 작은 로고 · 제목 · 짧은 설명 · 필요한 정보(있으면) · 행동 버튼 · 작은 안내 · 끝 줄(계정 설정·1:1 문의).
 // 메일마다 다른 것은 MailContent 의 칸뿐이다 — 양식(색·간격·구조)은 이 파일 한 곳에서만 고친다.
 //
+// 정렬 기준(2026-12-03 사용자 「이메일은 중앙 정렬로 해줘라. 좌측정렬 이상하다」 — design-rules 52절):
+// - 가운데: 로고 줄 · 삽화 · 인사 · 큰 제목 · 설명 · 버튼 · 작은 안내 · 끝 줄. 메일 한 통은 한 가지 일을 알리는 짧은 글이라
+//   위에서 아래로 한 줄기로 읽히게 모은다.
+// - 정보 줄(facts)만 표 모양 그대로: 라벨은 왼쪽, 값은 오른쪽 끝. 가운데로 모으면 라벨과 값의 줄이 안 맞아 비교가 안 된다.
+//   그래서 값은 한 줄에 들어가는 짧은 값(건수·주문번호·날짜)만 받는다 — FACT_VALUE_MAX 를 넘으면 던진다.
+//   기한·조건 같은 문장은 줄이지 말고 설명(body)에 문장 그대로 둔다.
+// - 설명이 BODY_CENTER_MAX 줄을 넘으면 설명만 왼쪽 정렬 — 가운데 정렬은 줄 시작이 줄마다 달라 네 줄부터 읽기 어렵다.
+//
 // 메일 앱 호환(Gmail·네이버·Outlook):
 // - 배치는 표(table)와 인라인 스타일로만. <style> 은 다크 모드·좁은 화면 보정에만 쓰고, 지워져도 내용이 그대로 읽힌다.
 // - 스크립트·외부 스타일시트·웹폰트 없음 — 기기 기본 고딕으로 읽힌다.
@@ -34,6 +42,11 @@ export type MailContent = {
   /** 끝 줄 — shared/config/mail-footer 의 mailFooterLines 그대로 */
   footer: readonly MailLine[];
 };
+
+/** 정보 줄 값의 최대 글자 수 — 휴대폰 폭(375)에서 라벨과 한 줄에 들어가는 길이 */
+export const FACT_VALUE_MAX = 20;
+/** 가운데 정렬로 두는 설명의 최대 줄 수 */
+export const BODY_CENTER_MAX = 3;
 
 const C = {
   bg: "#F7F9FB",
@@ -77,17 +90,18 @@ function footerHtml(lines: readonly MailLine[]): string {
             : `<a href="${safeHref(s.href)}" class="fk-link" style="color:${C.sub};text-decoration:underline">${esc(s.text)}</a>`,
         )
         .join("");
-      return `<p class="fk-sub" style="margin:0 0 8px;font-size:14px;line-height:1.6;color:${C.sub};${WRAP}">${inner}</p>`;
+      return `<p class="fk-sub" style="margin:0 0 8px;font-size:14px;line-height:1.6;color:${C.sub};text-align:center;${WRAP}">${inner}</p>`;
     })
     .join("\n");
 }
 
 function factsHtml(facts: readonly MailFact[]): string {
+  for (const f of facts) if ([...f.value].length > FACT_VALUE_MAX) throw new Error(`메일 정보 줄 값이 ${FACT_VALUE_MAX}자를 넘는다 — 문장은 설명(body)에 둔다: ${f.label}`);
   const rows = facts
     .map(
       (f, i) => `<tr>
-  <td class="fk-sub fk-line" valign="top" style="padding:12px 16px 12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-size:14px;line-height:1.6;color:${C.sub};white-space:nowrap;width:96px">${esc(f.label)}</td>
-  <td class="fk-ink fk-line" valign="top" style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-size:15px;line-height:1.6;color:${C.ink};font-weight:600;${WRAP}">${esc(f.value)}</td>
+  <td class="fk-sub fk-line" valign="top" style="padding:12px 16px 12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-size:14px;line-height:1.6;color:${C.sub};white-space:nowrap;text-align:left">${esc(f.label)}</td>
+  <td class="fk-ink fk-line" valign="top" style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ""}font-size:15px;line-height:1.6;color:${C.ink};font-weight:600;text-align:right;${WRAP}">${esc(f.value)}</td>
 </tr>`,
     )
     .join("\n");
@@ -121,9 +135,10 @@ export const MAIL_LOGO_PATH = "/images/email/logo-80.png";
 export function renderMailHtml(m: MailContent, opts: { assetOrigin: string; logoPath?: string }): string {
   const logo = assetUrl(opts.assetOrigin, opts.logoPath ?? MAIL_LOGO_PATH);
   const illu = m.illustration
-    ? `<img src="${assetUrl(opts.assetOrigin, m.illustration.path)}" width="${m.illustration.width}" height="${m.illustration.height}" alt="${esc(m.illustration.alt)}" style="display:block;border:0;outline:none;width:${m.illustration.width}px;height:${m.illustration.height}px;margin:0 0 16px">`
+    ? `<img src="${assetUrl(opts.assetOrigin, m.illustration.path)}" width="${m.illustration.width}" height="${m.illustration.height}" alt="${esc(m.illustration.alt)}" style="display:block;border:0;outline:none;width:${m.illustration.width}px;height:${m.illustration.height}px;margin:0 auto 16px">`
     : "";
-  const body = m.body.map((l) => `${esc(l)}`).join("<br>");
+  const body = m.body.map((l) => esc(l)).join("<br>");
+  const bodyAlign = m.body.length > BODY_CENTER_MAX ? "left" : "center";
   const notes = (m.notes ?? []).map((l) => esc(l)).join("<br>");
   return `<!doctype html>
 <html lang="ko">
@@ -141,18 +156,18 @@ ${STYLE}
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;table-layout:fixed">
 <tr><td class="fk-pad" style="padding:0 8px 16px">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr>
     <td valign="middle" style="padding:0 8px 0 0"><img src="${logo}" width="32" height="32" alt="" style="display:block;border:0;width:32px;height:32px;border-radius:8px"></td>
     <td valign="middle" class="fk-ink" style="font-size:16px;font-weight:700;color:${C.ink};letter-spacing:-0.02em">팬꾹</td>
   </tr></table>
 </td></tr>
-<tr><td class="fk-card fk-pad" style="background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:40px">
+<tr><td class="fk-card fk-pad" align="center" style="text-align:center;background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:40px">
   ${illu}
   <p class="fk-sub" style="margin:0 0 8px;font-size:15px;line-height:1.6;color:${C.sub};${WRAP}">${esc(m.greeting)}</p>
   <h1 class="fk-h1 fk-ink" style="margin:0 0 16px;font-size:24px;line-height:1.4;font-weight:700;color:${C.ink};letter-spacing:-0.02em;${WRAP}">${esc(m.heading)}</h1>
-  <p class="fk-ink" style="margin:0 0 32px;font-size:16px;line-height:1.7;color:${C.ink};${WRAP}">${body}</p>
+  <p class="fk-ink" style="margin:0 0 32px;font-size:16px;line-height:1.7;color:${C.ink};text-align:${bodyAlign};${WRAP}">${body}</p>
   ${m.facts && m.facts.length ? factsHtml(m.facts) : ""}
-  <table role="presentation" class="fk-btn" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
+  <table role="presentation" class="fk-btn" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 24px"><tr>
     <td align="center" bgcolor="${C.sky}" style="background:${C.sky};border-radius:12px">
       <a href="${safeHref(m.action.href)}" style="display:inline-block;padding:14px 28px;font-size:16px;line-height:20px;font-weight:700;color:${C.ink};text-decoration:none;border-radius:12px;mso-padding-alt:0">${esc(m.action.text)}</a>
     </td>
