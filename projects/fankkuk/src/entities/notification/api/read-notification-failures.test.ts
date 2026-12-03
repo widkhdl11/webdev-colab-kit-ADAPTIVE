@@ -64,6 +64,7 @@ describe("운영자 실패 목록 읽기 (INV-N10)", () => {
     expect(errorCodeLabel("resend_rate_limit_exceeded")).toMatch(/한도/);
     expect(errorCodeLabel("resend_validation_error")).toMatch(/도메인 인증/);
     expect(errorCodeLabel("resend_http_502")).toBe("Resend 오류(응답 502)");
+    expect(errorCodeLabel("resend_restricted_api_key")).toBe("Resend 키에 보내기 권한이 없어요");
     expect(errorCodeLabel("resend_something_new")).toContain("resend_something_new");
     expect(errorCodeLabel(null)).toBe("—");
   });

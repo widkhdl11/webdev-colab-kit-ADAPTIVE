@@ -106,10 +106,6 @@ const ERROR_LABEL: Record<string, string> = {
   local_smtp_error: "로컬 메일 확인 화면이 받지 않았어요",
   resend_network: "Resend 에 연결하지 못했어요",
   resend_validation_error: "Resend 가 거부했어요 — 보내는 도메인 인증이나 키를 확인해 주세요",
-  resend_missing_api_key: "Resend 키가 없어요",
-  resend_invalid_api_key: "Resend 키가 틀렸어요",
-  resend_restricted_api_key: "Resend 키에 보내기 권한이 없어요",
-  resend_suspended_api_key: "Resend 키가 정지됐어요",
   resend_rate_limit_exceeded: "Resend 초당 발송 한도를 넘었어요 — 다음 차례에 다시 보내요",
   resend_daily_quota_exceeded: "Resend 하루 발송 한도를 넘었어요",
   resend_monthly_quota_exceeded: "Resend 한 달 발송 한도를 넘었어요",
@@ -121,10 +117,20 @@ const ERROR_LABEL: Record<string, string> = {
   stale_not_delivered: "대행사 조회 결과 가지 않아서 다시 보냈어요",
 };
 
+/** Resend 키 오류(resend_<상태>_api_key) — 상태 → 운영자가 읽는 말 */
+const RESEND_KEY_STATE_LABEL: Record<string, string> = {
+  missing: "Resend 키가 없어요",
+  invalid: "Resend 키가 틀렸어요",
+  restricted: "Resend 키에 보내기 권한이 없어요",
+  suspended: "Resend 키가 정지됐어요",
+};
+
 export function errorCodeLabel(code: string | null): string {
   if (!code) return "—";
   const label = ERROR_LABEL[code];
   if (label) return label;
+  const keyState = /^resend_([a-z]+)_api_key$/.exec(code)?.[1];
+  if (keyState && RESEND_KEY_STATE_LABEL[keyState]) return RESEND_KEY_STATE_LABEL[keyState];
   // 표에 없는 Resend 오류는 코드를 그대로 붙여 무엇이 났는지 남긴다
   const http = /^resend_http_(\d{3})$/.exec(code);
   if (http) return `Resend 오류(응답 ${http[1]})`;

@@ -13,7 +13,7 @@ function fakeFetch(status: number, body: unknown, calls: Call[] = []) {
   };
 }
 
-const CONFIG = { transport: { kind: "resend" as const, apiKey: "re_secret" }, from: "팬꾹 <notice@mail.fankkuk.com>", replyTo: "support@fankkuk.com" };
+const CONFIG = { transport: { kind: "resend" as const, apiKey: "re_x" }, from: "팬꾹 <notice@mail.fankkuk.com>", replyTo: "support@fankkuk.com" };
 const MAIL = { to: "haru@example.com", subject: "제목", text: "본문" };
 
 async function failure(status: number, body: unknown): Promise<MailError> {
@@ -39,7 +39,7 @@ describe("메일 보내기 — Resend", () => {
       text: "본문",
     });
     const headers = f.calls[0]!.init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer re_secret");
+    expect(headers.Authorization).toBe("Bearer re_x");
     // User-Agent 가 없으면 Resend 가 403 으로 거부한다
     expect(headers["User-Agent"]).toBeTruthy();
     expect(headers["Idempotency-Key"]).toBeUndefined();
@@ -64,7 +64,7 @@ describe("메일 보내기 — Resend", () => {
     const err = await failure(403, { name: "validation_error", message: "haru@example.com domain not verified" });
     expect(err.code).toBe("resend_validation_error");
     expect(err.message).not.toContain("haru@example.com");
-    expect(err.message).not.toContain("re_secret");
+    expect(err.message).not.toContain("re_x");
     expect((await failure(429, { name: "rate_limit_exceeded" })).code).toBe("resend_rate_limit_exceeded");
   });
 
