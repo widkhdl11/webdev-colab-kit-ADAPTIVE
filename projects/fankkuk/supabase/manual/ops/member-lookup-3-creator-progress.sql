@@ -10,6 +10,10 @@
 --        채널 확인 요청                                                  → verify_* (요청이 없으면 verify_requests = 0)
 --   확인됨(크리에이터 찾기에 나옴)                                       → identity_verified
 -- 「채널 인증 요청이 안 왔다」면 verify_requests = 0 이고, 그 앞 칸 중 처음 빈 곳이 멈춘 단계다.
+-- last_stop: 2026-12-03 부터 남는 멈춤 기록의 마지막 줄(creator-verification INV-V23)
+--   later_channel_new = 채널 만들기 전 「나중에 하기」 · later_channel_made = 채널 확인 칸에서 「나중에 하기」
+--   verify_refused:<코드> = 확인 요청 거절 — url_shape 주소 꼴 틀림 · url_unsupported 받지 않는 플랫폼 · fkv05 이미 등록된 채널 · fkv06 이미 확인 중인 채널 · fkv04 요청 횟수 다 씀 · fkv17 팬꾹 링크 없음
+--   (이 칸은 마이그레이션 20261203000010 을 운영에 적용한 뒤에만 쓸 수 있다)
 
 select p.login_id,
        to_char(p.created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')        as joined_at,
@@ -23,7 +27,9 @@ select p.login_id,
        la.status                                                                     as verify_status,   -- 확인 대기는 posted
        to_char(la.issued_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')         as verify_requested_at,
        la.reason_code                                                                as verify_reason,
-       cr.identity_verified
+       cr.identity_verified,
+       (select s.event || coalesce(':' || s.code, '') || ' · ' || to_char(s.at at time zone 'Asia/Seoul', 'MM-DD HH24:MI')
+          from public.creator_signup_stops s where s.account_id = p.id order by s.at desc limit 1) as last_stop
   from public.profiles p
   left join auth.users u on u.id = p.id
   left join public.creators cr on cr.profile_id = p.id

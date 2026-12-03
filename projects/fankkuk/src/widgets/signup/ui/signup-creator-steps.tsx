@@ -6,6 +6,7 @@ import { channelStepDone, myVerificationPanel, type MyVerification, type MyVerif
 import { CREATOR_HOME } from "@/entities/session/model/home-path";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
 import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
+import { sendSignupStop } from "@/features/creator-signup-stop/api/send-signup-stop";
 import { ChannelCreateForm, ChannelMadeSummary } from "./channel-create-form";
 import { SignupAddressStep } from "./signup-address-step";
 import { KakaoDoneCard } from "./signup-kakao-step";
@@ -128,7 +129,8 @@ function ChannelStep({ verification, channel }: { verification: Verification; ch
             )}
             <div className={[s["step-actions"], done ? s["no-prev"] : ""].filter(Boolean).join(" ")}>
               {done ? null : (
-                <Link className="btn btn--line" href={CREATOR_HOME}>
+                // creator-verification INV-V23: 어디서 멈췄는지 남긴다(채널 만들기 전·뒤) — 기록은 이동을 기다리게 하지 않는다
+                <Link className="btn btn--line" href={CREATOR_HOME} onClick={() => sendSignupStop(channel.kind === "none" ? "later_channel_new" : "later_channel_made")}>
                   나중에 하기
                 </Link>
               )}

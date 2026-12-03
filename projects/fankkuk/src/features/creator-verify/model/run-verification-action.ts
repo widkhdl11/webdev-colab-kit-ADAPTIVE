@@ -78,6 +78,19 @@ async function loginConfirm(deps: VerificationActionDeps, userId: string, url: s
   return errorReply(error.code);
 }
 
+/**
+ * INV-V23: 거절된 확인 요청을 멈춤 기록에 코드로 남긴다 — 본인 세션으로(DB 가 토큰의 크리에이터로 쓴다), 주소 원문은 넘기지 않는다.
+ * 기록이 실패해도 거절 응답은 바뀌지 않는다(던지지 않는다).
+ */
+async function recordRefusal(deps: VerificationActionDeps, code: string): Promise<void> {
+  try {
+    const { error } = await deps.session.rpc("record_creator_signup_stop", { p_event: "verify_refused", p_code: code.toLowerCase() });
+    if (error) console.error(`멈춤 기록을 남기지 못했다: ${error.code ?? "코드 없음"}`);
+  } catch {
+    console.error("멈춤 기록을 남기지 못했다");
+  }
+}
+
 async function sessionCall(deps: VerificationActionDeps, fn: string, args: Record<string, unknown>): Promise<JsonReply> {
   const { error } = await deps.session.rpc(fn, args);
   return error ? errorReply(error.code) : OK;
@@ -93,8 +106,15 @@ export async function runVerificationAction(deps: VerificationActionDeps, body: 
     case "request": {
       // INV-V2: 앱 서버 입력 검사 — DB 가 같은 규칙으로 다시 본다. 넘기는 주소는 다시 만든 주소다.
       const parsed = parseChannelUrl(d.channelUrl);
-      if (!parsed.ok) return { status: 400, body: { message: CHANNEL_URL_MESSAGE[parsed.reason] } };
-      return sessionCall(deps, "request_creator_verification", { p_channel_url: parsed.channel.channelUrl });
+      if (!parsed.ok) {
+        await recordRefusal(deps, `url_${parsed.reason}`);
+        return { status: 400, body: { message: CHANNEL_URL_MESSAGE[parsed.reason] } };
+      }
+      const { error } = await deps.session.rpc("request_creator_verification", { p_channel_url: parsed.channel.channelUrl });
+      if (!error) return OK;
+      // 거절 코드는 DB 의 오류 코드(FKV… · 22023 …)만 — 코드가 없으면 기록하지 않는다
+      if (error.code && /^[A-Za-z0-9_]{1,40}$/.test(error.code)) await recordRefusal(deps, error.code);
+      return errorReply(error.code);
     }
     case "withdraw":
       return sessionCall(deps, "withdraw_creator_verification", { p_application_id: d.applicationId });

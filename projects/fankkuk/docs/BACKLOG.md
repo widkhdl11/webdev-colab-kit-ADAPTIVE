@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **회원 상세에 크리에이터 멈춤 기록 보이기** (2026-12-03) — 기록은 쌓이기 시작함(creator-verification INV-V23, 표 `creator_signup_stops`, 운영자 읽기 함수 `admin_creator_signup_stops`). 회원 상세 화면을 다른 세션이 고치던 중이라 표시는 미룸 — 그때까지는 `supabase/manual/ops/member-lookup-3-creator-progress.sql` 의 last_stop 칸으로 본다 · 되살릴 조건: 회원 상세 화면 작업이 커밋된 뒤
 - [x] **[출시 전 필수] Resend 메일을 켜기 전에 처리방침 6항 「국외 이전」을 고친다** (2026-12-03 같은 날 끝남 — 일본 발송·미국 기록 저장으로 이전 표를 넣음. 메일 작업에서 도쿄 말고 다른 지역을 고르면 6항 「이전 국가」를 같이 고친다) (2026-12-03, 메일 발송 업체 Resend 결정) — 지금 6항은 「Supabase·Vercel 은 서울 리전, 개인정보를 국외로 이전하지 않습니다」다. Resend 는 미국 회사(Plus Five Five, Inc.)라 메일을 보내면 이메일 주소·메일 내용이 국외로 간다. 개인정보보호법 제28조의8 이 요구하는 항목(이전받는 자와 연락처·국가·항목·시기와 방법·목적·보유 기간·거부 방법과 그 결과)으로 다시 쓴다. 정할 것: Resend 에서 고를 발송 지역(국가가 이것으로 정해짐), Resend 의 발송 기록 보관 기간. `src/widgets/legal/model/privacy-doc.ts` 6항 · 되살릴 조건: 메일 작업에서 지역을 고를 때
 - [ ] **로지아이 흔적 걷기** (2026-12-03, DECISIONS 12-02 「로지아이를 쓰지 않는다」) — 대신 쓰는 경로는 CJ대한통운 택배기사 개인 계약(12-03) — 처리방침 위탁업체는 12-03 고침. 남은 것은 기사님 계약 단가·집하 시각·송장 발급 방식을 알아야 고친다. 코드: `src/shared/config/courier.ts` · `src/entities/payment/model/carrier-pricing.ts`(요금 원가) · `monthly-shipments.ts`(월 30건 경고) · `src/features/invoice-print/model/excel-recipient-phone.ts` · `surcharge-region.ts` · `safe-number-api.ts`. 문서: `docs/ops/courier-daily-routine.md` · `docs/courier-contract-checklist.md` · PRODUCT·스펙 address-protection·admin-console 의 로지아이 언급 · 되살릴 조건: 사용자가 계약 단가·집하 시각·송장 발급 방식을 줄 때
 
