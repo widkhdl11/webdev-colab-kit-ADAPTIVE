@@ -300,10 +300,30 @@ export function privacyDoc(info: SiteInfo = SITE_INFO): LegalDoc {
       title: "6. 국외 이전",
       tags: ["맡기는 곳"],
       blocks: [
-        {
-          kind: "text",
-          text: "데이터 저장 및 처리에 사용하는 Supabase와 Vercel 서버는 서울 리전에 있습니다. 개인정보를 국외로 이전하지 않습니다.",
-        },
+        // 2026-12-03 메일 발송 업체 Resend 결정 — 메일을 보내면 이메일 주소·메일 내용이 국외로 간다(개인정보보호법 제28조의8 항목).
+        // 발송 지역은 한국에서 Resend 가 자동으로 고르는 도쿄, 발송 기록은 지역과 관계없이 미국 저장(Resend 「Choosing a Region」).
+        ...(info.vendors.mail.trim() === ""
+          ? [{ kind: "text" as const, text: "데이터 저장 및 처리에 사용하는 Supabase와 Vercel 서버는 서울 리전에 있습니다. 개인정보를 국외로 이전하지 않습니다." }]
+          : [
+              { kind: "text" as const, text: "데이터 저장 및 처리에 사용하는 Supabase와 Vercel 서버는 서울 리전에 있습니다. 메일 발송을 위해 다음과 같이 개인정보를 국외로 이전합니다." },
+              {
+                kind: "rows" as const,
+                rows: [
+                  {
+                    title: info.vendors.mail,
+                    fields: [
+                      ["연락처", "support@resend.com"],
+                      ["이전 국가", "일본(메일 발송), 미국(발송 기록 저장)"],
+                      ["이전 항목", "받는 사람 이메일 주소, 메일 내용(닉네임, 주문번호 등 알림 내용)"],
+                      ["이전 시기와 방법", "메일을 보낼 때마다 암호화된 통신으로 전송"],
+                      ["이전 목적", "확인 메일과 알림 메일 발송"],
+                      ["보유 기간", "발송에 필요한 기간 동안 보관하며, 위탁 계약이 끝나면 파기"],
+                      ["거부 방법", "고객센터로 요청할 수 있습니다. 거부하면 확인 메일을 받을 수 없어 이메일 확인이 필요한 가입·계정 기능을 이용할 수 없습니다."],
+                    ] as [string, string][],
+                  },
+                ],
+              },
+            ]),
       ],
     },
     {
