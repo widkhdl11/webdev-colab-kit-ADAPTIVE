@@ -444,6 +444,8 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
       expect(text(id)).toContain("이메일 알림은 계정 설정 페이지에서 설정해 주세요.");
       expect(text(id)).not.toContain("수신 설정과 관계없이");
     }
+    // 일꾼은 HTML판도 넘긴다 — 메일 앱에서는 링크 이름이 눌리는 판(2026-12-03)
+    for (const id of ["must", "optional"]) expect(email.sent.find((m) => m.outboxId === id)!.html).toMatch(/<a href="[^"]+"[^>]*>계정 설정<\/a>/);
   });
 
   it("INV-N6 (실패경로): 꺼낸 줄에 must_deliver 가 없으면 꼴이 다른 줄이라 보내지 않는다", async () => {

@@ -360,6 +360,13 @@ describe("알림 링크 (INV-N9)", () => {
   });
 
   it("메일 틀(2026-12-03): 첫 줄은 「안녕하세요, 닉네임님.」과 빈 줄, 링크 위에는 버튼 이름 한 줄", () => {
+    // HTML판: 버튼 이름·계정 설정·1:1 문의가 눌리는 링크이고, 주소는 글자로 드러나지 않는다
+    for (const kind of SENDABLE) {
+      const b = buildNotificationBody(inputFor(kind));
+      expect([kind, b.html.includes(`<a href="${b.link}"`) && b.html.includes(`>${b.buttonLabel}</a>`)]).toEqual([kind, true]);
+      expect([kind, />계정 설정<\/a>/.test(b.html), />1:1 문의<\/a>/.test(b.html)]).toEqual([kind, true, true]);
+      expect([kind, b.html.replace(/href="[^"]*"/g, "").includes("https://")]).toEqual([kind, false]);
+    }
     for (const kind of SENDABLE) {
       const b = buildNotificationBody(inputFor(kind));
       const lines = b.text.split("\n");

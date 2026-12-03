@@ -16,6 +16,8 @@ export type ChannelMessage = {
   to: string;
   subject: string;
   text: string;
+  /** 메일만 — HTML판(링크 이름이 눌리는 링크). 카카오는 쓰지 않는다 */
+  html?: string;
   /** 카카오만 — 그 종류의 승인된 템플릿 코드(INV-N7) */
   templateCode: string | null;
   /** 카카오만 — 알림톡 변수(템플릿 문서의 `#{이름}` 그대로, lib/alimtalk-body) */
@@ -47,11 +49,11 @@ export const FAKE_KAKAO_INBOX = "kakao-fake@fankkuk.test";
 function emailChannel(sendMail: SendMail, fake: boolean): NotificationChannel {
   return {
     fake,
-    async send({ outboxId, to, subject, text }) {
+    async send({ outboxId, to, subject, text, html }) {
       let receipt;
       try {
         // 줄 id 를 같은 메일의 이름으로 넘긴다 — 결과를 모른 채 멈춘 줄을 다시 보내도(INV-N5) 메일 서비스가 한 번만 보낸다
-        receipt = await sendMail({ to, subject, text, idempotencyKey: `notification-${outboxId}` });
+        receipt = await sendMail({ to, subject, text, ...(html ? { html } : {}), idempotencyKey: `notification-${outboxId}` });
       } catch (e) {
         // 메일 서비스가 준 오류 이름만 코드로(이미 소문자·숫자·밑줄 40자) — 오류 문장은 넘기지 않는다(INV-N10)
         throw new ChannelError(e instanceof MailError ? e.code : "mail_error");

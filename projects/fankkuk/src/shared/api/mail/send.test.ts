@@ -24,6 +24,15 @@ async function failure(status: number, body: unknown): Promise<MailError> {
 }
 
 describe("메일 보내기 — Resend", () => {
+  it("HTML판이 있으면 html 로 함께 보내고, 없으면 html 칸을 넣지 않는다", async () => {
+    const f = fakeFetch(200, { id: "msg-h" });
+    await createMailSender(CONFIG, { fetch: f.fetch })({ ...MAIL, html: "<p>본문</p>" });
+    expect(JSON.parse(String(f.calls[0]!.init.body)).html).toBe("<p>본문</p>");
+    const g = fakeFetch(200, { id: "msg-t" });
+    await createMailSender(CONFIG, { fetch: g.fetch })(MAIL);
+    expect("html" in JSON.parse(String(g.calls[0]!.init.body))).toBe(false);
+  });
+
   it("보내는 사람·답장 주소·받는 사람 하나·제목·본문을 보내고, 서비스가 준 id 를 돌려준다", async () => {
     const f = fakeFetch(200, { id: "msg-1" });
     const receipt = await createMailSender(CONFIG, { fetch: f.fetch })(MAIL);

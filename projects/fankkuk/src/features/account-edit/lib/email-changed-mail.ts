@@ -1,3 +1,4 @@
+import { mailHtml, mailText, type MailLine } from "@/shared/api/mail/compose";
 import type { OutgoingMail } from "@/shared/api/mail/send";
 import { mailFooterLines } from "@/shared/config/mail-footer";
 
@@ -9,17 +10,14 @@ import { mailFooterLines } from "@/shared/config/mail-footer";
 export type EmailChangedMailInput = { to: string; nickname: string; appOrigin: string };
 
 export function buildEmailChangedMail({ to, nickname, appOrigin }: EmailChangedMailInput): OutgoingMail {
-  return {
-    to,
-    subject: "[팬꾹] 이메일 주소가 변경되었습니다",
-    text: [
-      `안녕하세요, ${nickname}님.`,
-      "팬꾹 계정의 이메일 주소가 변경되었습니다.",
-      "앞으로 팬꾹 메일은 새 주소로 보내 드립니다.",
-      "",
-      "본인이 변경하지 않았다면 이 메일에 회신해 주세요.",
-      "",
-      ...mailFooterLines(appOrigin, "fan", { settings: false }),
-    ].join("\n"),
-  };
+  const lines: MailLine[] = [
+    `안녕하세요, ${nickname}님.`,
+    "팬꾹 계정의 이메일 주소가 변경되었습니다.",
+    "앞으로 팬꾹 메일은 새 주소로 보내 드립니다.",
+    "",
+    "본인이 변경하지 않았다면 이 메일에 회신해 주세요.",
+    "",
+    ...mailFooterLines(appOrigin, "fan", { settings: false }),
+  ];
+  return { to, subject: "[팬꾹] 이메일 주소가 변경되었습니다", text: mailText(lines), html: mailHtml(lines) };
 }

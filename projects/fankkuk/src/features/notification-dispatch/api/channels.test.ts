@@ -15,6 +15,13 @@ function mailbox() {
 const MESSAGE = { outboxId: "8d0c3a8e-1111-4222-8333-444455556666", to: "haru@example.com", subject: "[팬꾹] 제목", text: "본문", templateCode: null, variables: null };
 
 describe("알림 발송 통로 고르기 (INV-N11)", () => {
+  it("메일 통로는 HTML판도 그대로 넘긴다(링크 이름이 눌리는 판, 2026-12-03)", async () => {
+    const box = mailbox();
+    const ch = chooseNotificationChannels({ NODE_ENV: "production" }, { sendMail: box.sendMail, hasKakaoTemplates: false });
+    await ch.email.send({ ...MESSAGE, html: "<p>본문</p>" });
+    expect(box.sent[0]!.html).toBe("<p>본문</p>");
+  });
+
   it("INV-N11: 로컬에서는 카카오 자리에 가짜 통로 — 메일 확인 화면으로 보내고 가짜로 표시한다", async () => {
     const box = mailbox();
     const ch = chooseNotificationChannels({ NODE_ENV: "development" }, { sendMail: box.sendMail, hasKakaoTemplates: true });

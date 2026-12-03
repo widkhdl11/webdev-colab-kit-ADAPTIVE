@@ -55,7 +55,7 @@ const HEAD = `# 이메일 문구 모음
 > - 메일 끝 안내(알림 설정·1:1 문의 링크): \`src/shared/config/mail-footer.ts\`
 > - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
 >
-> 메일은 모두 글자(텍스트)로만 보낸다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
+> 메일은 텍스트판과 HTML판을 함께 보낸다(\`src/shared/api/mail/compose.ts\`). 이 문서는 텍스트판이고, HTML판은 같은 내용에서 링크 이름(「선물 보기」「계정 설정」「1:1 문의」 등)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
 > 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
 > 배송 중(\`in_transit\`)·수령(\`delivered\`) 알림은 아직 보내는 경로가 없어 본문이 없다.
 

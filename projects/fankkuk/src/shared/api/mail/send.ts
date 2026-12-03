@@ -11,6 +11,8 @@ export type OutgoingMail = {
   to: string;
   subject: string;
   text: string;
+  /** HTML판(있으면 함께 보낸다 — 메일 앱이 HTML 을 보여 주면 이쪽, 아니면 text). compose.ts 의 mailHtml 로 만든다 */
+  html?: string;
   /** 같은 메일이 두 번 가지 않게 하는 이름 — 같은 이름으로 24시간 안에 다시 보내면 서비스가 한 번만 보낸다(Resend Idempotency-Key). */
   idempotencyKey?: string;
 };
@@ -51,7 +53,7 @@ function resendSender(apiKey: string, from: string, replyTo: string, fetchImpl: 
         method: "POST",
         headers,
         // 받는 사람은 주소 하나로만 — 배열로 감싸 쉼표 목록으로 해석될 자리를 없앤다
-        body: JSON.stringify({ from, to: [mail.to], reply_to: replyTo, subject: mail.subject, text: mail.text }),
+        body: JSON.stringify({ from, to: [mail.to], reply_to: replyTo, subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}) }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
@@ -77,7 +79,7 @@ function localSender(host: string, port: number, from: string, replyTo: string):
   const transport = createTransport({ host, port, secure: false, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: TIMEOUT_MS });
   return async (mail) => {
     try {
-      await transport.sendMail({ from, replyTo, to: { name: "", address: mail.to }, subject: mail.subject, text: mail.text });
+      await transport.sendMail({ from, replyTo, to: { name: "", address: mail.to }, subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}) });
     } catch {
       throw new MailError("local_smtp_error");
     }

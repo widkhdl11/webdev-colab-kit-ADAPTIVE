@@ -1,3 +1,4 @@
+import { mailHtml, mailText, type MailLine } from "@/shared/api/mail/compose";
 import type { OutgoingMail } from "@/shared/api/mail/send";
 import { mailFooterLines, type MailAudience } from "@/shared/config/mail-footer";
 
@@ -10,21 +11,17 @@ import { mailFooterLines, type MailAudience } from "@/shared/config/mail-footer"
 export type SignupMailInput = { to: string; nickname: string | null; role: MailAudience; appOrigin: string };
 
 export function buildSignupMail({ to, nickname, role, appOrigin }: SignupMailInput): OutgoingMail {
-  return {
-    to,
-    subject: "[팬꾹] 가입을 환영합니다",
-    text: [
-      nickname ? `안녕하세요, ${nickname}님.` : "안녕하세요.",
-      "팬꾹에 가입해 주셔서 감사합니다.",
-      "",
-      "앞으로 선물 소식은 카카오톡과 이 메일로 함께 알려 드립니다.",
-      "",
-      "팬꾹 바로가기",
-      appOrigin,
-      "",
-      "본인이 가입하지 않았다면 이 메일에 회신해 주세요.",
-      "",
-      ...mailFooterLines(appOrigin, role),
-    ].join("\n"),
-  };
+  const lines: MailLine[] = [
+    nickname ? `안녕하세요, ${nickname}님.` : "안녕하세요.",
+    "팬꾹에 가입해 주셔서 감사합니다.",
+    "",
+    "앞으로 선물 소식은 카카오톡과 이 메일로 함께 알려 드립니다.",
+    "",
+    { text: "팬꾹 바로가기", href: appOrigin },
+    "",
+    "본인이 가입하지 않았다면 이 메일에 회신해 주세요.",
+    "",
+    ...mailFooterLines(appOrigin, role),
+  ];
+  return { to, subject: "[팬꾹] 가입을 환영합니다", text: mailText(lines), html: mailHtml(lines) };
 }

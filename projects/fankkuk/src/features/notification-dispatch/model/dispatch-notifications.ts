@@ -180,7 +180,7 @@ async function sendRow(deps: DispatchDeps, origin: string, channels: Notificatio
   }
 
   try {
-    const { providerMessageId } = await channel.send({ outboxId: row.id, to, subject: body.subject, text: body.text, templateCode, variables });
+    const { providerMessageId } = await channel.send({ outboxId: row.id, to, subject: body.subject, text: body.text, html: body.html, templateCode, variables });
     return { outcome: "sent", providerMessageId, fake: channel.fake };
   } catch (e) {
     return { outcome: "error", code: e instanceof ChannelError ? e.code : "send_failed" };
