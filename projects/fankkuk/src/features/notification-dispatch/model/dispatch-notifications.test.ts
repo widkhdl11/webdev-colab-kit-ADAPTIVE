@@ -234,7 +234,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     const { admin } = fakeAdmin({ rows: [APPROVAL_ROW], contacts: { "row-1": "haru@example.com" } });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
     expect(email.sent[0]!.text).toContain("승인 대기: 총 3건");
-    expect(email.sent[0]!.text).toContain("별빛님 외 1명이 선물을 보내려고 승인을 요청했습니다.");
+    expect(email.sent[0]!.text).toContain("별빛님 외 1명이 선물을 보내기 위해 승인을 요청했습니다.");
     expect(email.sent[0]!.text).toContain("하루님");
     expect(email.sent[0]!.text).toContain("/creator/actions");
     expect(email.sent[0]!.text).not.toMatch(/달토끼|꽃|2개|FC-7K3M9/);
@@ -359,7 +359,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     const { admin } = fakeAdmin({ rows: [{ ...APPROVAL_ROW, kind: "approval_reminder", round: 1, waiting_count: 3, days_left: 1 }], contacts: { "row-1": "haru@example.com" } });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
     expect(email.sent[0]!.subject).toBe("[팬꾹] 선물 승인 기한 안내");
-    expect(email.sent[0]!.text).toContain("별빛님 외 1명이 요청한 선물 승인이 아직 대기 중입니다.\n승인 대기: 총 3건\n1일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.");
+    expect(email.sent[0]!.text).toContain("별빛님 외 1명의 선물 요청이 아직 승인 대기 중입니다.\n승인 대기: 총 3건\n1일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.");
   });
 
   it("INV-NB5 (S5): 하루 묶음 줄은 주문번호 없이 소식 건수로 — 크리에이터가 받으면 처리할 일 링크", async () => {
@@ -367,8 +367,8 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     const digest: Row = { ...ROW, kind: "status_digest", order_no: null, item_count: 2, recipient_is_creator: true };
     const { admin, calls } = fakeAdmin({ rows: [digest], contacts: { "row-1": "a@example.com" } });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
-    expect(email.sent[0]!.subject).toBe("[팬꾹] 새 선물 소식");
-    expect(email.sent[0]!.text).toContain("새 선물 소식 2건이 있습니다.");
+    expect(email.sent[0]!.subject).toBe("[팬꾹] 선물 진행 상황 안내");
+    expect(email.sent[0]!.text).toContain("새로 확인할 선물 소식이 2건 있습니다.");
     expect(email.sent[0]!.text).toContain("https://fankkuk.example.com/creator/actions");
     expect(finishes(calls).map((f) => (f as { p_outcome: string }).p_outcome)).toEqual(["sent"]);
   });
@@ -422,8 +422,8 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
     const subject = (id: string) => email.sent.find((m) => m.outboxId === id)?.subject;
-    expect(subject("declined")).toBe("[팬꾹] 크리에이터가 선물 수령을 거절했습니다");
-    expect(subject("expired")).toBe("[팬꾹] 보낸 선물의 승인 기한이 지나 자동 반려되었습니다");
+    expect(subject("declined")).toBe("[팬꾹] 선물 수령 거절 안내");
+    expect(subject("expired")).toBe("[팬꾹] 선물 승인 기한 만료 안내");
     expect(subject("missing")).toBeUndefined();
     const missing = finishes(calls).find((a) => (a as { p_id: string }).p_id === "missing") as { p_outcome: string; p_error_code: string };
     expect(`${missing.p_outcome}:${missing.p_error_code}`).toBe("skipped:body_unavailable");

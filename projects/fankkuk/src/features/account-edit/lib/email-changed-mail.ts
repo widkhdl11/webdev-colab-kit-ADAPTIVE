@@ -12,12 +12,12 @@ export type EmailChangedMailInput = { to: string; nickname: string; appOrigin: s
 export function buildEmailChangedMail({ to, nickname, appOrigin }: EmailChangedMailInput): OutgoingMail {
   const lines: MailLine[] = [
     `안녕하세요, ${nickname}님.`,
-    "팬꾹 계정의 이메일 주소가 변경되었습니다.",
-    "앞으로 팬꾹 메일은 새 주소로 보내 드립니다.",
+    "계정에 등록된 이메일 주소가 변경되었습니다.",
+    "앞으로 팬꾹에서 보내는 메일은 새 이메일 주소로 발송됩니다.",
     "",
     "본인이 변경하지 않았다면 이 메일에 회신해 주세요.",
     "",
     ...mailFooterLines(appOrigin, "fan", { settings: false }),
   ];
-  return { to, subject: "[팬꾹] 이메일 주소가 변경되었습니다", text: mailText(lines), html: mailHtml(lines) };
+  return { to, subject: "[팬꾹] 계정 이메일 변경 안내", text: mailText(lines), html: mailHtml(lines) };
 }

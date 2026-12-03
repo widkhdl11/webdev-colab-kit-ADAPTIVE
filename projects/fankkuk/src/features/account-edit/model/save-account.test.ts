@@ -121,7 +121,7 @@ describe("내 정보 저장", () => {
     expect(t.session.calls).toEqual([READ, UPDATE_ARGS]);
     expect(t.sent).toHaveLength(1);
     expect(t.sent[0]!.to).toBe("old@example.com");
-    expect(t.sent[0]!.subject).toBe("[팬꾹] 이메일 주소가 변경되었습니다");
+    expect(t.sent[0]!.subject).toBe("[팬꾹] 계정 이메일 변경 안내");
     expect(t.sent[0]!.text).not.toContain("b@example.com");
     expect(t.sent[0]!.text).not.toContain("/me/email/confirm");
   });

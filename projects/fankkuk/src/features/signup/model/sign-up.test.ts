@@ -139,7 +139,7 @@ describe("가입 — 정상 경로", () => {
     expect(h.rpcCalls.filter((c) => c.fn === "issue_email_verification")).toEqual([]);
     expect(h.mails).toHaveLength(1);
     expect(h.mails[0]!.to).toBe("new.fan@example.com");
-    expect(h.mails[0]!.subject).toBe("[팬꾹] 가입을 환영합니다");
+    expect(h.mails[0]!.subject).toBe("[팬꾹] 가입 완료 안내");
     expect(h.mails[0]!.text).not.toContain("/me/email/confirm");
     expect(h.mails[0]!.text).not.toMatch(/5555|6666|010/);
   });

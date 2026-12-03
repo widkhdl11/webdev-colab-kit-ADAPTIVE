@@ -15,7 +15,7 @@ export function buildSignupMail({ to, nickname, role, appOrigin }: SignupMailInp
     nickname ? `안녕하세요, ${nickname}님.` : "안녕하세요.",
     "팬꾹에 가입해 주셔서 감사합니다.",
     "",
-    "앞으로 선물 소식은 카카오톡과 이 메일로 함께 알려 드립니다.",
+    "선물 소식은 카카오톡과 이메일로 안내해 드립니다.",
     "",
     { text: "팬꾹 바로가기", href: appOrigin },
     "",
@@ -23,5 +23,5 @@ export function buildSignupMail({ to, nickname, role, appOrigin }: SignupMailInp
     "",
     ...mailFooterLines(appOrigin, role),
   ];
-  return { to, subject: "[팬꾹] 가입을 환영합니다", text: mailText(lines), html: mailHtml(lines) };
+  return { to, subject: "[팬꾹] 가입 완료 안내", text: mailText(lines), html: mailHtml(lines) };
 }

@@ -1,6 +1,5 @@
 import { giftDetailHref } from "@/entities/action-item/model/action-items";
 import { NOTIFICATION_POLICY, type NotificationAudience, type NotificationKind } from "@/entities/notification/model/delivery-policy";
-import { DECLINED_PHRASE, EXPIRED_TEXT } from "@/entities/order/ui/fan-stage-copy";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { approvalSenderLabel } from "@/entities/notification/model/sender-label";
@@ -103,15 +102,9 @@ export type NotificationBody = { subject: string; text: string; html: string; bu
 
 const ORDER_NO = /^[A-Z0-9][A-Z0-9-]{0,39}$/;
 
-/** 메일 끝 — 선물 내용을 적지 않는 이유 한 줄(INV-N1). 그 뒤에 알림 설정·1:1 문의 링크(shared/config/mail-footer, 2026-12-03). */
-const NO_DETAIL = "선물 내용은 메일에 적지 않습니다. 로그인한 뒤 위 링크에서 확인해 주세요.";
-
-/** 팬이 보낸 선물의 단계 알림 — 제목과 첫 문장 */
-const FAN_STEP = {
-  arrived: ["[팬꾹] 선물 도착 완료", "보내신 선물이 팬꾹에 도착했습니다."],
-  inspected: ["[팬꾹] 선물 검수 완료", "보내신 선물의 검수가 완료되었습니다."],
-  shipped: ["[팬꾹] 선물 출고 완료", "보내신 선물이 팬꾹에서 출고 처리되었습니다. 택배사 인계 후 배송이 진행됩니다."],
-} as const;
+/** 메일 끝 — 선물 내용을 적지 않는다는 안내(INV-N1). 링크가 그 선물을 가리키지 않는 종류(결제 취소 → 새로 등록)는 둘째 줄을 뺀다. 그 뒤에 알림 설정·1:1 문의 링크(shared/config/mail-footer). */
+const NO_DETAIL = "선물의 자세한 내용은 메일에 포함하지 않습니다.";
+const SEE_LINK = "로그인 후 위 링크에서 확인해 주세요.";
 
 /** 역조공 주문번호(RG-…)인가 — 역조공 상자 도착 알림은 보낸 크리에이터의 「보낸 역조공」 화면으로 잇는다 */
 const REVGIFT_ORDER_NO = /^RG-/;
@@ -136,30 +129,29 @@ function draftOf(
   { kind, round, nickname, waitingCount, daysLeft, itemCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt }: NotificationBodyInput,
   orderNo: string,
 ): Draft {
+  // 2026-12-03 문구 다듬기(사용자가 GPT 로 다듬은 안을 반영) — 사실(기한·조건·환불 범위)은 그대로, 메일 문장만. 알림톡 문장(검수본)은 따로 그대로다.
+  // 첫 줄(greet)은 메일 틀이 「안녕하세요, 닉네임님.」으로 바꾼다(buildNotificationBody).
   const greet = `${nickname}님,`;
   const order = `주문번호 ${orderNo}`;
   switch (kind) {
     case "approval_request": {
-      // 창 첫 통(1)과 끝 통(2)은 같은 본문 — 보낸 팬은 그 통에 새로 묶인 요청, 건수는 그때의 대기 전체(INV-NB1·NB3). 승인은 처리할 일의 승인 대기 목록에서 한 건씩(INV-NB4).
-      // 문장은 알림톡 템플릿 2절과 같다(INV-N7). 보낸 팬 이름이 비면(꺼내는 함수가 옛 정의일 때) 이메일은 이름 없는 문장으로 간다 —
-      // 꼭 가는 알림이라 이메일까지 막으면 크리에이터가 요청을 모른 채 자동 반려된다. 알림톡은 이름이 비면 가지 않는다(alimtalk-body)
       const waiting = positiveCount(waitingCount);
       if (waiting === null) throw new Error("승인 요청 알림에 승인 대기 건수가 없다");
       const sender = approvalSenderLabel(senderName, senderCount);
       return {
-        subject: "[팬꾹] 새 선물 승인 요청",
+        subject: "[팬꾹] 선물 승인 요청 안내",
         lines: [
           greet,
-          sender ? `${sender}이 선물을 보내려고 승인을 요청했습니다.` : "팬이 선물을 보내려고 승인을 요청했습니다.",
+          sender ? `${sender}이 선물을 보내기 위해 승인을 요청했습니다.` : "팬이 선물을 보내기 위해 승인을 요청했습니다.",
           `승인 대기: 총 ${waiting}건`,
-          `승인 화면에서 선물 내용을 확인하고 승인 또는 거절해 주세요. ${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.`,
+          "선물 내용을 확인한 뒤 승인하거나 거절해 주세요.",
+          `${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.`,
         ],
         buttonLabel: "승인 화면 열기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     }
     case "approval_reminder": {
-      // 3일째·6일째 같은 본문(INV-NB2) — 일수는 가장 빨리 자동 반려될 건 기준, 보낸 팬은 지금 대기 중인 요청(그 건의 팬이 앞). 문장은 템플릿 3절과 같다
       const waiting = positiveCount(waitingCount);
       const days = positiveCount(daysLeft);
       if (waiting === null || days === null) throw new Error("승인 재알림에 승인 대기 건수·남은 일수가 없다");
@@ -168,84 +160,91 @@ function draftOf(
         subject: "[팬꾹] 선물 승인 기한 안내",
         lines: [
           greet,
-          sender ? `${sender}이 요청한 선물 승인이 아직 대기 중입니다.` : "팬이 요청한 선물 승인이 아직 대기 중입니다.",
+          sender ? `${sender}의 선물 요청이 아직 승인 대기 중입니다.` : "팬의 선물 요청이 아직 승인 대기 중입니다.",
           `승인 대기: 총 ${waiting}건`,
           `${days}일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.`,
+          "선물 내용을 확인한 뒤 승인하거나 거절해 주세요.",
         ],
         buttonLabel: "승인 화면 열기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     }
     case "status_digest": {
-      // 어느 선물의 무슨 소식인지는 넣지 않는다 — 건수만(INV-NB3)
       const items = positiveCount(itemCount);
       if (items === null) throw new Error("하루 묶음에 소식 건수가 없다");
       return {
-        subject: "[팬꾹] 새 선물 소식",
-        lines: [greet, `새 선물 소식 ${items}건이 있습니다.`, "선물 진행 상황은 로그인 후 확인해 주세요."],
+        subject: "[팬꾹] 선물 진행 상황 안내",
+        lines: [greet, `새로 확인할 선물 소식이 ${items}건 있습니다.`, "로그인 후 선물별 진행 상황을 확인해 주세요."],
         buttonLabel: "선물 보기",
         path: recipientIsCreator ? CREATOR_ACTION_CENTER_HREF : "/gifts",
       };
     }
     case "arrived":
+      return { subject: "[팬꾹] 선물 입고 안내", lines: [greet, "보내신 선물이 팬꾹에 도착했습니다.", order], buttonLabel: "선물 보기", path: `/gifts/${orderNo}` };
     case "inspected":
-    case "shipped": {
-      const [subject, first] = FAN_STEP[kind];
-      return { subject, lines: [greet, first, order], buttonLabel: "선물 보기", path: `/gifts/${orderNo}` };
-    }
-    case "box_arrived":
-      // 상자 하나가 사무실에 도착해 입고됐다.
+      return { subject: "[팬꾹] 선물 검수 결과 안내", lines: [greet, "보내신 선물의 검수를 마쳤습니다.", order], buttonLabel: "검수 결과 확인하기", path: `/gifts/${orderNo}` };
+    case "shipped":
       return {
-        subject: "[팬꾹] 상자 도착 완료",
+        subject: "[팬꾹] 선물 출고 안내",
+        lines: [greet, "보내신 선물의 출고 처리가 완료되었습니다.", "택배사에 인계한 뒤 배송이 시작됩니다.", order],
+        buttonLabel: "선물 보기",
+        path: `/gifts/${orderNo}`,
+      };
+    case "box_arrived":
+      return {
+        subject: "[팬꾹] 상자 입고 안내",
         lines: [greet, "보내신 상자 하나가 팬꾹에 도착했습니다.", order],
         buttonLabel: "상자 확인하기",
         path: REVGIFT_ORDER_NO.test(orderNo) ? "/creator/revgifts" : `/gifts/${orderNo}`,
       };
     case "hold":
-      // 추적 장치 발견 — 추적기 보관 상자의 신고 선택을 크리에이터에게 묻는다(INV-N13, office-workflow INV-W14, 2026-10-17 카드 d100).
-      // 보낸 팬의 닉네임은 쓰지 않는다(INV-N1) — 들어간 처리할 일 화면에서 로그인한 크리에이터에게만 보인다.
-      // 스펙 문장의 「보낸 분」은 용어집 2절에서 쓰지 않는 말이라 「보낸 사람」으로 쓴다. 기한은 블루투스 발견과 같은 7일(검수 완료 + 168시간)
       return {
-        subject: "[팬꾹] 추적 장치 발견 안내",
-        lines: [greet, "검수 중 추적 장치가 발견되었습니다.", `신고 여부를 선택해 주세요. 검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송 처리됩니다.`, order],
-        buttonLabel: "확인하기",
+        subject: "[팬꾹] 추적 장치 발견 및 신고 여부 확인",
+        lines: [
+          greet,
+          "검수 중 추적 장치가 발견되었습니다.",
+          "신고 여부를 선택해 주세요.",
+          `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
+          order,
+        ],
+        buttonLabel: "신고 여부 선택하기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     case "hold_fan":
-      // 무엇이 나왔는지·크리에이터가 알았다는 사실·신고 선택은 쓰지 않는다(INV-N13). 반송 주소를 확인해 달라는 말이 들어 있어
-      // 같은 처리에서 반송 주소 알림(return_address)은 따로 가지 않는다(INV-N22)
       return {
-        subject: "[팬꾹] 돌려보낼 상자가 있어요",
-        lines: [greet, "검수를 통과하지 못한 상자가 있어요.", "돌려받을 주소를 확인해 주세요.", order],
-        buttonLabel: "선물 보기",
+        subject: "[팬꾹] 검수 미통과 상자 반송 안내",
+        lines: [greet, "검수를 통과하지 못한 상자가 있습니다.", "상자를 돌려받을 주소를 확인해 주세요.", order],
+        buttonLabel: "반송 주소 확인하기",
         path: `/gifts/${orderNo}`,
       };
     case "payment_canceled":
     case "difference_canceled": {
       const first = kind === "payment_canceled";
       return {
-        subject: "[팬꾹] 결제를 취소했어요",
+        subject: first ? "[팬꾹] 결제 취소 및 선물 재등록 안내" : "[팬꾹] 추가 결제 취소 및 재결제 안내",
         lines: [
           greet,
-          "결제 금액을 확인하지 못해 결제를 모두 취소했어요.",
-          "카드사에 따라 돌려받기까지 며칠 걸릴 수 있어요.",
-          first ? "선물을 보내시려면 다시 등록해 주세요." : "추가 결제를 다시 해 주세요.",
+          "결제 금액을 확인하지 못해 결제를 전액 취소했습니다.",
+          "카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.",
+          first ? "선물을 보내려면 다시 등록해 주세요." : "추가 결제를 다시 진행해 주세요.",
           order,
         ],
-        buttonLabel: first ? "선물 다시 등록하기" : "선물 보기",
+        buttonLabel: first ? "선물 다시 등록하기" : "추가 결제하기",
         path: first ? "/gifts/new" : `/gifts/${orderNo}`,
       };
     }
     case "box_missing": {
-      // 30일(720시간)이 지나면 자동 처리가 그 상자를 닫는다(office-workflow INV-W10 · payment INV-M8). 25일 차례(3)는 마감 안내
-      const first = round === 3 ? "5일 뒤 자동으로 취소되고 환불돼요" : "아직 선물이 팬꾹에 도착하지 않았어요";
+      // 3차(취소 5일 전)는 첫 문장과 제목만 다르다
+      const last = round === 3;
       return {
-        subject: `[팬꾹] ${first}`,
+        subject: last ? "[팬꾹] 미도착 선물 자동 취소 예정 안내" : "[팬꾹] 미도착 상자 처리 안내",
         lines: [
           greet,
-          `${first}.`,
-          "결제하고 30일이 지나도 도착하지 않으면 그 상자는 닫히고 그 상자 금액을 돌려드려요.",
-          "상자가 하나도 도착하지 않았다면 선물이 취소되고 결제 금액을 모두 돌려드려요.",
+          last ? "5일 뒤 선물이 자동으로 취소되고 환불됩니다." : "아직 선물이 팬꾹에 도착하지 않았습니다.",
+          "결제 후 30일이 지나도 도착하지 않은 상자는 접수가 종료됩니다.",
+          "해당 상자의 결제 금액은 환불됩니다.",
+          "상자가 하나도 도착하지 않았다면 선물이 취소됩니다.",
+          "이 경우 결제 금액 전액이 환불됩니다.",
           order,
         ],
         buttonLabel: "선물 보기",
@@ -253,117 +252,112 @@ function draftOf(
       };
     }
     case "gift_pending_box":
-      // 거절의 종류는 쓰지 않는다(INV-N2). 상자 금액 − 배송비를 먼저 돌려주고, 늦게 오면 반송, 결제하고 30일 안에 안 오면 배송비도(payment INV-M18 ③, 2026-10-21)
       return {
-        subject: "[팬꾹] 아직 도착하지 않은 상자가 있어요",
+        subject: "[팬꾹] 미도착 상자의 환불·반송 안내",
         lines: [
           greet,
-          "아직 도착하지 않은 상자가 있어요.",
-          "택배비를 뺀 금액을 먼저 돌려드려요.",
-          "이미 보내셨다면 도착하는 대로 돌려보내 드려요. 결제하고 30일 안에 도착하지 않으면 택배비도 돌려드려요.",
+          "아직 팬꾹에 도착하지 않은 상자가 있습니다.",
+          "택배비를 제외한 금액을 먼저 환불해 드립니다.",
+          "이미 보내신 상자는 도착하는 대로 반송해 드립니다.",
+          "결제 후 30일 안에 도착하지 않으면 택배비도 환불해 드립니다.",
           order,
         ],
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
     case "gift_undelivered": {
-      // 거절했다는 뜻은 전하고(화면 C2 와 같은 말) 차단·크리에이터 이름은 쓰지 않는다(INV-N1·N2). 받는 주소를 본 적이 없는 주문이라 결제 금액 전부가 돌아간다(payment INV-M8)
+      // 거절·차단과 7일 반려 두 갈래뿐 — 차단은 드러내지 않는다(INV-N2). 화면 문구 상수(fan-stage-copy)는 화면 쪽 그대로 둔다
       if (!undeliveredReason) throw new Error("거절 알림에 문구 갈래가 없다");
-      const first = undeliveredReason === "expired" ? `보내신 선물의 ${EXPIRED_TEXT}` : `크리에이터가 ${DECLINED_PHRASE}`;
+      const expired = undeliveredReason === "expired";
       return {
-        subject: undeliveredReason === "expired" ? `[팬꾹] 보낸 선물의 ${EXPIRED_TEXT}` : `[팬꾹] 크리에이터가 ${DECLINED_PHRASE}`,
-        lines: [greet, `${first}.`, "결제 금액은 돌려드려요.", order],
+        subject: expired ? "[팬꾹] 선물 승인 기한 만료 안내" : "[팬꾹] 선물 수령 거절 안내",
+        lines: [greet, expired ? "승인 기한이 지나 보내신 선물이 자동으로 반려되었습니다." : "크리에이터가 선물 수령을 거절했습니다.", "결제 금액은 환불해 드립니다.", order],
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
     }
     case "creator_check":
-      // 받을지 정해 달라는 말과 기한뿐 — 보낸 팬·무엇이 나왔는지는 쓰지 않는다(INV-N1). 화면은 크리에이터 처리할 일의 블루투스 발견 줄(INV-N9·N13)
       return {
-        subject: "[팬꾹] 선물 수령 여부 확인 요청",
-        lines: [greet, "수령 여부를 확인할 상자가 있습니다.", `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송 처리됩니다.`, order],
-        buttonLabel: "확인하기",
+        subject: "[팬꾹] 상자 수령 여부 선택 안내",
+        lines: [
+          greet,
+          "받을지 선택해야 하는 상자가 있습니다.",
+          "상자 내용을 확인한 뒤 수령 여부를 선택해 주세요.",
+          `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
+          order,
+        ],
+        buttonLabel: "수령 여부 선택하기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     case "revgift_offer": {
-      // 보낸 크리에이터 이름과 그 몫의 선물 상세 링크뿐(INV-N20 · reverse-gift INV-R12) — 선물 내용·상자 크기·금액·주소·6자리 칸이 없다. 이름이 없으면 보내지 않는다
-      // 링크는 「지금 할 일」 칸이 펼쳐진 상세(고정 조각 #todo — action-center INV-J12·J13, INV-N9). 여는 것만으로는 아무것도 처리하지 않는다
       const name = senderName?.trim();
       if (!name) throw new Error("팬에게 보내기 받기 알림에 보낸 크리에이터 이름이 없다");
+      // 2차는 받을지 정해 달라는 재알림
       return {
-        subject: round === 1 ? `[팬꾹] ${name}님이 선물을 보냈어요` : `[팬꾹] ${name}님이 보낸 선물을 받을지 정해 주세요`,
-        lines: [greet, round === 1 ? `${name}님이 선물을 보냈어요.` : `${name}님이 보낸 선물을 받을지 정해 주세요.`],
+        subject: round === 1 ? `[팬꾹] ${name}님이 보낸 선물 안내` : `[팬꾹] ${name}님이 보낸 선물 수령 여부 확인`,
+        lines: [greet, round === 1 ? `${name}님이 선물을 보냈습니다.` : `${name}님이 보낸 선물을 받을지 선택해 주세요.`],
         buttonLabel: "선물 받기",
         path: giftDetailHref(orderNo, true),
       };
     }
     case "box_no_code":
-      // 링크는 DB 가 고른 줄이 정한다(INV-N21, 카드 d96 ③): 팬 선물 주문이면 선물 상세의 「지금 할 일」 칸(#todo — 송장번호 입력, action-center INV-J13),
-      // 역조공 몫(RG-)이면 보낸 역조공 화면(줄마다 「내 상자 찾기」). 몫 번호는 본문에 쓰지 않는다
       return {
-        subject: "[팬꾹] 팬꾹 주소 없이 보낸 상자가 있어요",
-        lines: [greet, "팬꾹 주소 없이 보낸 상자가 있어요."],
-        buttonLabel: REVGIFT_ORDER_NO.test(orderNo) ? "내 상자 찾기" : "팬꾹 주소 없이 보냈어요",
+        subject: "[팬꾹] 팬꾹 주소 누락 안내",
+        lines: [greet, "팬꾹 주소 없이 보낸 상자가 있습니다."],
+        buttonLabel: REVGIFT_ORDER_NO.test(orderNo) ? "내 상자 찾기" : "상자 확인하기",
         path: REVGIFT_ORDER_NO.test(orderNo) ? "/creator/revgifts" : giftDetailHref(orderNo, true),
       };
     case "difference_due":
-      // 결제가 끝나야 송장이 나가고(payment INV-M12), 168시간 미납이면 반송 대상이다(INV-M13)
       return {
-        subject: "[팬꾹] 추가 결제가 필요한 상자가 있어요",
+        subject: "[팬꾹] 상자 크기에 따른 추가 결제 안내",
         lines: [
           greet,
-          "보내신 상자가 신청하신 크기보다 커서 추가 결제가 필요해요.",
-          "추가 결제가 끝나면 크리에이터에게 보내 드려요.",
-          "7일 안에 결제하지 않으면 보내신 주소로 돌려보내요.",
+          "보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.",
+          "추가 결제를 완료하면 크리에이터에게 발송합니다.",
+          "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.",
           order,
         ],
         buttonLabel: "추가 결제하기",
         path: `/gifts/${orderNo}`,
       };
     case "gift_reply": {
-      // 답장한 크리에이터의 공개 이름(2026-11-04, 템플릿 8절과 같은 문장). 이름이 비면 이름 없는 문장 — 답장 내용은 쓰지 않는다
       const creator = senderName?.trim();
       return {
-        subject: "[팬꾹] 선물 답장 도착",
-        lines: [greet, creator ? `${creator}님이 ${nickname}님이 보낸 선물에 답장을 보냈습니다.` : "보내신 선물에 답장이 도착했습니다.", order],
+        subject: "[팬꾹] 선물 답장 안내",
+        lines: [greet, creator ? `${creator}님이 ${nickname}님의 선물에 답장을 보냈습니다.` : "보내신 선물에 답장이 도착했습니다.", order],
         buttonLabel: "답장 보기",
         path: `/gifts/${orderNo}`,
       };
     }
     case "gift_received":
       return {
-        subject: "[팬꾹] 크리에이터 수령 확인",
-        lines: [greet, "크리에이터가 선물 수령을 확인했습니다.", order],
+        subject: "[팬꾹] 선물 수령 확인 안내",
+        lines: [greet, "크리에이터가 선물을 받았다고 확인했습니다.", order],
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
     case "return_address":
     case "return_address_reminder": {
-      // 반송 주소 확인(INV-N22) — 반송 이유·주소·크리에이터 이름 칸이 없다(INV-N1). 문구는 용어집 return_address · dispose_due 행.
-      // 링크는 팬 선물이면 선물 상세, 역조공 몫(RG-)이면 크리에이터 처리할 일(「보낸 역조공 반송 주소」 줄 — action-center INV-J5).
-      // 재알림만 처분 예정 날짜(반송 대기 + 30일, 서울 날짜)를 적는다 — 날짜가 없으면 만들지 않는다
       const path = REVGIFT_ORDER_NO.test(orderNo) ? CREATOR_ACTION_CENTER_HREF : `/gifts/${orderNo}`;
       if (kind === "return_address") {
         return {
-          subject: "[팬꾹] 돌려보낼 상자가 있어요",
-          lines: [greet, "돌려보낼 상자가 있어요.", "돌려받을 주소를 확인해 주세요. 30일 안에 확인하지 않으면 상자를 처분해요.", order],
+          subject: "[팬꾹] 반송 주소 확인 요청",
+          lines: [greet, "반송할 상자가 있습니다.", "상자를 돌려받을 주소를 확인해 주세요.", "30일 안에 확인하지 않으면 상자가 처분됩니다.", order],
           buttonLabel: "반송 주소 확인하기",
           path,
         };
       }
       if (!disposeDueAt) throw new Error("반송 주소 재알림에 처분 예정 시각이 없다");
-      // 7·14일(차례 1·2)은 같은 본문, 25일(차례 3)은 마감 안내(INV-N22, 2026-10-21)
-      if (round === 3) {
-        return {
-          subject: "[팬꾹] 5일 뒤 상자를 처분해요",
-          lines: [greet, "5일 뒤 상자를 처분해요.", `${formatMonthDayKo(disposeDueAt)}까지 확인하지 않으면 상자를 처분해요.`, order],
-          buttonLabel: "반송 주소 확인하기",
-          path,
-        };
-      }
+      const last = round === 3;
       return {
-        subject: "[팬꾹] 돌려받을 주소를 아직 확인하지 않았어요",
-        lines: [greet, "돌려받을 주소를 아직 확인하지 않았어요.", `${formatMonthDayKo(disposeDueAt)}까지 확인하지 않으면 상자를 처분해요.`, order],
+        subject: last ? "[팬꾹] 상자 처분 예정 안내" : "[팬꾹] 반송 주소 확인 기한 안내",
+        lines: [
+          greet,
+          last ? "5일 뒤 상자가 처분됩니다." : "상자를 돌려받을 주소가 아직 확인되지 않았습니다.",
+          "반송 주소를 확인해 주세요.",
+          `${formatMonthDayKo(disposeDueAt)}까지 확인하지 않으면 상자가 처분됩니다.`,
+          order,
+        ],
         buttonLabel: "반송 주소 확인하기",
         path,
       };
@@ -400,6 +394,7 @@ export function buildNotificationBody(input: NotificationBodyInput): Notificatio
     { text: d.buttonLabel, href: link },
     "",
     NO_DETAIL,
+    ...(input.kind === "payment_canceled" ? [] : [SEE_LINK]),
     "",
     ...mailFooterLines(origin, audienceOf(input, orderNo)),
   ];
