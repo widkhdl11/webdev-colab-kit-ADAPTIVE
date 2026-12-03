@@ -1,0 +1,41 @@
+-- 크리에이터가 가입 단계를 어디까지 했는지 (읽기만 — 아무것도 바꾸지 않는다). Supabase SQL 편집기에서 사람이 실행한다.
+-- 주소·번호·서명 내용은 꺼내지 않는다 — 했는지(시각)만.
+--
+-- 크리에이터 가입 순서(signup 스펙 흐름)와 이 쿼리의 칸:
+--   1~3. 역할 고르기 · 정보 입력 · 휴대폰 확인(크리에이터는 카카오 서명)  → 끝나면 계정이 생긴다: joined_at
+--        카카오 서명으로 승인 서명이 연결됐는지                          → sign_linked_at (비면 서명 연결 안 됨)
+--   4.   배송지 등록                                                    → address_saved_at (비면 안 함)
+--   5.   채널 만들기(활동명·팬덤 이름·태그)                              → channel_name (비면 채널을 안 만듦)
+--        팬꾹 링크용 아이디                                              → link_id
+--        채널 확인 요청                                                  → verify_* (요청이 없으면 verify_requests = 0)
+--   확인됨(크리에이터 찾기에 나옴)                                       → identity_verified
+-- 「채널 인증 요청이 안 왔다」면 verify_requests = 0 이고, 그 앞 칸 중 처음 빈 곳이 멈춘 단계다.
+
+select p.login_id,
+       to_char(p.created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')        as joined_at,
+       to_char(u.last_sign_in_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')    as last_login,
+       to_char(sl.linked_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')         as sign_linked_at,
+       to_char(ca.updated_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')        as address_saved_at,
+       nullif(cr.name, '')                                                           as channel_name,
+       cr.slug                                                                       as link_id,
+       (select count(*) from public.creator_verification_applications a where a.account_id = p.id) as verify_requests,
+       la.platform                                                                   as verify_platform,
+       la.status                                                                     as verify_status,   -- 확인 대기는 posted
+       to_char(la.issued_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')         as verify_requested_at,
+       la.reason_code                                                                as verify_reason,
+       cr.identity_verified
+  from public.profiles p
+  left join auth.users u on u.id = p.id
+  left join public.creators cr on cr.profile_id = p.id
+  left join pii.signature_links sl on sl.creator_id = cr.id
+  left join pii.creator_addresses ca on ca.creator_id = cr.id
+  left join lateral (
+    select a.platform, a.status, a.issued_at, a.reason_code
+      from public.creator_verification_applications a
+     where a.account_id = p.id
+     order by a.issued_at desc nulls last
+     limit 1
+  ) la on true
+ where p.role = 'creator'
+   and p.login_id not like 'withdrawn\_%'
+ order by p.created_at;
