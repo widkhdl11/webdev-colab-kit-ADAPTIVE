@@ -75,7 +75,7 @@ export function SuspensionDialog({ memberId, name, mode, returnFocusId, onDone }
         <form style={{ display: "contents" }} noValidate onSubmit={(e) => e.preventDefault()}>
           <div className={a.dlgBody}>
             <h2 id={titleId}>{suspend ? `${name}님을 이용 정지할까요?` : `${name}님의 이용 정지를 해제할까요?`}</h2>
-            {suspend && <p>로그인이 막히고 열린 로그인도 끊겨요. 진행 중인 선물은 그대로예요.</p>}
+            {suspend && <p>로그인이 막히고, 지금 로그인돼 있어도 끊겨요. 진행 중인 선물은 그대로예요.</p>}
             {suspend && (
               <fieldset className={a.field} style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className={a.fieldLabel}>정지 사유 (약관 제16조)</legend>

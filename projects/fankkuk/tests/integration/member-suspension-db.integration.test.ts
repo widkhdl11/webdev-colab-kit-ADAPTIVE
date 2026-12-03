@@ -5,18 +5,21 @@ import { accountSuspendedOf, suspendedLoginReasonOf } from "@/entities/session/a
 import { SIGN_IN_FAILED_MESSAGE, signIn } from "@/features/auth/model/sign-in";
 import { SITE_INFO } from "@/shared/config/site-info";
 import { createTestAccount, device, FIXTURE_PASSWORD, removeTestAccounts, type TestAccount } from "./account-fixtures";
-import { adminClient, anonClient, deleteTestFollows, deleteTestOrders, followForTest, payTestOrder, psql, psqlError, registerTestOrder, signedInClient } from "./helpers";
+import { adminClient, anonClient, deleteTestFollows, deleteTestOrders, followForTest, payTestOrder, psql, psqlError, registerTestOrder, SEED, signedInClient } from "./helpers";
 import { createTestCreator, removeTestCreator, TEST_CREATOR } from "./test-creator";
+import { differenceToss, labeled, measure, paidOrder } from "./difference-helpers";
+import { deleteTestRevgifts, revgiftArgs } from "./revgift-helpers";
 
 // 운영자 이용 정지·해제 (member-suspension INV-MS1~MS11, 시나리오 S1~S11) — 로컬 DB·로컬 인증 서버에 실제로 붙는다.
-// 시드: fankkuk_admin = 대표, fankkuk_staff = 직원. 정지 대상은 시험 계정(팬)과 시험 크리에이터(TEST_CREATOR) — 시드 회원은 정지하지 않는다.
+// 시드: fankkuk_admin = 대표, fankkuk_staff = 직원. 정지 대상은 시험 계정(팬)과 시험 크리에이터(TEST_CREATOR).
+// 차액 결제 시험만 시드 팬 별빛을 정지한다(차액 주문 도구가 별빛 → 하루 주문만 만든다) — 시험마다 정리가 정지를 푼다.
 
 const made: { fans: TestAccount[]; pseudonyms: string[] } = { fans: [], pseudonyms: [] };
 let owner: SupabaseClient;
 let staff: SupabaseClient;
 let ownerId: string;
 
-const ids = () => [...made.fans.map((f) => f.userId), TEST_CREATOR.profileId, ...made.pseudonyms].map((i) => `'${i}'`).join(",");
+const ids = () => [...made.fans.map((f) => f.userId), TEST_CREATOR.profileId, SEED.fanId, ...made.pseudonyms].map((i) => `'${i}'`).join(",");
 
 function cleanSuspensions(): void {
   psql(
@@ -25,7 +28,13 @@ function cleanSuspensions(): void {
       `delete from public.member_suspension_actions where member_id in (${ids()});`,
       `delete from public.member_suspensions where profile_id in (${ids()});`,
       `update auth.users set banned_until = null where id in (${ids()});`,
+      `delete from public.revgift_box_payments where box_id in (select id from public.revgift_boxes where creator_id = '${TEST_CREATOR.creatorId}');`,
+      `delete from public.revgift_box_invoices where box_id in (select id from public.revgift_boxes where creator_id = '${TEST_CREATOR.creatorId}');`,
       `delete from public.revgift_boxes where creator_id = '${TEST_CREATOR.creatorId}';`,
+      `delete from public.creator_handles where creator_id = '${TEST_CREATOR.creatorId}';`,
+      `delete from public.creator_hard_items where creator_id = '${TEST_CREATOR.creatorId}';`,
+      `delete from public.creator_verification_applications where account_id = '${TEST_CREATOR.profileId}';`,
+      `update public.creators set identity_verified = true, reply_wall_visible = false where id = '${TEST_CREATOR.creatorId}';`,
       made.pseudonyms.length ? `delete from public.account_withdrawals where pseudonym_id in (${made.pseudonyms.map((i) => `'${i}'`).join(",")});` : "",
       made.pseudonyms.length ? `delete from public.profiles where id in (${made.pseudonyms.map((i) => `'${i}'`).join(",")});` : "",
       "commit;",
@@ -40,6 +49,7 @@ beforeAll(async () => {
 });
 afterEach(() => {
   cleanSuspensions();
+  deleteTestRevgifts();
   deleteTestOrders();
   deleteTestFollows();
   made.pseudonyms = [];
@@ -334,5 +344,210 @@ describe("조치 기록 보관 (member-suspension INV-MS11)", () => {
     expect(psql(`select count(*) from public.member_suspension_actions where member_id = '${pseudonym}'`)).toBe("3");
     expect(psql(`select count(*) from public.member_suspensions where profile_id in ('${fan.userId}', '${pseudonym}')`)).toBe("0");
     expect(psql(`select withdrawn_at is not null from public.profiles where id = '${pseudonym}'`)).toBe("t");
+  });
+});
+
+// ── 리뷰 반영(12-03): 빠진 갈래마다 「정지면 거부·숨김」과 「해제 뒤 원래대로」 ──────────
+
+const rand = () => Math.random().toString(36).slice(2, 8);
+const asReplica = (sql: string) => psql(`begin; set local session_replication_role = replica; ${sql}; commit;`);
+
+describe("정지·해제의 상태 거부 (member-suspension INV-MS1)", () => {
+  it("INV-MS1 (실패경로): 이미 정지인데 또 정지·정지 아닌데 해제는 P0023, 탈퇴한 회원 대상은 P0002 — 기록이 늘지 않는다", async () => {
+    const fan = await testFan();
+    expect((await unsuspend(owner, fan.userId)).error?.code).toBe("P0023");
+    expect(logOf(fan.userId)).toBe("");
+    expect((await suspend(owner, fan.userId)).error).toBeNull();
+    expect((await suspend(owner, fan.userId, "또 정지")).error?.code).toBe("P0023");
+    expect(logOf(fan.userId).split(",")).toHaveLength(1);
+    expect(stateOf(fan.userId)).toBe("payment_abuse|결제 취소를 반복함");
+    expect((await unsuspend(owner, fan.userId)).error).toBeNull();
+    expect((await unsuspend(owner, fan.userId)).error?.code).toBe("P0023");
+    expect(logOf(fan.userId).split(",")).toHaveLength(2);
+
+    const ghost = psql(
+      `insert into public.profiles (id, login_id, nickname, role, withdrawn_at) values (gen_random_uuid(), 'withdrawn_itms' || substr(md5(random()::text), 1, 10), '탈퇴한 회원', 'fan', now()) returning id`,
+    ).split("\n")[0]!;
+    made.pseudonyms.push(ghost);
+    expect((await suspend(owner, ghost)).error?.code).toBe("P0002");
+    expect((await unsuspend(owner, ghost)).error?.code).toBe("P0002");
+    expect(logOf(ghost)).toBe("");
+  });
+});
+
+describe("결제 시작의 정지 검사 (member-suspension INV-MS3·MS9)", () => {
+  it("INV-MS3: 정지된 팬의 차액 결제는 시작되지 않고, 해제하면 시작된다", async () => {
+    const g = await paidOrder(["small"]);
+    const qr = await labeled(g.boxIds[0]!);
+    expect((await measure(qr, "medium")).error).toBeNull();
+    const toss = differenceToss(g.orderId);
+    expect(toss).not.toBe("");
+    expect((await suspend(owner, SEED.fanId)).error).toBeNull();
+    expect((await adminClient().rpc("claim_difference_payment", { p_toss_order_id: toss })).data).toBe(false);
+    expect(psql(`select status from public.payments where toss_order_id = '${toss}'`)).toBe("pending");
+    await unsuspend(owner, SEED.fanId);
+    expect((await adminClient().rpc("claim_difference_payment", { p_toss_order_id: toss })).data).toBe(true);
+  });
+
+  it("INV-MS3: 정지된 크리에이터의 팬에게 보내기 결제는 시작되지 않고, 해제하면 시작된다", async () => {
+    const fan = await testFan();
+    followForTest(fan.userId, TEST_CREATOR.creatorId);
+    const args = revgiftArgs([{ fanId: fan.userId, tier: "small" }], TEST_CREATOR.profileId);
+    const reg = await adminClient().rpc("register_revgift", args);
+    expect(reg.error).toBeNull();
+    expect((await suspend(owner, TEST_CREATOR.profileId)).error).toBeNull();
+    expect((await adminClient().rpc("claim_revgift_payment", { p_toss_order_id: args.p_toss_order_id })).data).toBe(false);
+    expect(psql(`select status from public.revgift_sends where toss_order_id = '${args.p_toss_order_id}'`)).toBe("pending");
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect((await adminClient().rpc("claim_revgift_payment", { p_toss_order_id: args.p_toss_order_id })).data).toBe(true);
+  });
+
+  it("INV-MS3: 정지된 크리에이터(선물함 주인)의 선물함 결제는 시작되지 않고, 해제하면 시작된다", async () => {
+    const box = psql(
+      `insert into public.revgift_boxes (owner_id, creator_id, name, capacity, is_public, status, inbound_code, code_voided_at, carton_count, box_requested_at, first_received_at)
+       values ('${TEST_CREATOR.profileId}', '${TEST_CREATOR.creatorId}', '시험 선물함', 10, true, 'arrived', public.inbound_code_draw(), now(), 1, now(), now()) returning id`,
+    ).split("\n")[0]!;
+    // 명세서 줄 없이 명세서만 둔다(줄 합 검사 트리거는 이 준비에서만 끈다) — 여기서 보는 것은 결제 시작의 정지 갈래뿐
+    const invoice = crypto.randomUUID();
+    asReplica(
+      `insert into public.revgift_box_invoices (id, box_id, amount_krw, shipping_fee_krw, service_fee_krw) values ('${invoice}', '${box}', 5400, 4000, 1400);
+       update public.revgift_boxes set status = 'invoiced', invoiced_at = now() where id = '${box}'`,
+    );
+    const toss = `gbpay_${crypto.randomUUID().replaceAll("-", "")}`;
+    psql(`insert into public.revgift_box_payments (box_id, invoice_id, toss_order_id, amount_krw) values ('${box}', '${invoice}', '${toss}', 5400)`);
+    expect((await suspend(owner, TEST_CREATOR.profileId)).error).toBeNull();
+    expect((await adminClient().rpc("claim_revgift_box_payment", { p_toss_order_id: toss })).data).toBe(false);
+    expect(psql(`select status from public.revgift_box_payments where toss_order_id = '${toss}'`)).toBe("pending");
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect((await adminClient().rpc("claim_revgift_box_payment", { p_toss_order_id: toss })).data).toBe(true);
+  });
+});
+
+describe("정지된 크리에이터의 선물함 (member-suspension INV-MS5)", () => {
+  it("INV-MS5: 정지된 크리에이터의 선물함에는 (정지되지 않은) 팬도 신청하지 못하고, 해제하면 이 거부가 없어진다", async () => {
+    const fan = await testFan();
+    const client = await device(fan.loginEmail);
+    followForTest(fan.userId, TEST_CREATOR.creatorId);
+    const box = psql(
+      `insert into public.revgift_boxes (owner_id, creator_id, name, capacity, is_public, status) values ('${TEST_CREATOR.profileId}', '${TEST_CREATOR.creatorId}', '시험 선물함', 10, true, 'open') returning id`,
+    ).split("\n")[0]!;
+    await suspend(owner, TEST_CREATOR.profileId);
+    const apply = () => client.rpc("revgift_box_apply", { p_box_id: box, p_token: null, p_envelope: null, p_region: null });
+    expect((await apply()).error?.code).toBe("FKM01");
+    expect(psql(`select count(*) from public.revgift_box_applications where box_id = '${box}'`)).toBe("0");
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    // 해제 뒤에는 정지 거부가 아니다(봉인 주소 없이 보냈으니 다른 검사에서 거부될 수 있다 — 여기서 보는 것은 정지 갈래뿐)
+    expect((await apply()).error?.code).not.toBe("FKM01");
+  });
+});
+
+describe("공개 읽기에서 정지된 크리에이터 숨김 (member-suspension INV-MS5)", () => {
+  async function paidToCreator(fan: TestAccount) {
+    const o = await registerTestOrder(1, { senderId: fan.userId, creatorId: TEST_CREATOR.creatorId });
+    await payTestOrder(o);
+    return o;
+  }
+
+  it("INV-MS5: 링크 주소(resolve_creator_handle)는 정지면 없는 주소, 해제하면 다시 찾힌다", async () => {
+    const handle = `itms${rand()}`;
+    psql(`insert into public.creator_handles (handle, creator_id) values ('${handle}', '${TEST_CREATOR.creatorId}')`);
+    const resolve = async () => (await anonClient().rpc("resolve_creator_handle", { p_handle: handle })).data as unknown[];
+    expect(await resolve()).toHaveLength(1);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await resolve()).toEqual([]);
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect(await resolve()).toHaveLength(1);
+  });
+
+  it("INV-MS5: 확인 중 링크 페이지(verifying_creator_by_handle)도 정지면 없는 페이지, 해제하면 다시 보인다", async () => {
+    const handle = `itms${rand()}`;
+    const key = `itms${rand()}`;
+    psql(`insert into public.creator_handles (handle, creator_id) values ('${handle}', '${TEST_CREATOR.creatorId}')`);
+    asReplica(
+      `update public.creators set identity_verified = false where id = '${TEST_CREATOR.creatorId}';
+       insert into public.creator_verification_applications (account_id, platform, channel_key, channel_url, method, status, posted_at, link_handle)
+       values ('${TEST_CREATOR.profileId}', 'soop', '${key}', public.cv_channel_url('soop', '${key}'), 'link', 'posted', now(), '${handle}')`,
+    );
+    const page = async () => (await anonClient().rpc("verifying_creator_by_handle", { p_handle: handle })).data as unknown[];
+    expect(await page()).toHaveLength(1);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await page()).toEqual([]);
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect(await page()).toHaveLength(1);
+  });
+
+  it("INV-MS5: 받는 상태(creator_receiving)·받기 어려운 품목(creator_hard_items)은 정지면 빈 결과, 해제하면 돌아온다", async () => {
+    psql(`insert into public.creator_hard_items (creator_id, categories, reason, period, action) values ('${TEST_CREATOR.creatorId}', '{doll}', 'many', 'manual', 'notice')`);
+    const receiving = async () => (await anonClient().rpc("creator_receiving", { p_ids: [TEST_CREATOR.creatorId] })).data as unknown[];
+    const hard = async () => (await anonClient().rpc("creator_hard_items", { p_ids: [TEST_CREATOR.creatorId] })).data as unknown[];
+    expect(await receiving()).toHaveLength(1);
+    expect(await hard()).toHaveLength(1);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await receiving()).toEqual([]);
+    expect(await hard()).toEqual([]);
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect(await receiving()).toHaveLength(1);
+    expect(await hard()).toHaveLength(1);
+  });
+
+  it("INV-MS5: 이번 달 보낸 팬 수(creator_month_fan_total)는 정지면 0, 해제하면 원래 수", async () => {
+    const fan = await testFan();
+    await paidToCreator(fan);
+    const total = async () => (await anonClient().rpc("creator_month_fan_total", { p_creator_id: TEST_CREATOR.creatorId })).data as number;
+    const before = await total();
+    expect(before).toBeGreaterThanOrEqual(1);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await total()).toBe(0);
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect(await total()).toBe(before);
+  });
+
+  it("INV-MS5: 답장 벽(creator_reply_wall)은 정지면 빈 결과, 해제하면 돌아온다", async () => {
+    const fan = await testFan();
+    const o = await paidToCreator(fan);
+    const boxId = psql(`select id from public.boxes where order_id = '${o.orderId}' order by seq limit 1`);
+    asReplica(
+      `update public.creators set reply_wall_visible = true where id = '${TEST_CREATOR.creatorId}';
+       insert into public.gift_replies (box_id, order_id, received_at, phrase, replied_at, fan_public) values ('${boxId}', '${o.orderId}', now() - interval '10 days', 'thanks', now() - interval '9 days', true)
+       on conflict (box_id) do update set received_at = excluded.received_at, phrase = excluded.phrase, replied_at = excluded.replied_at, fan_public = true, deleted_at = null`,
+    );
+    const wall = async () => (await anonClient().rpc("creator_reply_wall", { p_creator_id: TEST_CREATOR.creatorId })).data as unknown[];
+    expect((await wall()).length).toBeGreaterThanOrEqual(1);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await wall()).toEqual([]);
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect((await wall()).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("INV-MS5: 팬의 「함께한 기록」(my_together)에서 정지된 크리에이터의 링크 주소는 비고, 해제하면 다시 보인다", async () => {
+    const fan = await testFan();
+    const handle = `itms${rand()}`;
+    psql(`insert into public.creator_handles (handle, creator_id) values ('${handle}', '${TEST_CREATOR.creatorId}')`);
+    await paidToCreator(fan);
+    const client = await device(fan.loginEmail);
+    const mine = async () => ((await client.rpc("my_together", { p_creator_id: TEST_CREATOR.creatorId })).data as { creator_handle: string | null }[])[0]?.creator_handle;
+    expect(await mine()).toBe(handle);
+    await suspend(owner, TEST_CREATOR.profileId);
+    expect(await mine()).toBeNull();
+    await unsuspend(owner, TEST_CREATOR.profileId);
+    expect(await mine()).toBe(handle);
+  });
+});
+
+describe("탈퇴 때 조치 기록의 사유 글 (member-suspension INV-MS11)", () => {
+  it("INV-MS11: 탈퇴하면 회원 칸만 가명이 되고 사유 글은 그대로 남는다 — 1:1 문의가 탈퇴 때 본문을 그대로 두는 것과 같은 규칙", async () => {
+    const fan = await testFan();
+    // 같은 규칙인지 — 1:1 문의 본문도 탈퇴 뒤 그대로인지 같이 본다
+    const inquiry = psql(
+      `insert into public.inquiries (author_id, title, body, kind) values ('${fan.userId}', '시험-정지-문의', '문의 본문 그대로', 'etc') returning id`,
+    ).split("\n")[0]!;
+    await suspend(owner, fan.userId, "닉네임이 적힌 사유");
+    const w = await owner.rpc("withdraw_account", { p_login_id: fan.loginId });
+    expect(w.error).toBeNull();
+    const pseudonym = (w.data as { pseudonym: string }).pseudonym;
+    made.pseudonyms.push(pseudonym);
+    expect(psql(`select reason from public.member_suspension_actions where member_id = '${pseudonym}'`)).toBe("닉네임이 적힌 사유");
+    expect(psql(`select author_id || '|' || body from public.inquiries where id = '${inquiry}'`)).toBe(`${pseudonym}|문의 본문 그대로`);
+    psql(`delete from public.inquiries where id = '${inquiry}'`);
   });
 });
