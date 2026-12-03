@@ -392,9 +392,69 @@ if (naClearIdx !== -1) {
   process.exit(0);
 }
 
+// ── 게이트 결과 재사용 ─────────────────────────────────────────
+// 다시 쓰는 조건(셋 다):
+//   · 작업 폴더 지문이 같다 — 커밋 + 커밋 대비 바뀐 내용 전체 + 추적 안 하는 파일의 경로·크기·수정 시각
+//   · 그 결과에 시험(test)·타입 검사(tsc) 실패가 없었다 — 그 둘만 같은 파일에서도 결과가 달라질 수 있다
+//     (한 번 우연히 떨어진 시험을 계속 들고 있지 않게). 나머지 게이트는 파일만 보고 판정하므로
+//     그 실패는 다시 돌려도 같다 — 저장한다(이 레포는 막지 않는 실패가 늘 남아 있어 통과만 저장하면 재사용이 안 된다)
+//   · 2시간이 안 지났다 — 날짜에 따라 결과가 달라지는 검사가 생겨도 무한정 옛 결과를 쓰지 않게
+// 최근 상태 8개를 기억한다 — 고쳤다가 되돌린 상태로 돌아와도 다시 쓸 수 있게.
+// 지문에서 빼는 것: 이 훅이 매 턴 다시 쓰는 HANDOFF.md, 개발 서버가 계속 쓰는 *.log.
+// 게이트는 이 둘을 읽지 않는다. git 무시 파일(.env·node_modules·빌드물)은 원래 지문에 없다.
+// 늘 전체 검사를 돌리려면 GRAPH_STOP_FULL=1. git 을 못 읽으면 지문을 못 만드니 전체 검사.
+const GATE_CACHE_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+function gitBuf(args) {
+  const r = spawnSync("git", args, { cwd: ROOT, maxBuffer: 1 << 30 });
+  return r.status === 0 ? r.stdout : null;
+}
+function treeFingerprint() {
+  const ex = [":(exclude,glob)projects/*/workspace/HANDOFF.md", ":(exclude,glob)**/*.log"];
+  const head = gitBuf(["rev-parse", "HEAD"]);
+  const diff = gitBuf(["diff", "HEAD", "--binary", "--no-ext-diff", "--no-textconv", "--", ".", ...ex]);
+  const others = gitBuf(["ls-files", "--others", "--exclude-standard", "-z", "--", ".", ...ex]);
+  if (head === null || diff === null || others === null) return null;
+  const h = createHash("sha256").update(active).update("\0").update(head).update("\0").update(diff).update("\0");
+  for (const p of others.toString("utf-8").split("\0").filter(Boolean).sort()) {
+    let st = null;
+    try { st = statSync(join(ROOT, p)); } catch { /* 그사이 지워짐 */ }
+    h.update(`${p}\0${st ? `${st.size}:${st.mtimeMs}` : "gone"}\0`);
+  }
+  return h.digest("hex");
+}
+function runGatesCached() {
+  const run = () => spawnSync("node", [join(ROOT, "gates", "run-gates.mjs")], { cwd: ROOT, encoding: "utf-8" });
+  if (process.env.GRAPH_STOP_FULL === "1") return run();
+  const gitDir = gitBuf(["rev-parse", "--absolute-git-dir"]);
+  const fp = treeFingerprint();   // 검사 **전** 상태 — 검사 중에 파일이 바뀌면 다음 턴 지문이 달라 다시 돈다
+  if (gitDir === null || fp === null) return run();
+  const cacheFile = join(gitDir.toString("utf-8").trim(), "graph-stop-gate-cache.json");
+  let entries = [];
+  try { entries = JSON.parse(readFileSync(cacheFile, "utf-8")).entries ?? []; } catch { /* 기록이 없거나 깨졌다 → 전체 검사 */ }
+  const now = Date.now();
+  entries = entries.filter((e) => e && now - e.at >= 0 && now - e.at < GATE_CACHE_MAX_AGE_MS);
+  const hit = entries.find((e) => e.fp === fp);
+  if (hit) {
+    console.log(`게이트: 바뀐 파일이 없어 ${Math.round((now - hit.at) / 60000)}분 전 전체 검사 결과(exit ${hit.status})를 다시 썼다 — 다시 돌리려면 GRAPH_STOP_FULL=1`);
+    return { status: hit.status, stdout: hit.stdout, stderr: hit.stderr };
+  }
+  const res = run();
+  const out = (res.stdout ?? "") + "\n" + (res.stderr ?? "");
+  const storable = (res.status === 0 || res.status === 2) && !/^\[(test|tsc)\//m.test(out);
+  if (storable) {
+    const entry = { fp, at: Date.now(), status: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+    try { writeFileSync(cacheFile, JSON.stringify({ entries: [entry, ...entries.filter((e) => e.fp !== fp)].slice(0, 8) })); }
+    catch { /* 기록 실패는 다음 턴에 다시 검사할 뿐이다 */ }
+  }
+  return res;
+}
+
 // ═══ 파이프라인 ═══════════════════════════════════════════════
 // 1) 게이트 실행 (전체: tsc·test 포함), 에러 수집 — 아직 exit 안 함
-const g = spawnSync("node", [join(ROOT, "gates", "run-gates.mjs")], { cwd: ROOT, encoding: "utf-8" });
+//    지난번 **통과한** 전체 검사 뒤로 작업 폴더가 그대로면(바뀐 파일 0) 그 결과를 다시 쓴다.
+//    파일을 하나도 안 고친 답에서도 매 턴 전체 검사(약 5분)가 돌아, Orca 가 답이 끝난 뒤에도
+//    「작업중」을 5분씩 띄웠다(2026-12-03). 재사용 조건은 runGatesCached 주석 참조.
+const g = runGatesCached();
 const gateOut = (g.stdout ?? "") + "\n" + (g.stderr ?? "");
 const gateErrors = parseGateErrors(gateOut);
 const foreignErrors = parseForeignErrors(gateOut);
@@ -605,10 +665,15 @@ function downgradeReason(cat) {
 }
 if (g.status === 2) {
   const byCat = new Map();                                  // 카테고리 → 낮출 사유(없으면 null = 차단)
+  // 활성 프로젝트의 에러: GATE_KIND 에 있으면 노드 상태로 낮출지 정하고(downgradeReason), 없으면 막는다.
+  // 2026-09-04 82704849 에서 아래 다른 프로젝트 줄을 붙이며 이 줄이 함께 지워져, 그 뒤로 활성 프로젝트의
+  // tsc·test·fsd 실패가 턴을 막지 않았다(패치 문서는 「그 줄 뒤에 붙인다」였다). 2026-12-03 되살림.
+  for (const e of gateErrors) if (!byCat.has(e.cat)) byCat.set(e.cat, downgradeReason(e.cat));
   // 다른 프로젝트의 에러: GATE_KIND 에 있는 카테고리만 낮춘다. 거기 있다는 것은 "그래프가 처방한
   // 상태에서 비롯된 실패"라는 뜻이고, 그 판정은 **그 프로젝트의** 노드 상태로 해야 하는데 이
   // 그래프는 활성 프로젝트 것이라 판정할 근거가 없다. 목록에 없는 카테고리(fsd·security·tsc·
   // test·risk-surface)는 아무 데서나 나는 위반이라 지금처럼 어디서 나든 막는다.
+  
   for (const e of foreignErrors) {
     if (byCat.has(e.cat)) continue;
     byCat.set(e.cat, GATE_KIND[e.cat]
