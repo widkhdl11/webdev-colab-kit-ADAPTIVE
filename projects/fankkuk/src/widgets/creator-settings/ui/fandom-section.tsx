@@ -39,7 +39,7 @@ const THEME_NAMES: Readonly<Record<(typeof THEME_COLORS)[number], string>> = {
   "#F6DFF0": "연분홍",
 };
 
-// 로그인이 끊기면 이 구역이 놓인 프로필 수정 「채널」 탭으로 돌아온다(2026-11-13 상세 설정에서 옮김)
+// 로그인이 끊기면 이 구역이 놓인 프로필 수정 「꾸미기」 탭으로 돌아온다(2026-11-13 상세 설정에서 「채널」 탭으로 옮김, 2026-12-03 꾸미기 탭으로)
 const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("look"))}`;
 
 /** 입력 중 값 — 입력 판과 카드 미리보기가 같이 본다 */
