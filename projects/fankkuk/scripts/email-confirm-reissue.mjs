@@ -1,5 +1,5 @@
 // 이메일 확인 메일 다시 보내기 — 2단계. 사람이 돌린다.
-// 1단계(supabase/manual/ops/email-confirm-reissue.sql)를 Supabase SQL 편집기에서 실행해 나온 account_id 를 넘긴다(24시간 안에).
+// 1단계(supabase/manual/ops/email-confirm-reissue-1-check.sql 로 대상 확인 → -2-create.sql 실행)를 Supabase SQL 편집기에서 해 나온 account_id 를 넘긴다(24시간 안에).
 //
 // 앱과 같은 코드를 그대로 불러 쓴다 — 메일 본문(가입 확인 메일), 보내는 주소·답장 주소(config.ts), 발송(send.ts).
 // 앱 코드는 `@/…` 경로를 써서 node 만으로는 못 불러오므로 jiti 로 그 경로를 src 로 풀어 불러온다.
