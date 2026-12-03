@@ -167,7 +167,7 @@ describe("안내·법정 페이지 공통", () => {
     // 2026-11-09 「배송 조회 결과」(원본 90일) 줄을 더했다가, 같은 날 원본을 저장하지 않기로 해(delivery-status INV-DS10) 다시 빼서 첫 상자가 7줄
     // 2026-12-02 「역조공을 받는 팬의 주소」 줄을 뺐다(옛 역조공 흐름 닫힘 — 선물함 주소 줄이 그 자리를 맡는다) → 첫 상자 6줄
     expect(boxSizes("retention")).toEqual([6, 6, 6]);
-    expect(boxSizes("outsource")).toEqual([4, 5]);
+    expect(boxSizes("outsource")).toEqual([4, 4]); // 택배 예약 업체 줄 없음(2026-12-02 로지아이 취소)
     // 줄 꼬리표는 쓰지 않는다 — 칩은 절만 거른다
     for (const s of pv.sections) for (const b of s.blocks) if (b.kind === "rows") for (const r of b.rows) expect(r.tags).toBeUndefined();
   });
@@ -198,12 +198,14 @@ describe("안내·법정 페이지 공통", () => {
     expect(text(filled)).toContain("김보호");
     expect(text(filled)).toContain("택배사 — 예시택배");
     expect(openItems(privacyDoc({ ...SITE_INFO, vendors: { ...SITE_INFO.vendors, carrier: "" } })).some((t) => t.includes("택배사 (출시 전 기재)"))).toBe(true);
-    // 택배사 칸 — 실제 운송사와 접수 경로(DECISIONS 2026-11-09 「배송 조회 원본은 저장하지 않는다」 같이 정함)
-    expect(text(privacyDoc())).toContain("택배사 — CJ대한통운(㈜로지아이 통해 접수)");
-    // 택배 예약 업체는 이름 그대로(2026-11-09 결정 ⑩ — 「㈜로지아이 — 택배 예약·송장 출력」), 비면 자리표시
+    // 택배사 칸 — CJ대한통운 택배기사와 개인 계약(DECISIONS 2026-12-02 「로지아이를 쓰지 않는다」)
+    expect(text(privacyDoc())).toContain("택배사 — CJ대한통운㈜");
+    expect(text(privacyDoc())).not.toContain("로지아이");
+    // 택배 예약 업체는 있을 때만 이름 그대로 줄을 두고, 비면 줄 자체가 없다(자리표시도 없다)
     expect(text(filled)).toContain('{"title":"예시중개","fields":[["위탁 업무","택배 예약·송장 출력"]]}');
-    expect(openItems(privacyDoc({ ...SITE_INFO, vendors: { ...SITE_INFO.vendors, courierBroker: "" } })).some((t) => t.includes("택배 예약 업체 (출시 전 기재)"))).toBe(true);
-    expect(text(privacyDoc())).toContain('{"title":"㈜로지아이","fields":[["위탁 업무","택배 예약·송장 출력"]]}');
+    const noBroker = privacyDoc({ ...SITE_INFO, vendors: { ...SITE_INFO.vendors, courierBroker: "" } });
+    expect(text(noBroker)).not.toContain("택배 예약");
+    expect(openItems(noBroker).some((t) => t.includes("택배 예약 업체"))).toBe(false);
   });
 
   it("delivery-status INV-DS10 · my-account INV-A16: 배송 조회 결과 원본은 보관하지 않는다 — 배송 단계·시각만 거래 기록 5년에, 주소 사본 출고 + 14일 상한은 그대로", () => {
