@@ -63,3 +63,12 @@ export function adminPlaceOf(pathname: string): { group: string; item: AdminMenu
   }
   return null;
 }
+
+/** 메뉴 오른쪽 처리 대기 건수(시안 admin/*.html 의 .cnt). 주소별로 넘긴다 — 0건·못 읽음이면 띄우지 않는다. */
+export type AdminNavCounts = Readonly<Partial<Record<string, number>>>;
+
+/** 메뉴에 띄울 숫자 글자. 0 이하·정수 아님·없음은 null(숫자를 띄우지 않는다), 100 이상은 「99+」. */
+export function navCountText(n: number | undefined): string | null {
+  if (n === undefined || !Number.isInteger(n) || n <= 0) return null;
+  return n > 99 ? "99+" : String(n);
+}

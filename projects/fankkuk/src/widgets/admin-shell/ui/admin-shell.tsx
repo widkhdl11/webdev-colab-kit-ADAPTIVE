@@ -5,6 +5,7 @@ import type { SessionClock } from "@/features/auth/model/session-clock";
 import { SessionExpiryNotice } from "@/features/auth/ui/session-expiry-notice";
 import { DraftScope } from "@/shared/lib/form-draft/use-form-draft";
 import { LogoMark } from "@/shared/ui/logo";
+import type { AdminNavCounts } from "../model/admin-menu";
 import { AdminCrumb, AdminNav } from "./admin-nav";
 import s from "./admin-shell.module.css";
 
@@ -13,9 +14,10 @@ import s from "./admin-shell.module.css";
 // 사람은 닉네임으로만 보인다(INV-K8). 역할 배지는 DB 판정(is_owner) 결과다 — 시안의 보기 전환은 없다.
 // session-login INV-L19: 위 줄에 끝나기 5분 전 「곧 로그아웃됩니다」(끝나는 시각은 서버가 준 clock). INV-L20: 본문의 폼은 이 계정으로 임시 저장한다.
 
-type Props = { userId: string; nickname: string; access: "staff" | "owner"; clock: SessionClock | null; children: ReactNode };
+/** navCounts: 왼쪽 메뉴의 처리 대기 건수(주소별) — 레이아웃이 읽어 넘긴다 */
+type Props = { userId: string; nickname: string; access: "staff" | "owner"; clock: SessionClock | null; navCounts?: AdminNavCounts; children: ReactNode };
 
-export function AdminShell({ userId, nickname, access, clock, children }: Props) {
+export function AdminShell({ userId, nickname, access, clock, navCounts, children }: Props) {
   const initial = Array.from(nickname)[0] ?? "?";
   return (
     // admin-area: 공통 스타일(base.css)이 사용자 화면용 자동 간격(v11 14·15절)을 운영자 화면에서 빼는 표지
@@ -29,7 +31,7 @@ export function AdminShell({ userId, nickname, access, clock, children }: Props)
           <LogoMark size={28} />
           팬꾹<small>운영자</small>
         </Link>
-        <AdminNav />
+        <AdminNav counts={navCounts} />
       </aside>
       <div className={s.main}>
         <header className={s.topbar}>

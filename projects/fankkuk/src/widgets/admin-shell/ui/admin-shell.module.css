@@ -11,6 +11,8 @@
 .sideGroup h2 { padding: 0 8px 4px; font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--sub); letter-spacing: .2px; }
 .sideNav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: var(--r-btn-sm); text-decoration: none; font-weight: 600; font-size: 15px; }
 .sideNav a:hover { background: var(--surface-hover); }
+/* 처리 대기 건수 — 시안 admin.css .cnt (진한 바탕·흰 글자 알약) */
+.count { display: inline-grid; place-items: center; flex-shrink: 0; min-width: 22px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sideNav a[aria-current="page"] { background: var(--white); color: var(--brand-ink); font-weight: 800; box-shadow: var(--hair); }
 
 .main { margin-left: var(--side-w); min-height: 100vh; }
