@@ -6,7 +6,7 @@
 --        카카오 서명으로 승인 서명이 연결됐는지                          → sign_linked_at (비면 서명 연결 안 됨)
 --   4.   배송지 등록                                                    → address_saved_at (비면 안 함)
 --   5.   채널 만들기(활동명·팬덤 이름·태그)                              → channel_name (비면 채널을 안 만듦)
---        팬꾹 링크용 아이디                                              → link_id
+--        팬꾹 링크 만들기(확인 요청 칸의 첫 단계 — 없으면 요청이 「팬꾹 링크를 먼저 만들어 주세요」로 거절된다) → link_handle
 --        채널 확인 요청                                                  → verify_* (요청이 없으면 verify_requests = 0)
 --   확인됨(크리에이터 찾기에 나옴)                                       → identity_verified
 -- 「채널 인증 요청이 안 왔다」면 verify_requests = 0 이고, 그 앞 칸 중 처음 빈 곳이 멈춘 단계다.
@@ -17,7 +17,7 @@ select p.login_id,
        to_char(sl.linked_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')         as sign_linked_at,
        to_char(ca.updated_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI')        as address_saved_at,
        nullif(cr.name, '')                                                           as channel_name,
-       cr.slug                                                                       as link_id,
+       (select h.handle from public.creator_handles h where h.creator_id = cr.id and h.retired_until is null) as link_handle,
        (select count(*) from public.creator_verification_applications a where a.account_id = p.id) as verify_requests,
        la.platform                                                                   as verify_platform,
        la.status                                                                     as verify_status,   -- 확인 대기는 posted
