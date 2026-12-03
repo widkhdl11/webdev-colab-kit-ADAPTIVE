@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **꾸미기 탭 카드 미리보기가 배경 사진·태그를 바로 따라오지 않는다** (2026-12-03 ui 리뷰 중간 — 세 탭 나누기 전 채널 탭부터 있던 것) — 배경 사진은 위젯 안 상태만 바뀌고 카드 미리보기는 서버에서 읽은 값(`src/app/(site)/creator/profile/page.tsx` 의 `myLook.bgPath`·`ownCard.tags`)을 받아, 배경은 새로고침 전까지·태그는 「저장」 전까지 옛 값이다. 팬덤 칸만 FandomDraftProvider 로 바로 따라온다. design-rules 620줄 「미리보기는 그 화면에서 고치는 것이 바로 바뀌어 보이는 것만」 · 고칠 때: 위젯의 배경·태그 값을 미리보기로 넘긴다(render-prop 또는 Provider 에 같이 싣기), 브라우저로 사진을 올려 확인
 - [ ] **옛 이메일 확인 화면·함수 걷어 내기** (2026-12-03) — 확인 절차를 없앴다(my-account INV-A7). `/me/email/confirm` 화면·`/api/me/email/confirm`·`features/email-confirm`·DB 의 issue_email_verification·confirm_my_email 은 옛 링크에 「사용할 수 없는 링크」를 보이는 일만 남았다 · 되살릴 조건: 옛 확인 메일 링크가 다 만료된 뒤(가장 늦게 보낸 메일 + 24시간, 즉 manual 0044 적용 다음 날부터)
 - [ ] **멈춤 기록 함수 단단하게 (보안 검토 낮음 둘)** (2026-12-03) — ① 거절 코드를 알려진 목록(url_*·fkv*·22023)으로만 받기(지금은 본인이 직접 부르면 자기 계정에 거절 기록을 지어 쓸 수 있다) ② 세기 전에 `pg_advisory_xact_lock` 으로 같은 계정 요청을 차례로(동시 요청이면 한 시간 30줄을 조금 넘김) · `supabase/migrations/20261203000010_creator_signup_stops.sql` 기록 함수 · 되살릴 조건: 기록을 판정·통계에 쓰기 시작할 때
 - [ ] **회원 상세에 크리에이터 멈춤 기록 보이기** (2026-12-03) — 기록은 쌓이기 시작함(creator-verification INV-V23, 표 `creator_signup_stops`, 운영자 읽기 함수 `admin_creator_signup_stops`). 회원 상세 화면을 다른 세션이 고치던 중이라 표시는 미룸 — 그때까지는 `supabase/manual/ops/member-lookup-3-creator-progress.sql` 의 last_stop 칸으로 본다 · 되살릴 조건: 회원 상세 화면 작업이 커밋된 뒤

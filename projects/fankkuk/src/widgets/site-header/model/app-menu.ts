@@ -6,7 +6,7 @@ import { CREATOR_ACCOUNT, CREATOR_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS, 
 
 // 로그인 후 왼쪽 앱 사이드바 메뉴(design-rules 00절, 시안 docs/design/mockups/site/v18/home-fan.html·home-creator.html).
 // 크리에이터 메뉴의 묶음·하위 줄은 design-rules 11절(시안 docs/design/mockups/site/v19-sidebar/creator-a.html),
-// 팬 메뉴는 묶음 없이 한 줄(action-center 「팬 메뉴 재구성」 — 「지금 할 일」 숫자 뱃지, 0 이면 없음 — INV-J2). 「내 팬꾹」 묶음은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 — 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html).
+// 팬 메뉴는 묶음 없이 한 줄(action-center 「팬 메뉴 재구성」 — 「지금 할 일」 숫자 뱃지, 0 이면 없음 — INV-J2). 「설정」 묶음(옛 「내 팬꾹」 묶음, 2026-12-03 이름 바꿈 — 「내 팬꾹」 칸은 맨 위 단독 칸)은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 — 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html).
 // 아이콘 이름은 lucide 선 아이콘 이름 — 그림은 ui/app-icons.tsx 에 있다.
 
 export type AppIcon =
@@ -124,10 +124,10 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
     ],
   },
   {
-    // 2026-12-03 사용자: 묶음 이름 「내 팬꾹」 → 「설정」(「내 팬꾹」은 공개 페이지 이름 — 용어집 7절). 묶음 밖으로 빼는 구조 변경은 회원 관리 뒤
+    // 2026-12-03 사용자: 묶음 이름 「내 팬꾹」 → 「설정」(「내 팬꾹」은 공개 페이지 이름 — 용어집 7절). 「내 팬꾹」 칸은 같은 날 묶음 밖 단독 칸으로(creatorAppMenu)
     label: "설정",
     items: [
-      // 「꾸미기」는 2026-11-14 없앰 — 링크 미리보기 이미지·공지 이미지 다운로드는 프로필 수정 「채널」 탭(옛 주소 /creator/customize 는 그리로 넘긴다)
+      // 「꾸미기」 메뉴는 2026-11-14 없앰 — 2026-12-03 부터 프로필 수정의 「꾸미기」 탭(링크 미리보기 이미지 등, 옛 주소 /creator/customize 도 그리로)·「채널」 탭(공지 이미지)
       { href: CREATOR_PROFILE_EDIT, label: "프로필 수정", icon: "user-round" },
       // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로, 보안·회원 탈퇴가 여기로 옴)
       { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },
@@ -136,12 +136,14 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
 ];
 
 /**
- * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 「설정」 묶음 맨 앞에 한 칸.
+ * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 맨 위에 묶음 없는 단독 칸.
+ * 2026-12-03 「설정」 묶음 맨 앞에서 뺐다(UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1) — 공개 페이지는 설정이 아니다.
+ * 자리는 「기본」 묶음 제목 위 — 바로 아래 묶음 제목·구분선이 있어 어느 묶음에도 붙어 보이지 않는다(본체 결정, 되돌리기 쉬움).
  * 없으면(본인 확인 전·읽기 실패) 칸이 없고 메뉴는 CREATOR_APP_MENU 그대로다.
  */
 export function creatorAppMenu(myPageHref: string | null): readonly AppMenuGroup[] {
   if (!myPageHref) return CREATOR_APP_MENU;
-  return CREATOR_APP_MENU.map((g) => (g.label === "설정" ? { ...g, items: [{ href: myPageHref, label: "내 팬꾹", icon: "link" as const }, ...g.items] } : g));
+  return [{ label: "", items: [{ href: myPageHref, label: "내 팬꾹", icon: "link" }] }, ...CREATOR_APP_MENU];
 }
 
 /**

@@ -8,7 +8,7 @@ import type { CreatorColors } from "@/entities/creator/model/creator-color";
 import { resolveTagSelection, type TagOption } from "@/entities/creator/model/creator-tags";
 import { creatorBackgroundUrl, creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { CreatorHead } from "@/entities/creator/ui/creator-head";
-import { CREATOR_HOME, CREATOR_PROFILE_TABS, creatorProfileTabHref, type CreatorProfileTab } from "@/entities/session/model/home-path";
+import { CREATOR_HOME, CREATOR_PROFILE_TABS, creatorProfileTabHref, movedProfileTabSectionHref, type CreatorProfileTab } from "@/entities/session/model/home-path";
 import { NICKNAME_MAX } from "@/entities/session/model/nickname-rule";
 import { sendCreatorImage } from "@/features/creator-photo/api/send-creator-image";
 import { sendCreatorPhoto } from "@/features/creator-photo/api/send-creator-photo";
@@ -23,20 +23,22 @@ import panel from "@/shared/ui/settings-panel.module.css";
 import s from "./creator-profile-edit.module.css";
 
 // 크리에이터 프로필 수정 (design-rules 27절 「4파트 나머지」, 시안 docs/design/mockups/site/pilot-2026-10-22/creator-profile.html, 틀 1200).
-// 2026-11-13 재분류(UX 명세 creator-profile 「바뀌는 것」, DECISIONS 같은 날) — 두 탭(?tab=profile|channel, 주소에 싣는다. 없으면 프로필).
+// 2026-11-13 재분류(UX 명세 creator-profile 「바뀌는 것」, DECISIONS 같은 날) — 탭은 주소에 싣는다(?tab=profile|look|channel, 없으면 프로필). 2026-12-03 꾸미기 탭을 더해 셋.
 // 같은 날 사용자 지시로 「계정」 탭을 없앴다 — 프로필 사진은 프로필 탭으로, 보안·회원 탈퇴는 계정 설정(/creator/settings)으로.
 // - 프로필: 프로필 사진(고르는 즉시 저장) · 닉네임 · 한 줄 소개 · 「저장」 · 미리보기
-// - 채널: 배경 사진 · 태그 · 크리에이터 찾기에 보이기(「저장」) · 미리보기, 그 아래 앱 레이어가 넘긴 구역(채널 주소 · 팬덤 · 채널 소유자 확인)
+// - 꾸미기(2026-12-03 채널 탭에서 나눔, 카드 fankkuk-20261203-1-d1): 배경 사진 · 태그 · 크리에이터 찾기에 보이기(「저장」) · 카드 미리보기,
+//   그 아래 앱 레이어가 넘긴 구역(팬덤 · 링크 미리보기 이미지)
+// - 채널: 앱 레이어가 넘긴 구역만(팬꾹 링크 → 채널 소유자 확인 → 공지 이미지 다운로드). 미리보기 열은 비운다 — 바깥 채널 확인 흐름이라 팬꾹 카드와 상관없다
 // 다른 위젯의 구역은 이 위젯이 import 하지 않고 ReactNode 로 받는다(FSD — 같은 레이어 슬라이스끼리 import 하지 않는다).
-// 배치(2026-11-13 본체 지적 「탭 안 모양이 제각각」을 고침): 두 탭이 같은 두 열 — 왼쪽 기둥(--col-form) · 오른쪽 미리보기 열(나머지, 따라옴).
+// 배치(2026-11-13 본체 지적 「탭 안 모양이 제각각」을 고침): 세 탭이 같은 두 열(채널 탭은 오른쪽 열이 비어 있다) — 왼쪽 기둥(--col-form) · 오른쪽 미리보기 열(나머지, 따라옴).
 // 왼쪽 기둥의 모든 구역은 공용 settings-panel 판(같은 판 모양 · 제목 h2 하나). 미리보기는 탭마다 하나 — 프로필 탭은 프로필 머리,
-// 채널 탭은 앱 레이어가 넘긴 팬덤 카드 미리보기(channelPreview).
+// 꾸미기 탭은 앱 레이어가 넘긴 팬덤 카드 미리보기(lookPreview), 채널 탭은 없음.
 // 모양(2026-11-14, 시안 docs/design/mockups/settings-profile-20261113 · NOTES 「2026-11-13 고침」): 글 칸 판만 맨 아래 회색 「저장 줄」(결과 안내 왼쪽 · 버튼 오른쪽),
 // 사진 판(고르는 즉시 저장)에는 저장 줄이 없다. 「저장」은 바뀐 값이 없으면 비활성 모양(누르면 지금처럼 보낸다). 사진·배경 사진 지우기 버튼은 뺐다.
 // 저장 경로는 그대로다 — 새 저장 규칙은 없다:
 // - 사진·배경사진은 고르는 즉시 서버로 보낸다(creator-link INV-E9 — 서버가 열어 보고 사진 정보를 지운 뒤 다시 굽는다).
 // - 프로필 탭 「저장」은 닉네임(= 크리에이터 이름, creator-display-name INV-CN2)·한 줄 소개만 /api/creator/profile 에,
-//   채널 탭 「저장」은 찾기 노출만 /api/creator/profile 에 보내고 이어서 태그를 /api/creator/tags 에(creator-tags INV-T3).
+//   꾸미기 탭 「저장」은 찾기 노출만 /api/creator/profile 에 보내고 이어서 태그를 /api/creator/tags 에(creator-tags INV-T3).
 //   서버는 보낸 칸만 바꾼다(my-account INV-A9) — 두 탭의 「저장」이 서로의 칸을 덮어쓰지 않는다.
 
 export type CreatorProfileEditProps = {
@@ -44,10 +46,12 @@ export type CreatorProfileEditProps = {
   tab?: CreatorProfileTab;
   /** 프로필 탭 아래에 놓을 구역(생일과 기념일 — 2026-11-14 계정 설정에서 옮김) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
   profileSections?: ReactNode;
-  /** 채널 탭 아래에 놓을 구역(채널 주소 · 팬덤 · 채널 소유자 확인) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
+  /** 꾸미기 탭 아래에 놓을 구역(팬덤 · 링크 미리보기 이미지) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
+  lookSections?: ReactNode;
+  /** 꾸미기 탭 오른쪽 열의 미리보기 하나(팬덤 카드 미리보기) */
+  lookPreview?: ReactNode;
+  /** 채널 탭 구역(팬꾹 링크 · 채널 소유자 확인 · 공지 이미지 다운로드) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
   channelSections?: ReactNode;
-  /** 채널 탭 오른쪽 열의 미리보기 하나(팬덤 카드 미리보기) */
-  channelPreview?: ReactNode;
   name: string;
   intro: string;
   fanName: string;
@@ -64,7 +68,7 @@ export type CreatorProfileEditProps = {
   photoBase: string;
 };
 
-const TAB_LABEL: Readonly<Record<CreatorProfileTab, string>> = { profile: "프로필", channel: "채널" };
+const TAB_LABEL: Readonly<Record<CreatorProfileTab, string>> = { profile: "프로필", look: "꾸미기", channel: "채널" };
 
 /** 탭 줄 — 화면 주소를 바꾸는 링크라 「보낸 내역」 탭(site-header SentTabs)과 같은 줄 탭(base.css .tabs--line)·aria-current */
 function ProfileTabs({ current }: { current: CreatorProfileTab }) {
@@ -79,16 +83,22 @@ function ProfileTabs({ current }: { current: CreatorProfileTab }) {
   );
 }
 
-export function CreatorProfileEditPage({ tab = "profile", profileSections, channelSections, channelPreview, ...p }: CreatorProfileEditProps) {
+export function CreatorProfileEditPage({ tab = "profile", profileSections, lookSections, lookPreview, channelSections, ...p }: CreatorProfileEditProps) {
   const router = useRouter();
   // 주소 끝 #칸(#fandom · #link · #days · #verify · #preview-image — 안내 링크, 옮겨진 옛 주소)이면 그려진 뒤 그 칸으로 내려간다.
   // 브라우저가 먼저 내려가도 이어서 그려지는 구역 때문에 맨 위로 돌아오는 일이 있었다(2026-11-14 화면 확인)
   useEffect(() => {
     const id = currentHashId();
     if (!id) return;
+    // 꾸미기 탭으로 옮긴 칸(#fandom · #preview-image)을 옛 채널 탭 주소로 열면 꾸미기 탭으로 바꿔 연다(뒤로 가기에 빈 자리를 남기지 않게 replace)
+    const moved = movedProfileTabSectionHref(tab, id);
+    if (moved) {
+      router.replace(moved);
+      return;
+    }
     const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [tab, router]);
   const [name, setName] = useState(p.name);
   const [intro, setIntro] = useState(p.intro);
   const [photoPath, setPhotoPath] = useState(p.photoPath);
@@ -106,7 +116,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
   const photoOut = (r: Awaited<ReturnType<typeof sendCreatorPhoto>>): ImageSendResult => (r.kind === "ok" ? { kind: "ok", path: r.photoPath } : r);
 
   // 서버가 저장한 뒤에만 「저장되었습니다.」. 입력 검사는 서버가 다시 한다 — 화면은 서버가 준 문구를 그대로 보인다.
-  // 프로필 탭 — 닉네임·한 줄 소개만 보낸다(찾기 노출·태그는 채널 탭 칸이라 싣지 않는다, INV-A9).
+  // 프로필 탭 — 닉네임·한 줄 소개만 보낸다(찾기 노출·태그는 꾸미기 탭 칸이라 싣지 않는다, INV-A9).
   const saveProfile = async () => {
     if (saving) return;
     setMsg(null);
@@ -119,8 +129,8 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
     router.refresh(); // 사이드바 이름 메뉴도 새 닉네임으로
   };
 
-  // 채널 탭 — 태그는 화면에서 먼저 1~5개인지 보고, 찾기 노출을 저장한 뒤 이어서 저장한다(서로 다른 DB 함수). 닉네임·소개는 싣지 않는다(INV-A9).
-  const saveChannel = async () => {
+  // 꾸미기 탭 — 태그는 화면에서 먼저 1~5개인지 보고, 찾기 노출을 저장한 뒤 이어서 저장한다(서로 다른 DB 함수). 닉네임·소개는 싣지 않는다(INV-A9).
+  const saveLook = async () => {
     if (saving) return;
     setMsg(null);
     const tags = resolveTagSelection(p.tagOptions, tagIds, customTag);
@@ -186,7 +196,8 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
     <div className={`stack ${s.col}`}>
       <header className="page-head">
         <h1 className="ph-title">프로필 수정</h1>
-        <p className="ph-desc">팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요.</p>
+        {/* 채널 탭에는 미리보기가 없어 둘째 문장을 뺀다(2026-12-03 세 탭) */}
+        <p className="ph-desc">{tab === "channel" ? "팬에게 공개되는 프로필입니다." : "팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요."}</p>
       </header>
 
       <ProfileTabs current={tab} />
@@ -271,7 +282,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
             </>
           ) : null}
 
-          {tab === "channel" ? (
+          {tab === "look" ? (
             <>
               {/* 배경 사진 판 — 고르는 즉시 저장 */}
               <section className={panel.panel} aria-labelledby="pe-bg-t">
@@ -308,7 +319,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (dirty) void saveChannel();
+                  if (dirty) void saveLook();
                 }}
               >
                 <h2 className={panel.title} id="pe-tags-t">
@@ -341,14 +352,16 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, chann
                 </div>
                 {formEnd}
               </form>
-              {channelSections}
+              {lookSections}
             </>
           ) : null}
 
+          {tab === "channel" ? channelSections : null}
+
         </div>
 
-        {/* 오른쪽 열 — 탭마다 미리보기 하나 */}
-        {tab === "profile" ? headPreview : channelPreview}
+        {/* 오른쪽 열 — 프로필·꾸미기 탭에 미리보기 하나, 채널 탭은 없음 */}
+        {tab === "profile" ? headPreview : tab === "look" ? lookPreview : null}
       </div>
     </div>
   );

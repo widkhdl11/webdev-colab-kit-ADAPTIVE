@@ -26,10 +26,12 @@ export const CREATOR_SIGNATURE_LINK = CREATOR_SIGNATURE_LINK_PATH;
 export const CREATOR_ACCOUNT = "/creator/account";
 
 /**
- * 크리에이터 프로필 수정의 두 탭(2026-11-13 재분류 — UX 명세 creator-profile, 같은 날 「계정」 탭을 없앰). 탭은 주소의 ?tab= 로 싣는다 —
+ * 크리에이터 프로필 수정의 세 탭(2026-11-13 재분류 — UX 명세 creator-profile, 같은 날 「계정」 탭을 없앰 · 2026-12-03 꾸미기 탭 더함). 탭은 주소의 ?tab= 로 싣는다 —
  * 없거나 모르는 값(옛 ?tab=account 포함)이면 프로필 탭. 다른 화면의 안내 링크(팬마크·링크 주소 등)가 원하는 탭을 바로 연다.
+ * 2026-12-03 「꾸미기」(look) 탭을 더해 세 탭 — 채널 탭에 섞여 있던 팬꾹 안 꾸미기(배경 사진·태그·팬덤·링크 미리보기 이미지)를 옮겼다
+ * (UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1). 채널 탭은 팬꾹 링크 → 채널 소유자 확인 → 공지 이미지.
  */
-export const CREATOR_PROFILE_TABS = ["profile", "channel"] as const;
+export const CREATOR_PROFILE_TABS = ["profile", "look", "channel"] as const;
 export type CreatorProfileTab = (typeof CREATOR_PROFILE_TABS)[number];
 
 export function parseCreatorProfileTab(raw: unknown): CreatorProfileTab {
@@ -47,7 +49,7 @@ export function creatorProfileTabHref(tab: CreatorProfileTab): string {
  */
 const MOVED_SECTIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [CREATOR_SETTINGS]: {
-    fandom: `${creatorProfileTabHref("channel")}#fandom`,
+    fandom: `${creatorProfileTabHref("look")}#fandom`,
     link: `${creatorProfileTabHref("channel")}#link`,
     "gift-link": `${creatorProfileTabHref("channel")}#link`,
     days: `${creatorProfileTabHref("profile")}#days`,
@@ -59,4 +61,15 @@ const MOVED_SECTIONS: Readonly<Record<string, Readonly<Record<string, string>>>>
 
 export function movedCreatorSectionHref(path: string, sectionId: string): string | null {
   return Object.hasOwn(MOVED_SECTIONS, path) && Object.hasOwn(MOVED_SECTIONS[path], sectionId) ? MOVED_SECTIONS[path][sectionId] : null;
+}
+
+/** 2026-12-03 채널 탭에서 꾸미기 탭으로 옮긴 칸 — 옛 안내 링크·북마크(?tab=channel#fandom 등)가 빈 자리로 열리지 않게 */
+const MOVED_TO_LOOK: ReadonlySet<string> = new Set(["fandom", "preview-image"]);
+
+/**
+ * 프로필 수정의 지금 탭과 주소 끝 #칸 → 그 칸이 다른 탭으로 옮겨졌으면 그 탭 주소(#칸 포함), 아니면 null.
+ * #칸은 서버가 받지 못해 화면이 그려진 뒤 이 함수로 판단한다.
+ */
+export function movedProfileTabSectionHref(tab: CreatorProfileTab, sectionId: string): string | null {
+  return tab === "channel" && MOVED_TO_LOOK.has(sectionId) ? `${creatorProfileTabHref("look")}#${sectionId}` : null;
 }

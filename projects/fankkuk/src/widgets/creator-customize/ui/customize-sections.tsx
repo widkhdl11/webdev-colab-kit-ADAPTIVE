@@ -20,11 +20,12 @@ import s from "./creator-customize.module.css";
 
 // 링크 미리보기 이미지 · 공지 이미지 다운로드 (스펙 creator-link INV-E10).
 // 2026-11-14 사용자 결정 — 「꾸미기」 메뉴를 없애고 이 두 구역을 프로필 수정 「채널」 탭으로 옮겼다(DECISIONS 같은 날, UX 명세 creator-profile).
+// 2026-12-03 세 탭으로 나누며 링크 미리보기 이미지는 「꾸미기」 탭, 공지 이미지 다운로드는 「채널」 탭(카드 fankkuk-20261203-1-d1). 로그인 복귀는 미리보기 고르기만 쓴다.
 // 안쪽(라디오 둘 → 결과 줄 → 링크 공유 카드 · 세 크기 줄)과 저장 방식은 옮기기 전 그대로, 겉모양만 채널 탭의 다른 구역과 같은 공용 설정 판(settings-panel).
 // - 미리보기 이미지 고르기는 누르는 즉시 저장한다. 저장하는 동안에는 다시 고를 수 없다(응답 순서가 뒤바뀌어 엉뚱한 값으로 되돌리지 않게).
 //   팬마크가 없으면 고를 수 없다(DB 도 거부한다).
 
-const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("channel"))}`;
+const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("look"))}`;
 
 export type PreviewPickSectionProps = {
   name: string;

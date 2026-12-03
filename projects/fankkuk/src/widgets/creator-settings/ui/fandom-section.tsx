@@ -15,8 +15,8 @@ import { charCount } from "@/shared/lib/validation/char-count";
 import panel from "@/shared/ui/settings-panel.module.css";
 import s from "./fandom-section.module.css";
 
-// 프로필 수정 「채널」 탭 · 팬덤 — 2026-11-13 상세 설정에서 옮김. 원래: 상세 설정 · 팬덤 (design-rules 12절 · 17절 · 27절, 시안 pilot-2026-10-22/settings.html).
-// 채널 탭은 왼쪽 한 기둥에 같은 판 모양의 구역을 쌓고 미리보기는 오른쪽 열에 하나만 둔다 — 그래서 이 구역을 둘로 나눴다:
+// 프로필 수정 「꾸미기」 탭 · 팬덤 — 2026-11-13 상세 설정에서 「채널」 탭으로 옮김, 2026-12-03 꾸미기 탭으로. 원래: 상세 설정 · 팬덤 (design-rules 12절 · 17절 · 27절, 시안 pilot-2026-10-22/settings.html).
+// 꾸미기 탭은 왼쪽 한 기둥에 같은 판 모양의 구역을 쌓고 미리보기는 오른쪽 열에 하나만 둔다 — 그래서 이 구역을 둘로 나눴다:
 // FandomForm(입력 한 판 — 팬덤 이름 · 팬마크 · 테마 색 소제목, 끝에 저장 결과 안내 · 되돌리기 · 저장)과 FandomPreview(카드 미리보기).
 // 둘은 FandomDraftProvider 의 입력 중 값(팬덤 이름 · 테마 색 · 팬마크)을 같이 본다 — 입력하는 대로 카드가 바뀌는 동작은 옮기기 전과 같다.
 // 판 겉모양은 공용 settings-panel(채널 탭의 다른 구역과 같은 판). 입력 칸·저장 방식·문구는 그대로다.
@@ -40,7 +40,7 @@ const THEME_NAMES: Readonly<Record<(typeof THEME_COLORS)[number], string>> = {
 };
 
 // 로그인이 끊기면 이 구역이 놓인 프로필 수정 「채널」 탭으로 돌아온다(2026-11-13 상세 설정에서 옮김)
-const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("channel"))}`;
+const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("look"))}`;
 
 /** 입력 중 값 — 입력 판과 카드 미리보기가 같이 본다 */
 type FandomDraft = {
