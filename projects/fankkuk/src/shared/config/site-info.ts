@@ -49,6 +49,9 @@ export const SITE_INFO: SiteInfo = {
   compensationCapKrw: 500_000, // 변호사 검토 후 확정
 };
 
+/** 팬꾹 공식 SNS 계정 — 첫 화면 구조화 데이터(Organization sameAs)가 읽는다. 2026-12-03 사용자 「x 계정있다」. */
+export const OFFICIAL_ACCOUNTS: readonly string[] = ["https://x.com/Fankkuk"];
+
 /** 빈 값이면 자리표시. */
 export const orBlank = (value: string) => (value.trim() === "" ? SITE_INFO_BLANK : value);
 

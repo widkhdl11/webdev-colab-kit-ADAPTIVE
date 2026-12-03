@@ -5,7 +5,7 @@ import { newestFirst } from "@/entities/creator/model/newest-creators";
 import { readNotices } from "@/entities/notice/api/notice-reads";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
-import { SITE_INFO } from "@/shared/config/site-info";
+import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
 import { GuestIntroBanner, SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
@@ -32,6 +32,7 @@ const HOME_JSON_LD = JSON.stringify({
       url: SITE_URL,
       logo: `${SITE_URL}/images/logo-mark.png`,
       email: SITE_INFO.supportEmail,
+      sameAs: OFFICIAL_ACCOUNTS,
     },
   ],
 }).replace(/</g, "\\u003c");
