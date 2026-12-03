@@ -16,6 +16,10 @@
 //   B 과통과 X 다른 프로젝트의 진짜 위반은 여전히 막는다(exit 2)          ← 붙기 전후 통과
 //   C 회귀 X   활성 프로젝트의 보류는 지금처럼 낮춰진다(exit 0)           ← 붙기 전후 통과
 //   D 패치 확인 패치를 적용한 사본에서는 A 가 통과한다                     ← 붙기 전에도 통과
+//   E 활성 차단 활성 프로젝트에 진짜 위반을 심으면 막는다(exit 2)          ← 2026-12-03 되살림 패치 전 실패
+//     82704849 를 붙일 때 활성 프로젝트 에러를 차단 판정에 넣는 줄이 함께 지워졌다. A~D 는 전부
+//     다른 프로젝트 쪽만 봐서 그 구멍을 아무도 못 봤다 — E 가 그 방향이다.
+//     A 는 반대 방향(다른 프로젝트의 그래프 상태 실패는 막지 않는다)이라 E 와 짝으로 본다.
 //
 // **D 가 이 파일의 핵심이다.** 보호 파일이라 사용자가 붙이기 전에는 A 를 통과시킬 수 없는데,
 // 그러면 "패치가 실제로 고치는지"를 아무도 확인하지 못한 채 붙이게 된다. D 는 패치를 적용한
@@ -32,7 +36,7 @@
 //
 // 전부 임시 디렉터리에서 돈다 — 이 레포의 파일은 하나도 건드리지 않는다.
 //
-// 사용: node scripts/check-foreign-gate-errors.mjs
+// 사용: node scripts/check-foreign-gate-errors.mjs [훅 경로]   (기본: gates/graph-stop.mjs — 패치본을 붙이기 전에 돌려 볼 때 경로를 준다)
 
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -41,6 +45,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const HOOK = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, "gates", "graph-stop.mjs");
 const results = [];
 const ok = (id, name, pass, why = "") => results.push({ id, name, pass, why });
 
@@ -107,9 +112,10 @@ const PENDING_MD = `# 보류\n\n## 열린 항목\n\n- **P1 · 사람 결정 대�
 // **활성 프로젝트는 산출물 폴더를 갖지 않는다.** 이게 재현의 핵심이다 — 활성 프로젝트에서
 // 에러가 하나라도 나면 파싱 결과가 0건이 아니게 되어 "파싱 불가" 분기에 안 걸리고 버그가
 // 재현되지 않는다. 실제로 났을 때도 활성 프로젝트는 게이트를 다 통과하고 있었다.
-function fixture({ pendingIn, plantViolation = false }) {
+function fixture({ pendingIn, plantViolation = false, plantActive = false }) {
   const dir = mkdtempSync(join(tmpdir(), "foreign-gate-"));
   cpSync(join(ROOT, "gates"), join(dir, "gates"), { recursive: true });
+  cpSync(HOOK, join(dir, "gates", "graph-stop.mjs"));
   cpSync(join(ROOT, "graph.mjs"), join(dir, "graph.mjs"));
   writeFileSync(join(dir, "ACTIVE"), "home");
   for (const name of ["home", "other"])
@@ -121,12 +127,16 @@ function fixture({ pendingIn, plantViolation = false }) {
   writeFileSync(join(dir, "projects", pendingIn, "workspace", "PENDING.md"), PENDING_MD);
   if (plantViolation)
     writeFileSync(join(dir, "projects", "other", "src", "shared", "bad.ts"), "export const run = (s: string) => eval(s);\n");
+  if (plantActive) {
+    mkdirSync(join(dir, "projects", "home", "src", "shared"), { recursive: true });
+    writeFileSync(join(dir, "projects", "home", "src", "shared", "bad.ts"), "export const run = (s: string) => eval(s);" + String.fromCharCode(10));
+  }
   return dir;
 }
 
 // graph-stop 을 픽스처에서 돌린다. patched=true 면 패치를 적용한 사본으로 돌린다.
-function runStop({ pendingIn, plantViolation = false, patched = false }) {
-  const dir = fixture({ pendingIn, plantViolation });
+function runStop({ pendingIn, plantViolation = false, plantActive = false, patched = false }) {
+  const dir = fixture({ pendingIn, plantViolation, plantActive });
   try {
     if (patched) {
       const src = readFileSync(join(dir, "gates", "graph-stop.mjs"), "utf-8");
@@ -146,10 +156,10 @@ function runStop({ pendingIn, plantViolation = false, patched = false }) {
 }
 
 // ── 현행 판정 ────────────────────────────────────────────────────────────────
-const alreadyPatched = readFileSync(join(ROOT, "gates", "graph-stop.mjs"), "utf-8").includes("parseForeignErrors");
+const alreadyPatched = readFileSync(HOOK, "utf-8").includes("parseForeignErrors");
 
 const a = runStop({ pendingIn: "other" });
-ok("A", "현행     다른 프로젝트의 보류만 남으면 턴이 끝난다", a.code === 0,
+ok("A", "현행     다른 프로젝트의 보류(그래프 상태 실패)만 남으면 턴이 끝난다", a.code === 0,
   a.broken ? `Stop 훅이 아예 못 돈다 — ${a.broken}` :
   a.code !== 0 ? `exit ${a.code} — 막혔다. 활성 프로젝트의 에러가 0건이라 파싱 결과가 비었고, ` +
     `차단 판정이 "못 파싱했으면 막는다"로 떨어졌다(패치 미적용). D 가 통과하면 이 패치가 그것을 푼다` : "");
@@ -161,6 +171,13 @@ ok("B", "과통과 X 다른 프로젝트의 진짜 위반은 여전히 막는다
 const c = runStop({ pendingIn: "home" });
 ok("C", "회귀 X   활성 프로젝트의 보류는 지금처럼 낮춰진다", c.code === 0,
   c.code !== 0 ? `exit ${c.code} — 원래 통과하던 것이 막혔다` : "");
+
+// E — 활성 프로젝트의 진짜 위반은 막는다. 다른 프로젝트 보류(낮춰지는 것)도 같이 두어,
+//     낮출 수 있는 것이 섞여 있어도 활성 위반 때문에 막히는지 본다.
+const e = runStop({ pendingIn: "other", plantActive: true });
+ok("E", "활성 차단 활성 프로젝트에 위반을 심으면 막는다", e.code === 2,
+  e.broken ? `Stop 훅이 아예 못 돈다 — ${e.broken}` :
+  e.code !== 2 ? `exit ${e.code} — 활성 프로젝트의 위반이 턴을 막지 않는다(활성 에러를 차단 판정에 넣는 줄이 없다)` : "");
 
 // ── D: 패치를 적용한 사본에서 A 가 통과하는가 ───────────────────────────────
 if (alreadyPatched) {
