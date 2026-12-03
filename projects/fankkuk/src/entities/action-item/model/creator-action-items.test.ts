@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CREATOR_ADDRESS_REGISTER_PATH } from "@/shared/config/creator-paths";
-import { creatorActionHref, parseCreatorActionItems, sentGiftTodoOf, splitBoards, withAddressRegisterItem, withChannelCreateItem, withSignatureLinkItem, type CreatorActionItem } from "./creator-action-items";
+import { CREATOR_ADDRESS_REGISTER_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
+import { creatorActionHref, parseCreatorActionItems, sentGiftTodoOf, splitBoards, withAddressRegisterItem, withChannelCreateItem, withChannelVerifyItem, withSignatureLinkItem, type CreatorActionItem } from "./creator-action-items";
 
 // 크리에이터 처리할 일 줄 꼴 (action-center INV-J5·J6·J7). DB 읽기 함수 한 번의 결과가 그대로 숫자·목록이 된다 —
 // 꼴이 다른 줄을 일부만 버리면 사이드바 숫자와 목록이 다른 수를 말하므로 하나라도 틀리면 전체를 거부한다.
@@ -256,5 +256,21 @@ describe("INV-U22: 배송지 등록 줄", () => {
     expect(splitBoards([{ kind: "address_register" }]).received.map((i) => i.kind)).toEqual(["address_register"]);
     expect(creatorActionHref({ kind: "address_register" })).toBe(CREATOR_ADDRESS_REGISTER_PATH);
     expect(CREATOR_ADDRESS_REGISTER_PATH).toBe("/creator/settings#address");
+  });
+});
+
+describe("INV-U23: 채널 확인 요청 줄", () => {
+  it("INV-U23 (S23): 요청이 필요하면 한 줄 — 순서는 배송지 등록 · 채널 확인 요청 · 카카오톡 인증 알림 연결(가입 순서)", () => {
+    const base = withSignatureLinkItem([], false);
+    expect(withAddressRegisterItem(withChannelVerifyItem(base, { rejected: false }), false).map((i) => i.kind)).toEqual(["address_register", "channel_verify", "signature_link"]);
+    expect(withChannelVerifyItem([], { rejected: true })).toEqual([{ kind: "channel_verify", rejected: true }]);
+  });
+  it("INV-U23 (S23a, 실패경로): 필요 없으면(null) 줄을 더하지 않는다", () => {
+    expect(withChannelVerifyItem(withSignatureLinkItem([], false), null).map((i) => i.kind)).toEqual(["signature_link"]);
+  });
+  it("INV-U23: 계정 줄과 같은 판에 들어가고, 누르면 프로필 「채널」 탭으로 간다", () => {
+    expect(splitBoards([{ kind: "channel_verify", rejected: false }]).received.map((i) => i.kind)).toEqual(["channel_verify"]);
+    expect(creatorActionHref({ kind: "channel_verify", rejected: false })).toBe(CREATOR_CHANNEL_VERIFY_PATH);
+    expect(CREATOR_CHANNEL_VERIFY_PATH).toBe("/creator/profile?tab=channel");
   });
 });

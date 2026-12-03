@@ -7,6 +7,7 @@ import { priorHistoryLabel } from "@/entities/order/model/prior-history";
 import type { MyAddressStatus } from "@/entities/address/api/my-address-status";
 import {
   approvalShowsDaysLeft,
+  CHANNEL_VERIFY_NOTE,
   creatorActionHref,
   type AccountItem,
   daysLeftOf,
@@ -126,6 +127,21 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
           action={
             <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>
               만들기
+            </Link>
+          }
+        />
+      );
+    }
+    // signup INV-U23: 채널은 있고 확인을 요청하지 않음(확인 전·반려) — 프로필 「채널」 탭의 확인 칸으로
+    if (it.kind === "channel_verify") {
+      return (
+        <Row
+          key={keyOf(it)}
+          title="채널 확인 요청"
+          meta={it.rejected ? "반려 · 반려 사유를 확인하고 다시 요청해 주세요" : `확인 전 · ${CHANNEL_VERIFY_NOTE}`}
+          action={
+            <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>
+              요청
             </Link>
           }
         />

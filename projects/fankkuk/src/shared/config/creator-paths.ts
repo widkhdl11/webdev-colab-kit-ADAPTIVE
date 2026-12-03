@@ -9,3 +9,6 @@ export const CREATOR_CHANNEL_CREATE_PATH = "/signup/creator";
 
 /** 배송지 등록(signup INV-U22) — 주소 없는 크리에이터의 지금 할 일 「배송지 등록」 줄이 여는 곳. 설정 화면의 주소 칸이 펼쳐진다. */
 export const CREATOR_ADDRESS_REGISTER_PATH = "/creator/settings#address";
+
+/** 채널 확인 칸이 있는 곳 — 프로필 「채널」 탭(signup INV-U23 「채널 확인 요청」 줄이 연다) */
+export const CREATOR_CHANNEL_VERIFY_PATH = "/creator/profile?tab=channel";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
+import { CHANNEL_VERIFY_NOTE, CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
 import { printLabelOf, type AddressAccessEntry } from "@/entities/address/model/access-log";
 import type { CreatorColors } from "@/entities/creator/model/creator-color";
 
@@ -43,7 +43,7 @@ type Props = {
 
 export const CREATOR_HOME_LOG_ROWS = 1;
 const ACTION_LABEL: Record<CreatorActionItem["kind"], string> = {
-  channel_create: "만들기 전", address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
+  channel_create: "만들기 전", channel_verify: "확인 전", address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
   difference: "추가 결제", missing_box: "내 상자 찾기", return_address: "반송 주소 확인", unpaid: "결제 대기",
 };
 const countNote = (n: number | null) => n === null ? "" : `${n}건`;
@@ -82,6 +82,10 @@ export function creatorActionRows(actions: readonly CreatorActionItem[]): HomePr
     // signup INV-U21: 채널을 만들기 전 — 가입 4단계(채널 만들기)로
     if (item.kind === "channel_create") {
       return { id: item.kind, title: "내 팬꾹 만들기", description: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+    }
+    // signup INV-U23: 채널은 있고 확인을 요청하지 않음 — 프로필 「채널」 탭의 확인 칸으로
+    if (item.kind === "channel_verify") {
+      return { id: item.kind, title: "채널 확인 요청", description: CHANNEL_VERIFY_NOTE, status: item.rejected ? "반려" : ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
     }
     // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
     if (item.kind === "address_register") {

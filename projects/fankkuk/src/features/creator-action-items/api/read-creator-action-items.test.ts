@@ -20,7 +20,13 @@ const ADDRESS_ON: Reply = { data: [{ creator_id: "11111111-2222-4333-8444-555555
 const ADDRESS_OFF: Reply = { data: [{ creator_id: "11111111-2222-4333-8444-555555555555", registered: false, label: null, updated_at: null }], error: null };
 
 /** profile: 본인 계정 칸(my_profile) — 기본은 채널을 만든 크리에이터(닉네임 있음) · address: 주소 상태 — 기본은 등록됨 */
-function client(link: Reply, items: Reply = { data: TWO_ROWS, error: null }, profile: Reply = { data: [{ role: "creator", nickname: "별빛크리", login_id: "starlight" }], error: null }, address: Reply = ADDRESS_ON) {
+/** 채널 확인 상태(my_creator_verification_state) — 기본은 확인된 크리에이터(채널 확인 요청 줄 없음) */
+const STATE = { creator_id: "11111111-2222-4333-8444-555555555555", name: "별빛크리", channel_title: "", verified: true, platform: "youtube", channel_url: "https://www.youtube.com/@star", verified_at: "2026-11-01T00:00:00Z", operator_only: false, handle: "star", next_recheck_at: null, grace_until: null, recheck_requested_at: null };
+const VERIFIED: Reply = { data: [STATE], error: null };
+const UNVERIFIED: Reply = { data: [{ ...STATE, verified: false, platform: null, channel_url: null, verified_at: null }], error: null };
+const APP = { id: "a1", platform: "youtube", channel_url: "https://www.youtube.com/@star", link_handle: "star", method: "link", issued_at: "2026-11-02T00:00:00Z", reason_code: null, remaining_count: 9 };
+
+function client(link: Reply, items: Reply = { data: TWO_ROWS, error: null }, profile: Reply = { data: [{ role: "creator", nickname: "별빛크리", login_id: "starlight" }], error: null }, address: Reply = ADDRESS_ON, verification: Reply = VERIFIED, applications: Reply = { data: [], error: null }) {
   const calls: string[] = [];
   return {
     calls,
@@ -30,6 +36,8 @@ function client(link: Reply, items: Reply = { data: TWO_ROWS, error: null }, pro
       if (fn === "my_signature_link") return link;
       if (fn === "my_profile") return profile;
       if (fn === "my_creator_address_status") return address;
+      if (fn === "my_creator_verification_state") return verification;
+      if (fn === "my_creator_verifications") return applications;
       throw new Error(fn);
     },
   };
@@ -40,7 +48,7 @@ describe("INV-U20·S16: 승인 서명 연결 줄", () => {
   it("INV-U20 (S20): 연결 전이면 [연결 줄, 원래 줄 둘 그대로] — 줄 수(숫자)에 들어가고 원래 줄의 순서는 바뀌지 않는다", async () => {
     const c = client({ data: [{ linked: false, linked_at: null }], error: null });
     expect(orderNos(await readCreatorActionItems(c as never))).toEqual(["signature_link", "RG-1", "RG-2"]);
-    expect(c.calls.sort()).toEqual(["my_creator_action_items", "my_creator_address_status", "my_profile", "my_signature_link"]);
+    expect(c.calls.sort()).toEqual(["my_creator_action_items", "my_creator_address_status", "my_creator_verification_state", "my_creator_verifications", "my_profile", "my_signature_link"]);
   });
 
   it("INV-S16: 연결 뒤에는 원래 줄 둘 그대로 — 연결 줄이 없다", async () => {
@@ -113,5 +121,29 @@ describe("INV-U22: 배송지 등록 줄", () => {
     expect(await readCreatorActionItemsOrNull(failed as never)).toBeNull();
     const none = client(LINKED, undefined, undefined, { data: [], error: null });
     await expect(readCreatorActionItems(none as never)).rejects.toThrow();
+  });
+});
+
+describe("INV-U23: 채널 확인 요청 줄(읽기)", () => {
+  const LINKED: Reply = { data: [{ linked: true, linked_at: "2026-11-10T01:00:00Z" }], error: null };
+  const read = (verification: Reply, applications: Reply = { data: [], error: null }, profile?: Reply) =>
+    readCreatorActionItems(client(LINKED, undefined, profile, ADDRESS_ON, verification, applications) as never);
+
+  it("INV-U23 (S23): 채널을 만들고 요청이 없으면(확인 전) 맨 앞에 한 줄, 반려면 반려 표시가 붙은 줄", async () => {
+    expect(orderNos(await read(UNVERIFIED))).toEqual(["channel_verify", "RG-1", "RG-2"]);
+    const rejected = await read(UNVERIFIED, { data: [{ ...APP, status: "rejected", reason_code: "link_not_found" }], error: null });
+    expect(rejected[0]).toEqual({ kind: "channel_verify", rejected: true });
+  });
+
+  it("INV-U23 (S23a, 실패경로): 확인 대기 · 확인됨 · 채널 없음에는 채널 확인 요청 줄이 없다", async () => {
+    expect(orderNos(await read(UNVERIFIED, { data: [{ ...APP, status: "posted" }], error: null }))).toEqual(["RG-1", "RG-2"]);
+    expect(orderNos(await read(VERIFIED))).toEqual(["RG-1", "RG-2"]);
+    const noChannel = await read(UNVERIFIED, undefined, { data: [{ role: "creator", nickname: null, login_id: "starlight" }], error: null });
+    expect(orderNos(noChannel)).toEqual(["channel_create", "RG-1", "RG-2"]);
+  });
+
+  it("INV-U23 (실패경로): 확인 상태를 못 읽으면 줄을 지어내지도 빼지도 않고 전체가 실패한다", async () => {
+    await expect(read({ data: null, error: { code: "PGRST202" } })).rejects.toThrow();
+    await expect(read(UNVERIFIED, { data: null, error: { code: "PGRST202" } })).rejects.toThrow();
   });
 });

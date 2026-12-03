@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CREATOR_ADDRESS_REGISTER_PATH, CREATOR_CHANNEL_CREATE_PATH, CREATOR_SIGNATURE_LINK_PATH } from "@/shared/config/creator-paths";
+import { CREATOR_ADDRESS_REGISTER_PATH, CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH, CREATOR_SIGNATURE_LINK_PATH } from "@/shared/config/creator-paths";
 import { seoulDaysUntil } from "@/shared/lib/format/datetime";
 import type { ActionItem } from "./action-items";
 
@@ -100,15 +100,24 @@ export type ChannelCreateItem = { kind: "channel_create" };
  */
 export type AddressRegisterItem = { kind: "address_register" };
 
+/**
+ * 채널 확인 요청(signup INV-U23) — 채널을 만들었지만 확인을 요청하지 않은(확인 전·반려) 크리에이터에게 하나. 주문과 상관없다.
+ * 요청을 보내거나 확인되면 다음 읽기에서 없다. rejected = 지난 요청이 반려됨(줄의 상태 글자가 「반려」).
+ */
+export type ChannelVerifyItem = { kind: "channel_verify"; rejected: boolean };
+
+/** 채널 확인 요청 줄의 설명(UX 명세 signup.md 2026-12-03 절) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다 */
+export const CHANNEL_VERIFY_NOTE = "크리에이터 찾기에 나오고 선물을 받으려면 채널 확인이 필요합니다";
+
 /** 선물이 아닌 계정 줄 — 처리할 일 화면의 「계정 설정」 묶음 */
-export type AccountItem = ChannelCreateItem | AddressRegisterItem | SignatureLinkItem;
+export type AccountItem = ChannelCreateItem | ChannelVerifyItem | AddressRegisterItem | SignatureLinkItem;
 
 /** 계정 줄인지 — 주문과 상관없는 줄(키·묶음 나누기에 쓴다) */
 export function isAccountItem(item: CreatorActionItem): item is AccountItem {
-  return item.kind === "channel_create" || item.kind === "address_register" || item.kind === "signature_link";
+  return item.kind === "channel_create" || item.kind === "channel_verify" || item.kind === "address_register" || item.kind === "signature_link";
 }
 
-export type CreatorActionItem = ChannelCreateItem | AddressRegisterItem | SignatureLinkItem | TrackerItem | BluetoothItem | ApprovalItem | UnconfirmedItem | SentGiftItem | ReturnAddressItem;
+export type CreatorActionItem = ChannelCreateItem | ChannelVerifyItem | AddressRegisterItem | SignatureLinkItem | TrackerItem | BluetoothItem | ApprovalItem | UnconfirmedItem | SentGiftItem | ReturnAddressItem;
 
 /** 승인 서명 연결 여부로 줄 목록을 마저 채운다 — 연결 전이면 맨 앞에 연결 줄 하나(받은 선물 판의 맨 위). 줄 수가 곧 숫자다(INV-J6) */
 export function withSignatureLinkItem(items: readonly CreatorActionItem[], linked: boolean): CreatorActionItem[] {
@@ -120,6 +129,11 @@ export function withChannelCreateItem(items: readonly CreatorActionItem[], hasCh
   return hasChannel ? [...items] : [{ kind: "channel_create" }, ...items];
 }
 
+/** 채널 확인 요청이 필요하면(need) 맨 앞에 줄 하나 — 승인 서명 연결 줄보다 위, 배송지 등록 줄보다 아래(채널 만들기 줄과 같은 자리, 둘은 함께 뜨지 않는다). 줄 수가 곧 숫자다(INV-J6) */
+export function withChannelVerifyItem(items: readonly CreatorActionItem[], need: { rejected: boolean } | null): CreatorActionItem[] {
+  return need ? [{ kind: "channel_verify", rejected: need.rejected }, ...items] : [...items];
+}
+
 /** 주소 등록 여부로 줄 목록을 마저 채운다 — 주소가 없으면 맨 앞에 배송지 등록 줄 하나(채널 만들기 줄보다도 위 — 가입 4단계가 5단계보다 먼저, signup INV-U22). 줄 수가 곧 숫자다(INV-J6) */
 export function withAddressRegisterItem(items: readonly CreatorActionItem[], registered: boolean): CreatorActionItem[] {
   return registered ? [...items] : [{ kind: "address_register" }, ...items];
@@ -129,6 +143,7 @@ export function withAddressRegisterItem(items: readonly CreatorActionItem[], reg
 export function creatorActionHref(item: CreatorActionItem): string {
   if (item.kind === "channel_create") return CREATOR_CHANNEL_CREATE_PATH;
   if (item.kind === "address_register") return CREATOR_ADDRESS_REGISTER_PATH;
+  if (item.kind === "channel_verify") return CREATOR_CHANNEL_VERIFY_PATH;
   return item.kind === "signature_link" ? CREATOR_SIGNATURE_LINK_HREF : CREATOR_ACTION_CENTER_HREF;
 }
 
