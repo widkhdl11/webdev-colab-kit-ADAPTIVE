@@ -132,14 +132,14 @@ describe("역조공 받는 팬 선택 (INV-R2·R3)", () => {
   });
 });
 
-describe("결제 전 동의 — 이용약관·개인정보처리방침·취소·환불 규정", () => {
+describe("결제 전 동의 — 이용약관, 개인정보처리방침, 취소·환불 규정", () => {
   it("(실패경로) 동의 칸을 체크하지 않고 결제하기를 누르면 등록 요청을 보내지 않고 안내가 보인다", async () => {
     registerMock.mockClear();
     render(followersOf([1]));
     click(box("팬1"));
     await act(async () => payButton()!.click());
     expect(registerMock).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("결제 전에 이용약관과 취소·환불 규정을 확인하고 동의해 주세요.");
+    expect(host.textContent).toContain("결제 전에 이용약관, 개인정보처리방침, 취소·환불 규정을 확인하고 동의해 주세요.");
     expect(document.activeElement).toBe(host.querySelector("#rv-consent"));
   });
 

@@ -137,7 +137,7 @@ export function guideFanDoc(prices: PublicPriceTable): LegalDoc {
             kind: "progress",
             items: [
               ["등록", "선물 등록·결제 완료"],
-              ["입고", "상자가 팬꾹에 도착"],
+              ["도착", "팬꾹 사무실에서 상자를 받음"],
               ["검수", "상자 검수 진행"],
               ["출고", "팬꾹에서 출고 처리"],
               ["배송 중", "택배사 배송 진행"],

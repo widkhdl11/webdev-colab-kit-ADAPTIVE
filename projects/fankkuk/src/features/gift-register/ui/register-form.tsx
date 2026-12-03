@@ -1123,7 +1123,6 @@ tierCountText(summary.counts) || "없음";
                   checked={consented}
                   invalid={consentMissing}
                   errorId="pay-consent-error"
-                  label="결제 내용과 아래 규정을 확인했으며 결제에 동의합니다 (필수)"
                   onChange={(v) => {
                     setConsented(v);
                     if (v) setConsentMissing(false);

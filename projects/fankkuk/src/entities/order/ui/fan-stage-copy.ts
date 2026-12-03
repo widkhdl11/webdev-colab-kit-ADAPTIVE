@@ -9,7 +9,7 @@ import type { FanGiftView, FanStep, FanStepKey } from "../model/fan-view";
 
 export const FAN_STEP_LABEL: Record<FanStepKey, string> = {
   registered: "등록",
-  received: "입고",
+  received: "도착", // 2026-12-03 약관 개정 때 「입고」 → 「도착」(용어집 회원 화면 표기, 약관 제4조와 같이)
   inspected: "검수",
   shipped: "출고",
   in_transit: "배송 중",

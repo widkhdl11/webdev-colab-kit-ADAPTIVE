@@ -158,6 +158,7 @@ describe("안내·법정 페이지 공통", () => {
       ["rights", ["내 권리"]],
       ["cookie", ["내 권리"]],
       ["officer", ["내 권리"]],
+      ["remedy", ["내 권리"]],
       ["change", ["내 권리"]],
     ]);
     expect(pv.sections.filter((s) => s.frequent).map((s) => s.id)).toEqual(["collect", "retention", "safety", "rights"]);
@@ -166,8 +167,9 @@ describe("안내·법정 페이지 공통", () => {
     // 2026-11-08 「선물함 신청 시 입력한 받을 주소」 줄을 더해 첫 상자가 7줄(팬 등록 주소 없앰 — address-protection INV-P17)
     // 2026-11-09 「배송 조회 결과」(원본 90일) 줄을 더했다가, 같은 날 원본을 저장하지 않기로 해(delivery-status INV-DS10) 다시 빼서 첫 상자가 7줄
     // 2026-12-02 「역조공을 받는 팬의 주소」 줄을 뺐다(옛 역조공 흐름 닫힘 — 선물함 주소 줄이 그 자리를 맡는다) → 첫 상자 6줄
-    expect(boxSizes("retention")).toEqual([6, 6, 6]);
-    expect(boxSizes("outsource")).toEqual([4, 4]); // 택배 예약 업체 줄 없음(2026-12-02 로지아이 취소)
+    // 2026-12-03 「승인 서명 연결 정보」 줄을 더하며 탈퇴 즉시 삭제 두 줄을 넷째 상자로 나눴다
+    expect(boxSizes("retention")).toEqual([6, 6, 5, 2]);
+    expect(boxSizes("outsource")).toEqual([4, 4]);
     // 줄 꼬리표는 쓰지 않는다 — 칩은 절만 거른다
     for (const s of pv.sections) for (const b of s.blocks) if (b.kind === "rows") for (const r of b.rows) expect(r.tags).toBeUndefined();
   });
@@ -228,7 +230,7 @@ describe("안내·법정 페이지 공통", () => {
     const outsource = JSON.stringify(privacyDoc().sections.find((s) => s.id === "outsource"));
     expect(retention).not.toContain("배송 조회 결과");
     expect(text(privacyDoc())).not.toContain("90일간 보관");
-    expect(retention).toContain('{"title":"주문·결제·배송 단계 기록(배송 조회 서비스에서 받은 배송 단계와 그 시각 포함), 검수 기록, 주소 열람 기록","fields":[["보유 기간","해당 선물의 마지막 기록 시점(주문·결제·환불·취소·사무실의 상자 처리·배송 단계 중 가장 늦은 시점)부터 5년"]]}');
+    expect(retention).toContain('{"title":"선물·결제·배송 단계 기록(배송 조회 서비스에서 받은 배송 단계와 그 시각 포함), 검수 기록, 주소 열람 기록","fields":[["보유 기간","해당 선물의 마지막 기록 시점(선물 등록·결제·환불·취소·사무실의 상자 처리·배송 단계 중 가장 늦은 시점)부터 5년"]]}');
     expect(outsource).toContain("배송 단계와 그 시각만 저장하며, 택배사가 기록한 처리 장소·수령인 표시 등 나머지 내용은 저장하지 않습니다.");
     expect(retention).toContain("배달 완료가 확인되지 않으면 출고가 확정된 후 14일이 지난 때에 삭제합니다.");
   });
@@ -303,5 +305,40 @@ describe("개인정보처리방침 — 전자서명 인증 조항(카카오 이�
   it("업체 이름이 비면 위탁 표 제목이 빈칸 표시로 남는다(이름을 지어내지 않는다)", () => {
     const blank = privacyDoc({ ...SITE_INFO, vendors: { ...SITE_INFO.vendors, kakaoAuth: "" } });
     expect(JSON.stringify(blank)).not.toContain("드림시큐리티");
+  });
+});
+
+// 2026-12-03 약관·처리방침 개정 1단계 — 실제 동작(솔라피 발송·서명 연결 삭제·휴대폰 암호화와 대표 열람 기록)과 법정 기재 항목(권익침해 구제방법)
+describe("처리방침 2026-12-03 개정 — 실제 동작과 법정 항목", () => {
+  const pv = privacyDoc();
+  const section = (id: string) => JSON.stringify(pv.sections.find((s) => s.id === id));
+  it("위탁 표에 솔라피를 인증번호·알림의 알림톡과 문자 발송으로 적는다", () => {
+    expect(section("outsource")).toContain("알림톡 발송 대행사 — 솔라피 주식회사");
+    expect(section("outsource")).toContain("카카오 알림톡·문자 발송(가입·휴대폰 번호 변경 인증번호");
+  });
+  it("승인 서명 연결 정보의 삭제 시점(탈퇴·번호 변경)을 보유 기간에 적는다", () => {
+    expect(section("retention")).toContain("승인 서명 연결 정보(이름·생년월일·휴대폰 번호)");
+    expect(section("retention")).toContain("휴대폰 번호를 바꾸면 그때 삭제");
+  });
+  it("가입 휴대폰 번호 암호화와 대표의 번호 열람 기록을 보호 조치에 적고, 운영자 화면 문장이 대표 열람과 어긋나지 않는다", () => {
+    expect(section("safety")).toContain("가입한 휴대폰 번호는 암호화하여 저장합니다");
+    expect(section("safety")).toContain("열람한 사람·시각·대상 계정을 기록하며, 이 기록은 1년 동안 보관합니다");
+    expect(section("provide")).not.toContain("실명·주소·휴대폰 번호를 표시하지 않으며");
+    expect(section("provide")).toContain("전체 번호는 대표만 열람할 수 있습니다");
+  });
+  it("권익침해 구제방법에 네 기관을 적는다", () => {
+    const remedy = section("remedy");
+    for (const org of ["개인정보분쟁조정위원회: 1833-6972", "개인정보침해신고센터: 국번 없이 118", "대검찰청: 국번 없이 1301", "경찰청: 국번 없이 182"]) {
+      expect(remedy).toContain(org);
+    }
+  });
+});
+
+describe("약관 2026-12-03 개정 — 미성년자 결제", () => {
+  it("제7조에 만 19세 미만 결제의 법정대리인 동의와 취소권·예외를 적는다", () => {
+    const fee = JSON.stringify(docs.terms!.sections.find((s) => s.id === "fee"));
+    expect(fee).toContain("만 19세 미만 회원이 결제하려면 법정대리인의 동의가 필요합니다");
+    expect(fee).toContain("회원 본인이나 법정대리인이 취소할 수 있습니다");
+    expect(fee).toContain("법정대리인이 쓰도록 허락한 재산의 범위");
   });
 });

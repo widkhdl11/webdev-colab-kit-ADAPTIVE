@@ -374,7 +374,7 @@ describe("together INV-F7: 2단계 「나만 보는 메모」(선물 이름·내
   });
 });
 
-describe("결제 전 동의 — 이용약관·개인정보처리방침·취소·환불 규정", () => {
+describe("결제 전 동의 — 이용약관, 개인정보처리방침, 취소·환불 규정", () => {
   async function toPay() {
     await render("block", MOMO);
     await toStep2("stationery");
@@ -386,7 +386,7 @@ describe("결제 전 동의 — 이용약관·개인정보처리방침·취소·
     await toPay();
     await click([...host.querySelectorAll("button")].find((b) => b.textContent?.includes("결제하기")));
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("결제 전에 이용약관과 취소·환불 규정을 확인하고 동의해 주세요.");
+    expect(host.textContent).toContain("결제 전에 이용약관, 개인정보처리방침, 취소·환불 규정을 확인하고 동의해 주세요.");
     expect(document.activeElement).toBe(host.querySelector("#pay-consent"));
   });
 
