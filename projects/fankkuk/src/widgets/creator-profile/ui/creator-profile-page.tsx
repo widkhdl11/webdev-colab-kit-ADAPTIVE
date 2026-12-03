@@ -9,7 +9,7 @@ import { HardItemsLine } from "@/entities/gift-item/ui/hard-items-line";
 import { approvalDurationText } from "@/entities/creator/ui/approval-time-text";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { CreatorTag, platformFirst } from "@/entities/creator/ui/creator-tag";
-import { ChannelLinkIcon } from "@/entities/creator/ui/channel-badge-icon";
+import { ChannelLinkIcon, ChannelVerifiedMark, VERIFIED_LABEL } from "@/entities/creator/ui/channel-badge-icon";
 import { CheckIcon } from "@/entities/creator/ui/check-icon";
 import { channelBadgeTitle, type ChannelBadge } from "@/entities/creator/model/channel-badge";
 import { thanksLine } from "@/entities/creator/model/fan-name";
@@ -222,10 +222,15 @@ export function CreatorProfilePage({
                 </p>
               ) : null}
               <div className={s.tags}>
-                <span className={s.verified} title={channel ? channelBadgeTitle(channel) : undefined}>
-                  <CheckIcon />
-                  채널 소유자 확인
-                </span>
+                {/* creator-verification INV-V22: 확인됐으면 체크와 「채널 소유자 확인」, 확인 전이면 회색 태그 「채널 확인 전」(상세 페이지에만 — 목록 카드에는 없다) */}
+                {creator.verified ? (
+                  <span className={s.verified} title={channel ? channelBadgeTitle(channel) : undefined}>
+                    <CheckIcon />
+                    {VERIFIED_LABEL}
+                  </span>
+                ) : (
+                  <span className="tag">채널 확인 전</span>
+                )}
                 {/* 태그 — 숨기지 않은 선택지 뒤에 필터를 통과한 직접 입력(creator-tags INV-T4) */}
                 {platformFirst(creator.tags).map((t) => (
                   <CreatorTag key={t} name={t} />
@@ -356,10 +361,14 @@ export function CreatorProfilePage({
           <SimilarCarousel count={others.length}>
             {others.map((o) => (
               <li key={o.id}>
-                <Link className={s.other} href={creatorPagePath(o)} aria-label={`${o.name}님의 팬꾹`}>
+                <Link className={s.other} href={creatorPagePath(o)} aria-label={`${o.name}님의 팬꾹${o.verified ? ` · ${VERIFIED_LABEL}` : ""}`}>
                   <CreatorPhoto photoUrl={o.photoUrl} tone={o.faceTone} className={`face ${s.otherFace}`} />
                   <span className={s.otherWho}>
-                    <b>{o.name}</b>
+                    <span className={s.otherName}>
+                      <b>{o.name}</b>
+                      {/* INV-V22 ①: 확인된 크리에이터만 이름 옆 체크 */}
+                      {o.verified ? <ChannelVerifiedMark className={s.otherMark} /> : null}
+                    </span>
                     {o.tags.length > 0 ? (
                       <span className={s.otherTags}>
                         {platformFirst(o.tags).map((t) => (

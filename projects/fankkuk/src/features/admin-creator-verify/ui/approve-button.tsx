@@ -70,7 +70,7 @@ export function ApproveButton({ applicationId, creatorName, returnFocusId, onDon
         <div className={a.dlgBody}>
           <h2 id={titleId}>승인할까요?</h2>
           <p>
-            <b>{creatorName}</b>님이 크리에이터 찾기에 나오고 팬의 선물·팔로우를 받을 수 있게 돼요. 되돌리려면 「승인 취소」와 사유가 필요해요. 누가 언제
+            <b>{creatorName}</b>님 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 보여요. 되돌리려면 「승인 취소」와 사유가 필요해요. 누가 언제
             승인했는지 남아요.
           </p>
           <div role="status">

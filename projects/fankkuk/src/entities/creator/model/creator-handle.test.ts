@@ -61,6 +61,6 @@ describe("INV-E2·E10: 설정 화면이 묻는 판단", () => {
   it("INV-E10 S10 (실패경로): 공지 이미지는 링크 주소가 있고 본인 확인을 마쳤을 때만 내려받는다", () => {
     expect(canDownloadNotice({ handle: "haru", verified: true })).toBe(true);
     expect(canDownloadNotice({ handle: null, verified: true })).toBe(false);
-    expect(canDownloadNotice({ handle: "haru", verified: false })).toBe(false);
+    expect(canDownloadNotice({ handle: "haru", verified: false })).toBe(true); // creator-verification INV-V22(2026-12-03): 확인 전에도 링크가 열린다
   });
 });

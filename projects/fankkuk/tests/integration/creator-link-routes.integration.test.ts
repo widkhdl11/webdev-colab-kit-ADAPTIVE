@@ -192,11 +192,15 @@ describe("주소 넘기기 — 실제 페이지 응답 (개발 서버)", () => {
     expect(await plain.text()).toContain(B.name);
   });
 
-  it("INV-E5 S5b (실패경로): 본인 확인 전 크리에이터가 정해 둔 아이디·없는 아이디·그 크리에이터의 옛 페이지 주소는 없는 페이지다", async () => {
+  it("INV-E5 S5b · creator-verification INV-V22 (S22b): 본인 확인 전 크리에이터의 아이디는 보통 공개 페이지(「채널 확인 전」), 옛 페이지 주소는 그 아이디로 넘긴다, 없는 아이디는 없는 페이지", async () => {
     await setHandleOk(C.login, "rt_unverified");
-    expect((await open("/rt_unverified")).status).toBe(404);
+    const page = await open("/rt_unverified");
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("채널 확인 전");
+    const old = await open(`/creators/${C.creatorId}`);
+    expect(old.status).toBe(308);
+    expect(new URL(old.headers.get("location") ?? "", "http://x").pathname).toBe("/rt_unverified");
     expect((await open("/rt_nobody_here")).status).toBe(404);
-    expect((await open(`/creators/${C.creatorId}`)).status).toBe(404);
   });
 
   it("INV-E5 · approval-signature INV-S15: 탈퇴한 크리에이터의 링크 주소·옛 페이지 주소는 없는 페이지(404)가 아니라 「탈퇴한 크리에이터입니다.」가 200 으로 열린다", async () => {
@@ -357,8 +361,11 @@ describe("미리보기 이미지 주소의 판(v)과 캐시 (INV-E9)", () => {
     expect(res.headers.get("cache-control")).toMatch(/^public, .*s-maxage=\d{6,}/);
   });
 
-  it("INV-E9 (실패경로): 본인 확인 전·없는 크리에이터는 404", async () => {
-    const res = await previewGet(new Request(`http://app.test/api/og/${C.creatorId}?v=0`), { params: Promise.resolve({ id: C.creatorId }) });
+  it("INV-E9 (실패경로): 없는 크리에이터는 404 — 본인 확인 전은 공개 페이지가 열리므로 미리보기도 있다(creator-verification INV-V22)", async () => {
+    const none = "00000000-0000-4000-b000-0000000000fe";
+    const res = await previewGet(new Request(`http://app.test/api/og/${none}?v=0`), { params: Promise.resolve({ id: none }) });
     expect(res.status).toBe(404);
+    const unverified = await previewGet(new Request(`http://app.test/api/og/${C.creatorId}?v=0`), { params: Promise.resolve({ id: C.creatorId }) });
+    expect(unverified.status).toBe(200);
   });
 });

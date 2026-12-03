@@ -90,6 +90,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
               tags: ownCard?.tags ?? [],
               approvalMinutes: ownCard?.approvalMinutes ?? null,
               faceTone: ownCard?.faceTone ?? "",
+              verified: state.verified,
             }}
           />
         ),
@@ -103,7 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
       channelSections = (
         <>
           {/* 확인 판이 ① 팬꾹 링크 만들기를 그리는 동안에는 링크 칸이 둘이 되지 않게 빼 둔다 */}
-          {linkShown ? <LinkSection initial={link} verified={state.verified} /> : null}
+          {linkShown ? <LinkSection initial={link} /> : null}
           <CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [...apiPlatforms], loginId: viewer.loginId ?? null }} />
           {/* 공지 이미지는 채널 소유자 확인 뒤에 받을 수 있어 그 아래 */}
           <NoticeSection creatorId={state.creatorId} verified={state.verified} handle={link.handle} siteOrigin={linkOrigin} linkPlace={linkShown ? "link" : "verify"} />

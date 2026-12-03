@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesCreatorQuery, toCreatorCards, type CreatorCard } from "./creator-card";
+import { matchesCreatorQuery, toCreatorCards, verifiedFirst, type CreatorCard } from "./creator-card";
 
 const haru: CreatorCard = {
   id: "c1",
@@ -14,6 +14,7 @@ const haru: CreatorCard = {
   following: false,
   handle: null,
   photoPath: null,
+  verified: true,
 };
 
 describe("matchesCreatorQuery — 크리에이터 찾기 실시간 검색", () => {
@@ -75,5 +76,31 @@ describe("toCreatorCards", () => {
   });
   it("소개가 없는 크리에이터는 목록에 넣지 않는다", () => {
     expect(toCreatorCards(creators, profiles, []).some((c) => c.id === "c9")).toBe(false);
+  });
+});
+
+describe("verifiedFirst — 크리에이터 찾기 순서 (creator-verification INV-V22 ②)", () => {
+  const card = (id: string, verified: boolean): CreatorCard => ({ ...haru, id, verified });
+  it("INV-V22: 확인된 크리에이터가 앞, 같은 묶음 안은 받은 순서 그대로", () => {
+    const sorted = verifiedFirst([card("a", false), card("b", true), card("c", false), card("d", true)]);
+    expect(sorted.map((c) => `${c.id}${c.verified ? "+" : "-"}`)).toEqual(["b+", "d+", "a-", "c-"]);
+  });
+  it("INV-V22 (실패경로): 확인 전 크리에이터도 빠지지 않는다 — 모두 확인 전이면 순서 그대로", () => {
+    const all = [card("a", false), card("b", false)];
+    expect(verifiedFirst(all).map((c) => c.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("toCreatorCards — 확인됨 값 (INV-V22 ①)", () => {
+  it("INV-V22: 소개 칸의 확인됨 값을 카드에 싣고, 값이 없으면 확인 전으로 본다", () => {
+    const cards = toCreatorCards(
+      [{ id: "c1", name: "하루", channel: "치지직" }, { id: "c2", name: "모모", channel: "유튜브" }],
+      [
+        { creatorId: "c1", tags: [], channelTitle: "", intro: "", alias: "", avgApprovalHours: null, faceTone: "#000000", verified: true },
+        { creatorId: "c2", tags: [], channelTitle: "", intro: "", alias: "", avgApprovalHours: null, faceTone: "#000000" },
+      ],
+      [],
+    );
+    expect(cards.map((c) => c.verified)).toEqual([true, false]);
   });
 });

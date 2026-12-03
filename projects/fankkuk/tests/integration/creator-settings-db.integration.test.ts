@@ -229,9 +229,9 @@ describe("INV-A10: 찾기 목록 = 본인 확인됨 그리고 찾기 노출 켜�
     expect(psql(`select searchable from public.creators where id = '${ME.creatorId}'`)).toBe("t");
   });
 
-  it("INV-A10 S10 (실패경로): 확인 전 + 켜짐 → 찾기에 안 나온다", async () => {
+  it("INV-A10 S10 · creator-verification INV-V22: 확인 전 + 켜짐 → 찾기에 나온다(2026-12-03 — 전에는 안 나왔다)", async () => {
     expect((await save(ME.login, { p_nickname: ME.name, p_intro: "", p_searchable: true })).error).toBeNull();
-    expect(await found()).not.toContain(ME.creatorId);
+    expect(await found()).toContain(ME.creatorId);
   });
 
   it("INV-A10 S10 (실패경로): 확인됨 + 꺼짐 → 찾기에도, 손님의 목록 읽기에도 안 나온다", async () => {
@@ -256,9 +256,9 @@ describe("INV-A10: 찾기 목록 = 본인 확인됨 그리고 찾기 노출 켜�
     }
   });
 
-  it("INV-A10 S10b: 한 명 읽기는 노출과 상관없이 확인됨이면 누구에게나 나온다 — 확인 전이면 빈 결과", async () => {
+  it("INV-A10 S10b: 한 명 읽기는 노출과 상관없이 누구에게나 나온다 — 확인 전이어도(creator-verification INV-V22)", async () => {
     const one = async () => ((await anonClient().rpc("creator_by_id", { p_id: ME.creatorId })).data ?? []) as { id: string; name: string }[];
-    expect(await one()).toEqual([]);
+    expect((await one()).map((x) => x.id)).toEqual([ME.creatorId]);
     verify(ME.creatorId, "cvt-haru");
     await save(ME.login, { p_nickname: ME.name, p_intro: "", p_searchable: false });
     expect((await one()).map((x) => x.id)).toEqual([ME.creatorId]);
@@ -271,14 +271,15 @@ describe("INV-A10: 찾기 목록 = 본인 확인됨 그리고 찾기 노출 켜�
     expect(await found()).toContain(ME.creatorId);
   });
 
-  it("INV-A10 S10 (실패경로): 켜짐인 채 승인이 취소되면 찾기에서 사라진다", async () => {
+  it("INV-A10 S10 · creator-verification INV-V22: 켜짐인 채 승인이 취소되면 찾기에 남고 확인 표시 값만 꺼진다", async () => {
     verify(ME.creatorId, "cvt-haru");
     expect(await found()).toContain(ME.creatorId);
     const owner = await signedInClient("fankkuk_admin");
     const r = await owner.rpc("admin_revoke_creator", { p_creator_id: ME.creatorId, p_reason_code: "channel_gone", p_memo: "" });
     expect(r.error).toBeNull();
     expect(psql(`select searchable from public.creators where id = '${ME.creatorId}'`)).toBe("t");
-    expect(await found()).not.toContain(ME.creatorId);
+    const rows = (await anonClient().rpc("find_creators")).data as { id: string; verified: boolean }[];
+    expect(rows.find((x) => x.id === ME.creatorId)?.verified).toBe(false);
   });
 
   it("INV-A10: 노출을 끈 크리에이터에게도 팔로우와 새 선물 등록은 그대로 된다", async () => {

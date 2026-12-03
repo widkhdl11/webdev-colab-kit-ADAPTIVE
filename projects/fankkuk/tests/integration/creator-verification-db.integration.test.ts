@@ -299,8 +299,8 @@ describe("승인하면 한 처리에서 (INV-V7)", () => {
       "youtube|유튜브|https://www.youtube.com/@gguldanji|gguldanji|true",
     );
     expect(claimOf("youtube", "gguldanji")).toBe(`verified:${CV.ggul.id}:${CV.ggul.creatorId}`);
-    const found = (await anonClient().rpc("list_creators")).data as { id: string }[];
-    expect(found.map((c) => c.id)).toContain(CV.ggul.creatorId);
+    const found = (await anonClient().rpc("list_creators")).data as { id: string; verified: boolean }[];
+    expect(found.find((c) => c.id === CV.ggul.creatorId)?.verified).toBe(true);
   });
 
   it("INV-V7 (S7b, 실패경로): 확인된 뒤 채널 주소·플랫폼은 승인 밖에서 바뀌지 않는다", async () => {
@@ -456,8 +456,9 @@ describe("승인 취소 뒤 (INV-V10)", () => {
     expect(verified("ggul")).toBe("f");
     const b = await requestOk("ggul", YT("ggulx"));
     expect(b.application_id).not.toBe(a.application_id);
-    const found = (await anonClient().rpc("list_creators")).data as { id: string }[];
-    expect(found.map((c) => c.id)).not.toContain(CV.ggul.creatorId);
+    // 취소된 크리에이터도 찾기에는 남고 확인 표시 값만 꺼진다(INV-V22, 2026-12-03)
+    const found = (await anonClient().rpc("list_creators")).data as { id: string; verified: boolean }[];
+    expect(found.find((c) => c.id === CV.ggul.creatorId)?.verified).toBe(false);
   });
 
   it("INV-V10 (S10c): 취소로 풀린 채널은 다른 계정이 신청할 수 있다", async () => {

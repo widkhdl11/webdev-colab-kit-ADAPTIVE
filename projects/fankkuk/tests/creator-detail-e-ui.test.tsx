@@ -7,7 +7,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { CreatorProfilePage, type CreatorProfilePageProps } from "@/widgets/creator-profile/ui/creator-profile-page";
-import { VerifyingCreatorPage } from "@/widgets/creator-profile/ui/verifying-creator-page";
 
 // 라우트 모듈(INV-RC5 시험이 dynamic 설정을 읽는다)이 서버 전용 표시(server-only)를 단 연결 모듈을 불러온다 — 시험 환경에 그 표시가 없어 그 모듈을 통째로 바꾼다
 vi.mock("@/shared/api/supabase/detached", () => ({ createDetachedAuth: vi.fn(), createPublicReadSupabase: vi.fn(), readPublicStorageBase: vi.fn() }));
@@ -15,7 +14,7 @@ vi.mock("@/shared/api/supabase/server", () => ({ createRequestSupabase: vi.fn(),
 vi.mock("@/shared/api/supabase/admin", () => ({ createAdminSupabase: vi.fn() }));
 
 // 크리에이터 상세 시안 e판(docs/design/mockups/creator-detail-e-20261112) — 상세 내용 여닫기(처음 닫힘) · 진행 중인 선물함 타일과 상세 창 ·
-// 추천 크리에이터 자동 슬라이드(멈춤 버튼) · 배경 기본 면 · verifying 은 상세 내용·선물함·추천이 없다.
+// 추천 크리에이터 자동 슬라이드(멈춤 버튼) · 배경 기본 면 · 확인됨 표시(INV-V22 — 「채널 확인 중」 페이지는 2026-12-03 없앴다).
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -32,6 +31,7 @@ const card: CreatorCard = {
   following: false,
   handle: "haru",
   photoPath: null,
+  verified: true,
 };
 const other = (n: number) => ({ ...card, id: `00000000-0000-4000-b000-00000000010${n}`, name: `다른${n}`, handle: `other${n}`, photoUrl: null, backgroundUrl: null as string | null });
 const prices = { small: { priceKrw: 6900, revgiftPriceKrw: 5400, returnShippingKrw: 4000 }, medium: { priceKrw: 8900, revgiftPriceKrw: 6900, returnShippingKrw: 5000 }, large: { priceKrw: 10900, revgiftPriceKrw: 8400, returnShippingKrw: 6500 } };
@@ -173,15 +173,30 @@ describe("배경 사진 면", () => {
   });
 });
 
-describe("verifying — 채널 확인 중", () => {
-  it("이름·소개·안내 한 줄만 — 상세 내용·선물함·추천이 없다", () => {
-    act(() => root.render(<VerifyingCreatorPage creator={{ creatorId: card.id, name: "하루", intro: "안녕하세요", photoUrl: null, faceTone: "var(--face-1)" }} signedIn={false} />));
-    expect(host.querySelector("h1")?.textContent).toBe("하루");
-    expect(host.querySelector("main, div")?.textContent).toContain("채널 확인이 끝나면");
-    expect(host.querySelector('[role="status"]')).toBeNull(); // 늘 보이는 고정 문장이라 바뀜 알림이 아니다(UX 리뷰 11-13)
-    expect(byText("상세 정보 펼치기")).toBeUndefined();
-    expect(host.querySelector("#boxes-h")).toBeNull();
-    expect(host.querySelector("#similar-title")).toBeNull();
+describe("확인됨 표시 — 공개 페이지 (creator-verification INV-V22)", () => {
+  it("INV-V22 ①: 확인된 크리에이터는 태그 줄에 체크와 「채널 소유자 확인」, 「채널 확인 전」은 없다", () => {
+    render({ creator: { ...card, verified: true, photoUrl: null } });
+    const tags = host.querySelector("h1")!.closest("section")!;
+    expect(tags.textContent).toContain("채널 소유자 확인");
+    expect(tags.textContent).not.toContain("채널 확인 전");
+  });
+
+  it("INV-V22 (S22b): 확인 전 크리에이터는 보통 공개 페이지 — 체크 대신 회색 태그 「채널 확인 전」, 팔로우·선물 버튼은 그대로", () => {
+    render({ creator: { ...card, verified: false, photoUrl: null }, followMode: "save", send: "open" });
+    const head = host.querySelector("h1")!.closest("section")!;
+    const tag = [...head.querySelectorAll(".tag")].find((t) => t.textContent === "채널 확인 전");
+    expect(tag).toBeDefined();
+    expect(head.textContent).not.toContain("채널 소유자 확인");
+    expect(head.querySelector('[role="img"][aria-label*="확인"]')).toBeNull();
+    expect(byText("상세 정보 펼치기")).toBeDefined();
+  });
+
+  it("INV-V22 ①: 추천 크리에이터 카드는 확인된 크리에이터만 이름 옆 체크, 확인 전은 아무 표시 없음", () => {
+    render({ others: [{ ...other(1), verified: true }, { ...other(2), verified: false }] });
+    const items = [...host.querySelectorAll("#similar-track li")];
+    expect(items[0]?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("채널 소유자 확인");
+    expect(items[1]?.querySelector('[role="img"]')).toBeNull();
+    expect(items[1]?.textContent).not.toContain("확인");
   });
 });
 

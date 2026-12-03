@@ -53,9 +53,6 @@
 .restLine { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 2px var(--space-3); border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn-ink); font-size: var(--fs-badge); font-weight: var(--fw-btn); line-height: 1.4; }
 /* 승인 서명 연결 전 배지(운영자 화면 — 팔로우 묶음이 없을 때). 팔로우 묶음 안의 같은 배지는 follow-button.module.css .noSend */
 .noSend { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); font-size: var(--fs-badge); line-height: 1.2; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-600); font-weight: var(--fw-btn); white-space: nowrap; }
-/* 「채널 확인 중」 안내 상자(INV-V22, design-rules 42절) — 하늘 면 + 1px 선 + 시계 아이콘 한 줄 */
-.verifying { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--field-h); margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--r-btn); background: var(--notice-sky); box-shadow: inset 0 0 0 1px var(--notice-sky-line); color: var(--ink); font-weight: var(--fw-btn); }
-.verifying svg { flex: none; }
 
 /* 아랫줄 왼쪽: 진행 중인 선물함 — 14/600 라벨 + 작은 타일 줄 */
 .boxes { grid-area: boxes; min-width: 0; }
@@ -155,6 +152,11 @@
 .otherFace:global(.face) { flex: none; width: 56px; height: 56px; box-shadow: var(--face-ring); font-weight: var(--fw-btn); }
 .otherWho { display: grid; gap: var(--space-1); min-width: 0; }
 .otherWho b { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; overflow-wrap: anywhere; }
+/* 이름 + 확인 체크(INV-V22 ①) — 이름은 줄바꿈되고 체크는 줄지 않는다. 체크는 카드 목록과 같은 20 원 · 체크 14 */
+.otherName { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.otherName b { min-width: 0; }
+.otherMark { width: 20px; height: 20px; }
+.otherMark svg { width: 14px; height: 14px; }
 .otherTags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
 @container page (max-width: 1199px) {

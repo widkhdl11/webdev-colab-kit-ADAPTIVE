@@ -6,11 +6,11 @@ import { isHandleShape, type ResolvedHandle } from "../model/creator-handle";
 import { backgroundPathOrNull, NO_LOOK, symbolPathOrNull, type PublicCreatorLook } from "../model/link-images";
 
 // 선물 링크 페이지 읽기 (creator-link). 응답은 신뢰 경계 밖이라 형식을 검사한다.
-// - resolve_creator_handle: 공개 — 지금 아이디·묶인 옛 아이디로 크리에이터와 그 지금 아이디를 찾는다. 본인 확인 전·없는 아이디는 빈 목록(INV-E3·E5).
+// - resolve_creator_handle: 공개 — 지금 아이디·묶인 옛 아이디로 크리에이터와 그 지금 아이디를 찾는다. 채널을 만들기 전·이용 정지·없는 아이디는 빈 목록(INV-E3·E5 — 채널 확인 전이면 찾아진다, creator-verification INV-V22).
 // - creator_month_fan_total: 공개 — 이번 달 마음을 보낸 서로 다른 팬 수, 숫자 하나(INV-E8).
 // - my_creator_link: 로그인한 크리에이터 본인의 아이디·남은 잠금 날·사진 경로(INV-E4).
 // - creator_link_extras: 공개 — 팬덤 이름과 확인된 채널(플랫폼·채널 키·주소·확인 날짜)(추가분 4-1·4-3), 배경사진·심볼 경로·미리보기 고르기(INV-E7)만.
-//   본인 확인 전·취소면 빈 목록.
+//   채널 칸은 확인된 크리에이터만 값이 있고 확인 전·취소면 빈 값(INV-V22). 채널을 만들기 전·이용 정지면 빈 목록.
 // - my_creator_look: 로그인한 크리에이터 본인의 배경사진·심볼 경로·미리보기 고르기(「내 팬꾹 꾸미기」).
 
 const resolvedRow = z.object({ creator_id: z.guid(), handle: z.string() });
@@ -24,32 +24,9 @@ export async function resolveCreatorHandle(client: Pick<SupabaseClient, "rpc">, 
   return row ? { creatorId: row.creator_id, handle: row.handle } : null;
 }
 
-/** INV-V22: 확인 대기 요청이 있는 확인 전 크리에이터 — 「채널 확인 중」 페이지에 쓰는 공개 칸만. */
-export type VerifyingCreator = { creatorId: string; handle: string; name: string; intro: string; photoPath: string | null; faceTone: string };
-
-const verifyingRow = z.object({
-  creator_id: z.guid(),
-  handle: z.string(),
-  name: z.string(),
-  intro: z.string(),
-  photo_path: z.string().nullable(),
-  face_tone: z.string(),
-});
-
-/** 링크 주소(지금·옛 아이디)로 확인 대기 중인 크리에이터를 찾는다. 꼴이 틀리면 DB 를 부르지 않는다. 없으면 null. */
-export async function readVerifyingCreator(client: Pick<SupabaseClient, "rpc">, handle: string): Promise<VerifyingCreator | null> {
-  if (!isHandleShape(handle)) return null;
-  const { data, error } = await client.rpc("verifying_creator_by_handle", { p_handle: handle });
-  if (error) throw new Error(`확인 중인 크리에이터를 읽지 못했다: ${error.code}`);
-  const row = z.array(verifyingRow).parse(data)[0];
-  return row
-    ? { creatorId: row.creator_id, handle: row.handle, name: row.name, intro: row.intro, photoPath: row.photo_path, faceTone: row.face_tone }
-    : null;
-}
-
 /**
  * 링크 주소(지금·옛 아이디) 또는 크리에이터 ID 가 탈퇴한 크리에이터인지(approval-signature INV-S15 — 크리에이터 페이지는 「탈퇴한 크리에이터입니다.」).
- * 탈퇴하면 본인 확인이 꺼져 링크 찾기가 빈 결과를 주므로, 없는 페이지로 가기 직전에만 묻는다. 꼴이 틀리면 묻지 않는다.
+ * 탈퇴한 크리에이터는 링크 찾기가 빈 결과를 주므로, 없는 페이지로 가기 직전에만 묻는다. 꼴이 틀리면 묻지 않는다.
  */
 export async function readWithdrawnCreator(
   client: Pick<SupabaseClient, "rpc">,

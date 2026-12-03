@@ -105,11 +105,14 @@ describe("INV-E10: 공지 이미지 다운로드", () => {
     expect([...host.querySelectorAll("button")].filter((b) => b.textContent === "링크 복사")).toHaveLength(3);
   });
 
-  it("INV-E10 S10 (실패경로): 링크 주소가 없거나 본인 확인 전이면 받기가 없다", async () => {
+  it("INV-E10 S10 (실패경로): 링크 주소가 없으면 받기가 없다", async () => {
     await render({ handle: null });
     expect(host.querySelector("a[download]")).toBeNull();
+  });
+
+  it("INV-E10 · creator-verification INV-V22: 본인 확인 전이어도 링크 주소가 있으면 받기가 있다(2026-12-03 확인 전에도 링크가 열린다)", async () => {
     await render({ verified: false });
-    expect(host.querySelector("a[download]")).toBeNull();
+    expect(host.querySelectorAll("a[download]")).toHaveLength(3);
   });
 });
 

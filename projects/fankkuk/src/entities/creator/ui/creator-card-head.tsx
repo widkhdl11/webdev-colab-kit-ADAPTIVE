@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardLook } from "../model/card-look";
 import { creatorColorVars, hasThemeVars, type CreatorColors } from "../model/creator-color";
 import { CardActionIconSvg, type CardActionIcon } from "@/shared/ui/card-action-icons";
+import { ChannelVerifiedMark } from "./channel-badge-icon";
 import { CreatorCardTags } from "./creator-card-tags";
 import { CreatorCoverArt } from "./creator-cover-art";
 import { CreatorPhoto } from "./creator-photo";
@@ -34,6 +35,7 @@ export function CreatorCardHead({
   look,
   colors,
   faceTone,
+  verified = false,
 }: {
   name: string;
   /** 프로필 주소 — null 이면 링크 없이 이름만(설정 화면 카드 미리보기) */
@@ -41,6 +43,8 @@ export function CreatorCardHead({
   look: CardLook;
   colors?: CreatorColors;
   faceTone: string;
+  /** 채널 소유자 확인을 마쳤으면 이름 옆 체크(creator-verification INV-V22 ①). 확인 전은 아무 표시 없음 */
+  verified?: boolean;
 }) {
   const theme = colors?.personal ?? null;
   const vars = creatorColorVars({ personal: theme });
@@ -63,6 +67,8 @@ export function CreatorCardHead({
             ) : (
               <span title={name}>{name}</span>
             )}
+            {/* 이름이 길면 이름만 줄고(말줄임) 체크는 그대로 남는다 */}
+            {verified ? <ChannelVerifiedMark className={s.nameMark} /> : null}
           </p>
           {/* 뱃지 줄 — 뱃지가 없어도 자리는 남는다(카드 높이를 같게) */}
           <p className={s.badgeRow}>

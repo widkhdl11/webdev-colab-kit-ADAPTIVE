@@ -6,6 +6,10 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **약관 제6조가 채널 확인 전 공개와 어긋난다** (2026-12-04) — 「확인받아야 찾기에 표시되고 선물을 받을 수 있습니다」. 추천: 새 판·7일 전 공지. 사용자 답 대기.
+- [ ] **사칭·규칙 위반으로 확인 취소된 크리에이터의 팬에게 보내기(register_revgift·선물함 신청)는 막히지 않는다** (2026-12-04 보안 재확인 참고) — 사용자 규칙은 받는 쪽만 정했다. 보내는 쪽도 막을지 결정 필요.
+- [ ] **크리에이터 찾기 화면 UX 명세 없음** (2026-12-04) — docs/ux/pages/creators.md. 찾기 화면 상태를 다시 바꿀 때 역진단부터.
+- [ ] **로컬 DB 의 creators_follow_nickname 이 옛 판(20261110)** (2026-12-04) — signup-db S5b·creator-signup·channel-create 통합 시험이 before_name null 로 실패. 로컬 DB 다시 맞추기(db reset)로 풀릴 것.
 - [ ] **메일 양식 실제 앱 확인 — Gmail·네이버·Outlook·다크 모드, 메일용 그림으로** (2026-12-03) — 메일용 그림(public/images/email/)이 배포 전이라 시험 발송은 운영에 있는 큰 그림으로 갔다 · 대표 셋 승인 뒤 배포하면 email-layout-send-test.mjs --deployed 로 앱별 확인
 - [ ] **꾸미기 탭 카드 미리보기가 배경 사진·태그를 바로 따라오지 않는다** (2026-12-03 ui 리뷰 중간 — 세 탭 나누기 전 채널 탭부터 있던 것) — 배경 사진은 위젯 안 상태만 바뀌고 카드 미리보기는 서버에서 읽은 값(`src/app/(site)/creator/profile/page.tsx` 의 `myLook.bgPath`·`ownCard.tags`)을 받아, 배경은 새로고침 전까지·태그는 「저장」 전까지 옛 값이다. 팬덤 칸만 FandomDraftProvider 로 바로 따라온다. design-rules 620줄 「미리보기는 그 화면에서 고치는 것이 바로 바뀌어 보이는 것만」 · 고칠 때: 위젯의 배경·태그 값을 미리보기로 넘긴다(render-prop 또는 Provider 에 같이 싣기), 브라우저로 사진을 올려 확인
 - [ ] **옛 이메일 확인 화면·함수 걷어 내기** (2026-12-03) — 확인 절차를 없앴다(my-account INV-A7). `/me/email/confirm` 화면·`/api/me/email/confirm`·`features/email-confirm`·DB 의 issue_email_verification·confirm_my_email 은 옛 링크에 「사용할 수 없는 링크」를 보이는 일만 남았다 · 되살릴 조건: 옛 확인 메일 링크가 다 만료된 뒤(가장 늦게 보낸 메일 + 24시간, 즉 manual 0044 적용 다음 날부터)

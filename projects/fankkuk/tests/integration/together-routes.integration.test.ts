@@ -129,6 +129,7 @@ beforeAll(async () => {
   fanB = await createTestAccount({ tag: "tgfanb" });
 }, 60_000);
 beforeEach(async () => {
+  psql(`delete from public.member_suspensions where profile_id in ('${A.id}', '${B.id}')`);
   deleteTestOrders();
   deleteTestBlocks();
   resetCv();
@@ -141,6 +142,7 @@ beforeEach(async () => {
   psql(`update public.creators set resume_on = null, birthday_month = null, birthday_day = null where id in (${IDS})`);
 });
 afterAll(async () => {
+  psql(`delete from public.member_suspensions where profile_id in ('${A.id}', '${B.id}')`);
   deleteTestOrders();
   deleteTestBlocks();
   resetLink();
@@ -206,9 +208,9 @@ describe("「내 선물」 크리에이터별 묶음", () => {
     expect(page).toContain(`href="/gifts/with/${HANDLE}"`);
   });
 
-  it("INV-F1 (실패경로): 본인 확인이 풀린 크리에이터는 링크 주소가 열리지 않으니 묶음 머리가 ID 주소로 가고, 그 주소는 열린다", async () => {
+  it("INV-F1 (실패경로): 이용 정지된 크리에이터는 링크 주소가 열리지 않으니 묶음 머리가 ID 주소로 가고, 그 주소는 열린다(확인 전은 공개라 링크 주소 그대로 — creator-verification INV-V22)", async () => {
     paidOrder(fanA.userId, A.creatorId, "now() - interval '3 days'");
-    psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false where id = '${A.creatorId}'; commit;`);
+    psql(`insert into public.member_suspensions (profile_id, ground, reason, suspended_by) select '${A.id}', 'payment_abuse', '시험', id from public.profiles where login_id = 'fankkuk_admin'`);
     expect(await html("/gifts", "fanA")).toContain(`href="/gifts/with/${A.creatorId}"`);
     expect(visibleText(await html(`/gifts/with/${A.creatorId}`, "fanA"))).toContain(`${A.name}님과 함께한 시간`);
   });
@@ -290,11 +292,11 @@ describe("「선물 보내기」 — 크리에이터 페이지와 같은 판정 
       togetherPath: `/gifts/with/${HANDLE}`,
     },
     {
-      // 본인 확인이 풀린 크리에이터 — 크리에이터 페이지가 없다. 함께한 시간은 ID 주소로 남고 버튼은 없다
-      name: "본인 확인 전",
+      // 이용 정지된 크리에이터 — 크리에이터 페이지가 없다. 함께한 시간은 ID 주소로 남고 버튼은 없다(확인 전은 공개 — creator-verification INV-V22)
+      name: "이용 정지",
       setup: () => {
         follow(fanA.userId);
-        psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false where id = '${A.creatorId}'; commit;`);
+        psql(`insert into public.member_suspensions (profile_id, ground, reason, suspended_by) select '${A.id}', 'payment_abuse', '시험', id from public.profiles where login_id = 'fankkuk_admin'`);
       },
       expected: [false, false],
       togetherPath: `/gifts/with/${A.creatorId}`,

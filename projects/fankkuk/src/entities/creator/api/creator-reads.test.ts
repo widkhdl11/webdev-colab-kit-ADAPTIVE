@@ -14,6 +14,7 @@ const ROW = {
   approval_minutes_from_orders: null,
   handle: null,
   photo_path: null,
+  verified: true,
 };
 
 function fakeClient() {
@@ -103,12 +104,37 @@ describe("내 페이지 주소 (creator-link INV-E5)", () => {
     expect(await readMyPublicPageHref(client([{ creator_id: OWN }], [ROW]).client)).toBe(`/creators/${OWN}`);
   });
 
-  it("INV-E5 (실패경로): 본인 확인 전(공개 읽기에 없음)·크리에이터 줄 없음·읽기 실패면 null — 메뉴 칸이 없다", async () => {
+  it("INV-E5 (실패경로): 공개 읽기에 없음(채널 없음·이용 정지)·크리에이터 줄 없음·읽기 실패면 null — 메뉴 칸이 없다", async () => {
     expect(await readMyPublicPageHref(client([{ creator_id: OWN }], []).client)).toBeNull();
     const none = client([], [ROW]);
     expect(await readMyPublicPageHref(none.client)).toBeNull();
     expect(none.calls).toEqual(["my_creator_id"]);
     expect(await readMyPublicPageHref(client([{ creator_id: OWN }], [ROW], "creator_by_id").client)).toBeNull();
     expect(await readMyPublicPageHref(client(null, [ROW], "my_creator_id").client)).toBeNull();
+  });
+});
+
+describe("크리에이터 찾기의 확인됨 값과 순서 (creator-verification INV-V22)", () => {
+  const A = "00000000-0000-4000-b000-00000000000a";
+  const B = "00000000-0000-4000-b000-00000000000b";
+  const C = "00000000-0000-4000-b000-00000000000c";
+  function rows(list: { id: string; verified: boolean }[]) {
+    return { rpc: async (fn: string) => ({ data: fn === "my_follows" ? [] : list.map((r) => ({ ...ROW, ...r })), error: null }) } as never;
+  }
+
+  it("INV-V22 (S22): 찾기 목록은 확인된 크리에이터가 앞 — DB 가 순서를 잃어도 화면 순서는 같다, 같은 묶음 안은 받은 순서", async () => {
+    const cards = await readCreatorCards(rows([{ id: A, verified: false }, { id: B, verified: true }, { id: C, verified: false }]), { signedIn: false, forSearch: true });
+    expect(cards.map((c) => [c.id, c.verified])).toEqual([[B, true], [A, false], [C, false]]);
+  });
+
+  it("INV-V22: 찾기가 아닌 목록(list_creators)은 받은 순서 그대로 — 확인 순서는 찾기에만", async () => {
+    const cards = await readCreatorCards(rows([{ id: A, verified: false }, { id: B, verified: true }]), { signedIn: false });
+    expect(cards.map((c) => c.id)).toEqual([A, B]);
+  });
+
+  it("INV-V22 (실패경로): 확인됨 칸이 없는 응답은 형식 오류로 거부한다 — 확인 전·확인됨을 짐작하지 않는다", async () => {
+    const { verified: _omit, ...noFlag } = ROW;
+    const client = { rpc: async (fn: string) => ({ data: fn === "my_follows" ? [] : [noFlag], error: null }) } as never;
+    await expect(readCreatorCards(client, { signedIn: false, forSearch: true })).rejects.toThrow();
   });
 });

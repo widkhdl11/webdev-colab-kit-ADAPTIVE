@@ -17,11 +17,8 @@ import s from "./profile-sections.module.css";
 
 export function LinkSection({
   initial,
-  verified,
 }: {
   initial: MyCreatorLink;
-  /** 본인 확인을 마쳤는가 — 링크는 본인 확인 뒤에 열린다(INV-E5) */
-  verified: boolean;
 }) {
   const router = useRouter();
   const [handle, setHandle] = useState(initial.handle);
@@ -117,7 +114,7 @@ export function LinkSection({
           <div className={s.linkNow}>
             <p className={s.linkText}>
               <span className={s.u}>{linkText(handle)}</span>
-              <span className={s.m}>{verified ? "이 주소로 내 팬꾹에 접속할 수 있습니다." : "채널 소유자 확인 후 이 주소로 내 팬꾹에 접속할 수 있습니다."}</span>
+              <span className={s.m}>이 주소로 내 팬꾹에 접속할 수 있습니다.</span>
             </p>
             <CopyButton
               className="btn btn--line btn--sm"

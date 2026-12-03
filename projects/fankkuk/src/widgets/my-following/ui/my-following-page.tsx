@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { creatorLineText } from "@/entities/creator/ui/creator-card-head";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
+import { ChannelVerifiedMark } from "@/entities/creator/ui/channel-badge-icon";
 import { CreatorTag } from "@/entities/creator/ui/creator-tag";
 import { FOLLOWING_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
 import { FollowButton } from "@/features/creator-follow/ui/follow-button";
@@ -62,6 +63,7 @@ export function MyFollowingPanel({
                         <Link href={creatorPagePath(c)} title={c.name}>
                           {c.name}
                         </Link>
+                        {c.verified ? <ChannelVerifiedMark /> : null}
                         {c.platform ? <CreatorTag name={c.platform} /> : null}
                       </p>
                       <p className={s.intro}>

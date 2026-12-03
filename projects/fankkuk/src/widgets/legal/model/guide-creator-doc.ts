@@ -25,7 +25,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
     title: "크리에이터 이용 안내",
     lead: "크리에이터 가입부터 선물 승인·수령·답장·팬에게 보내기까지 이용 방법을 안내합니다.",
     summary: [
-      "가입 후 채널 소유자 확인 완료 시 검색 노출·선물 수령 가능",
+      "채널을 만들면 검색 노출·선물 수령 가능 · 채널 소유자 확인을 마치면 이름 옆 확인 표시",
       "선물마다 카카오톡 인증으로 개별 승인 · 승인한 선물만 배송",
       PROMISE.address,
     ],
@@ -41,7 +41,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
               "회원가입 첫 단계 「유형 선택」에서 「크리에이터」를 선택해 주세요.",
               "「정보 입력」에서 아이디·닉네임·이메일·비밀번호·휴대폰 번호를 입력해 주세요. 팬덤 이름은 입력하지 않아도 됩니다.",
               "「본인 확인」에서 카카오톡으로 휴대폰 번호의 명의자를 확인하면 가입이 완료됩니다.",
-              "가입만으로는 크리에이터 찾기에 표시되지 않습니다. 아래의 채널 소유자 확인을 마쳐 주세요.",
+              "가입 마지막 단계에서 채널을 만들면 크리에이터 찾기에 표시됩니다. 아래의 채널 소유자 확인도 마쳐 주세요.",
             ],
           },
         ],
@@ -50,7 +50,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
         id: "channel-check",
         title: "채널 소유자 확인",
         blocks: [
-          { kind: "text", text: "활동 채널을 소유한 본인이 맞는지 확인하는 단계입니다. 확인을 마치면 크리에이터 찾기에 표시되고 팬의 선물을 받을 수 있습니다." },
+          { kind: "text", text: "활동 채널을 소유한 본인이 맞는지 확인하는 단계입니다. 확인을 마치면 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 보입니다." },
           {
             kind: "steps",
             items: [

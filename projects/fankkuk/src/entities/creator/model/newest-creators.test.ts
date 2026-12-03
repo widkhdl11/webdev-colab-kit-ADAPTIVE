@@ -15,6 +15,7 @@ const card = (id: string): CreatorCard => ({
   following: false,
   handle: null,
   photoPath: null,
+  verified: true,
 });
 
 describe("newestFirst", () => {

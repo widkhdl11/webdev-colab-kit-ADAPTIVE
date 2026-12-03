@@ -102,7 +102,7 @@ describe("크리에이터 가입 때 공개 정보 (INV-V1 · signup INV-U5)", (
     const creatorId = psql(`select id from public.creators where profile_id = '${userId}'`);
     // 가입 때는 태그가 없다
     expect(tagCount(creatorId)).toBe("0");
-    // 찾기에 나오지 않는다(INV-U5)
+    // 채널을 만들기 전이라 찾기에 나오지 않는다(INV-U21 — 채널 확인 전 여부와는 상관없다, INV-U5)
     const found = (await anonClient().rpc("list_creators")).data as { slug: string }[];
     expect(found.map((c) => c.slug)).not.toContain(slug);
 

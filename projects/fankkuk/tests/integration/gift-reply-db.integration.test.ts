@@ -4,7 +4,7 @@ import { readMyGiftReplies, readMyReceivedBoxes, readMyReplyCard, readMyReplyPen
 import { linkClient, verifyCreator } from "./creator-link-helpers";
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
 import { FAN_X, FAN_Y, giftBoxes, kstTodayAt, receivedDaysAgo, resetReplySettings } from "./gift-reply-helpers";
-import { anonClient, deleteTestOrders, holdRowLock, psql, instantNotices } from "./helpers";
+import { anonClient, deleteTestOrders, holdRowLock, psql, instantNotices, whileSuspended } from "./helpers";
 
 // 받았어요 · 감사 답장 · 답장 공유 카드 · 감사 답장 모음 (docs/specs/gift-reply.md INV-G1~G10, S1~S10) 중 DB 가 지키는 것.
 // 알림 본문 틀(INV-G5 본문)과 공유 문구(INV-G9 S9b 의 글)는 src 단위 시험(notification-body.test.ts · entities/gift-reply/model/reply.test.ts)에도 있다.
@@ -388,10 +388,11 @@ describe("INV-G7: 답장 모음 — 양쪽 동의 + 받았어요 3일 뒤", () =
       ["touched", "둘째", "달토끼"],
       ["thanks", "첫째", null],
     ]);
-    // 다른 크리에이터의 모음에는 없다 · 본인 확인 전 크리에이터는 빈 목록
+    // 다른 크리에이터의 모음에는 없다 · 이용 정지된 크리에이터는 빈 목록(확인 전은 공개라 그대로 — creator-verification INV-V22)
     expect(await wallOf(B.creatorId)).toEqual([]);
-    psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false where id = '${A.creatorId}'; commit;`);
-    expect(await wallOf(A.creatorId)).toEqual([]);
+    await whileSuspended(A.id, async () => {
+      expect(await wallOf(A.creatorId)).toEqual([]);
+    });
   });
 });
 

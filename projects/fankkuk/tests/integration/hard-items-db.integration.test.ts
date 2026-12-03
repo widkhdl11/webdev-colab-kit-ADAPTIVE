@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, anonClient, followForTest, holdRowLock, psql, SEED, signedInClient, TEST_ITEM_KINDS } from "./helpers";
+import { adminClient, anonClient, followForTest, holdRowLock, psql, SEED, signedInClient, TEST_ITEM_KINDS, whileSuspended } from "./helpers";
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
 
 // 물품 종류 고정 목록 · 받기 어려운 품목 (docs/specs/hard-items.md INV-H1~H8, S1~S8b) 중 DB 가 지키는 것.
@@ -377,11 +377,12 @@ describe("INV-H6: 공개 읽기에는 끝나는 날·기간이 없다", () => {
     expect((mine.data as { ends_on: string }[])[0]?.ends_on).toBe(kstDate(14));
   });
 
-  it("INV-H6 (실패경로): 본인 확인을 마치지 않은 크리에이터의 설정은 공개 읽기에 나오지 않는다", async () => {
+  it("INV-H6 (실패경로): 이용 정지된 크리에이터의 설정은 공개 읽기에 나오지 않는다(확인 전은 공개 — creator-verification INV-V22)", async () => {
     await saveOk(B.login, { categories: ["doll"] });
-    psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false where id = '${B.creatorId}'; commit;`);
-    const pub = await anonClient().rpc("creator_hard_items", { p_ids: [B.creatorId] });
-    expect(pub.data).toEqual([]);
+    await whileSuspended(B.id, async () => {
+      const pub = await anonClient().rpc("creator_hard_items", { p_ids: [B.creatorId] });
+      expect(pub.data).toEqual([]);
+    });
   });
 });
 

@@ -9,12 +9,14 @@ import {
   CV,
   dropCvAccounts,
   ensureHandle,
+  handleOf,
   OWNER,
   recheck,
   reject,
   request,
   requestOk,
   requestWithoutHandle,
+  revoke,
   resetCv,
   shiftApp,
   STAFF,
@@ -24,7 +26,7 @@ import {
 } from "./creator-verification-helpers";
 import { anonClient, holdRowLock, psql, psqlError, registerTestOrder, signedInClient } from "./helpers";
 
-// 채널 확인 — 팬꾹 링크 게시 확인의 DB 층 (creator-verification INV-V17·V19·V20·V22, 2026-11-02 결정 카드 3-d1).
+// 채널 확인 — 팬꾹 링크 게시 확인의 DB 층 (creator-verification INV-V17·V19·V20·V22, 2026-11-02 결정 카드 3-d1 · INV-V22 는 2026-12-03 다시 씀).
 // 사람 이름은 스펙 시나리오를 따른다: 하루(haru)·꿀단지(ggul)·여름밤(summer). 라임 = fankkuk_staff, 모아 = fankkuk_admin.
 // 링크 판정 자체(INV-V18 — 같은 링크·같은 채널 이름)는 운영자가 눈으로 보거나 2차 자동 찾기가 쓰는 판정 함수라 단위 시험(gift-link-match)이 본다.
 
@@ -242,7 +244,8 @@ describe("재확인 (INV-V20)", () => {
     const mine = (await (await as("haru")).rpc("my_creator_verifications")).data as { status: string; reason_code: string }[];
     expect(mine[0]).toMatchObject({ status: "approved", reason_code: "link_removed" });
     expect(psql(`select status from public.orders where id = '${order.orderId}'`)).toBe("pending_payment");
-    await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow();
+    // 승인 취소 뒤에도 확인 전 크리에이터로 선물을 받는다(INV-V22, 2026-12-03 — 전에는 거부했다)
+    await registerTestOrder(1, { creatorId: CV.haru.creatorId });
     // 채널이 풀려 다시 요청할 수 있다
     await requestOk("haru", SOOP("haru"));
   });
@@ -294,55 +297,178 @@ describe("재확인 (INV-V20)", () => {
   });
 });
 
-describe("확인 대기 중의 팬꾹 링크 페이지 (INV-V22)", () => {
-  type Verifying = { creator_id: string; handle: string; name: string; intro: string; photo_path: string | null; face_tone: string };
-  async function verifyingOf(handle: string): Promise<Verifying[]> {
-    const r = await anonClient().rpc("verifying_creator_by_handle", { p_handle: handle });
+describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서만 (INV-V22, 2026-12-03)", () => {
+  type FoundRow = { id: string; verified: boolean };
+  async function found(): Promise<FoundRow[]> {
+    const r = await anonClient().rpc("find_creators");
     if (r.error) throw new Error(r.error.message);
-    return r.data as Verifying[];
+    return r.data as FoundRow[];
+  }
+  async function byId(creatorId: string): Promise<FoundRow[]> {
+    const r = await anonClient().rpc("creator_by_id", { p_id: creatorId });
+    if (r.error) throw new Error(r.error.message);
+    return r.data as FoundRow[];
+  }
+  async function resolved(handle: string): Promise<unknown[]> {
+    const r = await anonClient().rpc("resolve_creator_handle", { p_handle: handle });
+    if (r.error) throw new Error(r.error.message);
+    return r.data as unknown[];
+  }
+  /** 시험 계정은 같은 순간에 만들어져 원래 순서가 id 순서다 — 하루(b3)가 새벽(b4)보다 앞. 새벽만 확인하면 확인됨 순서가 그 반대를 만든다. */
+  function searchableCv(): void {
+    psql(`update public.creators set searchable = true where id in ('${CV.haru.creatorId}', '${CV.dawn.creatorId}')`);
   }
 
-  it("INV-V22 (S22): 확인 대기 요청이 있으면 로그인하지 않아도 공개 칸(이름·소개·사진·얼굴 색)만 읽힌다 — 확인된 링크 찾기에는 여전히 없다", async () => {
+  it("INV-V22 (S22): 채널이 있는 확인 전 하루와 확인된 새벽이 둘 다 찾기에 나오고, 확인된 새벽이 앞, 확인 표시 값은 새벽만 참이다", async () => {
+    searchableCv();
+    await verifyVia("dawn", SOOP("dawn"));
+    expect(verified("haru")).toBe("f");
+    const rows = await found();
+    const haru = rows.findIndex((c) => c.id === CV.haru.creatorId);
+    const dawn = rows.findIndex((c) => c.id === CV.dawn.creatorId);
+    expect(haru).toBeGreaterThanOrEqual(0);
+    expect(dawn).toBeGreaterThanOrEqual(0);
+    expect(dawn).toBeLessThan(haru);
+    expect(rows[dawn]?.verified).toBe(true);
+    expect(rows[haru]?.verified).toBe(false);
+    // 묶음 사이 경계 — 확인된 줄이 모두 확인 전 줄보다 앞이다
+    const firstUnverified = rows.findIndex((c) => !c.verified);
+    expect(rows.slice(firstUnverified).every((c) => !c.verified)).toBe(true);
+  });
+
+  it("INV-V22 (S22): 다른 크리에이터 목록·꾸밈·받는 상태도 확인 전 크리에이터를 돌려준다", async () => {
+    searchableCv();
+    const others = (await anonClient().rpc("list_other_creators", { p_exclude: CV.dawn.creatorId, p_limit: 12 })).data as FoundRow[];
+    const all = (await anonClient().rpc("find_creators")).data as FoundRow[];
+    // 목록은 앞 12명까지라, 하루가 그 안에 드는 경우에만 볼 수 있다 — 대신 꾸밈·받는 상태·한 명 읽기는 id 로 직접 본다
+    if (all.length <= 12) expect(others.map((c) => c.id)).toContain(CV.haru.creatorId);
+    expect(((await anonClient().rpc("find_creators_look")).data as { id: string }[]).map((c) => c.id)).toContain(CV.haru.creatorId);
+    // 고른 크리에이터 꾸밈은 로그인한 사람만 읽는다
+    expect((await (await signedInClient("byeolbit_fan")).rpc("creator_looks", { p_ids: [CV.haru.creatorId] })).data).toHaveLength(1);
+    expect((await anonClient().rpc("creator_receiving", { p_ids: [CV.haru.creatorId] })).data).toHaveLength(1);
+    expect((await anonClient().rpc("creator_link_extras", { p_creator_id: CV.haru.creatorId })).data).toHaveLength(1);
+  });
+
+  it("INV-V22 (S22b): 하루의 팬꾹 링크가 보통 공개 페이지로 열리고(확인 표시 값 거짓), 팬이 팔로우·선물 등록을 할 수 있다", async () => {
     const handle = ensureHandle("haru");
-    await requestOk("haru", SOOP("haru"));
-    const rows = await verifyingOf(handle);
-    expect(rows).toHaveLength(1);
-    expect(Object.keys(rows[0] ?? {}).sort()).toEqual(["creator_id", "face_tone", "handle", "intro", "name", "photo_path"]);
-    expect(rows[0]).toMatchObject({ creator_id: CV.haru.creatorId, handle, name: CV.haru.name });
-    expect((await anonClient().rpc("resolve_creator_handle", { p_handle: handle })).data).toEqual([]);
+    expect(await resolved(handle)).toHaveLength(1);
+    const [one] = await byId(CV.haru.creatorId);
+    expect(one?.verified).toBe(false);
+    // 「채널 확인 중」 읽기는 없어졌다
+    expect((await anonClient().rpc("verifying_creator_by_handle", { p_handle: handle })).error).not.toBeNull();
+    const fan = await signedInClient("byeolbit_fan");
+    const follow = await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true });
+    expect(follow.error).toBeNull();
+    expect(psql(`select count(*) from public.follows where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
+    await registerTestOrder(1, { creatorId: CV.haru.creatorId });
+    expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
   });
 
-  it("INV-V22 (S22b, 실패경로): 확인 대기 중 크리에이터에게는 선물 등록이 거부되고, 찾기에 나오지 않는다", async () => {
-    await requestOk("haru", SOOP("haru"));
-    await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow(/선물을 받을 수 없는 크리에이터/);
-    expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("0");
-    const found = (await anonClient().rpc("find_creators")).data as { id: string }[];
-    expect(found.map((c) => c.id)).not.toContain(CV.haru.creatorId);
-  });
-
-  it("INV-V22 (실패경로): 요청 전·반려 뒤·거둔 뒤에는 「채널 확인 중」이 아니다(없는 페이지)", async () => {
+  it("INV-V22 (S22c, 실패경로): 이용 정지된 하루는 찾기·공개 페이지에 없고 선물 등록이 거부된다", async () => {
+    searchableCv();
     const handle = ensureHandle("haru");
-    expect(await verifyingOf(handle)).toEqual([]);
-    const a = await requestOk("haru", SOOP("haru"));
-    expect((await reject(a.application_id)).error).toBeNull();
-    expect(await verifyingOf(handle)).toEqual([]);
-    const b = await request("haru", SOOP("haru"));
-    expect(b.error).toBeNull();
-    expect((await withdraw("haru", (b.data as { application_id: string }).application_id)).error).toBeNull();
-    expect(await verifyingOf(handle)).toEqual([]);
+    const operator = psql(`select id from public.profiles where login_id = '${OWNER}'`);
+    psql(`insert into public.member_suspensions (profile_id, ground, reason, suspended_by) values ('${CV.haru.id}', 'payment_abuse', '시험', '${operator}')`);
+    try {
+      expect((await found()).map((c) => c.id)).not.toContain(CV.haru.creatorId);
+      expect(await byId(CV.haru.creatorId)).toEqual([]);
+      expect(await resolved(handle)).toEqual([]);
+      await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow(/받을 수 없는 크리에이터/);
+      expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("0");
+    } finally {
+      psql(`delete from public.member_suspensions where profile_id = '${CV.haru.id}'`);
+    }
   });
 
-  it("INV-V22: 묶인 옛 아이디로 찾으면 지금 아이디를 준다(페이지가 지금 주소로 넘긴다)", async () => {
-    const old = ensureHandle("haru");
-    await requestOk("haru", SOOP("haru"));
-    setHandleDirect("haru", "cvh_haru3");
-    expect((await verifyingOf(old))[0]?.handle).toBe("cvh_haru3");
+  it("INV-V22 (S22c, 실패경로): 채널을 만들기 전의 크리에이터(닉네임·이름 빈 값)는 찾기·공개 읽기에 없고 팔로우·선물 등록이 거부된다", async () => {
+    searchableCv();
+    const fan = await signedInClient("byeolbit_fan");
+    // 채널 없음 = 닉네임·이름이 빈 값(signup INV-U21). 닉네임을 비우는 길은 트리거가 막아 트리거를 끄고 만든다
+    psql(`begin; set local session_replication_role = replica; update public.profiles set nickname = null where id = '${CV.haru.id}'; update public.creators set name = null where id = '${CV.haru.creatorId}'; commit;`);
+    try {
+      expect((await found()).map((c) => c.id)).not.toContain(CV.haru.creatorId);
+      expect(await byId(CV.haru.creatorId)).toEqual([]);
+      expect((await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true })).error?.code).toBe("P0002");
+      await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow(/선물을 받을 수 없는 크리에이터/);
+      expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("0");
+    } finally {
+      psql(`begin; set local session_replication_role = replica; update public.profiles set nickname = '${CV.haru.name}' where id = '${CV.haru.id}'; update public.creators set name = '${CV.haru.name}' where id = '${CV.haru.creatorId}'; commit;`);
+    }
   });
 
-  it("INV-V22 (실패경로): 확인된 크리에이터는 「채널 확인 중」이 아니다(이사 요청이 있어도 지금 페이지 그대로)", async () => {
+  /** 하루를 확인시킨 뒤 사유를 주고 취소한다. 공개 읽기는 searchable 로 찾기에 나오게 둔다. */
+  async function verifiedThenRevoked(reason: string): Promise<string> {
+    searchableCv();
     const handle = ensureHandle("haru");
     await verifyVia("haru", SOOP("haru"));
-    await requestOk("haru", SOOP("haru2"));
-    expect(await verifyingOf(handle)).toEqual([]);
+    expect((await revoke(CV.haru.creatorId, reason, "시험")).error).toBeNull();
+    expect(verified("haru")).toBe("f");
+    return handle;
+  }
+  const sanctioned = (): string => psql(`select public.creator_verification_sanctioned('${CV.haru.creatorId}')`);
+
+  for (const reason of ["not_owner_confirmed", "policy_violation"]) {
+    it(`INV-V10 (S10h, 실패경로) · INV-V22: 「${reason}」로 취소된 하루는 찾기·한 명 읽기·링크 주소·꾸밈에 없고 팔로우·새 선물 등록이 거부된다 — 취소 전 주문은 그대로`, async () => {
+      searchableCv();
+      ensureHandle("haru");
+      await verifyVia("haru", SOOP("haru"));
+      const before = await registerTestOrder(1, { creatorId: CV.haru.creatorId });
+      expect((await revoke(CV.haru.creatorId, reason, "시험")).error).toBeNull();
+      expect(sanctioned()).toBe("t");
+      expect((await found()).map((c) => c.id)).not.toContain(CV.haru.creatorId);
+      expect(await byId(CV.haru.creatorId)).toEqual([]);
+      expect(await resolved(handleOf("haru"))).toEqual([]);
+      expect((await anonClient().rpc("creator_link_extras", { p_creator_id: CV.haru.creatorId })).data).toEqual([]);
+      expect((await anonClient().rpc("creator_receiving", { p_ids: [CV.haru.creatorId] })).data).toEqual([]);
+      const fan = await signedInClient("daltokki_fan");
+      expect((await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true })).error?.code).toBe("P0002");
+      await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow(/선물을 받을 수 없는 크리에이터/);
+      expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
+      expect(psql(`select status from public.orders where id = '${before.orderId}'`)).toBe("pending_payment");
+    });
+  }
+
+  it("INV-V10 (S10i) · INV-V22: 「link_removed」·「channel_gone」으로 취소된 하루는 확인 전과 같다 — 찾기에 나오되 체크 값 거짓, 팔로우·선물 등록 됨", async () => {
+    for (const reason of ["link_removed", "channel_gone"]) {
+      resetCv();
+      await verifiedThenRevoked(reason);
+      expect(sanctioned()).toBe("f");
+      const row = (await found()).find((c) => c.id === CV.haru.creatorId);
+      expect([reason, row?.verified]).toEqual([reason, false]);
+      expect(await resolved(handleOf("haru"))).toHaveLength(1);
+      const fan = await signedInClient("daltokki_fan");
+      expect((await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true })).error).toBeNull();
+      await registerTestOrder(1, { creatorId: CV.haru.creatorId });
+      expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
+    }
+  });
+
+  it("INV-V10 (S10j): 「not_owner_confirmed」로 취소된 하루가 새로 요청해 다시 승인되면 찾기에 다시 나오고 체크 값이 참이다", async () => {
+    await verifiedThenRevoked("not_owner_confirmed");
+    expect((await found()).map((c) => c.id)).not.toContain(CV.haru.creatorId);
+    await verifyVia("haru", SOOP("haru"));
+    expect(sanctioned()).toBe("f");
+    expect((await found()).find((c) => c.id === CV.haru.creatorId)?.verified).toBe(true);
+    await registerTestOrder(1, { creatorId: CV.haru.creatorId });
+  });
+
+  it("INV-V10 (S10j, 순서): 가장 최근 취소의 사유만 본다 — 「policy_violation」 취소 뒤 재승인 → 「other」 취소면 공개", async () => {
+    await verifiedThenRevoked("policy_violation");
+    await verifyVia("haru", SOOP("haru"));
+    expect((await revoke(CV.haru.creatorId, "other", "시험")).error).toBeNull();
+    expect(sanctioned()).toBe("f");
+    expect((await found()).map((c) => c.id)).toContain(CV.haru.creatorId);
+  });
+
+  it("INV-V22 (실패경로): 탈퇴한 크리에이터 행은 찾기·한 명 읽기에 없다", async () => {
+    const ghost = psql(
+      `insert into public.creators (slug, name, channel, withdrawn_at) values ('cvt-gone-${Date.now()}', '탈퇴한 크리에이터', '', now()) returning id`,
+    ).split("\n")[0] ?? "";
+    try {
+      expect((await found()).map((c) => c.id)).not.toContain(ghost);
+      expect(await byId(ghost)).toEqual([]);
+    } finally {
+      psql(`delete from public.creators where id = '${ghost}'`);
+    }
   });
 });

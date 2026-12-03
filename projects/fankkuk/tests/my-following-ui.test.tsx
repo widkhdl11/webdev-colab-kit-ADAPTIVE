@@ -29,6 +29,7 @@ const base: CreatorCard = {
   following: true,
   handle: "haru",
   photoPath: null,
+  verified: true,
 };
 // 이름은 DB 최대 20자(creators.name char_length 1~20)
 const longName = "가나다라마바사아자차카타파하가나다라마바";

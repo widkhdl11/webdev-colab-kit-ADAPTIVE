@@ -42,7 +42,7 @@ export type FrontTile = { href: string; label: string; note: string; icon: strin
 export function guestTiles(prices: PublicPriceTable): FrontTile[] {
   return [
     { href: "/gifts/new", label: "선물 보내기", note: "상자별 팬꾹 주소 안내", icon: "icon-gift" },
-    { href: "/creators", label: "크리에이터 찾기", note: "채널 소유자 확인 완료", icon: "icon-find" },
+    { href: "/creators", label: "크리에이터 찾기", note: "확인된 채널 먼저", icon: "icon-find" },
     { href: "#price", label: "요금 안내", note: `검수 포함 ${lowestPriceKrw(prices).toLocaleString("ko-KR")}원부터`, icon: "icon-fee" },
     { href: "/faq", label: "자주 묻는 질문", note: "이용 방법·요금·배송", icon: "icon-help" },
   ];
@@ -309,6 +309,7 @@ export function CreatorCardsSlot({
         look={looks[c.id] ?? NO_CARD_LOOK}
         colors={c.colors}
         faceTone={c.faceTone}
+        verified={c.verified}
       />
       <CreatorCardLine intro={c.intro} />
       <CreatorCardFoot tags={c.tags} />

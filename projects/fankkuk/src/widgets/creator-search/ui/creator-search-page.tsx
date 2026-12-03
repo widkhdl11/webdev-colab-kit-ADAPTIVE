@@ -119,7 +119,7 @@ export function CreatorSearchPage({
         </p>
         <p className={s.verify}>
           <CheckIcon />
-          활동 채널 소유자 확인을 완료한 크리에이터만 표시됩니다.
+          이름 옆 체크는 채널 소유자 확인을 마친 크리에이터입니다.
         </p>
       </header>
       {/* 검색창 — 메인 검색과 같은 모양(design-rules 34·35절): 높이 64·반경 16·하늘 「검색」 단추. 치는 대로 걸러지므로
@@ -191,6 +191,7 @@ export function CreatorSearchPage({
                   look={look}
                   colors={c.colors}
                   faceTone={c.faceTone}
+                  verified={c.verified}
                 />
                 <CreatorCardLine intro={c.intro} />
                 <CreatorCardFoot tags={c.tags} />
@@ -224,7 +225,7 @@ export function CreatorSearchPage({
             />
             <h2 className="t-card">검색 결과가 없습니다</h2>
             <p className="t-desc">
-              검색어와 선택한 태그를 확인해 주세요. 채널 소유자 확인 전인 크리에이터는 검색되지 않습니다.
+              검색어와 선택한 태그를 확인해 주세요.
             </p>
             <Link className="btn btn--line" href="/support">
               크리에이터 초대 문의

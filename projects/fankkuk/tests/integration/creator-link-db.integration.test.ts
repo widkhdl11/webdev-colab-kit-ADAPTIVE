@@ -289,10 +289,10 @@ describe("INV-E4: 정하거나 바꾸면 30일 잠금", () => {
   });
 });
 
-describe("INV-E5: 본인 확인 전이거나 없는 아이디는 없는 페이지", () => {
-  it("INV-E5 S5b (실패경로): 본인 확인 전 크리에이터가 정해 둔 아이디로는 찾아지지 않는다", async () => {
+describe("INV-E5: 없는 아이디는 없는 페이지 — 본인 확인 전은 보통 공개 페이지(2026-12-03)", () => {
+  it("INV-E5 S5b · creator-verification INV-V22: 본인 확인 전 크리에이터가 정해 둔 아이디로도 찾아진다, 없는 아이디는 없는 페이지", async () => {
     expect(await setHandleOk(C.login, "ggul_unverified")).toBe("ggul_unverified");
-    expect(await resolve("ggul_unverified")).toEqual([]);
+    expect(await resolve("ggul_unverified")).toHaveLength(1);
     expect(await resolve("nobody_here")).toEqual([]);
   });
 
@@ -347,9 +347,9 @@ describe("INV-E8: 이번 달 N명의 팬", () => {
     expect(html).not.toContain("이번 달 선물한 팬"); // 2026-10-29 문구 수정본: 「이번 달 N명의 팬이 마음을 보냈어요」 → 「이번 달 선물한 팬 N명」
   });
 
-  it("INV-E8: 숫자만 돌려준다 — 본인 확인 전 크리에이터는 0", async () => {
+  it("INV-E8: 숫자만 돌려준다 — 본인 확인 전 크리에이터도 센다(공개 페이지가 열리므로, creator-verification INV-V22)", async () => {
     insertOrder(FAN_X, C.creatorId, "registered", "now()");
-    expect(await monthFans(C.creatorId)).toBe(0);
+    expect(await monthFans(C.creatorId)).toBe(1);
     insertOrder(FAN_X, A.creatorId, "registered", "now()");
     const page = await loadCreatorLinkPage({ client: anonClient(), viewer: null, creatorId: A.creatorId, photoBase: "http://photo.test" });
     const html = renderToStaticMarkup(createElement(CreatorProfilePage, page!.props));

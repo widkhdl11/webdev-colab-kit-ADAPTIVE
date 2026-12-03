@@ -24,10 +24,15 @@ export type CreatorCard = {
   photoPath: string | null;
   /** 테마 색(creator-link INV-E13) — 공개 값. 없으면 기본 모양. */
   colors?: CreatorColors;
+  /**
+   * 채널 소유자 확인을 마쳤는지(creator-verification INV-V22, 2026-12-03). 확인 전 크리에이터도 목록·페이지에 나온다 —
+   * 이 값은 이름 옆 체크 표시와 찾기 순서(verifiedFirst)에만 쓴다.
+   */
+  verified: boolean;
 };
 
 /**
- * 크리에이터 순서를 따르고, 소개가 없는 크리에이터(본인 확인 전)는 빼고 만든다.
+ * 크리에이터 순서를 따르고, 소개(공개 읽기 줄)가 없는 크리에이터는 빼고 만든다.
  * orderApprovalMinutes 는 주문 기록으로 계산한 크리에이터별 평균 승인 시간(분) — 없는 크리에이터는 소개 칸 값을 쓴다.
  */
 export function toCreatorCards(
@@ -55,9 +60,18 @@ export function toCreatorCards(
         handle: p.handle ?? null,
         photoPath: p.photoPath ?? null,
         ...(p.colors ? { colors: p.colors } : {}),
+        verified: p.verified ?? false,
       },
     ];
   });
+}
+
+/**
+ * 크리에이터 찾기 순서(creator-verification INV-V22 ②) — 확인된 크리에이터가 앞, 같은 묶음 안은 받은 순서 그대로.
+ * DB 찾기(find_creators)도 같은 순서로 주지만, 화면이 받은 순서에만 기대지 않게 한 번 더 세운다(안정 정렬).
+ */
+export function verifiedFirst<T extends Pick<CreatorCard, "verified">>(cards: readonly T[]): T[] {
+  return [...cards.filter((c) => c.verified), ...cards.filter((c) => !c.verified)];
 }
 
 function normalize(text: string): string {

@@ -17,7 +17,7 @@ export function RevokeButton({ creatorId, creatorName, returnFocusId, onDone }: 
       title="승인을 취소할까요?"
       body={
         <p>
-          <b>{creatorName}</b>님이 팬의 크리에이터 찾기에서 사라지고, 새 선물 등록과 팔로우가 막혀요. 이미 등록된 주문은 그대로 가요. 진행 중인 채널 변경
+          <b>{creatorName}</b>님 이름 옆의 확인 표시가 사라지고 공개 페이지에 「채널 확인 전」이 붙어요. 찾기·선물·팔로우는 그대로예요. 진행 중인 채널 변경
           신청도 함께 끝나요. 누가 언제 취소했는지 남아요.
         </p>
       }

@@ -106,8 +106,11 @@ export type AddressRegisterItem = { kind: "address_register" };
  */
 export type ChannelVerifyItem = { kind: "channel_verify"; rejected: boolean };
 
-/** 채널 확인 요청 줄의 설명(UX 명세 signup.md 2026-12-03 절) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다 */
-export const CHANNEL_VERIFY_NOTE = "크리에이터 찾기에 나오고 선물을 받으려면 채널 확인이 필요합니다";
+/**
+ * 채널 확인 요청 줄의 설명(UX 명세 signup.md 2026-12-03 절) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
+ * 확인 전에도 찾기에 나오고 선물을 받으므로(creator-verification INV-V22, 2026-12-03) 확인이 바꾸는 것(이름 옆 표시 · 찾기 순서)만 말한다.
+ */
+export const CHANNEL_VERIFY_NOTE = "확인을 마치면 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 보입니다";
 
 /** 선물이 아닌 계정 줄 — 처리할 일 화면의 「계정 설정」 묶음 */
 export type AccountItem = ChannelCreateItem | ChannelVerifyItem | AddressRegisterItem | SignatureLinkItem;

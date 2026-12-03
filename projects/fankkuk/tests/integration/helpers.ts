@@ -589,3 +589,19 @@ export async function verifiedTestPhone(phone: string): Promise<string> {
   if (!checked.ok) throw new Error(`인증번호 확인 실패: ${checked.reason}`);
   return verificationId;
 }
+
+/**
+ * 그 계정을 이용 정지로 둔 채 run 을 돌리고, 끝나면(실패해도) 정지 줄을 지운다(member-suspension INV-MS5 — 공개 읽기에서 숨는다).
+ * 확인 전 크리에이터도 공개되므로(creator-verification INV-V22, 2026-12-03) 「공개되지 않는 크리에이터」를 만들 때 쓴다.
+ * 정지 함수(admin_suspend_member)는 로그인 막기·세션 지우기까지 하므로, 읽기만 보는 시험은 정지 줄만 넣는다.
+ */
+export async function whileSuspended(profileId: string, run: () => Promise<void>): Promise<void> {
+  psql(
+    `insert into public.member_suspensions (profile_id, ground, reason, suspended_by) select '${profileId}', 'payment_abuse', '시험', id from public.profiles where login_id = 'fankkuk_admin'`,
+  );
+  try {
+    await run();
+  } finally {
+    psql(`delete from public.member_suspensions where profile_id = '${profileId}'`);
+  }
+}

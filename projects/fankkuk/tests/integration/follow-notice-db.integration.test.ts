@@ -127,9 +127,9 @@ describe("팔로우 저장은 로그인한 팬 자기 것만 바꾼다", () => {
     expect(r.error?.code).toBe("42501");
   });
 
-  it("본인 확인 전 크리에이터와 없는 크리에이터는 팔로우할 수 없다", async () => {
+  it("탈퇴한 크리에이터와 없는 크리에이터는 팔로우할 수 없다(본인 확인 전은 팔로우된다 — creator-verification INV-V22)", async () => {
     psql(
-      `insert into public.creators (id, slug, name, channel, identity_verified) values ('${UNVERIFIED_ID}', 'unverified-test', '미인증', '유튜브', false) on conflict (id) do nothing`,
+      `insert into public.creators (id, slug, name, channel, identity_verified, withdrawn_at) values ('${UNVERIFIED_ID}', 'unverified-test', '탈퇴한 크리에이터', '유튜브', false, now()) on conflict (id) do update set withdrawn_at = now()`,
     );
     const daltokki = await signedInClient("daltokki_fan");
     expect(

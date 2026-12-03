@@ -82,7 +82,7 @@ export type FandomPreviewProps = {
   photoUrl: string | null;
   backgroundUrl: string | null;
   /** 카드 미리보기 값 — 찾기 화면 카드와 같다 */
-  card: { creatorId: string; channelTitle: string; intro: string; tags: readonly string[]; approvalMinutes: number | null; faceTone: string };
+  card: { creatorId: string; channelTitle: string; intro: string; tags: readonly string[]; approvalMinutes: number | null; faceTone: string; verified?: boolean };
 };
 
 const PRESETS: ReadonlySet<string> = new Set(THEME_COLORS);
@@ -373,6 +373,7 @@ export function FandomPreview(p: FandomPreviewProps) {
           look={{ photoUrl: p.photoUrl, backgroundUrl: p.backgroundUrl, symbolUrl, fanName: name || null }}
           colors={{ personal: theme }}
           faceTone={p.card.faceTone}
+          verified={p.card.verified ?? false}
         />
         <CreatorCardLine intro={p.card.intro} />
         <CreatorCardFoot tags={p.card.tags} />

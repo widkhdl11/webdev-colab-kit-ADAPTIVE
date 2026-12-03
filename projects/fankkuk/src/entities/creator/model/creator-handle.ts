@@ -57,9 +57,9 @@ export function creatorPagePath(c: { id: string; handle: string | null }): strin
   return c.handle ? linkPath(c.handle) : `/creators/${c.id}`;
 }
 
-/** 공지 이미지를 내려받을 수 있는가 — 링크 주소가 있고 본인 확인을 마쳤을 때만(INV-E10. 본인 확인 전에는 링크가 열리지 않는다, INV-E5). */
+/** 공지 이미지를 내려받을 수 있는가 — 링크 주소가 있을 때(INV-E10). 2026-12-03 부터 본인 확인 전에도 링크가 열린다(creator-verification INV-V22) */
 export function canDownloadNotice(c: { handle: string | null; verified: boolean }): boolean {
-  return c.handle !== null && c.verified;
+  return c.handle !== null;
 }
 
 /** DB 가 찾은 아이디 — creatorId 와 그 크리에이터의 지금 아이디. 없거나 본인 확인 전이면 null. */

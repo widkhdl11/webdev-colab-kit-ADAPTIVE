@@ -459,21 +459,19 @@ describe("공개 읽기에서 정지된 크리에이터 숨김 (member-suspensio
     expect(await resolve()).toHaveLength(1);
   });
 
-  it("INV-MS5: 확인 중 링크 페이지(verifying_creator_by_handle)도 정지면 없는 페이지, 해제하면 다시 보인다", async () => {
+  it("INV-MS5 · creator-verification INV-V22: 채널 확인 전 크리에이터의 링크 주소·찾기도 정지면 없는 주소, 해제하면 다시 찾힌다", async () => {
     const handle = `itms${rand()}`;
-    const key = `itms${rand()}`;
     psql(`insert into public.creator_handles (handle, creator_id) values ('${handle}', '${TEST_CREATOR.creatorId}')`);
-    asReplica(
-      `update public.creators set identity_verified = false where id = '${TEST_CREATOR.creatorId}';
-       insert into public.creator_verification_applications (account_id, platform, channel_key, channel_url, method, status, posted_at, link_handle)
-       values ('${TEST_CREATOR.profileId}', 'soop', '${key}', public.cv_channel_url('soop', '${key}'), 'link', 'posted', now(), '${handle}')`,
-    );
-    const page = async () => (await anonClient().rpc("verifying_creator_by_handle", { p_handle: handle })).data as unknown[];
-    expect(await page()).toHaveLength(1);
+    asReplica(`update public.creators set identity_verified = false where id = '${TEST_CREATOR.creatorId}';`);
+    const resolve = async () => (await anonClient().rpc("resolve_creator_handle", { p_handle: handle })).data as unknown[];
+    const one = async () => (await anonClient().rpc("creator_by_id", { p_id: TEST_CREATOR.creatorId })).data as unknown[];
+    expect(await resolve()).toHaveLength(1);
+    expect(await one()).toHaveLength(1);
     await suspend(owner, TEST_CREATOR.profileId);
-    expect(await page()).toEqual([]);
+    expect(await resolve()).toEqual([]);
+    expect(await one()).toEqual([]);
     await unsuspend(owner, TEST_CREATOR.profileId);
-    expect(await page()).toHaveLength(1);
+    expect(await resolve()).toHaveLength(1);
   });
 
   it("INV-MS5: 받는 상태(creator_receiving)·받기 어려운 품목(creator_hard_items)은 정지면 빈 결과, 해제하면 돌아온다", async () => {

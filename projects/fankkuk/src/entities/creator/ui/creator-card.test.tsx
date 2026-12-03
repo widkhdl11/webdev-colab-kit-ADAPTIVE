@@ -78,6 +78,21 @@ describe("크리에이터 카드 v28 — 사진 왼쪽 + 이름 줄·뱃지 줄,
     expect(empty.querySelector("a")?.parentElement?.nextElementSibling?.tagName).toBe("P");
   });
 
+  it("INV-V22 ①: 확인된 크리에이터만 이름 옆에 체크 표시(읽히는 이름 「채널 소유자 확인」) — 이름 줄의 글자는 이름 그대로", () => {
+    const render = (verified: boolean) =>
+      dom(renderToStaticMarkup(<CreatorCardHead name="하루" href="/haru" look={NO_CARD_LOOK} faceTone="#dcd3f6" verified={verified} />));
+    const on = render(true);
+    const mark = on.querySelector('[role="img"]');
+    expect(mark?.getAttribute("aria-label")).toBe("채널 소유자 확인");
+    expect(mark?.querySelector("svg")).not.toBeNull();
+    // 표시는 이름 줄 안, 링크 바로 뒤 — 줄 글자는 이름만
+    expect(mark?.previousElementSibling?.tagName).toBe("A");
+    expect(mark?.parentElement?.textContent).toBe("하루");
+    const off = render(false);
+    expect(off.querySelector('[role="img"]')).toBeNull();
+    expect(off.innerHTML).not.toContain("확인");
+  });
+
   it("INV-E13 S12: 사진 없는 배너·팬덤 뱃지가 테마 색을 쓴다(머리 변수 --personal · 뱃지 면)", () => {
     const host = head("달빛지기", "#DCEBFF");
     expect(host.querySelector<HTMLElement>("[data-card-head]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");

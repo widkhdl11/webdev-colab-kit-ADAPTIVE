@@ -19,15 +19,16 @@ import {
 } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
-// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다)
+// 검색 결과 설명(2026-12-01 사용자 확인 문구 그대로 — 글자·문장부호를 바꾸지 않는다).
+// 2026-12-03 둘째 문장 「채널 소유자 확인을 마친 크리에이터만 보여 드려요.」를 뺐다 — 확인 전 크리에이터도 나오게 되어 사실이 아니다(creator-verification INV-V22)
 export const metadata: Metadata = {
   title: "크리에이터 찾기",
-  description: "선물을 보낼 크리에이터를 이름과 활동 채널로 찾아보세요. 채널 소유자 확인을 마친 크리에이터만 보여 드려요.",
+  description: "선물을 보낼 크리에이터를 이름과 활동 채널로 찾아보세요.",
 };
 
 export const dynamic = "force-dynamic";
 
-// 크리에이터 목록은 DB(본인 확인을 마쳤고 찾기 노출을 켠 크리에이터 — my-account INV-A10)에서 읽는다. 로그인했으면 팔로우 여부가 붙는다.
+// 크리에이터 목록은 DB(채널이 있고 찾기 노출을 켠 크리에이터 — my-account INV-A10, 확인 전 포함·확인된 크리에이터가 앞 — creator-verification INV-V22)에서 읽는다. 로그인했으면 팔로우 여부가 붙는다.
 // 광고 배너는 공개 읽기 한 번 — 본문 맨 위, 못 읽으면 칸만 없다(banners INV-Y8).
 // 로그인하지 않아도 찾을 수 있다 — 팔로우 버튼은 누르면 로그인으로 보낸다.
 // 메인 검색창(첫 화면·끝 띠)은 /creators?q=… 로 보낸다 — 검색칸 처음 값으로 받는다. 거르기는 화면 안에서만 하므로 DB 로 가지 않는다

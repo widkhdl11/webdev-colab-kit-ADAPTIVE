@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { toCreatorCards, type CreatorCard } from "../model/creator-card";
+import { toCreatorCards, verifiedFirst, type CreatorCard } from "../model/creator-card";
 import { creatorPagePath } from "../model/creator-handle";
 import type { CreatorProfile, CreatorSummary } from "../model/creator";
 import { creatorColorOrNull } from "../model/creator-color";
@@ -25,6 +25,8 @@ const rowSchema = z.object({
   photo_path: z.string().nullable(),
   // creator-link INV-E13: 테마 색(저장 칸 퍼스널 컬러, 공개 값). 아래에서 꼴(#RRGGBB 대문자)을 거른다 — 아니면 기본 모양
   personal_color: z.string().nullable().optional(),
+  // creator-verification INV-V22: 채널 소유자 확인을 마쳤는지 — 표시와 찾기 순서에만. 칸이 없으면 형식 오류(짐작하지 않는다)
+  verified: z.boolean(),
 });
 
 const followSchema = z.object({ creator_id: z.guid() });
@@ -52,6 +54,7 @@ function rowsToCards(
     photoPath: r.photo_path,
     // creator-link INV-E13: 테마 색 — 꼴이 틀린 값은 없는 것(기본 모양)으로. 팬컬러는 읽지 않는다(그리지 않는다)
     colors: { personal: creatorColorOrNull(r.personal_color) },
+    verified: r.verified,
   }));
   const minutes = Object.fromEntries(
     rows.map((r) => [r.id, r.approval_minutes_from_orders]),
@@ -60,10 +63,10 @@ function rowsToCards(
 }
 
 /**
- * 본인 확인을 마친 크리에이터 카드. 로그인한 팬이면 팔로우 여부가 붙는다.
- * forSearch = 크리에이터 찾기 목록 — 「본인 확인됨 그리고 찾기 노출 켜짐」만(find_creators, my-account INV-A10).
+ * 공개 크리에이터 카드(채널이 있고 이용 정지가 아닌 크리에이터 — 확인 전 포함, creator-verification INV-V22). 로그인한 팬이면 팔로우 여부가 붙는다.
+ * forSearch = 크리에이터 찾기 목록 — 찾기 노출 켜짐만(find_creators, my-account INV-A10), 확인된 크리에이터가 앞.
  * 그 밖의 목록(메인·선물 보내기·팔로우 목록)은 노출 켜짐 + 내가 팔로우한 사람 + 나 자신(list_creators, INV-A10 S10b).
- * onlyId = 페이지 주소로 여는 한 명 — 노출과 상관없이 본인 확인됨이면 나온다(creator_by_id). 없으면 빈 배열.
+ * onlyId = 페이지 주소로 여는 한 명 — 노출과 상관없이 공개 크리에이터면 나온다(creator_by_id). 없으면 빈 배열.
  * followedIds = 팔로우 목록을 이미 읽었으면 넘긴다 — 다시 읽지 않는다(signedIn 보다 먼저 본다).
  */
 export async function readCreatorCards(
@@ -85,7 +88,9 @@ export async function readCreatorCards(
   const rows = z.array(rowSchema).parse(data);
   const followedIds =
     opts.followedIds ?? (opts.signedIn ? await readMyFollowIds(client) : []);
-  return rowsToCards(rows, followedIds);
+  const cards = rowsToCards(rows, followedIds);
+  // INV-V22 ②: 찾기 목록만 확인된 크리에이터가 앞
+  return opts.forSearch ? verifiedFirst(cards) : cards;
 }
 
 /**
@@ -158,7 +163,7 @@ export async function readCreatorSearchLooks(
 }
 
 /**
- * 고른 크리에이터들의 꾸민 모양(creator_looks — 로그인한 사람만, 본인 확인된 크리에이터만). 팔로우 목록처럼 찾기 노출과 상관없이 보이는 목록이 쓴다.
+ * 고른 크리에이터들의 꾸민 모양(creator_looks — 로그인한 사람만, 공개 크리에이터만). 팔로우 목록처럼 찾기 노출과 상관없이 보이는 목록이 쓴다.
  * 공개 페이지(creator_link_extras)가 한 명씩 공개하는 것과 같은 칸이다. 빈 목록이면 부르지 않는다.
  */
 export async function readCreatorLooks(
@@ -202,7 +207,7 @@ function looksOf(data: unknown): Record<string, CreatorLookPaths> {
 }
 
 /**
- * 로그인한 크리에이터의 「내 페이지」 주소 — 공개 읽기(creator_by_id)에 나오는 본인 페이지가 있을 때만(본인 확인 전에는 열리지 않는다, creator-link INV-E5).
+ * 로그인한 크리에이터의 「내 페이지」 주소 — 공개 읽기(creator_by_id)에 나오는 본인 페이지가 있을 때만(채널을 만들기 전·이용 정지면 열리지 않는다 — 확인 전이면 열린다, creator-link INV-E5).
  * 사이드바 「설정」 묶음의 「내 팬꾹」 칸(옛 「내 페이지」)(DECISIONS 2026-11-17 카드 d6)이 쓴다. 크리에이터 줄이 없거나 읽기가 실패하면 null — 메뉴 칸 하나 때문에 화면이 실패하지 않게.
  */
 export async function readMyPublicPageHref(client: Pick<SupabaseClient, "rpc">): Promise<string | null> {

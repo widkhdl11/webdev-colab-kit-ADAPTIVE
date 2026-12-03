@@ -7,7 +7,7 @@ import { savePreviewPick } from "@/features/creator-settings-save/model/save-cre
 import { loadCreatorLinkPage } from "@/widgets/creator-profile/api/load-creator-link";
 import { clearPhotos, linkClient, PHOTO_BUCKET_NAME, resetLink, verifyCreator } from "./creator-link-helpers";
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
-import { adminClient, anonClient, psql, SEED } from "./helpers";
+import { adminClient, anonClient, psql, SEED, whileSuspended } from "./helpers";
 
 // 「내 팬꾹 꾸미기」 — 프로필 배경사진·팬덤 심볼·링크 미리보기 이미지 고르기 (docs/specs/creator-link.md INV-E1·E7·E9·E10·E12).
 // 저장 경로는 프로필 사진과 같다: 서버가 받아 열어 보고 사진 정보를 지운 뒤 다시 굽고, 저장소에는 서버의 비밀 키로만 쓴다.
@@ -225,11 +225,19 @@ describe("INV-E7: 공개 읽기는 공개 칸만", () => {
     expect(extras.look).toEqual({ bgPath: `${A.creatorId}/bg-1.webp`, symbolPath: `${A.creatorId}/sym-1.webp`, previewPick: "symbol" });
   });
 
-  it("INV-E7 (실패경로): 본인 확인 전 크리에이터는 배경사진·심볼도 읽히지 않는다", async () => {
+  it("INV-E7 (실패경로): 이용 정지된 크리에이터는 배경사진·심볼도 읽히지 않는다", async () => {
     await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
-    psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false where id = '${A.creatorId}'; commit;`);
-    expect((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data).toEqual([]);
-    expect((await readCreatorLinkExtras(anonClient(), A.creatorId)).look).toEqual(NO_LOOK);
+    await whileSuspended(A.id, async () => {
+      expect((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data).toEqual([]);
+      expect((await readCreatorLinkExtras(anonClient(), A.creatorId)).look).toEqual(NO_LOOK);
+    });
+  });
+
+  it("creator-verification INV-V22: 본인 확인 전 크리에이터도 꾸밈은 읽히고, 채널 칸(플랫폼·키·주소·확인 날짜)만 빈 값이다", async () => {
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
+    psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false, platform = 'soop', channel_key = 'haru', channel_url = 'https://www.sooplive.com/station/haru' where id = '${A.creatorId}'; commit;`);
+    const row = ((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data as Record<string, unknown>[])[0];
+    expect(row).toMatchObject({ bg_path: `${A.creatorId}/bg-1.webp`, platform: null, channel_key: null, channel_url: null, verified_on: null });
   });
 
   it("INV-E1: 본인 꾸미기 읽기는 로그인한 크리에이터 본인 것만 — 팬·로그인 안 함은 읽지 못한다", async () => {
