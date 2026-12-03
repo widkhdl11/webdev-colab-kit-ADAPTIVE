@@ -23,7 +23,7 @@ const ids = args.filter((a) => !a.startsWith("--"));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const badIds = ids.filter((id) => !UUID.test(id));
 if (ids.length === 0 || badIds.length > 0) {
-  console.error(ids.length === 0 ? "계정 ID 를 하나 이상 넘긴다(1단계 SQL ② 의 결과)" : `계정 ID 꼴이 아니다: ${badIds.join(", ")}`);
+  console.error(ids.length === 0 ? "계정 ID 를 하나 이상 넘긴다(email-confirm-reissue-2-create.sql 의 결과)" : `계정 ID 꼴이 아니다: ${badIds.join(", ")}`);
   process.exit(2);
 }
 
@@ -66,7 +66,7 @@ for (const id of ids) {
   const issued = await admin.rpc("issue_email_verification", { p_account_id: id });
   if (issued.error) {
     failed += 1;
-    const reason = issued.error.code === "P0002" ? "확인 대기 이메일이나 24시간 안의 확인 기록이 없다(1단계 SQL ② 를 다시 실행)" : `DB 오류 ${issued.error.code ?? ""}`;
+    const reason = issued.error.code === "P0002" ? "확인 대기 이메일이나 24시간 안의 확인 기록이 없다(email-confirm-reissue-2-create.sql 을 다시 실행)" : `DB 오류 ${issued.error.code ?? ""}`;
     console.log(`${id} 실패: ${reason}`);
     continue;
   }
