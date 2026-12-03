@@ -7,10 +7,10 @@ import { CHOSEN_TIERS, TIER_NAME } from "@/entities/revgift-box/model/box-tiers"
 import { PROMISE } from "@/shared/config/site-copy";
 import { orBlank, SITE_INFO } from "@/shared/config/site-info";
 import { blocksText } from "./doc-nav";
-import { toCheck, type LegalBlock } from "./legal-doc";
+import type { LegalBlock } from "./legal-doc";
 
 // 자주 묻는 질문(/faq). 답의 사실은 terms-doc·privacy-doc 과 같은 근거(specs payment·decline-block·reverse-gift·inbound-address-code)를 따른다.
-// 요금 숫자는 page 가 읽어 넘긴 공개 요금표. 설계 문서에 없는 기간은 toCheck 로 둔다.
+// 요금 숫자는 page 가 읽어 넘긴 공개 요금표. 설계 문서에 없는 기간이 생기면 toCheck 로 둔다.
 // 답의 모양(요금 카드 · 경우 | 결과 줄 · 주의 판)은 시안 faq-20261112(2026-11-12 사용자 「지금 판」)대로 — 글자는 그대로 두고 모양만 나눴다.
 
 export type FaqItem = {
@@ -142,7 +142,7 @@ export function faqDoc(prices: PublicPriceTable, send: PublicSendPrices): FaqDoc
       {
         id: "refund-timing",
         q: "환불은 언제 처리되나요?",
-        a: `환불 금액은 진행 상태에 따라 산정하며 ‘선물 상세 > 결제 내역’에서 확인할 수 있습니다.\n결제 수단별 환불 반영 기간: ${toCheck("결제 수단별 환불이 들어오기까지 걸리는 기간")}\n출고 후에는 환불 금액이 없습니다.`,
+        a: `환불 금액은 진행 상태에 따라 산정하며 ‘선물 상세 > 결제 내역’에서 확인할 수 있습니다.\n결제 수단별 환불 반영 기간: 신용·체크카드는 카드사에 따라 영업일 기준 3~7일, 계좌이체는 보통 취소한 날, 간편결제는 연결한 카드·계좌의 기준을 따릅니다.\n출고 후에는 환불 금액이 없습니다.`,
       },
       {
         id: "contact",

@@ -2,7 +2,7 @@ import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { OVERSIZE_RULE_FORMAL, PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
 import { OPERATOR_NAME } from "@/shared/config/site-copy";
-import { toCheck, type LegalDoc } from "./legal-doc";
+import type { LegalDoc } from "./legal-doc";
 
 // 취소·환불 규정. 근거: 이용약관 제8·9·10·13조(terms-doc.ts) · specs/payment.md INV-M8·M14·M16·M17·M18·M21 · office-workflow INV-W6·W10·W14·W15 · address-protection INV-P5·P17·P18.
 // 늦게 오는 상자의 시계는 결제 완료부터 30일(INV-M18 ③, 2026-10-21 기한 정리) — 승인 기한(APPROVAL_DEADLINE_DAYS)과 다른 값이다.
@@ -215,7 +215,8 @@ export function refundDoc(prices: PublicPriceTable): LegalDoc {
             kind: "steps",
             items: [
               "환불 금액은 선물 상세의 결제 내역에 회사가 산정한 금액 그대로 표시합니다.",
-              `결제 수단에 환불이 반영되는 시기: ${toCheck("카드·계좌별 반영 기간")}`,
+              // 2026-12-03 사용자 「그렇게 채워줘」 — 카드 3~7영업일은 쇼핑몰 관행, 계좌이체 당일은 토스페이먼츠 안내(DECISIONS 같은 날)
+              "결제 수단에 환불이 반영되는 시기: 신용·체크카드는 카드사에 따라 영업일 기준 3~7일, 계좌이체는 보통 취소한 날, 간편결제는 연결한 카드·계좌의 기준을 따릅니다.",
             ],
           },
         ],
