@@ -271,6 +271,6 @@ describe("INV-U23: 채널 확인 요청 줄", () => {
   it("INV-U23: 계정 줄과 같은 판에 들어가고, 누르면 프로필 「채널」 탭으로 간다", () => {
     expect(splitBoards([{ kind: "channel_verify", rejected: false }]).received.map((i) => i.kind)).toEqual(["channel_verify"]);
     expect(creatorActionHref({ kind: "channel_verify", rejected: false })).toBe(CREATOR_CHANNEL_VERIFY_PATH);
-    expect(CREATOR_CHANNEL_VERIFY_PATH).toBe("/creator/profile?tab=channel");
+    expect(CREATOR_CHANNEL_VERIFY_PATH).toBe("/creator/profile?tab=channel#verify");
   });
 });
