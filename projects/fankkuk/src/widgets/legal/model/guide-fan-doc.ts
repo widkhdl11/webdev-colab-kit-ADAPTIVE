@@ -261,7 +261,7 @@ export function guideFanDoc(prices: PublicPriceTable): LegalDoc {
             kind: "steps",
             items: [
               "자세한 기준은 이용약관에서 확인해 주세요.",
-              `사무실에 도착한 뒤 출고까지 걸리는 기간: ${toCheck("사무실 도착부터 출고까지 걸리는 기간")}`,
+              "출고 시기: 승인과 검수가 모두 끝난 날부터 3영업일 안",
               "더 궁금한 점은 고객센터의 1:1 문의로 남겨 주세요.",
             ],
           },
