@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <!-- v3a — 요소 셋: 상자 뒤 둥근 면 1 · 상자로 이어지는 점 4 · 선물 상자 (별·하트·물결 면 뺌) -->
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="0.45" stop-color="#F5F7F9"/><stop offset="1" stop-color="#EEF1F4"/></linearGradient></defs><rect width="1200" height="600" fill="url(#bg)"/>
+  <circle cx="910" cy="230" r="230" fill="#F5F7F9"/>
+  <circle cx="520" cy="236" r="5" fill="#D7DEE6"/>
+  <circle cx="596" cy="210" r="6.5" fill="#D7DEE6"/>
+  <circle cx="672" cy="198" r="8" fill="#B2BFCD"/>
+  <circle cx="745" cy="200" r="9.5" fill="#B2BFCD"/>
+  <g transform="translate(915 230) rotate(-6) scale(2.111)"><g fill="#8798AB"><rect x="-50" y="-8" width="47" height="48" rx="8"/><rect x="3" y="-8" width="47" height="48" rx="8"/><rect x="-56" y="-28" width="53" height="17" rx="6"/><rect x="3" y="-28" width="53" height="17" rx="6"/><path d="M-4,-30 C-14,-52 -40,-52 -36,-38 C-33,-30 -18,-29 -4,-30Z"/><path d="M4,-30 C14,-52 40,-52 36,-38 C33,-30 18,-29 4,-30Z"/></g></g><g transform="translate(905 220) rotate(-6) scale(2.111)"><g fill="#B2BFCD"><rect x="-50" y="-8" width="47" height="48" rx="8"/><rect x="3" y="-8" width="47" height="48" rx="8"/><rect x="-56" y="-28" width="53" height="17" rx="6"/><rect x="3" y="-28" width="53" height="17" rx="6"/><path d="M-4,-30 C-14,-52 -40,-52 -36,-38 C-33,-30 -18,-29 -4,-30Z"/><path d="M4,-30 C14,-52 40,-52 36,-38 C33,-30 18,-29 4,-30Z"/></g></g>
+</svg>

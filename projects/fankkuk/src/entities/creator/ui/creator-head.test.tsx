@@ -26,7 +26,7 @@ const base: CreatorHeadProps = {
 describe("크리에이터 머리 — 사진이 없으면 기본 얼굴(2026-11-12 결정)", () => {
   it("사진이 없으면 첫 글자 대신 고양이 얼굴 그림, 사진이 있으면 그 사진", () => {
     const none = dom(renderToStaticMarkup(<CreatorHead {...base} />)).querySelector("[data-avatar]")!;
-    expect(none.querySelector("img")?.getAttribute("src")).toBe("/img/default-face/cat.webp");
+    expect(none.querySelector("img")?.getAttribute("src")).toBe("/img/default-face/cat-silhouette.webp");
     expect(none.textContent).toBe("");
     const withPhoto = dom(renderToStaticMarkup(<CreatorHead {...base} photoUrl="http://photo.test/a.webp" />)).querySelector("[data-avatar]")!;
     expect(withPhoto.querySelector("img")?.getAttribute("src")).toBe("http://photo.test/a.webp");

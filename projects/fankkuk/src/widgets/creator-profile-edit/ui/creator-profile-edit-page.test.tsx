@@ -133,7 +133,7 @@ describe("프로필 수정 — 미리보기는 탭마다 하나, 오른쪽 열 (
     await render();
     const av = host.querySelector("aside [data-avatar]")!;
     expect(av.textContent).toBe("");
-    expect(av.querySelector("img")?.getAttribute("src")).toBe("/img/default-face/cat.webp");
+    expect(av.querySelector("img")?.getAttribute("src")).toBe("/img/default-face/cat-silhouette.webp");
   });
 
   it("두 탭의 판은 모두 같은 판 모양 · 판마다 h2 제목 하나", async () => {

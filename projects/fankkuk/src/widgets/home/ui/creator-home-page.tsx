@@ -114,7 +114,7 @@ export function CreatorHomePage({ profile, actionCount, actions, accessLog, noti
         <section className={welcome.hero} aria-labelledby="hero-title">
           <div className={welcome.copy}>
             <p className={welcome.label}>나의 팬꾹</p>
-            <h1 id="hero-title">{profile.name}님, <span className={`accent ${welcome.accent}`}>반가워요</span></h1>
+            <h1 id="hero-title">{profile.name}님, <span className={welcome.greeting}>반가워요</span></h1>
             <p className={welcome.description}>팬들이 보낸 선물과 승인 요청을 여기서 확인하세요.</p>
           </div>
           {/* 2026-11-27 사용자: 팬덤 이름 칸·고양이 그림을 빼고 다시 배치 — 왼쪽 인사, 오른쪽(좁으면 아래) 지금 할 일 상태 하나 */}
