@@ -11,9 +11,9 @@
 
 -- Supabase SQL 편집기는 여러 쿼리를 한 번에 돌리면 마지막 결과만 보여 주고, 확인 없이 다음 쿼리까지 실행한다 — 그래서 확인(1)과 기록 만들기(2)를 파일로 나눈다.
 
--- ① 대상 보기 (읽기만) — 확인 대기 이메일이 있는데 확인된 이메일이 없는 회원 중 아래에 적은 아이디 하나. 탈퇴 가명 계정은 뺀다.
+-- ① 대상 보기 (읽기만) — 확인 대기 이메일이 있는데 확인된 이메일이 없는 회원 중 아래에 적은 아이디들. 탈퇴 가명 계정은 뺀다.
 --    아이디는 member-lookup-1-accounts.sql ① 로 찾는다. 한 줄도 안 나오면: 아이디가 다르거나, 이미 이메일 확인을 마쳤거나, 확인 대기 이메일이 없는 것이다.
-select c.account_id,
+select p.login_id, c.account_id,
        exists (
          select 1 from pii.email_verifications v
           where v.account_id = c.account_id and v.email = c.pending_email
@@ -24,4 +24,4 @@ select c.account_id,
  where c.email is null
    and c.pending_email is not null
    and p.login_id not like 'withdrawn\_%'
-   and p.login_id = '여기에_아이디';  -- 대상 아이디 하나(member-lookup-1-accounts.sql ① 의 login_id). 아이디를 넣기 전에는 한 줄도 나오지 않는다
+   and p.login_id = any (array['여기에_아이디']);  -- 대상 아이디들 — 따옴표로 감싸 쉼표로 여러 개(예: array['nahee_202', 'apla']). 넣기 전에는 한 줄도 나오지 않는다

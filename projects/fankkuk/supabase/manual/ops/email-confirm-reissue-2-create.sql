@@ -20,7 +20,7 @@ select c.account_id, c.pending_email, extensions.gen_random_bytes(32), now() + i
  where c.email is null
    and c.pending_email is not null
    and p.login_id not like 'withdrawn\_%'
-   and p.login_id = '여기에_아이디'  -- 1-check 와 같은 아이디를 넣는다
+   and p.login_id = any (array['여기에_아이디'])  -- 대상 아이디들 — 따옴표로 감싸 쉼표로 여러 개(예: array['nahee_202', 'apla']). 넣기 전에는 한 줄도 나오지 않는다
    and not exists (
      select 1 from pii.email_verifications v
       where v.account_id = c.account_id and v.email = c.pending_email
