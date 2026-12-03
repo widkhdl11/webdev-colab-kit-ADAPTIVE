@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RESET_CLOSED, RESET_CODE_SENT_MESSAGE, RESET_TICKET_EXPIRED } from "../model/reset-messages";
+import { SITE_INFO } from "@/shared/config/site-info";
 import { PhoneResetForm } from "./phone-reset-form";
 
 const TEST_PW = "new-pass-1234!";
@@ -90,7 +91,7 @@ describe("INV-L10: 인증번호 받기 단계", () => {
     expect(ok?.textContent).toBe(RESET_CODE_SENT_MESSAGE);
     expect(codeInput()).not.toBeNull();
     expect(button("인증번호 다시 받기")).toBeTruthy();
-    expect(host.querySelector('a[href="mailto:support@fankkuk.com"]')).not.toBeNull();
+    expect(host.querySelector(`a[href="mailto:${SITE_INFO.supportEmail}"]`)).not.toBeNull();
   });
 
   it("INV-L10 (실패경로): 번호 꼴 오류(400)면 번호 칸 아래 한 줄, 인증번호 칸은 열리지 않는다", async () => {

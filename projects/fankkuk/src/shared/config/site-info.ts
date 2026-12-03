@@ -26,18 +26,22 @@ export type SiteInfo = {
   compensationCapKrw: number;
 };
 
+// 고객센터 연락처 — 사이트 전체의 정본. 다른 곳은 SITE_INFO.supportEmail·supportPhone 을 읽는다(2026-12-03 사용자: help@ 는 없는 주소).
+const SUPPORT_EMAIL = "support@fankkuk.com";
+const SUPPORT_PHONE = "0502-1931-8289";
+
 export const SITE_INFO: SiteInfo = {
   companyName: OPERATOR_NAME, // 등록증 상호 "팬꾹"과 같은지 site-copy의 OPERATOR_NAME 확인
   ceoName: "정재원",
   bizRegNo: "260-12-03086",
   mailOrderNo: "제2026-서울강남-05946호", // 통신판매업 신고번호(2026-10-24 발급)
   bizAddress: "서울특별시 강남구 언주로134길 18, 5층 가42호 (논현동, 신승빌딩)",
-  supportEmail: "support@fankkuk.com", // 고객센터 이메일 — 신고·문의 폼이 이 주소로 열림. 홈택스·토스에 쓴 주소와 같게
-  supportPhone: "0502-1931-8289", // 고객센터 전화 — 050 안심번호(개인 번호는 쓰지 않는다)
+  supportEmail: SUPPORT_EMAIL, // 고객센터 이메일 — 신고·문의 폼이 이 주소로 열림. 홈택스·토스에 쓴 주소와 같게
+  supportPhone: SUPPORT_PHONE, // 고객센터 전화 — 050 안심번호(개인 번호는 쓰지 않는다)
   supportHours: "평일 10:00~18:00 (주말·공휴일 휴무)",
   hostingProvider: "Vercel Inc.",
   // 개인정보보호법 제31조 — 처리방침에 성명·연락처. 1인 사업자는 대표가 책임자
-  privacyOfficer: { name: "정재원", title: "대표", contact: "support@fankkuk.com · 0502-1931-8289" },
+  privacyOfficer: { name: "정재원", title: "대표", contact: `${SUPPORT_EMAIL} · ${SUPPORT_PHONE}` },
   vendors: {
     kakaoAuth: "㈜드림시큐리티", // 전자서명 인증 중계(간편인증-API, DECISIONS 2026-10-29 (2))
     alimtalk: "",  // 알림톡 발송 대행사 계약 후

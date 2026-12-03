@@ -19,7 +19,7 @@ describe("마우스 올리면 미리 받기 — 받을 주소 고르기", () => 
     expect(prefetchPath(link("https://fankkuk.com/faq", { target: "_blank" }), here)).toBeNull();
     expect(prefetchPath(link("https://fankkuk.com/faq", { download: true }), here)).toBeNull();
     expect(prefetchPath(link("https://fankkuk.com/terms#a9"), here)).toBeNull();
-    expect(prefetchPath(link("mailto:help@fankkuk.com"), here)).toBeNull();
+    expect(prefetchPath(link("mailto:someone@example.com"), here)).toBeNull();
     expect(prefetchPath(link("not a url"), here)).toBeNull();
   });
 
