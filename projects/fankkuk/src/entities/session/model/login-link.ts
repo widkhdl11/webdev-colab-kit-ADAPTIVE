@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { suspendedLoginMessage } from "./suspension-notice";
 
 // 알림톡 로그인 링크의 1회용 토큰 (docs/specs/link-login.md INV-K1·K4·K5).
 // 토큰 원문은 알림톡 버튼 주소에만 있다. DB 에는 SHA-256 해시만 가고(INV-K1), 로그에는 해시 앞 8자만 쓴다(INV-K5).
@@ -47,7 +48,15 @@ export const LINK_LOGIN_SIGNED_OUT_PATH = `/login?next=${encodeURIComponent(LINK
 /** INV-K4: 실패 사유를 나누지 않는 문구 하나 */
 export const LINK_LOGIN_EXPIRED_MESSAGE = "로그인 링크가 만료됐습니다.";
 
+/** member-suspension INV-MS2: 링크 계정이 이용 정지일 때의 표시 값 — 어느 계정인지는 주소에 싣지 않는다 */
+const LINK_SUSPENDED_FLAG = "suspended";
+
+/** member-suspension INV-MS2: 링크 계정이 이용 정지 — 정지 안내(사유 없음, INV-MS8)가 있는 로그인 화면 */
+export const LINK_LOGIN_SUSPENDED_PATH = `/login?next=${encodeURIComponent(LINK_LOGIN_SUCCESS_PATH)}&link=${LINK_SUSPENDED_FLAG}`;
+
 /** 로그인 화면 주소의 link 값 → 보일 안내(없으면 null). */
 export function loginNoticeOf(raw: unknown): string | null {
-  return raw === LINK_EXPIRED_FLAG ? LINK_LOGIN_EXPIRED_MESSAGE : null;
+  if (raw === LINK_EXPIRED_FLAG) return LINK_LOGIN_EXPIRED_MESSAGE;
+  if (raw === LINK_SUSPENDED_FLAG) return suspendedLoginMessage(null);
+  return null;
 }

@@ -4,7 +4,7 @@ import { z } from "zod";
 // 주소·실명·이메일·휴대폰 칸은 반환 타입에 없고, 여기서도 정해진 칸 밖의 값은 버린다(INV-MA1). 꼴이 다른 줄이 하나라도 있으면 null.
 
 export type MemberRole = "fan" | "creator";
-export type MemberStatus = "active" | "withdrawn";
+export type MemberStatus = "active" | "suspended" | "withdrawn";
 
 /** 크리에이터에만 있는 칸. 팬·탈퇴 줄은 null */
 export type MemberCreatorFacts = {
@@ -18,7 +18,8 @@ export type MemberCreatorFacts = {
 
 export type AdminMemberRow =
   | {
-      status: "active";
+      /** suspended = 이용 정지(member-suspension) */
+      status: "active" | "suspended";
       id: string;
       role: MemberRole;
       loginId: string;
@@ -53,7 +54,7 @@ const listRow = z.object({
   nickname: z.string().nullable(),
   joined_at: z.string().nullable(),
   last_sign_in_at: z.string().nullable(),
-  status: z.enum(["active", "withdrawn"]),
+  status: z.enum(["active", "suspended", "withdrawn"]),
   withdrawn_at: z.string().nullable(),
   verified: z.boolean().nullable(),
   verification_waiting: z.boolean().nullable(),
@@ -96,7 +97,7 @@ export function adminMembersFromRows(rows: unknown): AdminMemberRow[] | null {
     }
     if (!r.id || !r.login_id || !r.joined_at) return null;
     out.push({
-      status: "active",
+      status: r.status,
       id: r.id,
       role: r.role,
       loginId: r.login_id,
@@ -137,6 +138,7 @@ export const MEMBER_VIEWS = [
   { key: "fan", label: "팬" },
   { key: "creator", label: "크리에이터" },
   { key: "waiting", label: "채널 확인 대기" },
+  { key: "suspended", label: "이용 정지" },
   { key: "withdrawn", label: "탈퇴" },
 ] as const;
 export type MemberView = (typeof MEMBER_VIEWS)[number]["key"];
@@ -168,7 +170,7 @@ export function memberRpcArgs(f: MemberFilter) {
   const withdrawn = f.view === "withdrawn";
   return {
     p_role: f.view === "fan" || f.view === "creator" ? f.view : f.view === "waiting" ? "creator" : null,
-    p_status: withdrawn ? "withdrawn" : "active",
+    p_status: withdrawn ? "withdrawn" : f.view === "suspended" ? "suspended" : "active",
     p_joined_from: withdrawn ? null : f.from,
     p_joined_to: withdrawn ? null : f.to,
     p_waiting_only: f.view === "waiting",

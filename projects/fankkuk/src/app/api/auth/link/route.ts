@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { loginLinksOf } from "@/entities/session/api/login-links";
 import { sessionActivityOf, sessionCookieMaxAgeFor } from "@/entities/session/api/session-activity";
-import { LINK_LOGIN_FAILED_PATH, LINK_LOGIN_SIGNED_OUT_PATH, LINK_LOGIN_SUCCESS_PATH } from "@/entities/session/model/login-link";
+import { accountSuspendedOf } from "@/entities/session/api/suspension-notice";
+import { LINK_LOGIN_FAILED_PATH, LINK_LOGIN_SIGNED_OUT_PATH, LINK_LOGIN_SUCCESS_PATH, LINK_LOGIN_SUSPENDED_PATH } from "@/entities/session/model/login-link";
 import { linkSignIn } from "@/features/auth/model/link-sign-in";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { createDeferredRequestSupabase } from "@/shared/api/supabase/server";
@@ -32,10 +33,15 @@ export async function POST(req: NextRequest) {
   let maxAge: number | undefined;
   try {
     const admin = createAdminSupabase();
-    const result = await linkSignIn({ links: loginLinksOf(admin), authAdmin: admin.auth.admin, auth: supabase.auth, env: process.env }, body);
+    const result = await linkSignIn(
+      { links: loginLinksOf(admin), authAdmin: admin.auth.admin, auth: supabase.auth, env: process.env, suspended: accountSuspendedOf(admin) },
+      body,
+    );
     // session-login INV-L16·link-login INV-K6: 「유지」 켬 쿠키 유효기간은 그 계정 역할의 절대 기간(크리에이터 30일)
     maxAge = await sessionCookieMaxAgeFor(supabase.auth, sessionActivityOf(admin));
     if (result.outcome === "failed") return NextResponse.json({ ok: false, next: LINK_LOGIN_FAILED_PATH }, { headers: NO_STORE });
+    // member-suspension INV-MS2: 이용 정지 계정 — 로그인 쿠키 없이 정지 안내가 있는 로그인 화면으로
+    if (result.outcome === "suspended") return NextResponse.json({ ok: false, next: LINK_LOGIN_SUSPENDED_PATH }, { headers: NO_STORE });
     if (result.outcome === "kept") return NextResponse.json({ ok: true, next: LINK_LOGIN_SUCCESS_PATH }, { headers: NO_STORE });
     if (result.outcome === "signed_out") {
       // session-login INV-L7·L15: 로그아웃처럼 표시 쿠키도 지운다. 로그인 쿠키를 지우는 쓰기(만료 0)는 쓰기 규칙과 상관없이 지운다

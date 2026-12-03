@@ -2,12 +2,12 @@ import Link from "next/link";
 import { MEMBER_QUERY_MAX, MEMBER_VIEWS, memberViewHref, type AdminMemberRow, type MemberFilter } from "@/entities/member/model/admin-member";
 import { formatDotDate } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
-import { formatDayTime, LinkText, NO_NICKNAME, ROLE_LABEL, SignatureTag, VerificationTag } from "./member-cells";
+import { formatDayTime, LinkText, NO_NICKNAME, ROLE_LABEL, SignatureTag, StatusTag, VerificationTag } from "./member-cells";
 import m from "./members-panel.module.css";
 
 // 운영자 「회원」 목록 (member-admin INV-MA1~MA4). 배치는 운영자 화면의 「상태 탭 + 표」.
 // 탭(전체 · 팬 · 크리에이터 · 채널 확인 대기 · 탈퇴)과 가입일·찾기는 주소 값으로 서버가 다시 읽는다 — 거르기는 DB 가 한다.
-// 「최근 로그인」 열은 대표에게만 그린다(INV-MA2 — 직원에게는 DB 가 값을 주지 않는다). 탈퇴 줄은 「탈퇴한 회원」·구분·탈퇴일만(INV-MA4).
+// 상태 칸은 정상 · 이용 정지(member-suspension). 「최근 로그인」 열은 대표에게만 그린다(INV-MA2 — 직원에게는 DB 가 값을 주지 않는다). 탈퇴 줄은 「탈퇴한 회원」·구분·탈퇴일만(INV-MA4).
 // 주소·실명·이메일·전화 칸은 없다(INV-MA1).
 
 type Props = { rows: readonly AdminMemberRow[]; filter: MemberFilter; showLastSignIn: boolean };
@@ -55,7 +55,7 @@ function WithdrawnTable({ rows }: { rows: readonly Extract<AdminMemberRow, { sta
   );
 }
 
-function ActiveTable({ rows, showLastSignIn }: { rows: readonly Extract<AdminMemberRow, { status: "active" }>[]; showLastSignIn: boolean }) {
+function ActiveTable({ rows, showLastSignIn }: { rows: readonly Exclude<AdminMemberRow, { status: "withdrawn" }>[]; showLastSignIn: boolean }) {
   const cols = showLastSignIn ? 9 : 8;
   return (
     <div className={a.tblWrap}>
@@ -96,7 +96,7 @@ function ActiveTable({ rows, showLastSignIn }: { rows: readonly Extract<AdminMem
                 <td className={`${a.mono} ${a.nowrap}`}>{formatDotDate(r.joinedAt)}</td>
                 {showLastSignIn && <td className={`${a.mono} ${a.nowrap}`}>{r.lastSignInAt ? formatDayTime(r.lastSignInAt) : <span className={a.faint}>—</span>}</td>}
                 <td>
-                  <span className={a.tag}>정상</span>
+                  <StatusTag status={r.status} />
                 </td>
                 <td>{r.creator ? <VerificationTag facts={r.creator} /> : <span className={a.faint}>—</span>}</td>
                 <td>{r.creator ? <SignatureTag facts={r.creator} /> : <span className={a.faint}>—</span>}</td>
@@ -117,7 +117,7 @@ function ActiveTable({ rows, showLastSignIn }: { rows: readonly Extract<AdminMem
 
 export function MembersPanel({ rows, filter, showLastSignIn }: Props) {
   const withdrawnView = filter.view === "withdrawn";
-  const active = rows.flatMap((r) => (r.status === "active" ? [r] : []));
+  const active = rows.flatMap((r) => (r.status !== "withdrawn" ? [r] : []));
   const withdrawn = rows.flatMap((r) => (r.status === "withdrawn" ? [r] : []));
   return (
     <>

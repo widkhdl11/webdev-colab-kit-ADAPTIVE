@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { PASSWORD_LOCKED_MESSAGE, passwordLoginKey, type PasswordAttempts } from "@/entities/session/api/password-attempts";
+import type { SuspendedLoginReason } from "@/entities/session/api/suspension-notice";
 import { loginEmailCandidates } from "@/entities/session/model/login-id";
+import { suspendedLoginMessage } from "@/entities/session/model/suspension-notice";
 import { safeNextPath } from "@/entities/session/model/safe-next-path";
 import type { DeployEnv } from "@/shared/lib/env/is-production";
 
@@ -12,7 +14,7 @@ export type PasswordAuth = {
 };
 
 /** next: 로그인 뒤 돌아갈 같은 사이트 경로(INV-L13). 검사를 통과하지 못하면 메인(/). */
-export type SignInResult = { ok: true; next: string } | { ok: false; status: 400 | 401 | 429; message: string };
+export type SignInResult = { ok: true; next: string } | { ok: false; status: 400 | 401 | 403 | 429; message: string };
 
 /** INV-L5: 아이디가 없든 비밀번호가 틀렸든 이 문구 하나. */
 export const SIGN_IN_FAILED_MESSAGE = "아이디 또는 비밀번호가 일치하지 않습니다.";
@@ -33,7 +35,15 @@ export function keepSignedInOf(input: unknown): boolean {
 
 const failed = { ok: false, status: 401, message: SIGN_IN_FAILED_MESSAGE } as const;
 
-export async function signIn(deps: { attempts: PasswordAttempts; auth: PasswordAuth; env: DeployEnv }, input: unknown): Promise<SignInResult> {
+/** 인증 서버가 막힌 계정이라 거부했나(member-suspension INV-MS2 — 정지하면 로그인 계정을 막는다) */
+function isBannedError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "user_banned";
+}
+
+export async function signIn(
+  deps: { attempts: PasswordAttempts; auth: PasswordAuth; env: DeployEnv; suspendedReason?: SuspendedLoginReason },
+  input: unknown,
+): Promise<SignInResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success || parsed.data.loginId.trim() === "" || parsed.data.password === "") {
     return { ok: false, status: 400, message: "아이디와 비밀번호를 입력해 주세요." };
@@ -51,6 +61,14 @@ export async function signIn(deps: { attempts: PasswordAttempts; auth: PasswordA
       if (!error) {
         await deps.attempts.finish(attempt, true);
         return { ok: true, next: safeNextPath(parsed.data.next) };
+      }
+      // member-suspension INV-MS2·MS8: 막힌 계정 — 비밀번호가 맞을 때만 정지 안내와 사유. 틀리면 아래의 평소 실패와 같다
+      if (isBannedError(error) && deps.suspendedReason) {
+        const reason = await deps.suspendedReason(email, parsed.data.password);
+        if (reason !== null) {
+          await deps.attempts.finish(attempt, true);
+          return { ok: false, status: 403, message: suspendedLoginMessage(reason) };
+        }
       }
     } catch {
       // 다음 후보로 — 모두 실패하면 같은 실패 응답(INV-L5)

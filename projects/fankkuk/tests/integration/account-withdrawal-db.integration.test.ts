@@ -1040,6 +1040,11 @@ const MOVED_PROFILE_COLUMNS = [
   "inquiries.answered_by",
   "inquiry_restriction_events.acted_by",
   "inquiry_restrictions.restricted_by",
+  // 이용 정지·해제 조치 기록(member-suspension INV-MS11) — 회원 칸은 탈퇴 때 가명으로 옮긴다(1:1 문의와 같은 규칙). 주문에 달린 칸이 아니라
+  // 자동 삭제(retention_purge)가 바꿀 것은 없다 — 3년 지나면 purge_member_suspension_actions 가 줄째 지운다. 누가·정지한 대표 칸은 운영자만 쓴다
+  "member_suspension_actions.actor_id",
+  "member_suspension_actions.member_id",
+  "member_suspensions.suspended_by",
   "notices.author_id",
   "notices.updated_by",
   // 사무실 주소 바꾼 기록(2026-11-14) — 운영자만 쓰는 칸이라 탈퇴하는 회원을 가리키지 않는다

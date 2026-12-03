@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LoginLinks } from "@/entities/session/api/login-links";
+import type { AccountSuspended } from "@/entities/session/api/suspension-notice";
 import { isTestAccountEmail } from "@/entities/session/model/login-id";
 import { loginLinkHashPrefix, loginLinkTokenHash, readLoginLinkToken } from "@/entities/session/model/login-link";
 import { readVerifiedUserId } from "@/entities/session/model/viewer";
@@ -28,10 +29,20 @@ export type LinkSignInDeps = {
   env: DeployEnv;
   /** 실패 로그 한 줄. 기본은 console.warn */
   log?: (line: string) => void;
+  /** member-suspension INV-MS2: 링크 계정이 이용 정지인가(서버 전용 키) */
+  suspended?: AccountSuspended;
 };
 
-/** signed_in: 링크 계정으로 로그인 · kept: 이미 로그인한 그대로 · signed_out: 다른 계정이라 로그아웃 · failed: 로그인 안 된 채 실패 */
-export type LinkSignInResult = { outcome: "signed_in"; accountId: string } | { outcome: "kept" } | { outcome: "signed_out" } | { outcome: "failed" };
+/**
+ * signed_in: 링크 계정으로 로그인 · kept: 이미 로그인한 그대로 · signed_out: 다른 계정이라 로그아웃 · failed: 로그인 안 된 채 실패 ·
+ * suspended: 쓸 수 있는 링크였지만 그 계정이 이용 정지라 로그인하지 않음(정지 안내 — 비밀번호가 없으므로 사유는 없다, INV-MS8)
+ */
+export type LinkSignInResult =
+  | { outcome: "signed_in"; accountId: string }
+  | { outcome: "kept" }
+  | { outcome: "signed_out" }
+  | { outcome: "failed" }
+  | { outcome: "suspended" };
 
 const failed = { outcome: "failed" } as const;
 const kept = { outcome: "kept" } as const;
@@ -68,6 +79,19 @@ export async function linkSignIn(deps: LinkSignInDeps, body: unknown): Promise<L
     }
     log(`[link-login] 다른 계정으로 로그인돼 있어 로그아웃 ${prefix}`);
     return { outcome: "signed_out" };
+  }
+
+  // member-suspension INV-MS2: 정지된 계정이면 로그인 값을 만들지 않는다. 확인하지 못하면 실패와 같다(로그인시키지 않는다)
+  if (deps.suspended) {
+    try {
+      if (await deps.suspended(accountId)) {
+        log(`[link-login] 이용 정지 계정 ${prefix}`);
+        return { outcome: "suspended" };
+      }
+    } catch {
+      log(`[link-login] 이용 정지 확인 오류 ${prefix}`);
+      return failed;
+    }
   }
 
   try {

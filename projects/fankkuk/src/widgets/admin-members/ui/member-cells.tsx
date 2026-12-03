@@ -16,6 +16,11 @@ export function formatDayTime(iso: string): string {
   return `${formatDotDate(iso)} ${formatStamp(iso).split(" ")[1] ?? ""}`.trim();
 }
 
+/** 계정 상태 — 글자로 전한다(색만으로 전하지 않는다, design-prompt 4-2) */
+export function StatusTag({ status }: { status: "active" | "suspended" }) {
+  return status === "suspended" ? <span className={`${a.tag} ${a.tagWarn}`}>이용 정지</span> : <span className={a.tag}>정상</span>;
+}
+
 export function VerificationTag({ facts }: { facts: MemberCreatorFacts }) {
   if (facts.verificationWaiting) return <span className={`${a.tag} ${a.tagWarn}`}>확인 대기</span>;
   if (facts.verified) return <span className={`${a.tag} ${a.tagBrand}`}>승인 완료</span>;

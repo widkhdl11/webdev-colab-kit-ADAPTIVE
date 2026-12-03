@@ -39,6 +39,8 @@ vi.mock("@/shared/api/supabase/server", () => ({
 vi.mock("@/shared/api/supabase/admin", () => ({
   createAdminSupabase: () => ({
     rpc: async (fn: string, args: { p_token_hash: string }) => {
+      // member-suspension INV-MS2: 링크 계정의 정지 여부 — 이 시험의 계정은 정지가 아니다
+      if (fn === "account_suspended") return { data: false, error: null };
       consumed.push(`${fn}:${args.p_token_hash}`);
       return { data: accountFor, error: null };
     },

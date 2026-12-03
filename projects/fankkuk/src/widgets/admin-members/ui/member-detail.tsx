@@ -6,6 +6,8 @@ import type { VerificationAction, VerificationEvent } from "@/entities/creator/m
 import { eventReasonLabel, platformLabel, type AdminVerification } from "@/entities/creator/model/creator-verification";
 import { giftLinkText } from "@/entities/creator/model/gift-link-match";
 import type { AdminMemberDetail } from "@/entities/member/model/admin-member";
+import { SUSPENSION_GROUND_LABEL, type MemberAction, type MemberSuspension } from "@/entities/member/model/suspension";
+import { SuspensionDialog } from "@/features/admin-member-suspend/ui/suspension-dialog";
 import { WithdrawMemberButton } from "@/features/admin-account-withdraw/ui/withdraw-member-button";
 import { ApproveButton } from "@/features/admin-creator-verify/ui/approve-button";
 import { RejectButton } from "@/features/admin-creator-verify/ui/reject-button";
@@ -17,7 +19,7 @@ import m from "./members-panel.module.css";
 
 // 운영자 「회원 상세」 (member-admin INV-MA5). 기본 정보(목록과 같은 칸) · 선물·문의 건수와 그 목록으로 가는 링크(INV-MA6 의 ?member=) ·
 // 조치(이미 있는 기능을 그대로 부른다 — 채널 확인 승인·반려는 직원도, 회원 탈퇴 처리는 대표만) · 조치 기록(지금 있는 채널 확인 처리 기록).
-// 직원 화면에는 탈퇴 버튼을 그리지 않는다. 「최근 로그인」은 대표에게만(INV-MA2). 휴대폰은 크리에이터만, 가린 번호 + 대표의 「보기」(admin-console INV-K14).
+// 이용 정지·해제(member-suspension INV-MS1)도 대표만 — 직원 화면에는 탈퇴·정지 버튼을 그리지 않는다. 조치 기록은 채널 확인 처리와 정지·해제를 시각순으로 모은다. 「최근 로그인」은 대표에게만(INV-MA2). 휴대폰은 크리에이터만, 가린 번호 + 대표의 「보기」(admin-console INV-K14).
 
 type Props = {
   member: AdminMemberDetail;
@@ -28,7 +30,26 @@ type Props = {
   events: readonly VerificationEvent[];
   /** 가린 휴대폰 번호(크리에이터만). 없으면 null */
   phoneMasked: string | null;
+  /** 지금 이용 정지 상태. 정지 중이 아니면 null */
+  suspension: MemberSuspension | null;
+  /** 정지·해제 조치 기록 — 최근 것부터 */
+  actions: readonly MemberAction[];
 };
+
+type LogRow = { at: string; actor: string; label: string; reason: string | null; memo: string };
+
+/** 채널 확인 처리 기록과 정지·해제 기록을 한 표로 — 최근 것부터 */
+function logRows(events: readonly VerificationEvent[], actions: readonly MemberAction[]): LogRow[] {
+  const fromEvents = events.map((e) => ({ at: e.at, actor: e.actorNickname, label: ACTION_LABEL[e.action], reason: eventReasonLabel(e.action, e.reasonCode), memo: e.reason }));
+  const fromActions = actions.map((x) => ({
+    at: x.at,
+    actor: x.actorNickname,
+    label: x.action === "suspend" ? "이용 정지" : "정지 해제",
+    reason: x.ground ? SUSPENSION_GROUND_LABEL[x.ground] : null,
+    memo: x.reason,
+  }));
+  return [...fromEvents, ...fromActions].sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
+}
 
 const ACTION_LABEL: Record<VerificationAction, string> = {
   approve: "채널 확인 승인",
@@ -39,10 +60,11 @@ const ACTION_LABEL: Record<VerificationAction, string> = {
   recheck_missing: "재확인 · 링크 없음",
 };
 
-export function MemberDetail({ member, isOwner, pending, events, phoneMasked }: Props) {
+export function MemberDetail({ member, isOwner, pending, events, phoneMasked, suspension, actions }: Props) {
   const [done, setDone] = useState<string | null>(null);
   const name = member.nickname ?? NO_NICKNAME;
   const memberQuery = `?member=${member.id}`;
+  const rows = logRows(events, actions);
 
   return (
     <>
@@ -80,7 +102,21 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked }: 
               </>
             )}
             <dt>상태</dt>
-            <dd>정상</dd>
+            <dd>
+              {suspension ? (
+                <>
+                  <span className={`${a.tag} ${a.tagWarn}`}>이용 정지</span>{" "}
+                  <span className={a.sub}>
+                    {formatDayTime(suspension.suspendedAt)} · {SUSPENSION_GROUND_LABEL[suspension.ground]}
+                  </span>
+                  <span className={m.who} style={{ display: "block", overflowWrap: "anywhere" }}>
+                    사유: {suspension.reason}
+                  </span>
+                </>
+              ) : (
+                "정상"
+              )}
+            </dd>
             {member.creator && (
               <>
                 <dt>채널 확인</dt>
@@ -168,7 +204,14 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked }: 
                 </div>
               )}
               {isOwner && (
-                <div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <SuspensionDialog
+                    memberId={member.id}
+                    name={name}
+                    mode={suspension ? "unsuspend" : "suspend"}
+                    returnFocusId="h-member-actions"
+                    onDone={setDone}
+                  />
                   <WithdrawMemberButton loginId={member.loginId} name={name} />
                 </div>
               )}
@@ -176,51 +219,46 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked }: 
           </section>
         )}
 
-        {member.creator && (
-          <section aria-labelledby="h-member-log">
-            <div className={a.sectionH}>
-              <h2 id="h-member-log">조치 기록</h2>
-              <span>누가 · 언제 · 무엇을 · 왜</span>
-            </div>
-            <div className={a.tblWrap}>
-              <table className={a.tbl} style={{ minWidth: 640 }}>
-                <caption className="sr-only">채널 확인 처리 기록 — 최근 것부터</caption>
-                <thead>
+        <section aria-labelledby="h-member-log">
+          <div className={a.sectionH}>
+            <h2 id="h-member-log">조치 기록</h2>
+            <span>누가 · 언제 · 무엇을 · 왜</span>
+          </div>
+          <div className={a.tblWrap}>
+            <table className={a.tbl} style={{ minWidth: 640 }}>
+              <caption className="sr-only">조치 기록 — 최근 것부터</caption>
+              <thead>
+                <tr>
+                  <th scope="col">시각</th>
+                  <th scope="col">누가</th>
+                  <th scope="col">처리</th>
+                  <th scope="col">사유</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
                   <tr>
-                    <th scope="col">시각</th>
-                    <th scope="col">누가</th>
-                    <th scope="col">처리</th>
-                    <th scope="col">사유</th>
+                    <td colSpan={4} className={a.empty}>
+                      아직 처리 기록이 없어요.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {events.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className={a.empty}>
-                        아직 처리 기록이 없어요.
+                ) : (
+                  rows.map((r, i) => (
+                    <tr key={`${r.at}-${i}`}>
+                      <td className={`${a.mono} ${a.nowrap}`}>{formatDayTime(r.at)}</td>
+                      <td>{r.actor}</td>
+                      <td>{r.label}</td>
+                      <td style={{ overflowWrap: "anywhere" }}>
+                        {r.reason ?? (r.memo === "" ? <span className={a.faint}>—</span> : null)}
+                        {r.memo !== "" && <span className={a.sub}>{r.reason ? " · " : ""}메모: {r.memo}</span>}
                       </td>
                     </tr>
-                  ) : (
-                    events.map((e, i) => {
-                      const reason = eventReasonLabel(e.action, e.reasonCode);
-                      return (
-                        <tr key={`${e.at}-${i}`}>
-                          <td className={`${a.mono} ${a.nowrap}`}>{formatDayTime(e.at)}</td>
-                          <td>{e.actorNickname}</td>
-                          <td>{ACTION_LABEL[e.action]}</td>
-                          <td>
-                            {reason ?? (e.reason === "" ? <span className={a.faint}>—</span> : null)}
-                            {e.reason !== "" && <span className={a.sub}> · 메모: {e.reason}</span>}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </>
   );
