@@ -7,13 +7,13 @@ import { parseReceivedRows, parseSentRows, type ReceivedRevgift, type SentRevgif
 
 export async function readSentRevgifts(client: SupabaseClient): Promise<SentRevgift[]> {
   const { data, error } = await client.rpc("my_sent_revgifts");
-  if (error) throw new Error(`보낸 역조공을 읽지 못했다: ${error.code}`);
+  if (error) throw new Error(`팬에게 보낸 선물을 읽지 못했다: ${error.code}`);
   return parseSentRows(data);
 }
 
 export async function readReceivedRevgifts(client: SupabaseClient): Promise<ReceivedRevgift[]> {
   const { data, error } = await client.rpc("my_received_revgifts");
-  if (error) throw new Error(`받은 역조공을 읽지 못했다: ${error.code}`);
+  if (error) throw new Error(`크리에이터가 보낸 선물을 읽지 못했다: ${error.code}`);
   return parseReceivedRows(data);
 }
 
@@ -22,7 +22,7 @@ export async function readReceivedRevgiftsOrNull(client: SupabaseClient): Promis
   try {
     return await readReceivedRevgifts(client);
   } catch (e) {
-    console.error(e instanceof Error ? e.message : "받은 역조공을 읽지 못했다");
+    console.error(e instanceof Error ? e.message : "크리에이터가 보낸 선물을 읽지 못했다");
     return null;
   }
 }
@@ -30,7 +30,7 @@ export async function readReceivedRevgiftsOrNull(client: SupabaseClient): Promis
 /** 받기 화면용 — 로그인한 팬이 받는 몫 하나. 남의 몫·없는 번호는 null. */
 export async function readReceivedRevgift(client: SupabaseClient, orderNo: string): Promise<ReceivedRevgift | null> {
   const { data, error } = await client.rpc("my_received_revgift", { p_order_no: orderNo });
-  if (error) throw new Error(`받은 역조공을 읽지 못했다: ${error.code}`);
+  if (error) throw new Error(`크리에이터가 보낸 선물을 읽지 못했다: ${error.code}`);
   return parseReceivedRows(data)[0] ?? null;
 }
 

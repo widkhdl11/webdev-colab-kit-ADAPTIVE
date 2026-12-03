@@ -16,6 +16,6 @@ export function newRevgiftOrderNo(): string {
 
 /** INV-R12: 내부 QR 에는 몫 주문번호만 들어간다. */
 export function revgiftQrContent(orderNo: string): string {
-  if (!isRevgiftOrderNo(orderNo)) throw new Error("qr: 역조공 주문번호 형식이 아니다");
+  if (!isRevgiftOrderNo(orderNo)) throw new Error("qr: 팬에게 보내기 주문번호 형식이 아니다");
   return orderNo;
 }

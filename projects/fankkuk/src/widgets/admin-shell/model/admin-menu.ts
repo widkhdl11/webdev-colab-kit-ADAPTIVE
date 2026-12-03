@@ -17,7 +17,7 @@ export const ADMIN_MENU: readonly AdminMenuGroup[] = [
       { href: "/admin/parcels", label: "들어온 상자" },
       { href: "/admin/unmatched", label: "보류 상자" },
       { href: "/admin/automation", label: "자동 처리 현황" },
-      { href: "/admin/revgifts", label: "역조공 처리" },
+      { href: "/admin/revgifts", label: "팬에게 보내기" },
     ],
   },
   {

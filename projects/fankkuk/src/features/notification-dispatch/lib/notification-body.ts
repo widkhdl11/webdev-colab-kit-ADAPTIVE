@@ -290,7 +290,7 @@ function draftOf(
       // 보낸 크리에이터 이름과 그 몫의 선물 상세 링크뿐(INV-N20 · reverse-gift INV-R12) — 선물 내용·상자 크기·금액·주소·6자리 칸이 없다. 이름이 없으면 보내지 않는다
       // 링크는 「지금 할 일」 칸이 펼쳐진 상세(고정 조각 #todo — action-center INV-J12·J13, INV-N9). 여는 것만으로는 아무것도 처리하지 않는다
       const name = senderName?.trim();
-      if (!name) throw new Error("역조공 받기 알림에 보낸 크리에이터 이름이 없다");
+      if (!name) throw new Error("팬에게 보내기 받기 알림에 보낸 크리에이터 이름이 없다");
       return {
         subject: round === 1 ? `[팬꾹] ${name}님이 선물을 보냈어요` : `[팬꾹] ${name}님이 보낸 선물을 받을지 정해 주세요`,
         lines: [greet, round === 1 ? `${name}님이 선물을 보냈어요.` : `${name}님이 보낸 선물을 받을지 정해 주세요.`],

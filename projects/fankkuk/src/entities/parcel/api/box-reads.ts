@@ -12,6 +12,6 @@ export async function readMyGiftBoxes(client: Pick<SupabaseClient, "rpc">, order
 
 export async function readMyShareBoxes(client: Pick<SupabaseClient, "rpc">): Promise<ShareBox[]> {
   const { data, error } = await client.rpc("my_share_boxes");
-  if (error) throw new Error(`역조공 상자를 읽지 못했다: ${error.code}`);
+  if (error) throw new Error(`팬에게 보내기 상자를 읽지 못했다: ${error.code}`);
   return parseShareBoxRows(data);
 }

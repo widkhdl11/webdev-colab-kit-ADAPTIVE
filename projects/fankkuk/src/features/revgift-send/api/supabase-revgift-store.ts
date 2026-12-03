@@ -7,7 +7,7 @@ import type { RevgiftRefusal, RevgiftStore } from "../model/register-revgift";
 // 쓰기는 DB 함수(register_revgift·claim_revgift_payment·settle_revgift_payment)로만 한다.
 
 function refused(refusal: RevgiftRefusal): Error {
-  return Object.assign(new Error(`역조공 등록을 DB 가 받지 않았다: ${refusal}`), { refusal });
+  return Object.assign(new Error(`팬에게 보내기 등록을 DB 가 받지 않았다: ${refusal}`), { refusal });
 }
 
 export function createSupabaseRevgiftStore(admin: SupabaseClient): RevgiftStore {
@@ -34,7 +34,7 @@ export function createSupabaseRevgiftStore(admin: SupabaseClient): RevgiftStore 
       // INV-K3: 등록 순간의 요금표로 다시 계산한 금액과 다르다 — 요금이 방금 바뀌었다
       if (error?.code === "P0031") throw refused("price_changed");
       if (error?.code === "23505" && error.message.includes("revgift_shares_order_no_key")) throw refused("order_no_taken");
-      if (error) throw new Error(`역조공을 등록하지 못했다: ${error.code}`);
+      if (error) throw new Error(`팬에게 보내기를 등록하지 못했다: ${error.code}`);
       return { sendId: z.string().uuid().parse(data) };
     },
   };
@@ -54,7 +54,7 @@ export function createSupabaseRevgiftPaymentStore(admin: SupabaseClient): Revgif
       .select("toss_order_id, amount_krw, status, sender_id")
       .eq("toss_order_id", orderId)
       .maybeSingle();
-    if (error) throw new Error(`역조공 결제 기록을 읽지 못했다: ${error.code}`);
+    if (error) throw new Error(`팬에게 보내기 결제 기록을 읽지 못했다: ${error.code}`);
     if (!data) return null;
     const r = paymentRow.parse(data);
     return { orderId: r.toss_order_id, amountKrw: r.amount_krw, status: r.status, senderId: r.sender_id };
@@ -63,7 +63,7 @@ export function createSupabaseRevgiftPaymentStore(admin: SupabaseClient): Revgif
     find,
     async claim(orderId) {
       const { data, error } = await admin.rpc("claim_revgift_payment", { p_toss_order_id: orderId });
-      if (error) throw new Error(`역조공 결제 승인 권리를 얻지 못했다: ${error.code}`);
+      if (error) throw new Error(`팬에게 보내기 결제 승인 권리를 얻지 못했다: ${error.code}`);
       return data === true;
     },
     async settle(orderId, outcome) {
@@ -72,7 +72,7 @@ export function createSupabaseRevgiftPaymentStore(admin: SupabaseClient): Revgif
         p_status: outcome.status,
         p_payment_key: outcome.status === "done" ? outcome.paymentKey : null,
       });
-      if (error) throw new Error(`역조공 결제 결과를 반영하지 못했다: ${error.code}`);
+      if (error) throw new Error(`팬에게 보내기 결제 결과를 반영하지 못했다: ${error.code}`);
       return data === true;
     },
   };
