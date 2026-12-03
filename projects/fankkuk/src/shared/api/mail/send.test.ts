@@ -13,7 +13,7 @@ function fakeFetch(status: number, body: unknown, calls: Call[] = []) {
   };
 }
 
-const CONFIG = { transport: { kind: "resend" as const, apiKey: "re_secret" }, from: "팬꾹 <no-reply@mail.fankkuk.com>", replyTo: "support@fankkuk.com" };
+const CONFIG = { transport: { kind: "resend" as const, apiKey: "re_secret" }, from: "팬꾹 <notice@mail.fankkuk.com>", replyTo: "support@fankkuk.com" };
 const MAIL = { to: "haru@example.com", subject: "제목", text: "본문" };
 
 async function failure(status: number, body: unknown): Promise<MailError> {
@@ -32,7 +32,7 @@ describe("메일 보내기 — Resend", () => {
     expect(f.calls[0]!.url).toBe("https://api.resend.com/emails");
     expect(f.calls[0]!.init.method).toBe("POST");
     expect(JSON.parse(String(f.calls[0]!.init.body))).toEqual({
-      from: "팬꾹 <no-reply@mail.fankkuk.com>",
+      from: "팬꾹 <notice@mail.fankkuk.com>",
       to: ["haru@example.com"],
       reply_to: "support@fankkuk.com",
       subject: "제목",

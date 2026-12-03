@@ -13,7 +13,7 @@ type EnvLike = Record<string, string | undefined>;
 /** 메일에 보이는 보내는 이름 */
 export const MAIL_SENDER_NAME = "팬꾹";
 /** 운영에서 보내는 주소 — Resend 에서 인증한 도메인의 주소여야 한다. 바꾸면 Resend 도메인 인증도 그 도메인으로 다시 한다. */
-export const MAIL_FROM_ADDRESS = "no-reply@mail.fankkuk.com";
+export const MAIL_FROM_ADDRESS = "notice@mail.fankkuk.com";
 /** 회원이 「답장」을 누르면 가는 주소 — 고객센터 이메일(site-info 가 정본) */
 export const MAIL_REPLY_TO = SITE_INFO.supportEmail;
 /** 개발(Mailpit)에서 보내는 주소 — 메일이 밖으로 나가지 않는 예약 도메인 */
