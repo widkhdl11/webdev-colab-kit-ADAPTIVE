@@ -44,7 +44,7 @@ export const SITE_INFO: SiteInfo = {
   privacyOfficer: { name: "정재원", title: "대표", contact: `${SUPPORT_EMAIL} · ${SUPPORT_PHONE}` },
   vendors: {
     kakaoAuth: "㈜드림시큐리티", // 전자서명 인증 중계(간편인증-API, DECISIONS 2026-10-29 (2))
-    alimtalk: "",  // 알림톡 발송 대행사 계약 후
+    alimtalk: "솔라피 주식회사", // 알림톡·문자(인증번호) 발송 — DECISIONS 2026-10-29 (2), 상호는 솔라피 이용약관 표기(2026-12-03 사용자)
     mail: "",      // 메일 발송 서비스(예: Resend, AWS SES) 정한 뒤
     carrier: "CJ대한통운㈜", // 실제 운송사 — CJ대한통운 택배기사와 개인 계약(DECISIONS 2026-12-02 「로지아이를 쓰지 않는다」, 12-03 사용자)
     courierBroker: "", // 택배 예약 중개 업체 — 없다(로지아이 취소 12-02). 비어 있으면 처리방침에서 그 줄을 뺀다

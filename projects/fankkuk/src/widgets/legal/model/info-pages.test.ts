@@ -206,6 +206,11 @@ describe("안내·법정 페이지 공통", () => {
     const noBroker = privacyDoc({ ...SITE_INFO, vendors: { ...SITE_INFO.vendors, courierBroker: "" } });
     expect(text(noBroker)).not.toContain("택배 예약");
     expect(openItems(noBroker).some((t) => t.includes("택배 예약 업체"))).toBe(false);
+    // 알림톡·문자(인증번호) 발송 업체는 솔라피(DECISIONS 2026-10-29 (2)), 가입 확인은 인증번호·카카오 서명 — 옛 「카카오톡 본인 확인」 문장이 없다(2026-12-03)
+    expect(text(privacyDoc())).toContain("알림톡 발송 대행사 — 솔라피 주식회사");
+    expect(text(privacyDoc())).toContain('"title":"휴대폰 번호 확인"');
+    expect(text(privacyDoc())).not.toContain("카카오 본인 확인 거래 식별값");
+    expect(text(privacyDoc())).not.toContain("카카오톡 재인증");
   });
 
   it("delivery-status INV-DS10 · my-account INV-A16: 배송 조회 결과 원본은 보관하지 않는다 — 배송 단계·시각만 거래 기록 5년에, 주소 사본 출고 + 14일 상한은 그대로", () => {
