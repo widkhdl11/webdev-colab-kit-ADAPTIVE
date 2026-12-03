@@ -33,6 +33,8 @@ export const ADMIN_MENU: readonly AdminMenuGroup[] = [
       { href: "/admin/inquiries", label: "1:1 문의" },
       { href: "/admin/notices", label: "공지" },
       { href: "/admin/creators", label: "크리에이터 확인" },
+      // member-admin INV-MA1: 회원 목록·상세 — 운영자만 읽는다
+      { href: "/admin/members", label: "회원" },
     ],
   },
   {

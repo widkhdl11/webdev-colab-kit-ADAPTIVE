@@ -69,6 +69,9 @@ export const PII_FUNCTIONS = {
   // 승인 서명 연결(approval-signature INV-S16, manual/0027) — 연결 봉투(이름·생년월일·번호 암호문)는 돌려주지 않는다
   my_signature_link: "본인 승인 서명의 연결 여부·연결한 때만, 봉투·방식은 돌려주지 않는다(approval-signature INV-S16)",
   creator_signature_linked: "공개 읽기 — 연결 여부 참/거짓 하나(creator-link INV-E15)",
+  // 운영자 회원 목록·상세(member-admin INV-MA1) — 위 creator_signature_linked 를 거쳐 닿는다. 연결 여부 참/거짓만, 봉투·주소·실명·이메일·번호 칸은 반환 타입에 없다
+  admin_members: "운영자 회원 목록 — 크리에이터 줄의 승인 서명 연결 여부 참/거짓만(member-admin INV-MA1)",
+  admin_member_detail: "운영자 회원 상세 — 승인 서명 연결 여부 참/거짓만(member-admin INV-MA1·MA5)",
   my_pending_signature_link: "본인의 기한 안 대기 연결 요청 하나 — 요청 ID·기한만, 원문·봉투·접속 주소는 돌려주지 않는다(approval-signature INV-S16)",
   update_my_account: "닉네임·확인 대기 이메일·알림 저장, 돌려주는 것 없음(my-account INV-A4)",
   update_my_creator_notify: "크리에이터 알림 두 개 저장, 돌려주는 것 없음(my-account INV-A11)",

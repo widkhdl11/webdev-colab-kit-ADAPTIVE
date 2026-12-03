@@ -1,0 +1,10 @@
+/* 운영자 「회원」 — 공용 부품(admin.module.css)에 없는 것만. 탭은 주소가 바뀌는 링크라 aria-current 로 고른 칸을 칠한다(공용 .tab 의 aria-pressed 와 같은 모양) */
+.tabLink { text-decoration: none; }
+.tabLink[aria-current="page"] { background: var(--ink); color: var(--white); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.filters > span { color: var(--sub); }
+.dateField { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--sub); }
+.dateField .date, .dateField input, .date { width: 150px; }
+@media (max-width: 767px) { .filters { margin-left: 0; width: 100%; } }
+.who { display: grid; gap: 2px; min-width: 0; }
+.who b, .who span { overflow-wrap: anywhere; }
