@@ -4,7 +4,7 @@ import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { INTAKE_LIMIT_TEXT, PARCEL_TIER_GUIDE, personalIntakeNotice } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
 import { OPERATOR_NAME, PROMISE } from "@/shared/config/site-copy";
-import { toCheck, type LegalDoc } from "./legal-doc";
+import type { LegalDoc } from "./legal-doc";
 
 // 팬 이용 안내(/guide/fan). 사실의 근거는 terms-doc·privacy-doc 과 specs(inbound-address-code·office-workflow·payment·decline-block).
 // 화면 이름은 선물 상세(gift-status)·받는 주소 칸(box-waybill)에 실제로 있는 글자만 쓴다. 요금 숫자는 page 가 읽어 넘긴 공개 요금표.
