@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **[출시 전 필수] Resend 메일을 켜기 전에 처리방침 6항 「국외 이전」을 고친다** (2026-12-03, 메일 발송 업체 Resend 결정) — 지금 6항은 「Supabase·Vercel 은 서울 리전, 개인정보를 국외로 이전하지 않습니다」다. Resend 는 미국 회사(Plus Five Five, Inc.)라 메일을 보내면 이메일 주소·메일 내용이 국외로 간다. 개인정보보호법 제28조의8 이 요구하는 항목(이전받는 자와 연락처·국가·항목·시기와 방법·목적·보유 기간·거부 방법과 그 결과)으로 다시 쓴다. 정할 것: Resend 에서 고를 발송 지역(국가가 이것으로 정해짐), Resend 의 발송 기록 보관 기간. `src/widgets/legal/model/privacy-doc.ts` 6항 · 되살릴 조건: 메일 작업에서 지역을 고를 때
 - [ ] **로지아이 흔적 걷기** (2026-12-03, DECISIONS 12-02 「로지아이를 쓰지 않는다」) — 대신 쓰는 경로는 CJ대한통운 택배기사 개인 계약(12-03) — 처리방침 위탁업체는 12-03 고침. 남은 것은 기사님 계약 단가·집하 시각·송장 발급 방식을 알아야 고친다. 코드: `src/shared/config/courier.ts` · `src/entities/payment/model/carrier-pricing.ts`(요금 원가) · `monthly-shipments.ts`(월 30건 경고) · `src/features/invoice-print/model/excel-recipient-phone.ts` · `surcharge-region.ts` · `safe-number-api.ts`. 문서: `docs/ops/courier-daily-routine.md` · `docs/courier-contract-checklist.md` · PRODUCT·스펙 address-protection·admin-console 의 로지아이 언급 · 되살릴 조건: 사용자가 계약 단가·집하 시각·송장 발급 방식을 줄 때
 
 - [ ] **정정 기록 2026-12-03 오후 (용어 정리 세션)** (2026-12-03) — ① 서브에이전트가 「역조공 남은 것 개발자 오류 1줄뿐」이라 보고했으나 운영자 메뉴 「역조공 처리」가 남아 있었다 — 건수 스크립트가 주석·오류를 거르는 방식이 copy-lint 와 달라서였고, 금지어 검사를 켜서 잡았다 ② 건수 세는 임시 스크립트가 CRLF 줄 끝 때문에 주석을 못 걸러 처음 건수가 부풀었다(보고 전에 고침) ③ 회원 관리 스펙의 「정할 것」 절이 제목만 있고 본문 목록이 비어 있다 — 목록은 report/decision-detail.md 에만 있다 · 되살릴 조건: 용어 일괄 수정을 맡길 때는 끝에 copy-lint 금지어 검사를 켜서 확인하게 한다

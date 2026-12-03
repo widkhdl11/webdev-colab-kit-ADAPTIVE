@@ -45,7 +45,7 @@ export const SITE_INFO: SiteInfo = {
   vendors: {
     kakaoAuth: "㈜드림시큐리티", // 전자서명 인증 중계(간편인증-API, DECISIONS 2026-10-29 (2))
     alimtalk: "솔라피 주식회사", // 알림톡·문자(인증번호) 발송 — DECISIONS 2026-10-29 (2), 상호는 솔라피 이용약관 표기(2026-12-03 사용자)
-    mail: "",      // 메일 발송 서비스(예: Resend, AWS SES) 정한 뒤
+    mail: "Plus Five Five, Inc.(Resend)", // 메일 발송 — 2026-12-03 사용자 「일단 Resend로 정했다」. 상호는 Resend 이용약관의 계약 당사자 표기
     carrier: "CJ대한통운㈜", // 실제 운송사 — CJ대한통운 택배기사와 개인 계약(DECISIONS 2026-12-02 「로지아이를 쓰지 않는다」, 12-03 사용자)
     courierBroker: "", // 택배 예약 중개 업체 — 없다(로지아이 취소 12-02). 비어 있으면 처리방침에서 그 줄을 뺀다
     keyVault: "",  // 주소 키 보관처(예: "Supabase Vault", "AWS KMS") 정한 뒤

@@ -211,6 +211,8 @@ describe("안내·법정 페이지 공통", () => {
     expect(text(privacyDoc())).toContain('"title":"휴대폰 번호 확인"');
     expect(text(privacyDoc())).not.toContain("카카오 본인 확인 거래 식별값");
     expect(text(privacyDoc())).not.toContain("카카오톡 재인증");
+    // 메일 발송 대행사는 Resend(운영사 Plus Five Five, Inc.) — 2026-12-03
+    expect(text(privacyDoc())).toContain("메일 발송 대행사 — Plus Five Five, Inc.(Resend)");
   });
 
   it("delivery-status INV-DS10 · my-account INV-A16: 배송 조회 결과 원본은 보관하지 않는다 — 배송 단계·시각만 거래 기록 5년에, 주소 사본 출고 + 14일 상한은 그대로", () => {
