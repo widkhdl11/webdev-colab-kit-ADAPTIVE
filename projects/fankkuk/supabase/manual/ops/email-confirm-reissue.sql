@@ -9,7 +9,8 @@
 -- 이 파일은 일회성이다 — apply-all-local.sh 가 읽는 supabase/manual/*.sql 밖(ops/)에 둔다.
 -- 출력에는 계정 ID 만 나온다(이메일 주소는 나오지 않는다).
 
--- ① 대상 보기 (읽기만) — 확인 대기 이메일이 있는데 확인된 이메일이 없는 회원. 탈퇴 가명 계정은 뺀다.
+-- ① 대상 보기 (읽기만) — 확인 대기 이메일이 있는데 확인된 이메일이 없는 회원 중 닉네임 「잼댕」. 탈퇴 가명 계정은 뺀다.
+--    한 줄도 안 나오면: 닉네임이 다르거나, 이미 이메일 확인을 마쳤거나, 확인 대기 이메일이 없는 것이다.
 select c.account_id,
        exists (
          select 1 from pii.email_verifications v
@@ -20,7 +21,8 @@ select c.account_id,
   join public.profiles p on p.id = c.account_id
  where c.email is null
    and c.pending_email is not null
-   and p.login_id not like 'withdrawn\_%';
+   and p.login_id not like 'withdrawn\_%'
+   and p.nickname = '잼댕'  -- 2026-12-03 대상은 이 회원 하나(운영진 시험 계정은 빼기 위해). 다른 회원에게 보내려면 이 줄의 닉네임을 바꾼다;
 
 -- ② 새 확인 기록 만들기 — 살아 있는 기록이 없는 대상에게만 하나씩. 나온 account_id 를 2단계 스크립트에 넘긴다.
 -- token_hash 는 자리만 채우는 값이다 — 2단계에서 링크를 발급할 때 새 토큰의 해시로 바뀐다.
@@ -31,6 +33,7 @@ select c.account_id, c.pending_email, extensions.gen_random_bytes(32), now() + i
  where c.email is null
    and c.pending_email is not null
    and p.login_id not like 'withdrawn\_%'
+   and p.nickname = '잼댕'  -- 2026-12-03 대상은 이 회원 하나(운영진 시험 계정은 빼기 위해). 다른 회원에게 보내려면 이 줄의 닉네임을 바꾼다
    and not exists (
      select 1 from pii.email_verifications v
       where v.account_id = c.account_id and v.email = c.pending_email
