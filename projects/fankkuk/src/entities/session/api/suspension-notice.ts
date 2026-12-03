@@ -19,12 +19,18 @@ export function suspendedLoginReasonOf(admin: Pick<SupabaseClient, "rpc">): Susp
   };
 }
 
+/** PostgREST: 부른 DB 함수가 없다 */
+const FUNCTION_MISSING = "PGRST202";
+
 /** 그 계정이 지금 이용 정지인가(알림 링크 로그인) */
 export type AccountSuspended = (accountId: string) => Promise<boolean>;
 
 export function accountSuspendedOf(admin: Pick<SupabaseClient, "rpc">): AccountSuspended {
   return async (accountId) => {
     const { data, error } = await admin.rpc("account_suspended", { p_account: accountId });
+    // 함수가 없는 DB(정지 마이그레이션 적용 전)에는 정지된 계정도 있을 수 없다 — 그 경우만 「정지 아님」.
+    // 코드가 DB 보다 먼저 배포돼도 알림 링크 로그인이 전부 막히지 않게(2026-12-03). 다른 오류는 그대로 실패.
+    if (error?.code === FUNCTION_MISSING) return false;
     if (error) throw new Error(`이용 정지 여부를 읽지 못했다: ${error.code}`);
     return data === true;
   };
