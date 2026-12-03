@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @check-role: manual
+// @check-why-manual: 보호 파일 패치를 붙이기 전후에 사람이 판정할 때 쓴다 — 게이트가 부르면 graph-stop 사본을 띄워 게이트→훅→게이트로 서로를 부른다
 // check-graph-stop-reuse.mjs — 답 마무리 훅(graph-stop)의 「바뀐 파일이 없으면 지난 게이트 결과를 다시 쓴다」 검사.
 //
 // 사용: node scripts/check-graph-stop-reuse.mjs [훅 경로]   (기본: gates/graph-stop.mjs) — 30초 안팎
