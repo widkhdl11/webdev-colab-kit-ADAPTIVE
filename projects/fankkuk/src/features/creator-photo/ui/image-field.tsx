@@ -135,9 +135,12 @@ export function ImageField({
         <>
           <div className={`${s.imgRow} ${layout === "top" ? s.top : ""}`}>
             {view ?? null}
-            {buttons}
+            {/* 버튼 바로 아래 안내 목록 — 사진 오른쪽 한 열(시안 upload-hint-list-20261204 .main) */}
+            <div className={s.stack}>
+              {buttons}
+              {notes}
+            </div>
           </div>
-          {notes}
         </>
       )}
     </div>

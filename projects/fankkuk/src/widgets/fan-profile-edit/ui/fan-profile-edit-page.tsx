@@ -133,7 +133,7 @@ function PhotoField({
       {title}
     </span>
   );
-  const helpLine = <HelpList id={`${id}-h`} lines={help} />;
+  const helpLine = <HelpList id={`${id}-h`} lines={help} className={s.help} />;
   // 알림 칸은 늘 두고 글자만 바꾼다 — 오류는 alert, 끝남은 status
   const notes = (
     <>
@@ -147,7 +147,7 @@ function PhotoField({
   );
 
   return kind === "photo" ? (
-    <div className={s.item} data-pf-row={kind}>
+    <div className={`${s.item} ${s.photoItem}`} data-pf-row={kind}>
       <div className={`${s.row} ${s.photoRow}`}>
         {view}
         <div className={s.txt}>{name}</div>

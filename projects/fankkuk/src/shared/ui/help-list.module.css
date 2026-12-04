@@ -1,5 +1,5 @@
 /* 버튼 아래 보조 안내 목록 — 작은 회색 점 목록(시안 upload-hint-list-20261204). 글자 13(--fs-help) · --sub(흰 바탕 7.56:1) */
 .list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); }
 .list li { position: relative; padding-left: 10px; overflow-wrap: anywhere; }
-/* 점 — 첫 줄 가운데에 맞춘다(줄 높이 1.5 의 절반에서 점 반지름만큼 위) */
-.list li::before { content: ""; position: absolute; top: calc(0.75em - 1px); left: 0; width: 2px; height: 2px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0.5px currentColor; }
+/* 점 — 지름 3 단색(시안 그대로), 첫 줄 가운데에 맞춘다(줄 높이 1.5 의 절반에서 점 반지름만큼 위) */
+.list li::before { content: ""; position: absolute; top: calc(0.75em - 1.5px); left: 0; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }

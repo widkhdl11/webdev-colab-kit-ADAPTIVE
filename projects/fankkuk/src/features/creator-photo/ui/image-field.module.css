@@ -5,7 +5,9 @@
 /* 결과 문구(저장됨) — 14 / --sub. 버튼 아래 안내 목록은 공용 HelpList(13) */
 .hint { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
 /* 사진 옆 버튼 한 줄 — 버튼은 짙은 선 48(41절) */
-.imgRow { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.imgRow { display: flex; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; }
+/* 사진 옆 열 — 버튼 · 안내 목록 · 결과 문구. 버튼과 목록 사이 12(배경 사진 .sideMain 과 같게, design-rules 55절) */
+.stack { display: grid; flex: 1 1 200px; gap: var(--space-3); align-content: start; min-width: 0; }
 /* 버튼 윗선을 사진 윗선에 맞춘다(2026-11-13 고침) */
 .top { align-items: flex-start; gap: var(--space-6); }
 .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }

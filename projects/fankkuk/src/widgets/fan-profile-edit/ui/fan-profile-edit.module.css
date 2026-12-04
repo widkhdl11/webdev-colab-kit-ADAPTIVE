@@ -19,6 +19,9 @@
 .k { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
 .sub { margin: 0; color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: var(--lh-caption); overflow-wrap: anywhere; }
 .act { display: flex; flex: none; flex-wrap: wrap; gap: var(--space-2); }
+/* 사진 안내 목록 — 위 줄과 12(줄 아래 8 + 4 · 배경은 칸 사이 8 + 4, design-rules 55절). 프로필 사진 줄은 목록 아래 16 을 두어 구분선에 붙지 않게 */
+.help { margin-top: var(--space-1); }
+.photoItem { padding-bottom: var(--space-4); }
 
 /* 세로 줄(배경 사진·닉네임·자기소개) — 이름 줄(이름 + 버튼 또는 글자 수) · 내용 · 안내 */
 .colRow { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) 0; }
