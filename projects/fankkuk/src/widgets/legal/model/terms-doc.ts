@@ -1,5 +1,6 @@
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { FAN_STEP_LABEL } from "@/entities/order/ui/fan-stage-copy";
+import { LINK_GRACE_DAYS, VERIFICATION_TRIES } from "@/entities/creator/model/creator-verification";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { OVERSIZE_RULE_FORMAL, PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
@@ -149,14 +150,15 @@ export function termsDoc(prices: PublicPriceTable, cap: number = SITE_INFO.compe
         tags: ["크리에이터"],
         title: "제6조 크리에이터 채널 소유자 확인",
         blocks: [
-          { kind: "text", text: "크리에이터는 채널 소유자임을 확인받기 전에도 크리에이터 찾기에 표시되고 선물을 받을 수 있습니다. 확인을 마친 크리에이터는 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 표시되며, 확인 전인 크리에이터는 프로필에 「채널 확인 전」이 표시됩니다." },
+          { kind: "text", text: "크리에이터는 채널 소유자임을 확인받기 전에도 크리에이터 찾기에 표시되고 선물을 받을 수 있습니다. 확인을 마친 크리에이터는 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 표시되며, 확인 전인 크리에이터는 프로필에 「채널 확인 전」이 표시됩니다. 채널 소유자 확인은 선택 사항이며, 가입 후 언제든지 요청할 수 있습니다." },
           {
             kind: "list",
             items: [
-              "유튜브·치지직·인스타그램(프로페셔널 계정)은 해당 계정으로 로그인하여 확인하거나, 인증 코드를 채널 소개란에 임시로 게시하여 자동 확인을 받을 수 있습니다.",
-              "SOOP 등 자동 확인이 지원되지 않는 플랫폼은 인증 코드를 채널 소개란에 게시하거나 팬꾹 계정에 DM으로 보내면 운영자가 확인합니다. 공개 게시물을 통한 확인 방식은 사용하지 않습니다.",
-              "하나의 채널은 하나의 계정으로만 확인받을 수 있습니다. 같은 채널에 대한 인증 코드 신청은 3회까지 가능하며, 운영자가 신청을 다시 허용할 수 있습니다.",
+              "크리에이터는 팬꾹 링크를 활동 채널의 소개 또는 프로필 링크 칸에 올린 뒤 채널 주소를 적어 확인을 요청하고, 운영자가 그 채널에서 팬꾹 링크를 확인합니다. 단축 주소나 링크 모음 페이지를 거친 주소, 게시물·댓글에만 있는 링크로는 확인하지 않습니다.",
+              "회사가 플랫폼 계정 로그인 확인을 지원하는 경우에는 해당 계정으로 로그인하여 확인받을 수 있습니다.",
+              `하나의 채널은 하나의 계정으로만 확인받을 수 있습니다. 같은 채널로 확인되지 않고 끝난 요청이 ${VERIFICATION_TRIES}회가 되면 더 요청할 수 없으며, 1:1 문의를 통해 운영자가 다시 허용할 수 있습니다.`,
               "이미 다른 계정으로 확인된 채널은 1:1 문의를 통해 운영자가 처리합니다.",
+              `회사는 확인된 채널을 정기적으로 다시 확인합니다. 채널에서 팬꾹 링크를 찾을 수 없으면 ${LINK_GRACE_DAYS}일 안에 다시 올려야 하며, 그때까지 확인되지 않으면 확인이 취소되고 확인 표시가 빠집니다.`,
               "「이용 규칙 위반」으로 확인이 취소된 경우에는 운영자의 승인을 받아야만 다시 확인받을 수 있습니다.",
             ],
           },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
 import { CURRENT, resolveLegal, type ArchivedDoc } from "./legal-versions";
+import { LINK_GRACE_DAYS, VERIFICATION_TRIES } from "@/entities/creator/model/creator-verification";
 import { termsDoc } from "./terms-doc";
 
 const doc = (title: string): LegalDoc => ({
@@ -57,6 +58,15 @@ describe("이용약관 2026-12-04 판(제6조 채널 확인 전 공개)", () => 
     expect(r?.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-04"], ["시행일", "2026-12-11"]]);
     expect(textOf(r!.doc)).toContain("확인받기 전에도 크리에이터 찾기에 표시되고");
     expect(textOf(r!.doc)).not.toContain("확인받아야");
+  });
+
+  it("제6조 확인 방법은 실제와 같다(2026-12-04 같은 판에 더함) — 선택 · 팬꾹 링크 · 한도 · 재확인 유예, 없어진 인증 코드·DM·3회는 없다", () => {
+    const t = textOf(resolveLegal("terms", "/terms", termsDoc(prices), undefined)!.doc);
+    expect(t).toContain("채널 소유자 확인은 선택 사항이며, 가입 후 언제든지 요청할 수 있습니다.");
+    expect(t).toContain("팬꾹 링크를 활동 채널의 소개 또는 프로필 링크 칸에 올린 뒤");
+    expect(t).toContain(`끝난 요청이 ${VERIFICATION_TRIES}회가 되면`);
+    expect(t).toContain(`${LINK_GRACE_DAYS}일 안에 다시 올려야`);
+    for (const old of ["인증 코드", "DM", "3회까지"]) expect([old, t.includes(old)]).toEqual([old, false]);
   });
 
   it("2026-10-01 판은 ?v= 로 그대로 열리고, 그 판의 제6조·시행일·요금이 남아 있다", () => {
