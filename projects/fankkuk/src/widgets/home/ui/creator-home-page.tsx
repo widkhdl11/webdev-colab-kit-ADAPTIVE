@@ -14,6 +14,7 @@ import type { StatusTone } from "@/shared/ui/status-tone";
 import { EmptyCard, NoticesSlot, RoleHome, SlotSection, StatusBadge, type FrontNotice, type FrontTile } from "./front-slots";
 import welcome from "./creator-welcome.module.css";
 import h from "./home.module.css";
+import { KeepTail } from "@/shared/ui/keep-tail";
 
 export type CreatorHomeProfile = {
   name: string;
@@ -27,7 +28,8 @@ export type CreatorHomeProfile = {
 };
 
 /** 상태 이름은 기존 표시 함수를 라우트에서 적용한 값이다. tone = 뱃지 색 갈래(없으면 회색). href = 그 줄만 다른 곳으로 갈 때(없으면 묶음의 주소) */
-export type HomeProgressRow = { id: string; title: string; description: string; status: string; tone?: StatusTone; href?: string; security?: boolean };
+/** titleKeep = 좁은 화면에서도 한 줄로 묶을 제목 끝 구절(KeepTail) */
+export type HomeProgressRow = { id: string; title: string; titleKeep?: string; description: string; status: string; tone?: StatusTone; href?: string; security?: boolean };
 
 type Props = {
   profile: CreatorHomeProfile;
@@ -66,7 +68,9 @@ function SummaryRows({ rows, href, label }: { rows: readonly HomeProgressRow[]; 
           <Link href={row.href ?? href} className={row.security ? `${h.row} ${h.secRow}` : h.row} data-security={row.security ? "" : undefined}>
             {row.security ? <ShieldIcon className={h.shield} /> : null}
             <span className={h.w}>
-              <b>{row.title}</b>
+              <b>
+                <KeepTail text={row.title} keep={row.titleKeep} />
+              </b>
               {row.description ? <span>{row.description}</span> : null}
             </span>
             <StatusBadge tone={row.tone ?? "plain"} text={row.status} />
@@ -89,7 +93,7 @@ export function creatorActionRows(actions: readonly CreatorActionItem[]): HomePr
     if (item.kind === "channel_verify") {
       // 보안 줄(design-rules 53절) — 연초록 면 + 방패, 제목 + 보조 한 줄(시안 channel-verify-gift-gate-20261204 [3] B안·[4])
       const line = CHANNEL_VERIFY_LINE[item.stage];
-      return { id: item.kind, title: line.title, description: line.note, status: line.status, tone: "success", href: creatorActionHref(item), security: true };
+      return { id: item.kind, title: line.title, titleKeep: line.keep, description: line.note, status: line.status, tone: "success", href: creatorActionHref(item), security: true };
     }
     // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
     if (item.kind === "address_register") {

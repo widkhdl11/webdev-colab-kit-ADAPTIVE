@@ -37,6 +37,7 @@ import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { ApprovalWindowWithAddress } from "./approval-window-with-address";
 import { CreatorReturnAddressButton } from "./creator-return-address-button";
 import s from "./creator-action-center.module.css";
+import { KeepTail } from "@/shared/ui/keep-tail";
 
 // 크리에이터 처리할 일 (action-center INV-J5~J8, design-rules 23-3절 A안, 시안 v37-part2/actions-a.html · 창은 v21-addendum3/cre-action-center-c.html).
 // 가장 급한 승인 요청 하나는 하늘 판(받지 않기·승인하기 — 둘 다 지금의 승인 창을 연다), 나머지 승인 요청은 카드 2열, 확인할 상자·보낸 선물 쪽 일은 촘촘한 줄.
@@ -68,12 +69,14 @@ function metaOf(kind: string, due: { text: string } | null, rest: readonly strin
 }
 
 /** 촘촘한 줄(시안 v37 .drow — 공통 .lrow). 얼굴 없는 줄: 제목 + 설명, 오른쪽 버튼 */
-function Row({ title, meta, action, security = false }: { title: string; meta: string; action: ReactNode; security?: boolean }) {
+function Row({ title, titleKeep, meta, action, security = false }: { title: string; titleKeep?: string; meta: string; action: ReactNode; security?: boolean }) {
   return (
     <li className={security ? `lrow ${s.row} ${s.secRow}` : `lrow ${s.row}`} data-row="" data-security={security ? "" : undefined}>
       {security ? <ShieldIcon className={s.shield} /> : null}
       <p className="lrow-txt">
-        <strong data-title="">{title}</strong>
+        <strong data-title="">
+          <KeepTail text={title} keep={titleKeep} />
+        </strong>
         <span className="meta">{meta}</span>
       </p>
       <div className={`lrow-side ${s.side}`}>{action}</div>
@@ -143,6 +146,7 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
           key={keyOf(it)}
           security
           title={line.title}
+          titleKeep={line.keep}
           meta={`${line.status} · ${line.note}`}
           action={
             <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>

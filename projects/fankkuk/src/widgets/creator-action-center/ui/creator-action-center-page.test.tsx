@@ -442,6 +442,8 @@ describe("채널 인증 보안 줄 (signup INV-U23, 2026-12-04 A안)", () => {
     expect(verify?.dataset.security).toBe("");
     expect(verify?.querySelector("[data-title]")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
     expect(verify?.querySelector(".meta")?.textContent).toBe("채널 인증 전 · 인증을 마치면 팬의 선물을 받을 수 있어요.");
+    // 좁은 화면에서 「해 주세요」만 다음 줄로 떨어지지 않게 한 덩어리(2026-12-05)
+    expect(verify?.querySelector("[data-title] [data-keep]")?.textContent).toBe("채널 인증을 해 주세요");
     expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
     const go = [...verify!.querySelectorAll("a")].find((a) => a.textContent === "인증");
     expect(go?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");

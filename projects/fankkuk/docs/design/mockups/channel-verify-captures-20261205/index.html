@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채널 인증 화면 캡처 — 2026-12-05 (로컬 개발 서버)</title>
+<style>
+  body { margin: 0; padding: 32px 24px 64px; font-family: "Pretendard", system-ui, sans-serif; color: #1a1f2b; background: #f6f8fb; line-height: 1.6; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .lead { margin: 0 0 32px; color: #4b5563; }
+  section { margin: 0 0 48px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .note { margin: 0 0 16px; color: #4b5563; font-size: 15px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+  figure.wide { flex: 1 1 640px; min-width: 0; }
+  figure.narrow { flex: 0 0 auto; }
+  figcaption { font-size: 14px; color: #4b5563; margin: 0 0 8px; font-weight: 600; }
+  img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+  figure.narrow img { width: 360px; }
+</style>
+</head>
+<body>
+<h1>채널 인증 화면 캡처</h1>
+<p class="lead">로컬 개발 서버에서 2026-12-05 에 찍었습니다. 폭 1440 · 390. 계정: 팬 화면은 로그인 전, 인증 전은 니샤, 승인 대기는 호롱이(확인 대기 요청 있음).</p>
+
+<section>
+  <h2>1. 팬이 보는 인증 전 크리에이터의 내 팬꾹 (C안)</h2>
+  <p class="note">옅은 「선물 보내기」(누를 수 없음) 위 가운데에 칩 「준비 중」, 옆에 「팔로우」. 칩과 버튼 가운데 차이 0.01px, 가로 넘침 없음.</p>
+  <div class="row">
+    <figure class="wide"><figcaption>1440</figcaption><img src="fan-page-1440.png" alt="1440 폭 호롱이 공개 페이지 — 준비 중 칩과 옅은 선물 보내기, 팔로우 버튼"></figure>
+    <figure class="narrow"><figcaption>390</figcaption><img src="fan-page-390.png" alt="390 폭 호롱이 공개 페이지"></figure>
+  </div>
+</section>
+
+<section>
+  <h2>2. 크리에이터 홈 「지금 할 일」 — 채널 인증 전</h2>
+  <p class="note">제목 「사칭 방지를 위해 채널 인증을 해 주세요」 · 보조 「인증을 마치면 팬의 선물을 받을 수 있어요.」 · 뱃지 「채널 인증 전」. 390 폭에서 「사칭 방지를 위해 / 채널 인증을 해 주세요」로 끊기게 묶었습니다(묶기 전에는 「해 주세요」만 다음 줄로 떨어졌습니다).</p>
+  <div class="row">
+    <figure class="wide"><figcaption>홈 1440</figcaption><img src="home-idle-1440.png" alt="1440 폭 크리에이터 홈 지금 할 일 구역"></figure>
+    <figure class="narrow"><figcaption>홈 390</figcaption><img src="home-idle-390.png" alt="390 폭 크리에이터 홈 지금 할 일 구역"></figure>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <figure class="wide"><figcaption>「지금 할 일」 화면 1440</figcaption><img src="actions-idle-1440.png" alt="1440 폭 지금 할 일 화면"></figure>
+    <figure class="narrow"><figcaption>「지금 할 일」 화면 390</figcaption><img src="actions-idle-390.png" alt="390 폭 지금 할 일 화면"></figure>
+  </div>
+</section>
+
+<section>
+  <h2>3. 승인 대기 중</h2>
+  <p class="note">홈 줄은 「본인 채널 인증 확인 중」 · 「확인이 끝나면 선물을 받을 수 있습니다」 · 뱃지 「확인 중」(이번에 바꾸지 않음). 채널 인증 화면은 「운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.」</p>
+  <div class="row">
+    <figure class="wide"><figcaption>홈 1440</figcaption><img src="home-waiting-1440.png" alt="1440 폭 홈 확인 중 줄"></figure>
+    <figure class="narrow"><figcaption>홈 390</figcaption><img src="home-waiting-390.png" alt="390 폭 홈 확인 중 줄"></figure>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <figure class="wide"><figcaption>채널 인증 화면 1440</figcaption><img src="verify-waiting-1440.png" alt="1440 폭 채널 인증 화면 확인 중"></figure>
+    <figure class="narrow"><figcaption>채널 인증 화면 390</figcaption><img src="verify-waiting-390.png" alt="390 폭 채널 인증 화면 확인 중"></figure>
+  </div>
+</section>
+</body>
+</html>

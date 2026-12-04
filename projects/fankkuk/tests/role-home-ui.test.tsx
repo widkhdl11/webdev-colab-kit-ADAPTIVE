@@ -125,6 +125,8 @@ describe("크리에이터 홈 — 채널 인증 보안 줄 (signup INV-U23)", ()
     const [verify, address] = rowsOf();
     expect(verify?.dataset.security).toBe("");
     expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
+    // 좁은 화면에서 「해 주세요」만 다음 줄로 떨어지지 않게 — 「채널 인증을 해 주세요」를 한 덩어리로 묶는다(2026-12-05, 390 폭 확인)
+    expect(verify?.querySelector("b [data-keep]")?.textContent).toBe("채널 인증을 해 주세요");
     // 보조 줄은 제목 바로 다음 칸
     expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("인증을 마치면 팬의 선물을 받을 수 있어요.");
     expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
