@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function renderAndPress() {
-  act(() => root.render(<FollowThenSend creatorId={CREATOR_ID} creatorName="하루" signedIn />));
+  act(() => root.render(<FollowThenSend creatorId={CREATOR_ID} creatorName="하루" signedIn receiverVerified />));
   act(() => host.querySelector<HTMLButtonElement>("button")!.click());
 }
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -65,5 +65,32 @@ describe("FollowThenSend — 팔로우하고 선물 보내기 (INV-L9)", () => {
     await flush();
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith("/login");
+  });
+});
+
+// creator-verification INV-V22: 인증 전 크리에이터는 선물을 받을 수 없다 — 팔로우만 저장하고 보내기 화면으로 넘기지 않는다(그 자리를 다시 그린다)
+describe("FollowThenSend — 인증 전 크리에이터 (INV-V22)", () => {
+  it("INV-V22: 버튼은 「팔로우」 — 저장에 성공해도 보내기 화면으로 가지 않고 화면만 다시 그린다", async () => {
+    act(() => root.render(<FollowThenSend creatorId={CREATOR_ID} creatorName="하루" signedIn receiverVerified={false} />));
+    const button = host.querySelector<HTMLButtonElement>("button")!;
+    expect(button.textContent).toBe("팔로우");
+    expect(button.getAttribute("aria-label")).toBe("하루님 팔로우");
+    act(() => button.click());
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    // 같은 자리가 곧바로 옅은 「선물 보내기」(누를 수 없음)로 바뀌고 키보드 초점이 그리로 옮겨 간다(UI 리뷰 — 초점이 사라지지 않게)
+    const wait = host.querySelector<HTMLButtonElement>('button[aria-disabled="true"]');
+    expect(wait?.getAttribute("aria-label")).toBe("하루님 선물 보내기");
+    expect(document.activeElement).toBe(wait);
+    expect(host.textContent).toContain("준비 중");
+  });
+
+  it("INV-V22 (실패경로): 로그인 전이면 「팔로우」가 로그인 링크", () => {
+    act(() => root.render(<FollowThenSend creatorId={CREATOR_ID} creatorName="하루" signedIn={false} receiverVerified={false} />));
+    const link = host.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/login");
+    expect(link.textContent).toBe("팔로우");
   });
 });

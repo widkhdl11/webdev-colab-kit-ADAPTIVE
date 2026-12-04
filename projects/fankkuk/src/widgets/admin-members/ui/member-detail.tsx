@@ -18,15 +18,15 @@ import { formatDayTime, LinkText, NO_NICKNAME, ROLE_LABEL, SignatureTag, Verific
 import m from "./members-panel.module.css";
 
 // 운영자 「회원 상세」 (member-admin INV-MA5). 기본 정보(목록과 같은 칸) · 선물·문의 건수와 그 목록으로 가는 링크(INV-MA6 의 ?member=) ·
-// 조치(이미 있는 기능을 그대로 부른다 — 채널 확인 승인·반려는 직원도, 회원 탈퇴 처리는 대표만) · 조치 기록(지금 있는 채널 확인 처리 기록).
-// 이용 정지·해제(member-suspension INV-MS1)도 대표만 — 직원 화면에는 탈퇴·정지 버튼을 그리지 않는다. 조치 기록은 채널 확인 처리와 정지·해제를 시각순으로 모은다. 「최근 로그인」은 대표에게만(INV-MA2). 휴대폰은 크리에이터만, 가린 번호 + 대표의 「보기」(admin-console INV-K14).
+// 조치(이미 있는 기능을 그대로 부른다 — 채널 인증 승인·반려는 직원도, 회원 탈퇴 처리는 대표만) · 조치 기록(지금 있는 채널 인증 처리 기록).
+// 이용 정지·해제(member-suspension INV-MS1)도 대표만 — 직원 화면에는 탈퇴·정지 버튼을 그리지 않는다. 조치 기록은 채널 인증 처리와 정지·해제를 시각순으로 모은다. 「최근 로그인」은 대표에게만(INV-MA2). 휴대폰은 크리에이터만, 가린 번호 + 대표의 「보기」(admin-console INV-K14).
 
 type Props = {
   member: AdminMemberDetail;
   isOwner: boolean;
-  /** 운영자 확인을 기다리는 채널 확인 요청(크리에이터만). 없으면 null */
+  /** 운영자 확인을 기다리는 채널 인증 요청(크리에이터만). 없으면 null */
   pending: AdminVerification | null;
-  /** 이 크리에이터의 채널 확인 처리 기록 — 최근 것부터 */
+  /** 이 크리에이터의 채널 인증 처리 기록 — 최근 것부터 */
   events: readonly VerificationEvent[];
   /** 가린 휴대폰 번호(크리에이터만). 없으면 null */
   phoneMasked: string | null;
@@ -38,7 +38,7 @@ type Props = {
 
 type LogRow = { at: string; actor: string; label: string; reason: string | null; memo: string };
 
-/** 채널 확인 처리 기록과 정지·해제 기록을 한 표로 — 최근 것부터 */
+/** 채널 인증 처리 기록과 정지·해제 기록을 한 표로 — 최근 것부터 */
 function logRows(events: readonly VerificationEvent[], actions: readonly MemberAction[]): LogRow[] {
   const fromEvents = events.map((e) => ({ at: e.at, actor: e.actorNickname, label: ACTION_LABEL[e.action], reason: eventReasonLabel(e.action, e.reasonCode), memo: e.reason }));
   const fromActions = actions.map((x) => ({
@@ -52,9 +52,9 @@ function logRows(events: readonly VerificationEvent[], actions: readonly MemberA
 }
 
 const ACTION_LABEL: Record<VerificationAction, string> = {
-  approve: "채널 확인 승인",
-  reject: "채널 확인 반려",
-  close: "채널 확인 닫힘",
+  approve: "채널 인증 승인",
+  reject: "채널 인증 반려",
+  close: "채널 인증 닫힘",
   revoke: "승인 취소",
   recheck_found: "재확인 · 링크 있음",
   recheck_missing: "재확인 · 링크 없음",
@@ -119,7 +119,7 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked, su
             </dd>
             {member.creator && (
               <>
-                <dt>채널 확인</dt>
+                <dt>채널 인증</dt>
                 <dd>
                   <VerificationTag facts={member.creator} />
                 </dd>
@@ -173,7 +173,7 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked, su
               {pending && (
                 <div className={a.tblWrap}>
                   <table className={a.tbl} style={{ minWidth: 760 }}>
-                    <caption className="sr-only">확인을 기다리는 채널 확인 요청</caption>
+                    <caption className="sr-only">확인을 기다리는 채널 인증 요청</caption>
                     <thead>
                       <tr>
                         <th scope="col">채널</th>

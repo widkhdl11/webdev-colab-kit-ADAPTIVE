@@ -44,6 +44,8 @@ export type CreatorOption = Pick<CreatorCard, "id" | "name" | "platform" | "appr
   Partial<Pick<CreatorCard, "tags" | "channelTitle" | "alias" | "faceTone" | "following" | "handle">> & {
     /** 채널 이사 중(creator-verification INV-V12) — 찾기에는 나오지만 지금은 선물을 받지 않는다 */
     moving?: boolean;
+    /** 채널 인증(creator-verification INV-V22) — false 면 목록에 남지만 고를 수 없다(「준비 중」). 반드시 넣는다(빠진 값이 인증됨으로 지나가지 않게) */
+    verified: boolean;
     /** 공개 받는 상태 — 쉬는 중 날짜·생일·기념일(creator-receiving) */
     receiving?: CreatorReceiving;
     /** 살아 있는 받기 어려운 품목(hard-items) — 고른 종류가 겹치면 결제 전에 안내한다(INV-H8) */
@@ -232,7 +234,7 @@ export function RegisterForm({
 
   /**
    * 고른 크리에이터에게 지금 보낼 수 없으면 그 안내(아니면 null). 1단계 「다음」과 결제 직전이 같이 쓴다.
-   * INV-V12 채널 이사 중 → creator-receiving INV-B2 쉬는 중 순(팬당 한도는 2026-11-14 없앰). 등록은 DB 가 다시 막는다.
+   * INV-V12 채널 이사 중 → creator-receiving INV-B2 쉬는 중 → INV-V22 채널 인증 전 순(팬당 한도는 2026-11-14 없앰). 등록은 DB 가 다시 막는다.
    */
   const creatorBlock = (): string | null => {
     return creatorBlockNotice(creators.find((x) => x.id === getValues("creatorId")), today);
@@ -561,17 +563,20 @@ tierCountText(summary.counts) || "없음";
               가로가 긴 작은 카드: 프로필 사진 40 · 닉네임 한 줄 · 고름 동그라미 24. 태그·승인 시간은 없다(2026-11-12 사용자, 시안 gifts-new-r2-20261112) */}
           <ul className={f["pick-list"]}>
             {creators.map((c) => {
-              // 지금 보낼 수 없는 크리에이터(이사 중·쉬는 중)는 회색 카드, 고를 수 없다(design-rules 25절 — 2026-10-22 d113 D-2).
+              // 지금 보낼 수 없는 크리에이터(이사 중·쉬는 중·채널 인증 전)는 회색 카드, 고를 수 없다(design-rules 25절 — 2026-10-22 d113 D-2, INV-V22 2026-12-04).
               // 판정은 model 의 stopReason 하나 — 「다음」·결제 직전 판정(creatorBlockNotice)과 같은 순서다. 등록은 DB 가 다시 막는다
               const reason = stopReason(c, today);
               const stopped = reason !== null;
-              // 닉네임 아래 한 줄 — 쉬는 중은 「쉬는 중」 한 단어(이유·날짜 뺌, 시안 2판). 이사 중은 시안에 없어 지금 안내 문구를 한 줄로(넘치면 말줄임, 전체는 title)
+              // 닉네임 아래 한 줄 — 쉬는 중은 「쉬는 중」 한 단어(이유·날짜 뺌, 시안 2판). 이사 중은 시안에 없어 지금 안내 문구를 한 줄로(넘치면 말줄임, 전체는 title).
+              // 채널 인증 전은 「준비 중」 — 글자는 공개 페이지·카드와 같고, 모양은 쉬는 중과 같은 25절 회색 카드 아랫줄이다(칩 아님, design-rules 54절)
               const stopLine =
                 reason === "resting"
                   ? "쉬는 중"
                   : reason === "moving"
                     ? "채널 변경 확인 중 · 선물 받기 중단"
-                    : null;
+                    : reason === "unverified"
+                      ? "준비 중"
+                      : null;
               return (
                 <li key={c.id} hidden={!visible.includes(c)}>
                   <label className={`${f.pick} ${stopped ? f.stop : ""}`}>

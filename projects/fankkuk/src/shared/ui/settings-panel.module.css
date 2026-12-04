@@ -9,7 +9,7 @@
 .title { margin: 0; padding: var(--space-8) var(--space-8) 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
 .panel > .title + * { padding-top: var(--space-4); }
 
-/* 줄 안에 놓이는 판 제목(채널 소유자 확인 · 회원 탈퇴 — 줄 이름이 곧 판 이름이라 제목을 두 번 두지 않는다). 글자 모양만 .title 과 같다 */
+/* 줄 안에 놓이는 판 제목(본인 채널 인증 · 회원 탈퇴 — 줄 이름이 곧 판 이름이라 제목을 두 번 두지 않는다). 글자 모양만 .title 과 같다 */
 .titleText { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
 
 /* 판 안쪽 — 제목 없는 판은 위 32, 제목 있는 판은 위 16(위 규칙) */

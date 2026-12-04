@@ -20,7 +20,7 @@ function draftOf(fees: BoxServiceFees): Draft {
 
 const FIELDS = [
   { key: "regular", id: "box-fee-regular", label: "기본", note: "" },
-  { key: "early", id: "box-fee-early", label: "초기 크리에이터", note: "채널 확인 순서로 앞선 50명, 3개월 동안 한 달 30건까지" },
+  { key: "early", id: "box-fee-early", label: "초기 크리에이터", note: "채널 인증 순서로 앞선 50명, 3개월 동안 한 달 30건까지" },
 ] as const;
 
 type Props = { fees: BoxServiceFees; editable: boolean };

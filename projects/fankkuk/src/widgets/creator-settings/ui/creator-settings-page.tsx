@@ -37,7 +37,7 @@ import s from "./creator-settings.module.css";
 // 「등록됨」은 서버에 저장된 뒤에만 바뀐다. 처음 그리는 값은 DB 읽기 함수(my_creator_address_status)의 등록 여부다.
 // 차단 풀기는 로그인 세션으로 저장한다(decline-block INV-D10, 카드 d26) — 풀어도 주소는 열리지 않고, 새 선물은 건마다 서명 승인이 있어야 나간다.
 // 주소는 값을 받지 않는다 — 「등록돼 있는가」만 보여 준다.
-// 채널 본인 확인 여부(creator-verification)는 선물 링크 칸이 쓴다(2026-12-04: 확인 전에도 링크를 만들 수 있다 — 확인은 선택).
+// 본인 채널 인증 여부(creator-verification)는 선물 링크 칸이 쓴다(2026-12-04: 인증 전에도 링크를 만들 수 있다 — 선물은 채널 인증을 마친 뒤부터 받는다, INV-V22).
 
 type SheetState = { kind: "address" } | { kind: "unblock"; fan: BlockedFan } | null;
 

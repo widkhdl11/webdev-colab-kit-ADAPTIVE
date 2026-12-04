@@ -9,7 +9,7 @@ export type MemberStatus = "active" | "suspended" | "withdrawn";
 /** 크리에이터에만 있는 칸. 팬·탈퇴 줄은 null */
 export type MemberCreatorFacts = {
   verified: boolean;
-  /** 채널 확인 요청이 운영자 확인을 기다리는 중 */
+  /** 채널 인증 요청이 운영자 확인을 기다리는 중 */
   verificationWaiting: boolean;
   signatureLinked: boolean;
   /** 팬꾹 링크의 아이디 부분. 아직 없으면 null */
@@ -132,12 +132,12 @@ export function adminMemberDetailFromRows(rows: unknown): AdminMemberDetail | "n
 
 // ── 거르기·찾기 (INV-MA1) ─────────────────────────────
 
-/** 목록 위 탭 — 구분 · 상태 · 채널 확인 대기를 한 줄로 고른다 */
+/** 목록 위 탭 — 구분 · 상태 · 채널 인증 대기를 한 줄로 고른다 */
 export const MEMBER_VIEWS = [
   { key: "all", label: "전체" },
   { key: "fan", label: "팬" },
   { key: "creator", label: "크리에이터" },
-  { key: "waiting", label: "채널 확인 대기" },
+  { key: "waiting", label: "채널 인증 대기" },
   { key: "suspended", label: "이용 정지" },
   { key: "withdrawn", label: "탈퇴" },
 ] as const;

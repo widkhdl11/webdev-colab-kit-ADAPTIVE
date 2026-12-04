@@ -12,8 +12,8 @@ import { TogetherPage } from "@/widgets/together/ui/together-page";
 import type { TogetherPageProps } from "@/widgets/together/api/load-together";
 
 // 추가분 4-1·4-3·4-4·4-5 — 화면에 실제로 그려지는 자리를 DOM 으로 본다.
-// 링크 페이지: 감사 문장(팬덤 이름) · 닉네임 아래 채널 아이콘(새 탭, 풀이) · 「채널 소유 확인」 뱃지 풀이.
-// 선물 보내기: 미리 고른 크리에이터의 맨 위 한 줄. 함께한 시간: 제목 옆 확인 표시.
+// 링크 페이지: 감사 문장(팬덤 이름) · 닉네임 아래 채널 아이콘(새 탭, 풀이) · 「채널 인증 완료」 뱃지 풀이.
+// 선물 보내기: 미리 고른 크리에이터의 맨 위 한 줄. 함께한 시간: 제목 옆 인증 표시.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -93,16 +93,16 @@ describe("링크 페이지 — 채널 아이콘 링크 (추가분 4-3)", () => {
     expect(a.getAttribute("aria-label")).toContain(TITLE);
   });
 
-  it("「채널 소유 확인」 뱃지에도 같은 풀이", () => {
+  it("「채널 인증 완료」 뱃지에도 같은 풀이", () => {
     renderLink({ channel });
-    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 소유자 확인");
+    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 인증 완료");
     expect(badge?.getAttribute("title")).toBe(TITLE);
   });
 
   it("(실패경로) 확인된 채널 값이 없으면 아이콘도 뱃지 풀이도 없다", () => {
     renderLink({ channel: null });
     expect(host.querySelector('a[target="_blank"]')).toBeNull();
-    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 소유자 확인");
+    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 인증 완료");
     expect(badge?.hasAttribute("title")).toBe(false);
   });
 });
@@ -123,7 +123,7 @@ function renderSend(opts: { initialCreatorId?: string; followFirst?: { id: strin
 }
 
 describe("선물 보내기 맨 위 한 줄 (추가분 4-4)", () => {
-  const LINE = "하루님의 유튜브 채널 소유자 확인 완료";
+  const LINE = "하루님의 유튜브 채널 인증 완료";
 
   it("크리에이터 페이지에서 미리 고르고 왔으면 머리말 안에 한 줄", () => {
     renderSend({ initialCreatorId: card.id });
@@ -162,6 +162,7 @@ function togetherProps(ch: ChannelBadge | null): TogetherPageProps {
     path: "/gifts/with/haru",
     anniversary: null,
     send: "open",
+    following: true,
     signedIn: true,
     recent: [],
     older: [],
@@ -172,13 +173,13 @@ function togetherProps(ch: ChannelBadge | null): TogetherPageProps {
 }
 
 describe("함께한 시간 확인 아이콘 (추가분 4-5)", () => {
-  it("제목 옆에 채널 소유 확인 표시, 올리면 「@핸들 · 날짜 확인」", () => {
+  it("제목 옆에 인증 표시, 올리면 「@핸들 · 날짜 확인」", () => {
     act(() => root.render(<TogetherPage {...togetherProps(channel)} />));
     const h1 = host.querySelector("h1");
     const mark = h1?.nextElementSibling;
     expect(mark?.getAttribute("role")).toBe("img");
     expect(mark?.getAttribute("title")).toBe(TITLE);
-    expect(mark?.getAttribute("aria-label")).toContain("채널 소유 확인");
+    expect(mark?.getAttribute("aria-label")).toContain("채널 인증 완료");
   });
 
   it("(실패경로) 확인된 채널 값이 없으면 표시가 없다", () => {

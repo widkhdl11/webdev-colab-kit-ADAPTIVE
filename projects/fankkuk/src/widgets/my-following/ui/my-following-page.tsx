@@ -78,6 +78,7 @@ export function MyFollowingPanel({
                         variant="card"
                         mode="save"
                         canSend={canSend}
+                        receiverVerified={c.verified}
                         onUnfollowed={() => removeRow(c)}
                       />
                     </div>

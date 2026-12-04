@@ -6,7 +6,7 @@ import { formatDayTime, LinkText, NO_NICKNAME, ROLE_LABEL, SignatureTag, StatusT
 import m from "./members-panel.module.css";
 
 // 운영자 「회원」 목록 (member-admin INV-MA1~MA4). 배치는 운영자 화면의 「상태 탭 + 표」.
-// 탭(전체 · 팬 · 크리에이터 · 채널 확인 대기 · 탈퇴)과 가입일·찾기는 주소 값으로 서버가 다시 읽는다 — 거르기는 DB 가 한다.
+// 탭(전체 · 팬 · 크리에이터 · 채널 인증 대기 · 탈퇴)과 가입일·찾기는 주소 값으로 서버가 다시 읽는다 — 거르기는 DB 가 한다.
 // 상태 칸은 정상 · 이용 정지(member-suspension). 「최근 로그인」 열은 대표에게만 그린다(INV-MA2 — 직원에게는 DB 가 값을 주지 않는다). 탈퇴 줄은 「탈퇴한 회원」·구분·탈퇴일만(INV-MA4).
 // 주소·실명·이메일·전화 칸은 없다(INV-MA1).
 
@@ -68,7 +68,7 @@ function ActiveTable({ rows, showLastSignIn }: { rows: readonly Exclude<AdminMem
             <th scope="col">가입일</th>
             {showLastSignIn && <th scope="col">최근 로그인</th>}
             <th scope="col">상태</th>
-            <th scope="col">채널 확인</th>
+            <th scope="col">채널 인증</th>
             <th scope="col">승인 서명 연결</th>
             <th scope="col">팬꾹 링크</th>
             <th scope="col">

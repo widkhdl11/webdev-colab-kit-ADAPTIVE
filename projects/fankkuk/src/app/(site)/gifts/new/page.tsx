@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { CREATOR_HOME } from "@/entities/session/model/home-path";
 import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
 import { pickOrder } from "@/features/gift-register/model/pick-order";
+import { initialPickId, pickedOutsideList } from "@/features/gift-register/model/send-pick";
 import { sendList } from "@/features/gift-register/model/sender-rule";
 import { GiftRegisterPage } from "@/widgets/gift-register/ui/gift-register-page";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
@@ -29,7 +30,9 @@ const PAYMENT_NOTICE: Record<string, string> = {
 // 크리에이터 목록은 DB(채널이 있는 공개 크리에이터 — 확인 전 포함, creator-verification INV-V22)에서 읽는다. 평균 승인 시간은 승인 기록으로 계산한 값,
 // 기록이 없으면 소개 칸 값(approvalTimeOf — 다른 화면과 같은 값).
 // session-login INV-L9(2026-10-07 바뀜, 카드 d41): 팬·크리에이터 모두 내가 팔로우한 크리에이터에게만 보낸다 — 목록도 그 사람들만이다.
-// 크리에이터는 자기 자신을 뺀다(INV-L8). 판정은 등록 때 서버·DB 가 다시 한다.
+// 크리에이터는 자기 자신을 뺀다(INV-L8). 채널 인증 전 크리에이터는 목록에 남기되 고를 수 없다(회색 카드 + 「준비 중」 — 인증 전에게는 보낼 수 없다,
+// creator-verification INV-V22, 2026-12-04). 팔로우한 사람을 목록에서 못 찾아 헷갈리지 않게 빼지 않는다.
+// 주소로 인증 전 크리에이터를 고르고 오면 미리 고르지 않고 보낼 수 없다는 안내를 보인다(팔로우 여부와 상관없이). 판정은 등록 때 서버·DB 가 다시 한다.
 // 순서: ?creator=<id> 로 미리 고른 사람 → 최근에 선물한 사람 → 최근에 팔로우한 사람(pickOrder).
 // 미리 고른 사람을 팔로우하지 않았으면 목록에 넣지 않고 「팔로우하고 선물 보내기」를 따로 보여 준다.
 // 채널 이사 중(creator-verification INV-V12)인 크리에이터에는 표시를 붙인다(moving_creator_ids).
@@ -66,14 +69,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
     receiving: receiving.get(c.id),
     hardItems: hardItems.get(c.id),
   }));
-  const initialCreatorId = preselectedId && ordered.some((c) => c.id === preselectedId) ? preselectedId : "";
+  // INV-V22: 목록에 있어도 인증 전이면 미리 고르지 않는다 — 아래 pickedOutsideList 가 안내 카드(unverifiedPick)로 보낸다
+  const initialCreatorId = initialPickId(ordered, preselectedId);
   // 미리 고른 사람을 아직 팔로우하지 않았으면(자기 자신이 아니면) 그 사람만 따로 — 팔로우하고 보내게
   // 노출을 끄고 팔로우하지 않은 크리에이터는 목록에 없다 — 주소로 고른 사람은 한 명 읽기로 찾는다(my-account INV-A10 S10b)
   const pickedCard =
     preselectedId && !initialCreatorId && preselectedId !== ownCreatorId
       ? (cards.find((c) => c.id === preselectedId) ?? (await readCreatorCards(supabase, { signedIn, onlyId: preselectedId }))[0])
       : undefined;
-  const followFirst = pickedCard ? { id: pickedCard.id, name: pickedCard.name, platform: pickedCard.platform } : null;
+  const outside = pickedOutsideList(pickedCard);
+  const followFirst = outside.followFirst ? { id: outside.followFirst.id, name: outside.followFirst.name, platform: outside.followFirst.platform } : null;
+  const unverifiedPick = outside.unverifiedPick ? { id: outside.unverifiedPick.id, name: outside.unverifiedPick.name, handle: outside.unverifiedPick.handle } : null;
   const notice = typeof payment === "string" ? PAYMENT_NOTICE[payment] : undefined;
   const resumeHref = payment === "failed" && signedIn && typeof order === "string" ? unpaidResumeHref(await readActionItemsOrNull(supabase), order) : null;
   const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";
@@ -90,6 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
         resumeHref={resumeHref}
         signedIn={signedIn}
         followFirst={followFirst}
+        unverifiedPick={unverifiedPick}
         today={kstToday(new Date())}
         // payment INV-M25: 팬이 보낼 때만 결제 단계에 반송 주소 칸 — 크리에이터는 등록 주소로 반송한다
         returnAddress={viewer?.role === "fan" ? { accountId: viewer.userId, sealingKeyPem: readSealingPublicKeyPem(process.env), recipientName: viewerOwnName(viewer) } : null}

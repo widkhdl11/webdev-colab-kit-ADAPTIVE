@@ -107,8 +107,8 @@ export function CreatorsPanel({ creators, verifications, rechecks, events, nameC
     <>
       <div className={a.pageHead}>
         <div>
-          <h1>크리에이터 본인 확인</h1>
-          <p>채널 주인이 맞는지 확인하고 승인해요. 승인하면 이름 옆에 확인 표시가 붙고, 취소하면 사라져요. 확인 전에도 찾기·선물·팔로우는 열려 있어요.</p>
+          <h1>본인 채널 인증</h1>
+          <p>채널 주인이 맞는지 확인하고 승인해요. 승인하면 선물을 받을 수 있고 이름 옆에 인증 표시가 붙어요. 인증 전에도 찾기·팔로우는 열려 있어요.</p>
         </div>
       </div>
 

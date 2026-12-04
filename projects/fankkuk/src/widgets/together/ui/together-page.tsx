@@ -6,6 +6,7 @@ import { SPECIAL_MOMENT_TEXT } from "@/entities/together/model/special-moment";
 import { ALL_GIFTS_PATH } from "@/entities/together/model/together-path";
 import { FOLLOW_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
 import { FollowThenSend } from "@/features/creator-follow/ui/follow-then-send";
+import { GiftSendWait } from "@/features/creator-follow/ui/gift-ready-wait";
 import { FanBoxReplies } from "@/features/gift-reply/ui/fan-box-replies";
 import { GIFT_PHOTO_PRIVATE, GIFT_PHOTO_RULE, GiftPhotoManager } from "@/features/gift-photo/ui/gift-photo-manager";
 import { statusTagClass, type StatusTone } from "@/shared/ui/status-tone";
@@ -28,10 +29,24 @@ function SendSpot({ props }: { props: TogetherPageProps }) {
       </Link>
     );
   }
+  // creator-verification INV-V22: 받는 크리에이터가 채널 인증 전 — 공개 페이지와 같은 「준비 중」 처리(UX 명세 handle.md 2026-12-04 절).
+  // 팔로우 중이면 옅은 「선물 보내기」(누를 수 없음), 팔로우 전이면 「팔로우」 — 둘 다 바로 위에 칩 「준비 중」
+  if (send === "unverified") {
+    return (
+      <div className={s["ann-btn"]}>
+        {props.following ? (
+          <GiftSendWait creatorName={summary.creatorName} />
+        ) : (
+          <FollowThenSend creatorId={summary.creatorId} creatorName={summary.creatorName} signedIn={signedIn} className="btn" receiverVerified={false} />
+        )}
+      </div>
+    );
+  }
   if (send === "needs_follow") {
     return (
       <div className={s["ann-btn"]}>
-        <FollowThenSend creatorId={summary.creatorId} creatorName={summary.creatorName} signedIn={signedIn} className="btn btn--block" />
+        {/* needs_follow 는 인증 완료일 때만 온다 — 인증 전은 unverified 가 먼저 갈린다(sendOnLinkPage) */}
+        <FollowThenSend creatorId={summary.creatorId} creatorName={summary.creatorName} signedIn={signedIn} className="btn btn--block" receiverVerified />
         {signedIn ? <p className="hint">{FOLLOW_NICKNAME_NOTICE}</p> : null}
       </div>
     );
@@ -124,7 +139,7 @@ export function TogetherPage(props: TogetherPageProps) {
           <div className={s.who}>
             <div className={s["title-row"]}>
               <h1 className={s.name}>{name}님과 함께한 시간</h1>
-              {/* 추가분 4-5: 상단 프로필 옆 채널 소유 확인 표시 — 올리면 「@핸들 · 날짜 확인」 */}
+              {/* 추가분 4-5: 상단 프로필 옆 인증 표시 — 올리면 「@핸들 · 날짜 확인」 */}
               {props.channel ? <ChannelVerifiedMark channel={props.channel} /> : null}
             </div>
             <p className={s.since}>

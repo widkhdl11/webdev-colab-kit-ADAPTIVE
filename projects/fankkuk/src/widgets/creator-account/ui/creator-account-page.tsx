@@ -25,15 +25,15 @@ import panel from "@/shared/ui/settings-panel.module.css";
 import s from "./creator-account.module.css";
 
 // 2026-11-13 재분류(UX 명세 creator-profile, DECISIONS 같은 날): 이 화면은 「알림 설정」으로 이름을 바꿔 알림만 남는다(주소 /creator/account 그대로).
-// 보안(비밀번호·휴대폰 번호)·회원 탈퇴는 계정 설정(옛 상세 설정, /creator/settings)의 접힌 칸으로, 채널 소유자 확인은 프로필 수정 「채널」 탭으로 옮겼다
+// 보안(비밀번호·휴대폰 번호)·회원 탈퇴는 계정 설정(옛 상세 설정, /creator/settings)의 접힌 칸으로, 본인 채널 인증은 프로필 수정 「채널」 탭으로 옮겼다
 // (같은 날 사용자 지시로 프로필 수정 「계정」 탭을 없앰). 아래 구역 부품을 내보내 앱 레이어가 그 화면에 끼운다. 구역 안의 동작·문구는 그대로다.
-// 채널 소유자 확인의 겉모양은 공용 settings-panel 판, 보안·회원 탈퇴의 겉모양은 계정 설정의 접힌 칸이 그린다.
+// 본인 채널 인증의 겉모양은 공용 settings-panel 판, 보안·회원 탈퇴의 겉모양은 계정 설정의 접힌 칸이 그린다.
 // (아래는 옮기기 전 설명)
 // 크리에이터 계정 설정(design-rules 27절 「4파트 나머지 다섯 화면」, 2026-10-22 카드 d115 · 시안 docs/design/mockups/site/pilot-2026-10-22/creator-account.html).
 // 2026-10-16 사용자 「만들어봐」 — 상세 설정 아래 접힌 「계정」 칸(본인 확인·알림·계정 보안)을 이 화면으로 옮겼다.
-// 배치는 계정 설정(팬)과 같다: 카드 없이 880 기둥 안 12열 4 + 8 묶음 둘 — 보안(비밀번호·휴대폰 번호·채널 본인 확인) → 알림
+// 배치는 계정 설정(팬)과 같다: 카드 없이 880 기둥 안 12열 4 + 8 묶음 둘 — 보안(비밀번호·휴대폰 번호·본인 채널 인증) → 알림
 // → 「상세 설정」 안내 줄 → 구분선 → 회원 탈퇴(맨 끝). 탈퇴 하나뿐이던 「개인정보」 카드는 없어졌다. 지금 있는 기능만 옮겨 담았다:
-// - 비밀번호 변경(session-login INV-L12)·번호 바꾸기(카카오 재인증, signup INV-U12)·채널 본인 확인(creator-verification)은 버튼을 눌러야 그 줄 아래에 칸이 펼쳐진다.
+// - 비밀번호 변경(session-login INV-L12)·번호 바꾸기(카카오 재인증, signup INV-U12)·본인 채널 인증(creator-verification)은 버튼을 눌러야 그 줄 아래에 칸이 펼쳐진다.
 // - 시안의 이메일·이름 바꾸기, 알림 종류별 스위치 넷은 크리에이터에게 지금 없는 기능이라 두지 않는다 — 알림은 카카오·이메일 두 칸(my-account INV-A11),
 //   승인 요청처럼 꼭 가는 알림은 끄는 스위치 없이 「끌 수 없는 알림」으로 알린다(notifications INV-N6). 스위치는 누르는 즉시 저장하고, 실패하면 되돌린다.
 // - 회원 탈퇴는 팬 화면과 같이 펼치면 본인 탈퇴 칸(my-account INV-A17, features/account-withdraw-self).
@@ -149,21 +149,21 @@ export type CreatorVerificationProps = {
   loginId?: string | null;
 };
 
-/** 채널 소유자 확인 한 줄 — 줄과 펼친 본문을 부품이 함께 그린다. 프로필 수정 「채널」 탭 */
+/** 본인 채널 인증 한 줄 — 줄과 펼친 본문을 부품이 함께 그린다. 프로필 수정 「채널」 탭 */
 export function CreatorChannelOwnerRow({ verification }: { verification: CreatorVerificationProps }) {
   const id = useId();
   return (
     // 이름(h2)은 채널 유무에 따라 이 줄 또는 VerificationPanel 이 그린다 — 어느 쪽이든 같은 id 라 판이 그 제목으로 이름을 읽는다
     <section className={`${s.wrap} ${panel.panel}`} aria-labelledby={`${id}-h`} data-ca-group="channel">
-      {/* 채널 소유자 확인 — 줄과 펼친 본문을 부품이 함께 그린다(시안 channel-link-verify-20261102 #acct-verified·#acct-recheck, design-rules 42절) */}
-      {/* 줄 이름 「채널 소유자 확인」이 곧 판 제목(h2) — 제목을 두 번 두지 않는다 */}
+      {/* 본인 채널 인증 — 줄과 펼친 본문을 부품이 함께 그린다(시안 channel-link-verify-20261102 #acct-verified·#acct-recheck, design-rules 42절) */}
+      {/* 줄 이름 「본인 채널 인증」이 곧 판 제목(h2) — 제목을 두 번 두지 않는다 */}
       <div className={`${s.item} ${s.inPanel}`} id="verify">
         {verification.state.name === null ? (
           // signup INV-U21: 채널이 없으면 ①②(팬꾹 링크·채널 주소)를 보이지 않고 채널 만들기로 보낸다(UX 명세 「가입 밖에서 바뀌는 것」)
           <div className={s.row}>
             <div className={s.txt}>
               <h2 className={panel.titleText} id={`${id}-h`}>
-                채널 소유자 확인
+                본인 채널 인증
               </h2>
               <span className={s.v}>내 팬꾹 만들기 전</span>
             </div>
@@ -209,7 +209,7 @@ export function CreatorAccountPage({
   const f = (name: string) => `${id}-${name}`;
   const router = useRouter();
   const toLogin = () => router.push(`/login?next=${CREATOR_ACCOUNT}`);
-  // 옛 링크 /creator/account#verify — 채널 소유자 확인은 2026-11-13 프로필 수정 채널 탭으로 옮겼다
+  // 옛 링크 /creator/account#verify — 본인 채널 인증은 2026-11-13 프로필 수정 채널 탭으로 옮겼다
   useEffect(() => {
     const moved = movedCreatorSectionHref(CREATOR_ACCOUNT, currentHashId());
     if (moved) window.location.replace(moved);

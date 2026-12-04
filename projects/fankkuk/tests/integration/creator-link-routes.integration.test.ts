@@ -192,11 +192,21 @@ describe("주소 넘기기 — 실제 페이지 응답 (개발 서버)", () => {
     expect(await plain.text()).toContain(B.name);
   });
 
-  it("INV-E5 S5b · creator-verification INV-V22 (S22b): 본인 확인 전 크리에이터의 아이디는 보통 공개 페이지(「채널 확인 전」), 옛 페이지 주소는 그 아이디로 넘긴다, 없는 아이디는 없는 페이지", async () => {
+  it("INV-E5 S5b · creator-verification INV-V22 (S22b): 채널 인증 전 크리에이터의 아이디는 보통 공개 페이지(인증 전 태그 없음, 선물 보내기 자리는 칩 「준비 중」), 옛 페이지 주소는 그 아이디로 넘긴다, 없는 아이디는 없는 페이지", async () => {
     await setHandleOk(C.login, "rt_unverified");
     const page = await open("/rt_unverified");
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("채널 확인 전");
+    const html = await page.text();
+    expect(html).toContain(C.name);
+    // 2026-12-04: 회색 태그 「채널 확인 전」은 없앴다 — 인증 표시도 없다. 아래 「비슷한 크리에이터」 줄은 다른(인증된) 크리에이터 카드라 그 앞까지만 본다
+    expect(html).toContain("similar-track");
+    const own = html.slice(0, html.indexOf("similar-track"));
+    expect(own).toContain(C.name);
+    expect(html).not.toContain("채널 확인 전");
+    expect(own).not.toContain("채널 인증 완료");
+    // 선물 보내기 자리 unverified — 로그인 전이라 「팔로우」(로그인 링크) 바로 위에 칩 「준비 중」, 보내기 화면 링크는 없다
+    expect(own).toMatch(/data-send-chip=""[^>]*>준비 중</);
+    expect(html).not.toContain(`/gifts/new?creator=${C.creatorId}`);
     const old = await open(`/creators/${C.creatorId}`);
     expect(old.status).toBe(308);
     expect(new URL(old.headers.get("location") ?? "", "http://x").pathname).toBe("/rt_unverified");

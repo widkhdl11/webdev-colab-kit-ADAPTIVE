@@ -1,5 +1,8 @@
+import { after } from "next/server";
 import { readViewer } from "@/entities/session/model/viewer";
 import { runVerificationAction } from "@/features/creator-verify/model/run-verification-action";
+import { readMailConfig } from "@/shared/api/mail/config";
+import { createMailSender } from "@/shared/api/mail/send";
 import { chooseChannelLoginVerifier } from "@/shared/api/platform-channel/login-verifier";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
@@ -19,6 +22,13 @@ export async function POST(req: Request) {
         admin: createAdminSupabase(),
         viewer,
         loginVerifier: chooseChannelLoginVerifier(process.env),
+        // INV-V25: 요청이 새로 생겼을 때만 부른다 — 운영자 알림 메일
+        getMailer: () => {
+          const mail = readMailConfig(process.env);
+          return { send: createMailSender(mail), appOrigin: mail.appOrigin };
+        },
+        // 메일 서비스가 느려도(최대 15초) 크리에이터의 요청 응답이 늦어지지 않게 응답 뒤에 보낸다
+        defer: (task) => after(task),
       },
       body,
     );

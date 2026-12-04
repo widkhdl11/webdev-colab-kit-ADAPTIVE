@@ -58,7 +58,7 @@ export function HomePage({ nickname, gifts, following, looks, faceToneByName, no
           creators={following}
           looks={looks}
           scroll
-          action={(c) => <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing variant="card" mode="save" />}
+          action={(c) => <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing variant="card" mode="save" receiverVerified={c.verified} />}
           empty={
             <EmptyCard icon="heart" text="팔로우한 크리에이터가 없습니다.">
               <p className={h.emptyAct}>

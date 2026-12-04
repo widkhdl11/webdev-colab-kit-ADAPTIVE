@@ -24,7 +24,7 @@ export function StatusTag({ status }: { status: "active" | "suspended" }) {
 export function VerificationTag({ facts }: { facts: MemberCreatorFacts }) {
   if (facts.verificationWaiting) return <span className={`${a.tag} ${a.tagWarn}`}>확인 대기</span>;
   if (facts.verified) return <span className={`${a.tag} ${a.tagBrand}`}>승인 완료</span>;
-  return <span className={a.tag}>확인 전</span>;
+  return <span className={a.tag}>채널 인증 전</span>;
 }
 
 export function SignatureTag({ facts }: { facts: MemberCreatorFacts }) {

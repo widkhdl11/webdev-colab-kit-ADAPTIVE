@@ -9,6 +9,7 @@ import { CheckIcon } from "@/entities/creator/ui/check-icon";
 import type { CalendarDate } from "@/entities/creator/model/receiving";
 import type { PublicPriceTable } from "@/entities/payment/model/price-table";
 import { receivingNotice } from "@/features/gift-register/model/receiving-notice";
+import { SENDER_REFUSAL_MESSAGE } from "@/features/gift-register/model/sender-rule";
 import { PaymentStep } from "@/features/checkout/ui/payment-step";
 import { sendGiftPhoto } from "@/features/gift-photo/api/send-gift-photo";
 import { FOLLOW_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
@@ -29,6 +30,7 @@ import s from "./gift-register-page.module.css";
 // 선물 사진(선택)을 골랐으면 등록 직후 그 주문에 올린 뒤 결제창을 연다(together INV-F2 — 서버가 열어 보고 사진 정보를 지워 저장한다).
 // 사진을 올리지 못해도 결제는 그대로 진행하고 「함께한 시간」에서 다시 올릴 수 있다고 알린다.
 // 입력 폼이 보이는 동안 PC 는 오른쪽 「보낼 선물」 칸(1~4단계), 휴대폰은 3단계 아래 합계 줄(design-rules 33절, UX 명세 docs/ux/pages/gifts-new.md). 결제창·상태 카드에는 없다.
+// creator-verification INV-V22: 주소로 채널 인증 전 크리에이터를 고르고 오면(unverifiedPick) 폼 대신 쉬는 중과 같은 안내 카드 — 보낼 수 없다는 한 줄(서버 거부 문구와 같다).
 // 맨 위 한 줄(추가분 4-4): 크리에이터 페이지에서 미리 고르고 왔으면 「{닉네임}님의 {플랫폼} 채널 소유자 확인 완료」. 플랫폼 값이 없으면 줄을 그리지 않는다.
 export function GiftRegisterPage({
   creators,
@@ -39,6 +41,7 @@ export function GiftRegisterPage({
   resumeHref = null,
   signedIn = true,
   followFirst = null,
+  unverifiedPick = null,
   today,
   returnAddress = null,
 }: {
@@ -55,6 +58,8 @@ export function GiftRegisterPage({
   signedIn?: boolean;
   /** 크리에이터 페이지에서 미리 고르고 왔는데 아직 팔로우하지 않은 사람 — 「팔로우하고 선물 보내기」를 따로 보여 준다(INV-L9). */
   followFirst?: { id: string; name: string; platform: string } | null;
+  /** 주소로 고른 사람이 채널 인증 전(INV-V22) — 미리 고르지 않고 보낼 수 없다는 안내 카드를 보인다. 「다른 크리에이터에게 보내기」를 누르면 폼으로 */
+  unverifiedPick?: { id: string; name: string; handle: string | null } | null;
   /** 한국 시간 오늘 — 서버가 정해 넘긴다(creator-receiving 계산) */
   today: CalendarDate;
   /** payment INV-M25: 팬이면 결제 단계의 반송 주소 칸(계정 ID·봉인 공개키). 크리에이터는 null */
@@ -78,12 +83,21 @@ export function GiftRegisterPage({
   const preselected = creators.find((c) => c.id === initialCreatorId);
   const preselectedNotice = receivingNotice(preselected, today);
   const [pickOther, setPickOther] = useState(false);
-  const blockedNotice = pickOther ? null : preselectedNotice;
+  // 막힌 미리 고르기 — 쉬는 중·한도(목록 안의 사람) 또는 채널 인증 전(목록 밖의 사람). 「다른 크리에이터에게 보내기」를 누르면 둘 다 닫힌다
+  const blocked =
+    pickOther || registered
+      ? null
+      : unverifiedPick
+        ? // 팔로우한 인증 전 크리에이터는 목록에도 있다(고를 수 없게) — 「다른 크리에이터」 수에서 그 사람을 뺀다
+          { creator: unverifiedPick, text: SENDER_REFUSAL_MESSAGE.unverified, others: creators.filter((c) => c.id !== unverifiedPick.id).length }
+        : preselected && preselectedNotice
+          ? { creator: preselected, text: preselectedNotice, others: creators.length - 1 }
+          : null;
   // 폼에서 지금 고른 크리에이터 — 미리 고른 사람과 다르면 맨 위 한 줄을 숨긴다(다른 크리에이터의 채널 정보는 이 화면에서 읽어 오지 않는다)
   const [pickedId, setPickedId] = useState(initialCreatorId ?? "");
   // 폼이 알린 지금 입력 — 「보낼 선물」 칸과 아래 합계 줄이 그린다
   const [draft, setDraft] = useState<RegisterDraft | null>(null);
-  const showForm = creators.length > 0 && !registered && !(blockedNotice && preselected);
+  const showForm = creators.length > 0 && !registered && !blocked;
   const ownerSource = preselected ?? followFirst;
   const ownerLine =
     pickOther || pickedId !== (initialCreatorId ?? "") || !ownerSource
@@ -121,10 +135,46 @@ export function GiftRegisterPage({
               creatorName={followFirst.name}
               signedIn={signedIn}
               className="btn btn--sm"
+              // followFirst 는 인증 완료 크리에이터만 온다(pickedOutsideList — 인증 전은 unverifiedPick 으로 간다)
+              receiverVerified
             />
           </div>
         ) : null}
-        {creators.length === 0 && !registered ? (
+        {blocked ? (
+          <div>
+            <div className={s.status} role="status">
+              <img
+                className={s.art}
+                src="/images/home/icon-gift.webp"
+                alt=""
+                aria-hidden="true"
+                width={96}
+                height={96}
+              />
+              <h2>{blocked.creator.name}님</h2>
+              <p>{blocked.text}</p>
+              {blocked.others > 0 ? (
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => setPickOther(true)}
+                >
+                  다른 크리에이터에게 보내기
+                </button>
+              ) : (
+                <Link
+                  className="btn"
+                  href={creatorPagePath({
+                    id: blocked.creator.id,
+                    handle: blocked.creator.handle ?? null,
+                  })}
+                >
+                  크리에이터 페이지로
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : creators.length === 0 && !registered ? (
           <div>
             <div className={s.status}>
               <img
@@ -169,40 +219,6 @@ export function GiftRegisterPage({
               현재 결제를 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.
             </p>
           )
-        ) : blockedNotice && preselected ? (
-          <div>
-            <div className={s.status} role="status">
-              <img
-                className={s.art}
-                src="/images/home/icon-gift.webp"
-                alt=""
-                aria-hidden="true"
-                width={96}
-                height={96}
-              />
-              <h2>{preselected.name}님</h2>
-              <p>{blockedNotice}</p>
-              {creators.length > 1 ? (
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={() => setPickOther(true)}
-                >
-                  다른 크리에이터에게 보내기
-                </button>
-              ) : (
-                <Link
-                  className="btn"
-                  href={creatorPagePath({
-                    id: preselected.id,
-                    handle: preselected.handle ?? null,
-                  })}
-                >
-                  크리에이터 페이지로
-                </Link>
-              )}
-            </div>
-          </div>
         ) : (
           // 단계 판(폼 안)이 두 단 전체 폭을 쓰고, 그 아래 입력 판 + 「보낼 선물」 칸 — 두 단 배치는 폼이 그리고 칸·합계 줄은 여기서 넘긴다(시안 gifts-new-r2-20261112)
           <RegisterForm

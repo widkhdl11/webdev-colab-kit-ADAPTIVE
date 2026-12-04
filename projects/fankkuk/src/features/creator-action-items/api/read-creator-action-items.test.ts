@@ -132,7 +132,7 @@ describe("INV-U23: 채널 확인 요청 줄(읽기)", () => {
   it("INV-U23 (S23): 채널을 만들고 요청이 없으면(확인 전) 맨 앞에 한 줄, 반려면 반려 표시가 붙은 줄", async () => {
     expect(orderNos(await read(UNVERIFIED))).toEqual(["channel_verify", "RG-1", "RG-2"]);
     const rejected = await read(UNVERIFIED, { data: [{ ...APP, status: "rejected", reason_code: "link_not_found" }], error: null });
-    expect(rejected[0]).toEqual({ kind: "channel_verify", rejected: true });
+    expect(rejected[0]).toEqual({ kind: "channel_verify", stage: "rejected" });
   });
 
   it("INV-U23 (S23b, 2026-12-04): 보안 줄이라 맨 위 — 주소가 없어도 배송지 등록보다 위", async () => {
@@ -140,8 +140,13 @@ describe("INV-U23: 채널 확인 요청 줄(읽기)", () => {
     expect(orderNos(items)).toEqual(["channel_verify", "address_register", "RG-1", "RG-2"]);
   });
 
-  it("INV-U23 (S23a, 실패경로): 확인 대기 · 확인됨 · 채널 없음에는 채널 확인 요청 줄이 없다", async () => {
-    expect(orderNos(await read(UNVERIFIED, { data: [{ ...APP, status: "posted" }], error: null }))).toEqual(["RG-1", "RG-2"]);
+  it("INV-U23 (S23c, 2026-12-04 오후): 요청을 보내 확인 대기면 줄이 남는다 — 「확인 중」", async () => {
+    const waiting = await read(UNVERIFIED, { data: [{ ...APP, status: "posted" }], error: null });
+    expect(orderNos(waiting)).toEqual(["channel_verify", "RG-1", "RG-2"]);
+    expect(waiting[0]).toEqual({ kind: "channel_verify", stage: "waiting" });
+  });
+
+  it("INV-U23 (S23a, 실패경로): 확인됨 · 채널 없음에는 채널 인증 보안 줄이 없다", async () => {
     expect(orderNos(await read(VERIFIED))).toEqual(["RG-1", "RG-2"]);
     const noChannel = await read(UNVERIFIED, undefined, { data: [{ role: "creator", nickname: null, login_id: "starlight" }], error: null });
     expect(orderNos(noChannel)).toEqual(["channel_create", "RG-1", "RG-2"]);

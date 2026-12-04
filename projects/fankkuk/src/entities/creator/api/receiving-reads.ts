@@ -21,7 +21,7 @@ function birthdayOf(r: { birthday_month: number | null; birthday_day: number | n
   return r.birthday_month !== null && r.birthday_day !== null ? { month: r.birthday_month, day: r.birthday_day } : null;
 }
 
-/** 크리에이터 id 별 공개 받는 상태. 본인 확인 전·없는 id 는 빠진다. */
+/** 크리에이터 id 별 공개 받는 상태. 공개 조건이 아니거나(채널 없음·탈퇴·이용 정지 등, INV-V22) 없는 id 는 빠진다. */
 export async function readCreatorReceiving(client: Pick<SupabaseClient, "rpc">, ids: readonly string[]): Promise<Map<string, CreatorReceiving>> {
   if (ids.length === 0) return new Map();
   const { data, error } = await client.rpc("creator_receiving", { p_ids: ids });

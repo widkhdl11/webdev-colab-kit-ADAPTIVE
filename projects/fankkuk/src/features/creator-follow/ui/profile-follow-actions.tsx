@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import s from "./follow-button.module.css";
+import { GiftIcon, GiftSendWait, ReadyChipStack } from "./gift-ready-wait";
 import { useUnfollowConfirm } from "./unfollow-dialog";
 import { useFollowSave } from "./use-follow-save";
 
@@ -17,24 +18,16 @@ import { useFollowSave } from "./use-follow-save";
 // 저장이 실패하면 버튼 묶음 바로 아래에 한 줄(읽기 프로그램에도 알린다). 저장·실패 처리는 useFollowSave(「팔로우하고 선물 보내기」와 같이 쓴다).
 // canSend=false(승인 서명 연결 전 — creator-link INV-E15, UX 명세 handle.md `unsigned`): 「팔로우」/「팔로우 중」은 그대로, 「선물 보내기」 자리에
 // 누를 수 없는 회색 배지 「승인 수단 등록 전」. 보내기 화면으로 가는 링크는 그리지 않는다.
+// receiverVerified=false(채널 인증 전 — creator-verification INV-V22, UX 명세 handle.md 2026-12-04 `unverified`, 시안 channel-verify-gift-gate-20261204 C안):
+// 팔로우 중이면 인증 완료와 같은 자리·모양의 「선물 보내기」를 옅게(누를 수 없음, 링크 없음), 팔로우 전이면 「팔로우」 — 둘 다 바로 위 가운데에 칩 「준비 중」.
+// 칩과 그 버튼을 한 묶음(ReadyChipStack)으로 둬서 버튼 폭이 바뀌어도 칩이 따라간다 — 옅은 「선물 보내기」는 GiftSendWait(다른 자리와 같은 부품).
+// 크리에이터끼리 선물 닫힘(sendClosed)이면 칩도 옅은 버튼도 없다.
 
 // 버튼 아이콘 — 꾸밈이라 읽지 않는다. 마우스를 올렸을 때의 움직임은 follow-button.module.css(사용자 「버튼 디테일 살려줘」)
 function Icon({ d }: { d: string }) {
   return (
     <svg data-icon="line" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />
-    </svg>
-  );
-}
-// 선물 상자 — 뚜껑(리본 포함)과 몸통을 나눠 그린다. 마우스를 올리면 뚜껑만 2px 열린다(follow-button.module.css .lid)
-function GiftIcon() {
-  return (
-    <svg data-icon="line" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <g className={s.lid}>
-        <path d="M3 9h18v4H3z" />
-        <path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" />
-      </g>
-      <path d="M5 13v8h14v-8M12 9v12" />
     </svg>
   );
 }
@@ -49,6 +42,7 @@ export function ProfileFollowActions({
   signedIn,
   canSend = true,
   sendClosed = false,
+  receiverVerified,
 }: {
   creatorId: string;
   creatorName: string;
@@ -60,6 +54,8 @@ export function ProfileFollowActions({
   canSend?: boolean;
   /** true = 크리에이터끼리 선물을 닫아 둔 동안(creator-gift-open) — 「선물 보내기」도 「승인 수단 등록 전」도 그리지 않고 팔로우만 */
   sendClosed?: boolean;
+  /** false = 받는 크리에이터가 채널 인증 전(INV-V22) — 「선물 보내기」를 옅게(누를 수 없음) + 위 칩 「준비 중」 */
+  receiverVerified: boolean;
 }) {
   const router = useRouter();
   const [following, setFollowing] = useState(initialFollowing);
@@ -71,26 +67,34 @@ export function ProfileFollowActions({
   // 상태가 바뀌면 누른 버튼이 사라진다 — 바뀐 뒤 초점을 옮길 자리(팔로우 → 「선물 보내기」, 팔로우 취소 → 「팔로우」)
   const focusNextRef = useRef<"gift" | "follow" | null>(null);
   const giftRef = useRef<HTMLAnchorElement>(null);
+  // 인증 전 — 팔로우 뒤 초점은 옅은 「선물 보내기」로(누를 수는 없지만 초점을 받아 칩 「준비 중」을 같이 읽어 준다)
+  const waitRef = useRef<HTMLButtonElement>(null);
   const followRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const next = focusNextRef.current;
     if (!next) return;
     focusNextRef.current = null;
-    (next === "gift" ? giftRef.current : followRef.current)?.focus();
+    (next === "gift" ? (giftRef.current ?? waitRef.current) : followRef.current)?.focus();
   }, [following]);
 
   const noSend = sendClosed ? null : <span className={s.noSend}>승인 수단 등록 전</span>;
+  // INV-V22: 인증 전이면 칩 「준비 중」을 그 자리 버튼(옅은 「선물 보내기」 또는 「팔로우」) 바로 위 가운데에 — 선물 닫힘이면 칩 없이 버튼만
+  const unverified = !receiverVerified && !sendClosed;
+  const withChip = (button: (chipId: string | undefined) => ReactNode) =>
+    unverified ? <ReadyChipStack>{(chipId) => button(chipId)}</ReadyChipStack> : button(undefined);
 
   if (!signedIn) {
     return (
       <>
-        <Link className={`btn ${s.follow}`} href="/login" aria-label={`${creatorName}님 팔로우 — 로그인 필요`}>
-          <span className={s.ico}>
-            <Icon d={PLUS} />
-          </span>
-          팔로우
-        </Link>
-        {canSend ? null : noSend}
+        {withChip((chipId) => (
+          <Link className={`btn ${s.follow}`} href="/login" aria-label={`${creatorName}님 팔로우 — 로그인 필요`} aria-describedby={chipId}>
+            <span className={s.ico}>
+              <Icon d={PLUS} />
+            </span>
+            팔로우
+          </Link>
+        ))}
+        {canSend || !receiverVerified ? null : noSend}
       </>
     );
   }
@@ -119,7 +123,10 @@ export function ProfileFollowActions({
     <>
       {following ? (
         <>
-          {canSend && !sendClosed ? (
+          {unverified ? (
+            // 인증 완료의 「선물 보내기」와 같은 모양(.btn · 선물 상자 아이콘)을 옅게 — 누름 처리·링크 없음(aria-disabled 로 초점은 남긴다)
+            <GiftSendWait creatorName={creatorName} labelClassName={lbl} buttonRef={waitRef} />
+          ) : !receiverVerified ? null : canSend && !sendClosed ? (
           <Link
             ref={giftRef}
             className={`btn ${s.gift}`}
@@ -149,14 +156,16 @@ export function ProfileFollowActions({
           </button>
         </>
       ) : (
-        <button ref={followRef} className={`btn ${s.follow}`} type="button" aria-label={`${creatorName}님 팔로우`} aria-disabled={busy} aria-busy={busy} onClick={onFollow}>
-          <span className={s.ico}>
-            <Icon d={PLUS} />
-          </span>
-          <span className={lbl}>팔로우</span>
-        </button>
+        withChip((chipId) => (
+          <button ref={followRef} className={`btn ${s.follow}`} type="button" aria-label={`${creatorName}님 팔로우`} aria-describedby={chipId} aria-disabled={busy} aria-busy={busy} onClick={onFollow}>
+            <span className={s.ico}>
+              <Icon d={PLUS} />
+            </span>
+            <span className={lbl}>팔로우</span>
+          </button>
+        ))
       )}
-      {!following && !canSend ? noSend : null}
+      {!following && !canSend && receiverVerified ? noSend : null}
       {/* 저장 실패 알림 — 늘 같은 칸(읽기 프로그램이 바뀐 글자를 읽는다). 비었을 때는 자리를 차지하지 않고, 실패하면 버튼 묶음 아래 한 줄로 보인다 */}
       <span className={failText ? s.cardNotice : "sr-only"} role="status">
         {failText}

@@ -19,7 +19,7 @@ type Props = { params: Promise<{ id: string }> };
 
 // 옛 크리에이터 페이지 주소 (creator-link INV-E5). 링크용 아이디가 있으면 링크 주소로 영구 넘기기(308),
 // 없으면 이 주소가 그대로 선물 링크 페이지다(같은 읽기·같은 화면). 찾기 노출을 껐어도 주소로는 열린다(my-account INV-A10 S10b).
-// 본인 확인 전·없는 사람은 없는 주소로 취급한다. 탈퇴한 크리에이터는 「탈퇴한 크리에이터입니다.」(approval-signature INV-S15).
+// 공개 조건이 아니거나(채널 없음·탈퇴·이용 정지 등, creator-verification INV-V22) 없는 사람은 없는 주소로 취급한다. 탈퇴한 크리에이터는 「탈퇴한 크리에이터입니다.」(approval-signature INV-S15).
 // 넘길지는 크리에이터 한 명의 공개 읽기(쿠키 없는 클라이언트) 하나로 정한다 — 넘기는 요청은 로그인 확인·헤더·나머지 읽기를 하지 않는다.
 // 같은 읽기를 미리보기 정보(generateMetadata)와 페이지가 나눠 쓴다(React cache).
 

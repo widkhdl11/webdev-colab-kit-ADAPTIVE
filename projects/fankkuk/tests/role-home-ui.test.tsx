@@ -114,19 +114,22 @@ describe("승인된 세 역할 홈", () => {
   });
 });
 
-// signup INV-U23 (2026-12-04 사용자 「A로 하자」, 시안 channel-verify-after-signup-20261204 A안): 채널 인증은 가입 뒤 보안 줄 — 연초록 면 + 방패, 맨 위
+// signup INV-U23 (2026-12-04 사용자 「A로 하자」, 시안 channel-verify-after-signup-20261204 A안): 채널 인증은 가입 뒤 보안 줄 — 연초록 면 + 방패, 맨 위.
+// 문장은 2026-12-04 오후 시안 channel-verify-gift-gate-20261204 [3] B안(제목 + 보조 한 줄)·[4](확인 대기 「확인 중」)
 describe("크리에이터 홈 — 채널 인증 보안 줄 (signup INV-U23)", () => {
-  const items = (rejected: boolean) => [{ kind: "channel_verify" as const, rejected }, { kind: "address_register" as const }];
+  const items = (stage: "idle" | "rejected" | "waiting") => [{ kind: "channel_verify" as const, stage }, { kind: "address_register" as const }];
   const rowsOf = () => [...host.querySelectorAll<HTMLAnchorElement>("ul[aria-label='지금 할 일'] > li > a")];
 
-  it("INV-U23 (S23): 맨 위 줄은 「사칭 방지를 위해 ‘본인 채널인증’을 해주세요!」 · 방패 · 초록 「인증 전」 뱃지 · 채널 탭으로", () => {
-    draw(creator({ actions: items(false), actionCount: 2 }));
+  it("INV-U23 (S23): 맨 위 줄은 제목 「사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요」 + 보조 「인증을 마쳐야 선물을 받을 수 있습니다」 · 방패 · 초록 「채널 인증 전」 뱃지 · 채널 탭으로", () => {
+    draw(creator({ actions: items("idle"), actionCount: 2 }));
     const [verify, address] = rowsOf();
     expect(verify?.dataset.security).toBe("");
-    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널인증’을 해주세요!");
+    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
+    // 보조 줄은 제목 바로 다음 칸
+    expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("인증을 마쳐야 선물을 받을 수 있습니다");
     expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
     const badge = verify?.querySelector(".tag");
-    expect(badge?.textContent).toBe("인증 전");
+    expect(badge?.textContent).toBe("채널 인증 전");
     expect(badge?.getAttribute("data-tone")).toBe("success");
     expect(verify?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");
     // 다른 줄은 보통 줄 그대로
@@ -135,10 +138,22 @@ describe("크리에이터 홈 — 채널 인증 보안 줄 (signup INV-U23)", ()
     expect(host.textContent).not.toContain("확인을 마치면 이름 옆에");
   });
 
-  it("INV-U23 (실패경로): 반려면 같은 줄에 반려 사실 한 줄 · 뱃지 「반려」", () => {
-    draw(creator({ actions: items(true), actionCount: 2 }));
+  it("INV-U23 (실패경로): 반려면 같은 제목 · 보조 자리에 반려 안내 · 뱃지 「반려」", () => {
+    draw(creator({ actions: items("rejected"), actionCount: 2 }));
     const [verify] = rowsOf();
+    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
+    expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요");
     expect(verify?.querySelector(".tag")?.textContent).toBe("반려");
-    expect(verify?.textContent).toContain("지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요");
+  });
+
+  it("INV-U23 (S23c): 요청을 보내 확인 대기면 제목 「본인 채널 인증 확인 중」 · 보조 「확인이 끝나면 선물을 받을 수 있습니다」 · 뱃지 「확인 중」, 같은 보안 줄 모양·같은 곳으로", () => {
+    draw(creator({ actions: items("waiting"), actionCount: 2 }));
+    const [verify] = rowsOf();
+    expect(verify?.dataset.security).toBe("");
+    expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
+    expect(verify?.querySelector("b")?.textContent).toBe("본인 채널 인증 확인 중");
+    expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("확인이 끝나면 선물을 받을 수 있습니다");
+    expect(verify?.querySelector(".tag")?.textContent).toBe("확인 중");
+    expect(verify?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");
   });
 });

@@ -103,7 +103,7 @@ describe("프로필 수정 — 세 탭 (2026-12-03 꾸미기 탭 더함 · 11-13
     expect([...host.querySelectorAll("[data-x]")].map((el) => el.getAttribute("data-x"))).toEqual(["look"]);
   });
 
-  it("채널 탭 — 넘겨받은 채널 구역(팬꾹 링크·채널 소유자 확인·공지 이미지)만, 배경 사진·태그·찾기 노출·저장 판·미리보기는 없다", async () => {
+  it("채널 탭 — 넘겨받은 채널 구역(팬꾹 링크·본인 채널 인증·공지 이미지)만, 배경 사진·태그·찾기 노출·저장 판·미리보기는 없다", async () => {
     await render({ tab: "channel", lookSections: <p data-x="look">꾸미기 구역</p>, lookPreview: <aside data-x="card-preview">카드</aside>, channelSections: <p data-x="channel">채널 구역</p> });
     expect([...host.querySelectorAll("[data-x]")].map((el) => el.getAttribute("data-x"))).toEqual(["channel"]);
     for (const id of ["pe-bg", "pe-find", "pe-name", "pe-bio", "pe-photo"]) expect(host.querySelector(`#${id}`)).toBeNull();

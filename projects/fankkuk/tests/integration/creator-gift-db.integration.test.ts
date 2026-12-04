@@ -116,27 +116,27 @@ describe("앱 서버의 관계 읽기 — DB 함수를 부르지 않고 표로 �
   const read = () => createCreatorRelationReader(adminClient());
 
   it("INV-L8: 자기 자신이면 receiverIsSelf", async () => {
-    expect(await read()(HARU_PROFILE, HARU_PAGE)).toEqual({ receiverIsSelf: true, senderFollows: false });
+    expect(await read()(HARU_PROFILE, HARU_PAGE)).toEqual({ receiverIsSelf: true, senderFollows: false, receiverVerified: true });
   });
 
   it("INV-L9: 보내는 쪽 팔로우만 센다 — 받는 쪽이 보내는 쪽을 팔로우한 것은 아니다", async () => {
-    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false });
+    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false, receiverVerified: true });
     follow(MOMO_PROFILE, HARU_PAGE);
-    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false });
+    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false, receiverVerified: true });
     follow(HARU_PROFILE, MOMO_PAGE);
-    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: true });
+    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: true, receiverVerified: true });
   });
 
   it("INV-L9: 팬도 같은 판정 — 팔로우 없음 / 있음", async () => {
-    expect(await read()(SEED.otherFanId, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false });
+    expect(await read()(SEED.otherFanId, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false, receiverVerified: true });
     follow(SEED.otherFanId, MOMO_PAGE);
-    expect(await read()(SEED.otherFanId, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: true });
+    expect(await read()(SEED.otherFanId, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: true, receiverVerified: true });
   });
 
   it("INV-L9: 다른 크리에이터를 팔로우한 것은 세지 않는다", async () => {
     follow(HARU_PROFILE, NO_ACCOUNT_PAGE);
     follow(MOMO_PROFILE, NO_ACCOUNT_PAGE);
-    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false });
+    expect(await read()(HARU_PROFILE, MOMO_PAGE)).toEqual({ receiverIsSelf: false, senderFollows: false, receiverVerified: true });
   });
 
   it("없는 크리에이터면 null", async () => {

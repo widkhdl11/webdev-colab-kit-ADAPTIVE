@@ -52,7 +52,7 @@ describe("옮겨진 칸의 옛 주소 — 지금 자리로 (2026-11-13 재분류
     expect(movedCreatorSectionHref("/creator/settings", "gift-link")).toBe("/creator/profile?tab=channel#link");
     expect(movedCreatorSectionHref("/creator/settings", "days")).toBe("/creator/profile#days");
   });
-  it("알림 설정(옛 계정 설정)의 채널 소유자 확인은 채널 탭으로", () => {
+  it("알림 설정(옛 계정 설정)의 본인 채널 인증은 채널 탭으로", () => {
     expect(movedCreatorSectionHref("/creator/account", "verify")).toBe("/creator/profile?tab=channel#verify");
   });
   it("지금 그 화면에 있는 칸·없앤 칸·빈 값은 그대로(null) — 다른 화면의 같은 이름과 섞이지 않는다", () => {

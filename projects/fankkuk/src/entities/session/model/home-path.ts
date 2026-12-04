@@ -22,14 +22,14 @@ export const CREATOR_PROFILE_EDIT = "/creator/profile";
 export const CREATOR_SETTINGS = "/creator/settings";
 /** 크리에이터 승인 서명 연결하기(approval-signature INV-S16) — 계정 설정(옛 상세 설정)의 「승인 서명」 줄이 여는 화면(장애 대비 길로 가입한 크리에이터의 첫 연결·다시 연결, signup INV-U20). */
 export const CREATOR_SIGNATURE_LINK = CREATOR_SIGNATURE_LINK_PATH;
-/** 크리에이터 알림 설정(옛 계정 설정 — 주소는 그대로). 2026-11-13 재분류로 알림만 남았다 — 보안·회원 탈퇴는 계정 설정(/creator/settings), 채널 소유자 확인은 프로필 수정 채널 탭. */
+/** 크리에이터 알림 설정(옛 계정 설정 — 주소는 그대로). 2026-11-13 재분류로 알림만 남았다 — 보안·회원 탈퇴는 계정 설정(/creator/settings), 본인 채널 인증은 프로필 수정 채널 탭. */
 export const CREATOR_ACCOUNT = "/creator/account";
 
 /**
  * 크리에이터 프로필 수정의 세 탭(2026-11-13 재분류 — UX 명세 creator-profile, 같은 날 「계정」 탭을 없앰 · 2026-12-03 꾸미기 탭 더함). 탭은 주소의 ?tab= 로 싣는다 —
  * 없거나 모르는 값(옛 ?tab=account 포함)이면 프로필 탭. 다른 화면의 안내 링크(팬마크·링크 주소 등)가 원하는 탭을 바로 연다.
  * 2026-12-03 「꾸미기」(look) 탭을 더해 세 탭 — 채널 탭에 섞여 있던 팬꾹 안 꾸미기(배경 사진·태그·팬덤·링크 미리보기 이미지)를 옮겼다
- * (UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1). 채널 탭은 팬꾹 링크 → 채널 소유자 확인 → 공지 이미지.
+ * (UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1). 채널 탭은 팬꾹 링크 → 본인 채널 인증 → 공지 이미지.
  */
 export const CREATOR_PROFILE_TABS = ["profile", "look", "channel"] as const;
 export type CreatorProfileTab = (typeof CREATOR_PROFILE_TABS)[number];
@@ -45,7 +45,7 @@ export function creatorProfileTabHref(tab: CreatorProfileTab): string {
 
 /**
  * 다른 화면으로 옮겨진 칸의 옛 주소(화면 + #칸) → 지금 주소. 옮겨지지 않은 칸·없앤 칸(X 공유 설정 #thanks·#reply)은 null — 그 화면에 그대로 둔다.
- * 북마크·예전 안내 링크가 빈 자리로 열리지 않게 한다. 옮긴 날: 팬덤·선물 링크·채널 소유자 확인 2026-11-13 재분류, 생일과 기념일 2026-11-14.
+ * 북마크·예전 안내 링크가 빈 자리로 열리지 않게 한다. 옮긴 날: 팬덤·선물 링크·본인 채널 인증 2026-11-13 재분류, 생일과 기념일 2026-11-14.
  */
 const MOVED_SECTIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [CREATOR_SETTINGS]: {

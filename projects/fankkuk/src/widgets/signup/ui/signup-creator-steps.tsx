@@ -16,7 +16,7 @@ import s from "./signup.module.css";
 // 계정은 3단계에서 만들어졌다 — 여기는 로그인한 크리에이터로 진행한다. 지난 단계는 표시만 하고 돌아가지 않는다(계정이 이미 있다). 「이전」은 두지 않는다.
 // 4단계(배송지 등록)는 건너뛰는 버튼이 없다 — 저장하면 5단계로(signup-address-step).
 // 5단계: 채널이 없으면(닉네임 없음, channel_new) 채널 만들기 칸과 「나중에 하기 | 가입 완료(꺼짐)」. 만든 뒤(channel_made)에는 요약 한 줄과 켜진 「가입 완료」만.
-// 채널 인증(채널 소유자 확인)은 2026-12-04 가입에서 빠졌다 — 선택이고, 가입 뒤 「지금 할 일」 맨 위 보안 줄에서 한다(signup INV-U23, 시안 channel-verify-after-signup-20261204).
+// 본인 채널 인증은 2026-12-04 가입에서 빠졌다 — 가입 뒤 「지금 할 일」 맨 위 보안 줄에서 한다. 선물은 인증을 마친 뒤부터 받는다(creator-verification INV-V22)(signup INV-U23, 시안 channel-verify-after-signup-20261204).
 
 const STEPS = ["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"] as const;
 const STEP_PATH = CREATOR_CHANNEL_CREATE_PATH;

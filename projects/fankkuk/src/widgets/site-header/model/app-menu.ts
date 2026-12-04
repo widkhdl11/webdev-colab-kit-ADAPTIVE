@@ -139,7 +139,7 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
  * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 맨 위에 묶음 없는 단독 칸.
  * 2026-12-03 「설정」 묶음 맨 앞에서 뺐다(UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1) — 공개 페이지는 설정이 아니다.
  * 자리는 「기본」 묶음 제목 위 — 바로 아래 묶음 제목·구분선이 있어 어느 묶음에도 붙어 보이지 않는다(본체 결정, 되돌리기 쉬움).
- * 없으면(본인 확인 전·읽기 실패) 칸이 없고 메뉴는 CREATOR_APP_MENU 그대로다.
+ * 없으면(공개 페이지 없음·읽기 실패) 칸이 없고 메뉴는 CREATOR_APP_MENU 그대로다.
  */
 export function creatorAppMenu(myPageHref: string | null): readonly AppMenuGroup[] {
   if (!myPageHref) return CREATOR_APP_MENU;
@@ -154,7 +154,7 @@ export const ACCOUNT_HREF = { fan: FAN_ACCOUNT_SETTINGS, creator: CREATOR_ACCOUN
 /** 팬 프로필 수정 화면(my-account INV-A12, design-rules 12절) — 사이드바 위 메뉴 칸이 아니라 이름 메뉴와 홈 프로필 구간에서 간다(시안 v21-addendum3). */
 export const FAN_PROFILE_EDIT_HREF = FAN_PROFILE_EDIT;
 
-/** 아래 이름 메뉴의 링크(로그아웃 위). 팬은 시안대로 「프로필 수정」·「계정 설정」, 크리에이터는 「알림 설정」 하나(2026-11-13 재분류 — 옛 계정 설정 화면, 주소 그대로. 보안·회원 탈퇴는 「계정 설정」, 채널 소유자 확인은 프로필 수정 채널 탭으로). */
+/** 아래 이름 메뉴의 링크(로그아웃 위). 팬은 시안대로 「프로필 수정」·「계정 설정」, 크리에이터는 「알림 설정」 하나(2026-11-13 재분류 — 옛 계정 설정 화면, 주소 그대로. 보안·회원 탈퇴는 「계정 설정」, 본인 채널 인증은 프로필 수정 채널 탭으로). */
 export const ACCOUNT_MENU: Record<"fan" | "creator", readonly { label: string; href: string }[]> = {
   fan: [
     { label: "프로필 수정", href: FAN_PROFILE_EDIT_HREF },

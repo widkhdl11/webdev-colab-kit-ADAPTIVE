@@ -6,6 +6,7 @@
 > - 가입 환영 메일: `src/features/signup/lib/signup-mail.ts`
 > - 이메일 변경 안내(예전 주소로): `src/features/account-edit/lib/email-changed-mail.ts`
 > - 메일 끝 안내(알림 설정·1:1 문의 링크): `src/shared/config/mail-footer.ts`
+> - 채널 인증 요청 알림(운영자에게): `src/features/creator-verify/lib/verification-request-mail.ts` (creator-verification INV-V25 — 받는 주소는 사이트 정보의 고객센터 이메일)
 > - 알림 메일 전부: `src/features/notification-dispatch/lib/notification-body.ts` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 `alimtalk-templates.md`)
 >
 > 메일은 텍스트판과 HTML판을 함께 보낸다(`src/shared/api/mail/compose.ts`). 이 문서는 텍스트판이고, HTML판은 같은 내용에서 링크 이름(「선물 보기」「계정 설정」「1:1 문의」 등)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 보내는 사람·답장 주소는 `src/shared/api/mail/config.ts`.
@@ -71,6 +72,22 @@ https://fankkuk.com/support#inquiry-title
 
 궁금한 점은 1:1 문의로 남겨 주세요.
 https://fankkuk.com/support#inquiry-title
+```
+
+## 운영자 메일
+
+### 채널 인증 요청 알림 — 운영자에게
+
+- 제목: [팬꾹 운영] 채널 인증 요청 — 하루
+
+```
+채널 인증 요청이 새로 들어왔습니다.
+
+닉네임: 하루
+플랫폼: 유튜브
+
+크리에이터 확인 열기
+https://fankkuk.com/admin/creators
 ```
 
 ## 알림 메일

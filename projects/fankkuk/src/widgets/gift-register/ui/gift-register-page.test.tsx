@@ -33,10 +33,10 @@ const PRICES: PublicPriceTable = {
   medium: { priceKrw: 12000, revgiftPriceKrw: 10000, returnShippingKrw: 5000 },
   large: { priceKrw: 15000, revgiftPriceKrw: 13000, returnShippingKrw: 6500 },
 };
-const HARU: CreatorOption = { id: "11111111-1111-4111-8111-111111111111", name: "하루", platform: "유튜브", approvalMinutes: null };
-const DAL: CreatorOption = { id: "22222222-2222-4222-8222-222222222222", name: "달", platform: "치지직", approvalMinutes: null };
+const HARU: CreatorOption = { id: "11111111-1111-4111-8111-111111111111", name: "하루", platform: "유튜브", approvalMinutes: null, verified: true };
+const DAL: CreatorOption = { id: "22222222-2222-4222-8222-222222222222", name: "달", platform: "치지직", approvalMinutes: null, verified: true };
 const TODAY = { year: 2026, month: 10, day: 14 };
-const LINE = "하루님의 유튜브 채널 소유자 확인 완료";
+const LINE = "하루님의 유튜브 채널 인증 완료";
 
 const render = (initialCreatorId: string) =>
   act(() =>
@@ -66,6 +66,52 @@ describe("GiftRegisterPage — 맨 위 「채널 소유자 확인 완료」 한 
     expect(header()?.textContent).not.toContain("채널 소유자 확인 완료");
     act(() => radio(HARU.id)?.click());
     expect(header()?.textContent).not.toContain("채널 소유자 확인 완료");
+  });
+});
+
+// creator-verification INV-V22: 주소(?creator=)로 인증 전 크리에이터를 고르고 와도 미리 골라지지 않는다 — 보낼 수 없다는 안내 카드(쉬는 중 카드와 같은 자리)
+describe("INV-V22: 인증 전 크리에이터를 주소로 고르고 온 화면", () => {
+  const SODAM = { id: "33333333-3333-4333-8333-333333333333", name: "소담", handle: "sodam" };
+  const UNVERIFIED_TEXT = "채널 인증을 마친 크리에이터에게만 선물을 보낼 수 있습니다.";
+  const renderPick = (creators: CreatorOption[], followFirst: { id: string; name: string; platform: string } | null = null) =>
+    act(() => root.render(<GiftRegisterPage creators={creators} prices={PRICES} initialCreatorId="" clientKey="" today={TODAY} unverifiedPick={SODAM} followFirst={followFirst} />));
+  const status = () => host.querySelector('[role="status"]');
+
+  it("INV-V22: 폼 대신 「소담님」 + 보낼 수 없는 이유 한 줄, 「팔로우하고 선물 보내기」·채널 확인 줄·라디오 없음", () => {
+    renderPick([HARU, DAL]);
+    expect(status()?.querySelector("h2")?.textContent).toBe("소담님");
+    expect(status()?.querySelector("p")?.textContent).toBe(UNVERIFIED_TEXT);
+    expect(host.querySelector('input[type="radio"]')).toBeNull();
+    expect(host.textContent).not.toContain("팔로우하고 선물 보내기");
+    expect(header()?.querySelector("p")).toBeNull();
+  });
+
+  it("INV-V22: 「다른 크리에이터에게 보내기」를 누르면 안내가 닫히고 아무도 고르지 않은 폼이 열린다", () => {
+    renderPick([HARU, DAL]);
+    const other = [...host.querySelectorAll("button")].find((b) => b.textContent === "다른 크리에이터에게 보내기")!;
+    act(() => other.click());
+    expect(host.textContent).not.toContain(UNVERIFIED_TEXT);
+    expect(radio(HARU.id)?.checked).toBe(false);
+    expect(radio(DAL.id)?.checked).toBe(false);
+  });
+
+  it("INV-V22: 팔로우한 인증 전 크리에이터는 목록에도 있다 — 「다른 크리에이터에게 보내기」는 그 사람을 빼고 세고, 열린 폼에서 그 사람은 고를 수 없다", () => {
+    const sodamOption: CreatorOption = { ...SODAM, platform: "유튜브", approvalMinutes: null, verified: false };
+    renderPick([sodamOption]);
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "크리에이터 페이지로")?.getAttribute("href")).toBe("/sodam");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "다른 크리에이터에게 보내기")).toBe(false);
+    renderPick([sodamOption, HARU]);
+    const other = [...host.querySelectorAll("button")].find((b) => b.textContent === "다른 크리에이터에게 보내기")!;
+    act(() => other.click());
+    expect(radio(SODAM.id)?.disabled).toBe(true);
+    expect(radio(HARU.id)?.disabled).toBe(false);
+  });
+
+  it("INV-V22 (실패경로): 보낼 사람이 없으면 그 크리에이터 페이지로 가는 링크", () => {
+    renderPick([]);
+    const link = [...host.querySelectorAll("a")].find((a) => a.textContent === "크리에이터 페이지로");
+    expect(link?.getAttribute("href")).toBe("/sodam");
+    expect(host.textContent).not.toContain("팔로우한 크리에이터가 없습니다");
   });
 });
 

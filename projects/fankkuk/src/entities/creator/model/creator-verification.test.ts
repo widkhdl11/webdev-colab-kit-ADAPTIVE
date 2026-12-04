@@ -179,12 +179,12 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
   });
 
   it("INV-V15·V19: 상태 뱃지 — 확인 전·확인 대기·반려·신청 마감·확인 완료·링크 확인 필요(시안 42절), 남은 횟수 글자는 없다", () => {
-    expect(PANEL_STAGE_TAG.link_needed).toEqual({ label: "확인 전", tone: "state" });
-    expect(PANEL_STAGE_TAG.idle).toEqual({ label: "확인 전", tone: "state" });
-    expect(PANEL_STAGE_TAG.waiting).toEqual({ label: "확인 대기", tone: "wait" });
+    expect(PANEL_STAGE_TAG.link_needed).toEqual({ label: "채널 인증 전", tone: "state" });
+    expect(PANEL_STAGE_TAG.idle).toEqual({ label: "채널 인증 전", tone: "state" });
+    expect(PANEL_STAGE_TAG.waiting).toEqual({ label: "확인 중", tone: "wait" });
     expect(PANEL_STAGE_TAG.rejected).toEqual({ label: "반려", tone: "rej" });
     expect(PANEL_STAGE_TAG.locked).toEqual({ label: "신청 마감", tone: "off" });
-    expect(PANEL_STAGE_TAG.verified).toEqual({ label: "확인 완료", tone: "ok" });
+    expect(PANEL_STAGE_TAG.verified).toEqual({ label: "채널 인증 완료", tone: "ok" });
     expect(PANEL_STAGE_TAG.recheck_missing).toEqual({ label: "링크 확인 필요", tone: "warn" });
   });
 
@@ -244,9 +244,9 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
     expect(after.text).not.toMatch(/[0-9]+월/);
   });
 
-  it("INV-V20: 다시 확인을 요청했으면 버튼 대신 「채널 확인을 다시 요청했습니다 · ○월 ○일」(서울 날짜)", () => {
+  it("INV-V20: 다시 확인을 요청했으면 버튼 대신 「채널 인증을 다시 요청했습니다 · ○월 ○일」(서울 날짜)", () => {
     expect(recheckNotice({ graceUntil: "2026-11-16T03:00:00Z", recheckRequestedAt: "2026-11-03T15:30:00Z" }, "2026-11-04T00:00:00Z").requested).toBe(
-      "채널 확인을 다시 요청했습니다 · 11월 4일",
+      "채널 인증을 다시 요청했습니다 · 11월 4일",
     );
   });
 

@@ -3,9 +3,11 @@ import { z } from "zod";
 import { CHANNEL_REQUIRED_CODE, CHANNEL_REQUIRED_MESSAGE } from "@/entities/creator/model/channel-profile";
 import { CHANNEL_URL_MESSAGE, parseChannelUrl } from "@/entities/creator/model/channel-url";
 import type { Viewer } from "@/entities/session/model/viewer";
+import { MailError, type SendMail } from "@/shared/api/mail/send";
 import type { ChannelLoginVerifier } from "@/shared/api/platform-channel/login-verifier";
 import { MESSAGE_FORBIDDEN, MESSAGE_NOT_FOUND } from "@/shared/lib/http/pg-error-reply";
 import type { JsonReply } from "@/shared/lib/http/private-json";
+import { buildVerificationRequestMail } from "../lib/verification-request-mail";
 
 // 크리에이터의 채널 확인 처리 — 앱 서버 (creator-verification INV-V1·V2·V4·V14·V17·V20).
 // 2026-11-02 「팬꾹 링크 게시 확인」으로 바뀌었다 — 요청은 바로 확인 대기, 인증 코드·코드 자동 확인은 없다.
@@ -14,12 +16,17 @@ import type { JsonReply } from "@/shared/lib/http/private-json";
 // - request·withdraw·recheck_request: 로그인한 사람의 세션 클라이언트로 DB 함수를 부른다(DB 가 그 토큰의 사람으로 처리한다).
 // - login (INV-V14): 로그인 창구가 답한 채널로 관리자 키 전용 로그인 확인 함수를 부른다. 채널 키는 창구의 답이다.
 // 창구가 없으면(운영 — 외부 연결 전) 로그인 확인은 거부된다(503).
+// - INV-V25: request 로 요청 줄이 새로 생겼을 때만 운영자에게 메일 한 통. 실패는 삼키고 응답은 그대로다.
 
 export type VerificationActionDeps = {
   session: Pick<SupabaseClient, "rpc">;
   admin: Pick<SupabaseClient, "rpc">;
   viewer: Viewer | null;
   loginVerifier: ChannelLoginVerifier | null;
+  /** INV-V25: 운영자 알림 메일 — 요청이 생겼을 때만 부른다(설정을 못 읽으면 던진다) */
+  getMailer: () => { send: SendMail; appOrigin: string };
+  /** INV-V25: 응답 뒤로 미루는 자리(라우트는 next/server 의 after) — 있으면 요청 응답이 메일 발송을 기다리지 않는다. 없으면 기다린다(실패는 어느 쪽이든 삼킨다). */
+  defer?: (task: () => Promise<void>) => void;
 };
 
 const channelUrl = z.string().max(300);
@@ -91,6 +98,35 @@ async function recordRefusal(deps: VerificationActionDeps, code: string): Promis
   }
 }
 
+/**
+ * INV-V25: 요청이 새로 생겼음을 운영자에게 알린다 — 닉네임·플랫폼·관리자 화면 주소만.
+ * 메일을 못 보내도 요청은 이미 생겼으므로 응답을 바꾸지 않는다(던지지 않는다). 기록은 오류 코드만.
+ * 기다리는 시간은 발송기의 시간 제한(shared/api/mail/send.ts)까지다 — 가입 환영 메일과 같다.
+ */
+/** 요청 함수(request_creator_verification)가 돌려준 줄 중 메일에 쓰는 두 칸 — 신뢰 경계 밖이라 꼴을 본다. 칸이 없거나 꼴이 다르면 그 칸만 버린다(메일은 보낸다) */
+const createdRowSchema = z.object({
+  platform: z.string().optional().catch(undefined),
+  application_id: z.string().optional().catch(undefined),
+});
+
+async function notifyOperator(deps: VerificationActionDeps, platform: string, data: unknown): Promise<void> {
+  try {
+    const mailer = deps.getMailer();
+    const parsed = createdRowSchema.safeParse(data);
+    const row = parsed.success ? parsed.data : {};
+    await mailer.send(
+      buildVerificationRequestMail({
+        nickname: deps.viewer?.nickname ?? "",
+        platform: row.platform ?? platform,
+        appOrigin: mailer.appOrigin,
+        applicationId: row.application_id ?? null,
+      }),
+    );
+  } catch (e) {
+    console.error(`채널 인증 요청 운영자 메일을 보내지 못했다: ${e instanceof MailError ? e.code : "config_or_unknown"}`);
+  }
+}
+
 async function sessionCall(deps: VerificationActionDeps, fn: string, args: Record<string, unknown>): Promise<JsonReply> {
   const { error } = await deps.session.rpc(fn, args);
   return error ? errorReply(error.code) : OK;
@@ -110,8 +146,13 @@ export async function runVerificationAction(deps: VerificationActionDeps, body: 
         await recordRefusal(deps, `url_${parsed.reason}`);
         return { status: 400, body: { message: CHANNEL_URL_MESSAGE[parsed.reason] } };
       }
-      const { error } = await deps.session.rpc("request_creator_verification", { p_channel_url: parsed.channel.channelUrl });
-      if (!error) return OK;
+      const { data, error } = await deps.session.rpc("request_creator_verification", { p_channel_url: parsed.channel.channelUrl });
+      if (!error) {
+        const notify = () => notifyOperator(deps, parsed.channel.platform, data);
+        if (deps.defer) deps.defer(notify);
+        else await notify();
+        return OK;
+      }
       // 거절 코드는 DB 의 오류 코드(FKV… · 22023 …)만 — 코드가 없으면 기록하지 않는다
       if (error.code && /^[A-Za-z0-9_]{1,40}$/.test(error.code)) await recordRefusal(deps, error.code);
       return errorReply(error.code);

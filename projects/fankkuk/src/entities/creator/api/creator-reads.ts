@@ -25,7 +25,7 @@ const rowSchema = z.object({
   photo_path: z.string().nullable(),
   // creator-link INV-E13: 테마 색(저장 칸 퍼스널 컬러, 공개 값). 아래에서 꼴(#RRGGBB 대문자)을 거른다 — 아니면 기본 모양
   personal_color: z.string().nullable().optional(),
-  // creator-verification INV-V22: 채널 소유자 확인을 마쳤는지 — 표시와 찾기 순서에만. 칸이 없으면 형식 오류(짐작하지 않는다)
+  // creator-verification INV-V22: 본인 채널 인증을 마쳤는지 — 인증 표시·찾기 순서·선물 받기(2026-12-04)에 쓴다. 칸이 없으면 형식 오류(짐작하지 않는다)
   verified: z.boolean(),
 });
 

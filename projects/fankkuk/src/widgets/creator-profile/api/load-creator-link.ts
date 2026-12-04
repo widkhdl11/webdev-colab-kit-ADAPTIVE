@@ -16,6 +16,7 @@ import { followModeOf } from "@/features/creator-follow/model/follow-mode";
 import { sendAvailabilityOf, sendOnLinkPage } from "@/features/gift-register/model/sender-rule";
 import type { CreatorProfilePageProps } from "../ui/creator-profile-page";
 import { readMyReplyCardsFor } from "./my-reply-cards";
+import { readSelfVerifyWaiting } from "./self-verify-waiting";
 
 // 선물 링크 페이지 한 장의 읽기 (creator-link INV-E5·E7·E8). 링크 주소(/{아이디})와 옛 페이지 주소(/creators/{id})가 같이 쓴다 — 같은 페이지다.
 // 읽는 것은 모두 공개 읽기 함수다: 크리에이터 한 명(creator_by_id — 공개 이름·아이디·사진 경로·소개·태그·승인 시간),
@@ -28,6 +29,7 @@ import { readMyReplyCardsFor } from "./my-reply-cards";
 // 팬덤 이름과 확인된 채널(플랫폼·채널 키·주소·확인 날짜, 추가분 4-1·4-3), 배경사진·팬덤 심볼·미리보기 고르기(「내 팬꾹 꾸미기」)도
 // 공개 읽기 함수(creator_link_extras)로 읽는다 — 운영자 메모·인증 코드·심볼 권리 확인 시각은 그 함수가 돌려주지 않는다.
 // 승인 서명 연결 여부는 참/거짓 하나만 읽는다(creator_signature_linked — creator-link INV-E15). 등록 정보는 읽지 않는다.
+// 본인 페이지(self)일 때만 내 채널 인증 확인 단계를 크리에이터 본인용 읽기로 읽는다(배지 「채널 인증 확인 중」 하나 — self-verify-waiting).
 // 주소·주문·운송장·팬 목록·열람 건수를 읽는 함수는 부르지 않는다(INV-E7). 본인 확인 전·없는 크리에이터는 null(없는 페이지).
 
 /** 「이런 크리에이터도 있어요」 줄에 보이는 수(시안 6명). */
@@ -73,7 +75,10 @@ export async function loadCreatorLinkPage(input: {
   const today = kstToday(new Date());
   const receivingOf = receiving.get(creatorId) ?? null;
   const resting = restingNotice(receivingOf?.resumeOn ?? null, today) !== null;
-  const send = sendOnLinkPage(sendAvailabilityOf({ viewerRole: viewer?.role ?? null, creatorId, ownCreatorId, following: creator.following }), resting, linked);
+  // creator-verification INV-V22: 인증 전이면 선물 보내기 대신 unverified(팔로우는 그대로) — 값은 공개 읽기(creator_by_id)의 확인됨
+  const send = sendOnLinkPage(sendAvailabilityOf({ viewerRole: viewer?.role ?? null, creatorId, ownCreatorId, following: creator.following }), { resting, linked, verified: creator.verified });
+  // 본인 페이지일 때만 내 확인 단계를 읽는다(크리에이터 본인용 읽기) — 확인 대기면 「내 팬꾹」 옆 배지 「채널 인증 확인 중」
+  const selfVerifyWaiting = send === "self" ? await readSelfVerifyWaiting(client) : false;
   return {
     props: {
       creator: { ...creator, photoUrl: creatorPhotoUrl(photoBase, creator.photoPath) },
@@ -84,6 +89,7 @@ export async function loadCreatorLinkPage(input: {
       })),
       followMode: followModeOf(viewer, { creatorId, ownCreatorId }),
       sendClosed: !giftSendOpenFor(viewer),
+      selfVerifyWaiting,
       send,
       prices,
       prohibited,

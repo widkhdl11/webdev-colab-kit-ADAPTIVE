@@ -262,15 +262,17 @@ describe("INV-U22: 배송지 등록 줄", () => {
 describe("INV-U23: 채널 확인 요청 줄", () => {
   it("INV-U23 (S23): 요청이 필요하면 한 줄 — 보안 줄이라 맨 앞(2026-12-04), 그 뒤 배송지 등록 · 카카오톡 인증 알림 연결", () => {
     const base = withSignatureLinkItem([], false);
-    expect(withChannelVerifyItem(withAddressRegisterItem(base, false), { rejected: false }).map((i) => i.kind)).toEqual(["channel_verify", "address_register", "signature_link"]);
-    expect(withChannelVerifyItem([], { rejected: true })).toEqual([{ kind: "channel_verify", rejected: true }]);
+    expect(withChannelVerifyItem(withAddressRegisterItem(base, false), { stage: "idle" }).map((i) => i.kind)).toEqual(["channel_verify", "address_register", "signature_link"]);
+    expect(withChannelVerifyItem([], { stage: "rejected" })).toEqual([{ kind: "channel_verify", stage: "rejected" }]);
+    // S23c: 확인 대기도 같은 자리에 한 줄(2026-12-04 오후)
+    expect(withChannelVerifyItem([], { stage: "waiting" })).toEqual([{ kind: "channel_verify", stage: "waiting" }]);
   });
   it("INV-U23 (S23a, 실패경로): 필요 없으면(null) 줄을 더하지 않는다", () => {
     expect(withChannelVerifyItem(withSignatureLinkItem([], false), null).map((i) => i.kind)).toEqual(["signature_link"]);
   });
   it("INV-U23: 계정 줄과 같은 판에 들어가고, 누르면 프로필 「채널」 탭으로 간다", () => {
-    expect(splitBoards([{ kind: "channel_verify", rejected: false }]).received.map((i) => i.kind)).toEqual(["channel_verify"]);
-    expect(creatorActionHref({ kind: "channel_verify", rejected: false })).toBe(CREATOR_CHANNEL_VERIFY_PATH);
+    expect(splitBoards([{ kind: "channel_verify", stage: "idle" }]).received.map((i) => i.kind)).toEqual(["channel_verify"]);
+    expect(creatorActionHref({ kind: "channel_verify", stage: "waiting" })).toBe(CREATOR_CHANNEL_VERIFY_PATH);
     expect(CREATOR_CHANNEL_VERIFY_PATH).toBe("/creator/profile?tab=channel#verify");
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OfficeParcel } from "@/entities/parcel/model/office-parcel";
 import type { ExpiryDue, RevgiftShare, UnmatchedParcel } from "@/entities/parcel/model/office-lists";
 import type { AdminInquiry } from "@/entities/inquiry/model/admin-inquiry";
+import { adminVerificationTables, type AdminVerification } from "@/entities/creator/model/creator-verification";
 import type { PaymentRow } from "@/entities/payment/model/payment-rows";
 import { ADMIN_LIST_LIMIT, buildDashboardTiles, type DashboardSources, type Loaded } from "./dashboard-tiles";
 
@@ -17,11 +18,13 @@ const inquiry = (status: AdminInquiry["status"], createdAt: string) => ({ status
 const payment = (status: PaymentRow["refund"]["status"]) => ({ refund: { status, amountKrw: null, error: null } }) as PaymentRow;
 const share = (reply: RevgiftShare["reply"], deadlineAt: string) => ({ reply, deadlineAt }) as RevgiftShare;
 const due = () => ({}) as ExpiryDue;
+const verification = (status: AdminVerification["status"]) => ({ status, method: "link", loginId: "haru", channelUrl: "u", usedCount: 0 }) as AdminVerification;
 
 const empty: DashboardSources = {
   parcels: ok([]),
   held: ok([]),
   inquiries: ok([]),
+  verifications: ok([]),
   payments: ok([]),
   shares: ok([]),
   expiry: ok([]),
@@ -34,9 +37,9 @@ const tile = (sources: DashboardSources, key: string) => {
 };
 
 describe("buildDashboardTiles", () => {
-  it("칸 여덟 개가 늘 같은 순서로 나온다 — 0건이어도 숨기지 않는다", () => {
+  it("칸 아홉 개가 늘 같은 순서로 나온다 — 0건이어도 숨기지 않는다", () => {
     const tiles = buildDashboardTiles(empty, NOW);
-    expect(tiles.map((t) => t.key)).toEqual(["inbound", "inspect", "outbound", "held", "inquiries", "refunds", "revgifts", "expiry"]);
+    expect(tiles.map((t) => t.key)).toEqual(["inbound", "inspect", "outbound", "held", "inquiries", "verifications", "refunds", "revgifts", "expiry"]);
     expect(tiles.every((t) => t.value.kind === "count" && t.value.count === 0)).toBe(true);
     expect(tiles.map((t) => t.href)).toEqual([
       "/admin/work/inbound",
@@ -44,6 +47,7 @@ describe("buildDashboardTiles", () => {
       "/admin/work/outbound",
       "/admin/unmatched",
       "/admin/inquiries",
+      "/admin/creators",
       "/admin/payments",
       "/admin/revgifts",
       "/admin/automation",
@@ -70,11 +74,12 @@ describe("buildDashboardTiles", () => {
       parcels: ok([]),
       held: many(held("unmatched", "waiting")),
       inquiries: many(inquiry("open", NOW)),
+      verifications: many(verification("posted")),
       payments: many(payment("done")),
       shares: many(share("accepted", NOW)),
       expiry: many(due()),
     };
-    for (const key of ["held", "inquiries", "refunds", "revgifts", "expiry"]) {
+    for (const key of ["held", "inquiries", "verifications", "refunds", "revgifts", "expiry"]) {
       const v = tile(s, key).value;
       expect(v.kind === "count" && v.capped, key).toBe(true);
     }
@@ -94,6 +99,22 @@ describe("buildDashboardTiles", () => {
     expect(t.value).toEqual({ kind: "count", count: 2, capped: false });
     expect(t.foot).toBe("가장 오래된 문의 10월 25일");
     expect(tile(empty, "inquiries").foot).toBe("답할 문의 없음");
+  });
+
+  it("INV-V25: 채널 인증 대기는 「크리에이터 확인」 화면의 확인 대기 표·메뉴 숫자와 같은 수(승인·반려 전 요청)를 센다", () => {
+    const rows = (["posted", "posted", "issued", "approved", "rejected", "withdrawn", "closed", "expired"] as const).map(verification);
+    const t = tile({ ...empty, verifications: ok(rows) }, "verifications");
+    expect(t.label).toBe("채널 인증 대기");
+    expect(t.href).toBe("/admin/creators");
+    expect(t.value).toEqual({ kind: "count", count: adminVerificationTables(rows).posted.length, capped: false });
+    expect(t.value).toEqual({ kind: "count", count: 2, capped: false });
+  });
+
+  it("INV-V25 (실패경로): 확인 목록을 읽지 못하면 그 칸만 「불러오지 못했습니다」 — 끝난 요청이 많아도 대기 수는 잘리지 않는다", () => {
+    expect(tile({ ...empty, verifications: failed }, "verifications").value).toEqual({ kind: "failed" });
+    // 목록은 확인 대기를 먼저 주므로(최대 500줄), 끝난 요청으로 꽉 찬 목록이라도 대기 수는 「적어도」가 아니다
+    const ended = ok([verification("posted"), ...Array.from({ length: ADMIN_LIST_LIMIT - 1 }, () => verification("approved"))]);
+    expect(tile({ ...empty, verifications: ended }, "verifications").value).toEqual({ kind: "count", count: 1, capped: false });
   });
 
   it("환불 대기는 환불 대기·환불 실패를 센다", () => {
@@ -131,17 +152,18 @@ describe("buildDashboardTiles", () => {
     expect(tile(s, "refunds").foot).toBe("환불 대기·환불 실패");
   });
 
-  it("주의 칸(보류·문의·역조공)은 1건 이상일 때만 강조한다", () => {
+  it("주의 칸(보류·문의·채널 인증·역조공)은 1건 이상일 때만 강조한다", () => {
     expect(buildDashboardTiles(empty, NOW).some((t) => t.hot)).toBe(false);
     const s = {
       ...empty,
       parcels: ok([parcel("awaiting")]),
       held: ok([held("unmatched", "waiting")]),
       inquiries: ok([inquiry("open", NOW)]),
+      verifications: ok([verification("posted")]),
       payments: ok([payment("due")]),
       shares: ok([share("waiting", NOW)]),
       expiry: ok([due()]),
     };
-    expect(buildDashboardTiles(s, NOW).filter((t) => t.hot).map((t) => t.key)).toEqual(["held", "inquiries", "revgifts"]);
+    expect(buildDashboardTiles(s, NOW).filter((t) => t.hot).map((t) => t.key)).toEqual(["held", "inquiries", "verifications", "revgifts"]);
   });
 });

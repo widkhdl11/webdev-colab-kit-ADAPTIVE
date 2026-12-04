@@ -95,7 +95,7 @@ describe("INV-E15: 승인 서명 연결 전 링크 페이지", () => {
   });
 
   it("INV-E15: 쉬는 중이 먼저 이긴다 — 연결 전이어도 쉬는 기간 한 줄만, 배지 없음", () => {
-    const send = sendOnLinkPage("open", true, false);
+    const send = sendOnLinkPage("open", { resting: true, linked: false, verified: true });
     renderProfile(send, "save", true, resting);
     expect(badges()).toEqual([]);
     expect(sendLinks()).toEqual([]);
@@ -103,7 +103,7 @@ describe("INV-E15: 승인 서명 연결 전 링크 페이지", () => {
   });
 
   it("INV-E15: 본인 화면(self)에는 배지가 없다", () => {
-    const send = sendOnLinkPage("self", false, false);
+    const send = sendOnLinkPage("self", { resting: false, linked: false, verified: true });
     renderProfile(send, "hidden");
     expect(badges()).toEqual([]);
   });

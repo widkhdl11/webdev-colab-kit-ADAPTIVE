@@ -39,7 +39,7 @@ export function BoxApplyPage({
           token={token}
           now={now}
           deliverySource={deliverySource}
-          followSlot={<FollowButton creatorId={box.creator.id} creatorName={box.creator.name} initialFollowing={false} variant="profile" mode="save" />}
+          followSlot={<FollowButton creatorId={box.creator.id} creatorName={box.creator.name} initialFollowing={false} variant="profile" mode="save" receiverVerified />}
           addressKey={sealingKeyPem && accountId ? { accountId, sealingKeyPem } : null}
           missingKeyText={ADDRESS_KEY_MISSING_TEXT}
         />

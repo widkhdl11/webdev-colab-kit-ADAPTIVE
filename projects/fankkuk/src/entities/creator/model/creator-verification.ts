@@ -2,7 +2,7 @@ import { z } from "zod";
 import { formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { CHANNEL_PLATFORM_LABEL, isChannelPlatform } from "./channel-url";
 
-// 크리에이터 채널 확인 요청의 모양과 화면 판단 (creator-verification INV-V4·V9·V11·V13·V15·V17·V19·V20).
+// 크리에이터 본인 채널 인증 요청의 모양과 화면 판단 (creator-verification INV-V4·V9·V11·V13·V15·V17·V19·V20).
 // 2026-11-02 확인 방법을 「팬꾹 링크 게시 확인」으로 바꿨다 — 요청은 바로 확인 대기, 인증 코드·코드 자동 확인은 없다.
 // DB 읽기 함수(my_creator_verifications · admin_creator_verifications · admin_creator_rechecks)가 돌려준 줄을 이 모양으로 바꾼다.
 // 꼴이 다른 줄이 하나라도 있으면 null — 요청이 몰래 빠지지 않게.
@@ -61,7 +61,7 @@ export const REVOKE_REASON_LABEL: Record<RevokeReason, string> = {
   other: "그 밖",
 };
 const CLOSE_REASON_LABELS: Record<string, string> = {
-  owner_confirmed_elsewhere: "다른 계정에서 채널 소유자 확인을 완료했습니다.",
+  owner_confirmed_elsewhere: "다른 계정이 이 채널로 채널 인증을 완료했습니다.",
   method_changed: "확인 방식이 바뀌었습니다. 새로 확인을 요청해 주세요.",
 };
 /** 지금은 고를 수 없지만 예전 기록에 남아 있을 수 있는 사유 — 읽을 때만 쓴다. */
@@ -251,17 +251,17 @@ export function myVerificationPanel(
   return { stage, mode, live, last };
 }
 
-/** 상태 뱃지의 색 갈래(design-rules 42절) — state 확인 전 · wait 확인 대기 · rej 반려 · off 신청 마감 · ok 확인 완료 · warn 링크 확인 필요 */
+/** 상태 뱃지의 색 갈래(design-rules 42절) — state 채널 인증 전 · wait 확인 중 · rej 반려 · off 신청 마감 · ok 채널 인증 완료 · warn 링크 확인 필요 */
 export type PanelTagTone = "state" | "wait" | "rej" | "off" | "ok" | "warn";
 
 /** 확인 칸 머리의 상태 뱃지 (UX signup.md 「2026-11-02 채널 확인」 · 시안 channel-link-verify-20261102). 남은 요청 횟수는 어디에도 없다(INV-V15). */
 export const PANEL_STAGE_TAG: Record<PanelStage, { label: string; tone: PanelTagTone }> = {
-  link_needed: { label: "확인 전", tone: "state" },
-  idle: { label: "확인 전", tone: "state" },
-  waiting: { label: "확인 대기", tone: "wait" },
+  link_needed: { label: "채널 인증 전", tone: "state" },
+  idle: { label: "채널 인증 전", tone: "state" },
+  waiting: { label: "확인 중", tone: "wait" },
   rejected: { label: "반려", tone: "rej" },
   locked: { label: "신청 마감", tone: "off" },
-  verified: { label: "확인 완료", tone: "ok" },
+  verified: { label: "채널 인증 완료", tone: "ok" },
   recheck_missing: { label: "링크 확인 필요", tone: "warn" },
 };
 
@@ -292,11 +292,11 @@ export function recheckNotice(state: Pick<MyVerificationState, "graceUntil" | "r
   const open = state.graceUntil !== null && Date.parse(state.graceUntil) > Date.parse(nowIso);
   return {
     text: open && state.graceUntil ? `${head} ${formatMonthDayKo(state.graceUntil)}까지 다시 올려 주세요` : `${head} 운영자 확인을 기다리고 있습니다`,
-    requested: state.recheckRequestedAt ? `채널 확인을 다시 요청했습니다 · ${formatMonthDayKo(state.recheckRequestedAt)}` : null,
+    requested: state.recheckRequestedAt ? `채널 인증을 다시 요청했습니다 · ${formatMonthDayKo(state.recheckRequestedAt)}` : null,
   };
 }
 
-/** INV-V17: 확인 단계가 끝났는가 — 요청을 보냈거나(확인 대기) 확인됐다. 확인은 선물 받기의 조건이 아니다(INV-V22). 2026-12-04 가입 단계에서는 더 쓰지 않는다 — 채널 인증이 가입에서 빠졌다. */
+/** INV-V17: 확인 단계가 끝났는가 — 요청을 보냈거나(확인 대기) 확인됐다. 채널 인증은 선물 받기의 조건이다(INV-V22, 2026-12-04 — 인증 전 크리에이터에게는 새 선물을 보낼 수 없다). 2026-12-04 가입 단계에서는 더 쓰지 않는다 — 채널 인증이 가입에서 빠졌다. */
 export function channelStepDone(stage: PanelStage): boolean {
   return stage === "waiting" || stage === "verified" || stage === "recheck_missing";
 }

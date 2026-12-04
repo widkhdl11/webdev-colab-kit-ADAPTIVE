@@ -15,7 +15,7 @@ const base = {
 const publicRow = z.object({ id: z.guid(), ...base });
 const myRow = z.object({ ...base, period: z.enum(HARD_PERIODS), ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() });
 
-/** 크리에이터 id 별 살아 있는 받기 어려운 품목. 설정이 없거나 끝났거나 본인 확인 전이면 빠진다. */
+/** 크리에이터 id 별 살아 있는 받기 어려운 품목. 설정이 없거나 끝났거나 공개 조건이 아니면(채널 없음·탈퇴·이용 정지 등, INV-V22) 빠진다. */
 export async function readCreatorHardItems(client: Pick<SupabaseClient, "rpc">, ids: readonly string[]): Promise<Map<string, HardItems>> {
   if (ids.length === 0) return new Map();
   const { data, error } = await client.rpc("creator_hard_items", { p_ids: ids });

@@ -24,7 +24,10 @@ import {
   verifyVia,
   withdraw,
 } from "./creator-verification-helpers";
-import { anonClient, holdRowLock, psql, psqlError, registerTestOrder, signedInClient } from "./helpers";
+import { SenderRefusedError } from "@/entities/payment/api/payment-store";
+import { createSupabasePaymentStore } from "@/entities/payment/api/supabase-payment-store";
+import { createCreatorRelationReader } from "@/features/gift-register/api/creator-relation";
+import { adminClient, anonClient, followForTest, holdRowLock, psql, psqlError, registerTestOrder, SEED, signedInClient } from "./helpers";
 
 // 채널 확인 — 팬꾹 링크 게시 확인의 DB 층 (creator-verification INV-V17·V19·V20·V22, 2026-11-02 결정 카드 3-d1 · INV-V22 는 2026-12-03 다시 씀).
 // 사람 이름은 스펙 시나리오를 따른다: 하루(haru)·꿀단지(ggul)·여름밤(summer). 라임 = fankkuk_staff, 모아 = fankkuk_admin.
@@ -85,6 +88,51 @@ function setHandleDirect(who: keyof typeof CV, handle: string): void {
 
 function dropHandles(who: keyof typeof CV): void {
   psql(`delete from public.creator_handles where creator_id = '${CV[who].creatorId}'`);
+}
+
+/** DB 등록 함수의 「인증 전」 거부 코드(INV-V22). */
+const UNVERIFIED_CODE = "FKV22";
+
+/**
+ * 선물 등록 DB 함수를 서버 키로 바로 부른다 — 앱 서버의 판정을 거치지 않는다(S22d). 보내는 사람의 팔로우는 시험용으로 깐다.
+ * 오류를 던지지 않고 돌려준다(코드를 보려고). 물건 이름은 정리가 지우는 「시험 선물」.
+ */
+async function registerRaw(senderId: string, creatorId: string) {
+  followForTest(senderId, creatorId);
+  const code = crypto.randomUUID().replaceAll("-", "");
+  return adminClient().rpc("register_order", {
+    p_fan_id: senderId,
+    p_creator_id: creatorId,
+    p_order_no: `FC-T${code.slice(0, 6).toUpperCase()}`,
+    p_item_kind: "시험 선물",
+    p_has_electronics_or_metal: false,
+    p_tiers: ["small"],
+    p_toss_order_id: `pay_test_${code.slice(6, 18)}`,
+    p_goods_krw: 0,
+    p_service_fee_krw: 1400,
+    p_inspection_fee_krw: 1500,
+    p_shipping_fee_krw: 4000,
+    p_amount_krw: 6900,
+  });
+}
+
+function ordersTo(who: keyof typeof CV, senderId?: string): string {
+  return psql(`select count(*) from public.orders where creator_id = '${CV[who].creatorId}'${senderId ? ` and fan_id = '${senderId}'` : ""}`);
+}
+
+/** 크리에이터 공개 정보 행을 지금 다른 처리가 쓰기 잠금으로 쥐고 있는가(공유 잠금을 못 잡으면 참). */
+function creatorRowBusy(who: keyof typeof CV): boolean {
+  const rows = psql(`begin; select id from public.creators where id = '${CV[who].creatorId}' for share skip locked; commit;`).split("\n");
+  return !rows.includes(CV[who].creatorId);
+}
+
+/** 다른 연결이 쓰기 잠금을 잡을 때까지 기다린다(동시 시험에서 순서를 정해 두려고). */
+async function untilCreatorRowBusy(who: keyof typeof CV): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    if (creatorRowBusy(who)) return;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  throw new Error("다른 연결이 공개 정보 행을 잡지 않았다");
 }
 
 describe("확인 요청 (INV-V17)", () => {
@@ -244,8 +292,8 @@ describe("재확인 (INV-V20)", () => {
     const mine = (await (await as("haru")).rpc("my_creator_verifications")).data as { status: string; reason_code: string }[];
     expect(mine[0]).toMatchObject({ status: "approved", reason_code: "link_removed" });
     expect(psql(`select status from public.orders where id = '${order.orderId}'`)).toBe("pending_payment");
-    // 승인 취소 뒤에도 확인 전 크리에이터로 선물을 받는다(INV-V22, 2026-12-03 — 전에는 거부했다)
-    await registerTestOrder(1, { creatorId: CV.haru.creatorId });
+    // 승인 취소 뒤에는 인증 전이라 새 선물 등록이 거부된다(INV-V22·V10, 2026-12-04)
+    await expect(registerTestOrder(1, { creatorId: CV.haru.creatorId })).rejects.toThrow(/채널 인증 전/);
     // 채널이 풀려 다시 요청할 수 있다
     await requestOk("haru", SOOP("haru"));
   });
@@ -349,7 +397,7 @@ describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서
     expect((await anonClient().rpc("creator_link_extras", { p_creator_id: CV.haru.creatorId })).data).toHaveLength(1);
   });
 
-  it("INV-V22 (S22b): 하루의 팬꾹 링크가 보통 공개 페이지로 열리고(확인 표시 값 거짓), 팬이 팔로우·선물 등록을 할 수 있다", async () => {
+  it("INV-V22 (S22b, 실패경로): 하루의 팬꾹 링크가 보통 공개 페이지로 열리고(확인 표시 값 거짓), 팬이 팔로우는 하지만 선물 등록은 「인증 전」으로 거부·주문 0건", async () => {
     const handle = ensureHandle("haru");
     expect(await resolved(handle)).toHaveLength(1);
     const [one] = await byId(CV.haru.creatorId);
@@ -360,13 +408,15 @@ describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서
     const follow = await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true });
     expect(follow.error).toBeNull();
     expect(psql(`select count(*) from public.follows where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
-    await registerTestOrder(1, { creatorId: CV.haru.creatorId });
-    expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
+    expect((await registerRaw(SEED.fanId, CV.haru.creatorId)).error?.code).toBe(UNVERIFIED_CODE);
+    expect(ordersTo("haru")).toBe("0");
   });
 
   it("INV-V22 (S22c, 실패경로): 이용 정지된 하루는 찾기·공개 페이지에 없고 선물 등록이 거부된다", async () => {
     searchableCv();
     const handle = ensureHandle("haru");
+    // 인증 전이면 등록이 「인증 전」으로 먼저 거부된다(2026-12-04) — 정지 거부를 보려고 하루를 인증시켜 둔다
+    await verifyVia("haru", SOOP("haru"));
     const operator = psql(`select id from public.profiles where login_id = '${OWNER}'`);
     psql(`insert into public.member_suspensions (profile_id, ground, reason, suspended_by) values ('${CV.haru.id}', 'payment_abuse', '시험', '${operator}')`);
     try {
@@ -428,7 +478,7 @@ describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서
     });
   }
 
-  it("INV-V10 (S10i) · INV-V22: 「link_removed」·「channel_gone」으로 취소된 하루는 확인 전과 같다 — 찾기에 나오되 체크 값 거짓, 팔로우·선물 등록 됨", async () => {
+  it("INV-V10 (S10i, 실패경로) · INV-V22: 「link_removed」·「channel_gone」으로 취소된 하루는 확인 전과 같다 — 찾기에 나오되 체크 값 거짓, 팔로우 됨, 선물 등록은 「인증 전」으로 거부", async () => {
     for (const reason of ["link_removed", "channel_gone"]) {
       resetCv();
       await verifiedThenRevoked(reason);
@@ -438,8 +488,8 @@ describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서
       expect(await resolved(handleOf("haru"))).toHaveLength(1);
       const fan = await signedInClient("daltokki_fan");
       expect((await fan.rpc("set_follow", { p_creator_id: CV.haru.creatorId, p_following: true })).error).toBeNull();
-      await registerTestOrder(1, { creatorId: CV.haru.creatorId });
-      expect(psql(`select count(*) from public.orders where creator_id = '${CV.haru.creatorId}'`)).toBe("1");
+      expect([reason, (await registerRaw(SEED.otherFanId, CV.haru.creatorId)).error?.code]).toEqual([reason, UNVERIFIED_CODE]);
+      expect(ordersTo("haru")).toBe("0");
     }
   });
 
@@ -469,6 +519,96 @@ describe("확인 전 크리에이터도 공개 — 확인됨은 표시와 순서
       expect(await byId(ghost)).toEqual([]);
     } finally {
       psql(`delete from public.creators where id = '${ghost}'`);
+    }
+  });
+});
+
+describe("인증 전 크리에이터에게는 선물을 보낼 수 없다 (INV-V22, 2026-12-04 · INV-V24)", () => {
+  it("INV-V22 (S22d, 실패경로): 앱 서버 확인 없이 DB 등록 함수를 바로 불러도 인증 전 하루에게 가는 등록은 「인증 전」 오류로 거부되고 주문 0건", async () => {
+    expect(verified("haru")).toBe("f");
+    const r = await registerRaw(SEED.fanId, CV.haru.creatorId);
+    expect(r.error?.code).toBe(UNVERIFIED_CODE);
+    expect(r.error?.message).toMatch(/채널 인증 전/);
+    expect(ordersTo("haru")).toBe("0");
+  });
+
+  it("INV-V22 (S22e): 크리에이터끼리 — 확인된 새벽 → 인증 전 하루는 거부, 인증 전 하루 → 새벽은 주문 1건(보내는 쪽 인증은 보지 않는다)", async () => {
+    await verifyVia("dawn", SOOP("dawn"));
+    expect(verified("haru")).toBe("f");
+    expect((await registerRaw(CV.dawn.id, CV.haru.creatorId)).error?.code).toBe(UNVERIFIED_CODE);
+    expect(ordersTo("haru")).toBe("0");
+    expect((await registerRaw(CV.haru.id, CV.dawn.creatorId)).error).toBeNull();
+    expect(ordersTo("dawn", CV.haru.id)).toBe("1");
+  });
+
+  it("INV-V22 (S22f): 운영자가 하루의 요청을 승인하면 같은 팬의 같은 등록이 주문 1건으로 받아진다", async () => {
+    ensureHandle("haru");
+    expect((await registerRaw(SEED.fanId, CV.haru.creatorId)).error?.code).toBe(UNVERIFIED_CODE);
+    await verifyVia("haru", SOOP("haru"));
+    expect((await registerRaw(SEED.fanId, CV.haru.creatorId)).error).toBeNull();
+    expect(ordersTo("haru")).toBe("1");
+  });
+
+  it("INV-V22 (실패경로): 앱 서버의 결제 저장소는 DB 의 「인증 전」 거부를 unverified 사유로 바꾼다", async () => {
+    followForTest(SEED.fanId, CV.haru.creatorId);
+    const store = createSupabasePaymentStore(adminClient());
+    const code = crypto.randomUUID().replaceAll("-", "");
+    const attempt = store.create({
+      orderId: `pay_test_${code.slice(0, 16)}`,
+      orderNo: `FC-T${code.slice(16, 22).toUpperCase()}`,
+      charge: { goodsKrw: 0, serviceFeeKrw: 1400, inspectionFeeKrw: 1500, shippingFeeKrw: 4000, totalKrw: 6900 },
+      registration: { fanId: SEED.fanId, creatorId: CV.haru.creatorId, itemCategory: "other", itemOther: "시험 선물", hasElectronicsOrMetal: false, anniversaryName: null, hardNoticeCategory: null, boxes: ["small"] },
+    });
+    await expect(attempt).rejects.toBeInstanceOf(SenderRefusedError);
+    await expect(attempt).rejects.toMatchObject({ reason: "unverified" });
+  });
+
+  it("INV-V22: 앱 서버의 관계 읽기는 받는 크리에이터의 인증 여부를 표에서 읽는다 — 인증 전 거짓, 승인 뒤 참", async () => {
+    const read = createCreatorRelationReader(adminClient());
+    expect(await read(SEED.fanId, CV.haru.creatorId)).toMatchObject({ receiverIsSelf: false, receiverVerified: false });
+    await verifyVia("haru", SOOP("haru"));
+    expect(await read(SEED.fanId, CV.haru.creatorId)).toMatchObject({ receiverIsSelf: false, receiverVerified: true });
+  });
+
+  it("INV-V24 (S24, 동시·실패경로): 운영자 승인 취소가 먼저 하루의 행을 쥐고 있으면, 그 사이 시작한 등록은 취소가 끝날 때까지 기다렸다가 「인증 전」으로 거부된다 — 주문 0건", async () => {
+    await verifyVia("haru", SOOP("haru"));
+    const operator = psql(`select id from public.profiles where login_id = '${OWNER}'`);
+    const held = await holdRowLock(`select public.cv_revoke('${CV.haru.creatorId}', 'channel_gone', '시험', '${operator}')`, 2);
+    await untilCreatorRowBusy("haru");
+    const r = await registerRaw(SEED.fanId, CV.haru.creatorId);
+    await held.released;
+    expect(r.error?.code).toBe(UNVERIFIED_CODE);
+    expect(verified("haru")).toBe("f");
+    expect(ordersTo("haru")).toBe("0");
+  });
+
+  it("INV-V24 (S24, 동시·실패경로): 재확인 유예 끝 취소(예약 작업)가 먼저 행을 쥐고 있어도 같다 — 등록은 기다렸다가 거부, 주문 0건", async () => {
+    await verifyVia("haru", SOOP("haru"));
+    shiftCreator("haru", "link_checked_at = now() - interval '91 days'");
+    expect((await recheck(CV.haru.creatorId, false)).error).toBeNull();
+    shiftCreator("haru", "link_missing_at = now() - (public.cv_link_grace() + interval '1 minute')");
+    const held = await holdRowLock("select public.cv_expire_link_grace()", 2);
+    await untilCreatorRowBusy("haru");
+    const r = await registerRaw(SEED.fanId, CV.haru.creatorId);
+    await held.released;
+    expect(r.error?.code).toBe(UNVERIFIED_CODE);
+    expect(verified("haru")).toBe("f");
+    expect(ordersTo("haru")).toBe("0");
+  });
+
+  it("INV-V24 (S24, 동시): 승인 취소와 등록이 함께 줄을 서도 — 등록이 먼저면 주문 1건이 남고 취소도 되고, 취소가 먼저면 등록 거부·주문 0건", async () => {
+    await verifyVia("haru", SOOP("haru"));
+    followForTest(SEED.fanId, CV.haru.creatorId);
+    const held = await holdRowLock(creatorRowLockSql("haru"), 1);
+    const [rv, reg] = await Promise.all([revoke(CV.haru.creatorId), registerRaw(SEED.fanId, CV.haru.creatorId)]);
+    await held.released;
+    expect(rv.error).toBeNull();
+    expect(verified("haru")).toBe("f");
+    if (reg.error === null) {
+      expect(ordersTo("haru")).toBe("1");
+    } else {
+      expect(reg.error.code).toBe(UNVERIFIED_CODE);
+      expect(ordersTo("haru")).toBe("0");
     }
   });
 });

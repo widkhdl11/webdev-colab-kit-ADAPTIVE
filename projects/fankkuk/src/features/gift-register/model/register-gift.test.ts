@@ -20,7 +20,7 @@ const SEALED = { v: 1, alg: "RSA-OAEP-256+A256GCM", wrappedKey: btoa("k".repeat(
 const form = { creatorId: "00000000-0000-4000-b000-000000000001", itemCategory: "other", itemOther: "손편지", smallCount: "2", mediumCount: "1", largeCount: "0", electronicsOrMetal: "no", quotedTotalKrw: 22700, returnAddress: SEALED, returnRegion: "none" };
 
 // INV-L9: 팬·크리에이터 모두 관계(받는 크리에이터를 팔로우했는가)를 읽는다. 기본은 팔로우한 상태
-const FOLLOWING = async (): Promise<CreatorRelation | null> => ({ receiverIsSelf: false, senderFollows: true });
+const FOLLOWING = async (): Promise<CreatorRelation | null> => ({ receiverIsSelf: false, senderFollows: true, receiverVerified: true });
 
 /** 반송 주소 사본 저장(payment INV-M25 ②) — 부른 순서와 인자를 남긴다 */
 function returnSaver(reply: "saved" | "not_found" | "closed" | Error = "saved") {
@@ -135,14 +135,14 @@ describe("INV-L3: 쓰기에 넘기는 사람은 확인한 로그인 사용자다
 
 describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
   it("INV-L8 (S3d, 실패경로): 자기 자신에게 보내면 403, 아무것도 저장하지 않는다", async () => {
-    const { deps, store } = setup(relationIs({ receiverIsSelf: true, senderFollows: true }));
+    const { deps, store } = setup(relationIs({ receiverIsSelf: true, senderFollows: true, receiverVerified: true }));
     const r = await registerGift({ ...deps, viewer: CREATOR }, form);
     expect(r).toMatchObject({ ok: false, status: 403, message: "본인에게는 선물을 보낼 수 없습니다." });
     expect(store.registrations()).toEqual([]);
   });
 
   it("INV-L8 (S3d, 실패경로): 실제 관계 읽기처럼 자기 자신이면 팔로우가 false 로 와도 「자기 자신」 이유로 거부한다", async () => {
-    const { deps, store } = setup(relationIs({ receiverIsSelf: true, senderFollows: false }));
+    const { deps, store } = setup(relationIs({ receiverIsSelf: true, senderFollows: false, receiverVerified: true }));
     const r = await registerGift({ ...deps, viewer: CREATOR }, form);
     expect(r).toMatchObject({ ok: false, status: 403, message: "본인에게는 선물을 보낼 수 없습니다." });
     expect(store.registrations()).toEqual([]);
@@ -152,7 +152,7 @@ describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
     const asked: [string, string][] = [];
     const { deps, store } = setup(async (senderId, creatorId) => {
       asked.push([senderId, creatorId]);
-      return { receiverIsSelf: false, senderFollows: true };
+      return { receiverIsSelf: false, senderFollows: true, receiverVerified: true };
     });
     const r = await registerGift({ ...deps, viewer: CREATOR }, { ...form, fanId: "fan-daltokki" });
     expect(r.ok).toBe(true);
@@ -162,7 +162,7 @@ describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
   });
 
   it("INV-L9 (S3f, 실패경로): 크리에이터가 받는 크리에이터를 팔로우하지 않았으면 403, 아무것도 저장하지 않는다", async () => {
-    const { deps, store } = setup(relationIs({ receiverIsSelf: false, senderFollows: false }));
+    const { deps, store } = setup(relationIs({ receiverIsSelf: false, senderFollows: false, receiverVerified: true }));
     const r = await registerGift({ ...deps, viewer: CREATOR }, form);
     expect(r).toMatchObject({ ok: false, status: 403, message: "선물을 보낼 크리에이터를 먼저 팔로우해 주세요." });
     expect(store.registrations()).toEqual([]);
@@ -172,7 +172,7 @@ describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
     const asked: string[] = [];
     const { deps, store } = setup(async (senderId) => {
       asked.push(senderId);
-      return { receiverIsSelf: false, senderFollows: false };
+      return { receiverIsSelf: false, senderFollows: false, receiverVerified: true };
     });
     const r = await registerGift({ ...deps, viewer: FAN }, { ...form, fanId: "fan-daltokki" });
     expect(r).toMatchObject({ ok: false, status: 403, message: "선물을 보낼 크리에이터를 먼저 팔로우해 주세요." });
@@ -198,7 +198,7 @@ describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
   });
 
   it("INV-L8·L9 두 번째 장치: 서버 판정을 지나도 DB 가 거부하면 403 으로 돌려준다", async () => {
-    const { deps } = setup(relationIs({ receiverIsSelf: false, senderFollows: true }));
+    const { deps } = setup(relationIs({ receiverIsSelf: false, senderFollows: true, receiverVerified: true }));
     const refusing: PaymentStore = { ...deps.store, create: async () => { throw new SenderRefusedError("no_follow"); } };
     const r = await registerGift({ ...deps, store: refusing, viewer: CREATOR }, form);
     expect(r).toMatchObject({ ok: false, status: 403 });
@@ -208,11 +208,37 @@ describe("크리에이터가 보내는 선물 (INV-L8·INV-L9)", () => {
 describe("채널 이사 중인 크리에이터 (creator-verification INV-V12)", () => {
   it("INV-V12 (S12, 실패경로): DB 등록 함수가 이사 중으로 거부하면 409 와 서버 문구를 그대로 돌려준다 — 팬·크리에이터 둘 다", async () => {
     for (const viewer of [FAN, CREATOR]) {
-      const { deps } = setup(relationIs({ receiverIsSelf: false, senderFollows: true }));
+      const { deps } = setup(relationIs({ receiverIsSelf: false, senderFollows: true, receiverVerified: true }));
       const refusing: PaymentStore = { ...deps.store, create: async () => { throw new SenderRefusedError("moving"); } };
       const r = await registerGift({ ...deps, store: refusing, viewer }, form);
       expect(r).toEqual({ ok: false, status: 409, message: "채널 변경 확인 중에는 선물을 보낼 수 없습니다. 확인 완료 후 다시 시도해 주세요." });
     }
+  });
+});
+
+describe("채널 인증 전 크리에이터 (creator-verification INV-V22·V24)", () => {
+  const UNVERIFIED = "채널 인증을 마친 크리에이터에게만 선물을 보낼 수 있습니다.";
+
+  it("INV-V22 (S22b, 실패경로): 받는 크리에이터가 인증 전이면 DB 앞에서 409 와 그 문구, 아무것도 저장하지 않는다 — 팬·크리에이터 둘 다", async () => {
+    for (const viewer of [FAN, CREATOR]) {
+      const { deps, store } = setup(relationIs({ receiverIsSelf: false, senderFollows: true, receiverVerified: false }));
+      const r = await registerGift({ ...deps, viewer }, form);
+      expect(r).toEqual({ ok: false, status: 409, message: UNVERIFIED });
+      expect(store.registrations()).toEqual([]);
+    }
+  });
+
+  it("INV-V24 (실패경로): 서버 판정 뒤 승인이 취소돼 DB 가 인증 전으로 거부하면 같은 409 와 문구", async () => {
+    const { deps } = setup(relationIs({ receiverIsSelf: false, senderFollows: true, receiverVerified: true }));
+    const refusing: PaymentStore = { ...deps.store, create: async () => { throw new SenderRefusedError("unverified"); } };
+    const r = await registerGift({ ...deps, store: refusing, viewer: FAN }, form);
+    expect(r).toEqual({ ok: false, status: 409, message: UNVERIFIED });
+  });
+
+  it("INV-V22 (S22f): 인증된 크리에이터면 등록된다", async () => {
+    const { deps, store } = setup(relationIs({ receiverIsSelf: false, senderFollows: true, receiverVerified: true }));
+    expect((await registerGift({ ...deps, viewer: FAN }, form)).ok).toBe(true);
+    expect(store.registrations()).toHaveLength(1);
   });
 });
 

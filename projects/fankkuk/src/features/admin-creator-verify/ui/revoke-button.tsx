@@ -17,7 +17,7 @@ export function RevokeButton({ creatorId, creatorName, returnFocusId, onDone }: 
       title="승인을 취소할까요?"
       body={
         <p>
-          <b>{creatorName}</b>님 이름 옆의 확인 표시가 사라지고 공개 페이지에 「채널 확인 전」이 붙어요. 찾기·선물·팔로우는 그대로예요. 진행 중인 채널 변경
+          <b>{creatorName}</b>님 이름 옆의 인증 표시가 사라지고, 다시 인증될 때까지 새 선물을 받을 수 없어요. 찾기·팔로우는 그대로예요(채널 주인 아님·이용 규칙 위반으로 취소하면 찾기·팔로우도 막혀요). 진행 중인 채널 변경
           신청도 함께 끝나요. 누가 언제 취소했는지 남아요.
         </p>
       }

@@ -25,8 +25,8 @@ export type CreatorCard = {
   /** 테마 색(creator-link INV-E13) — 공개 값. 없으면 기본 모양. */
   colors?: CreatorColors;
   /**
-   * 채널 소유자 확인을 마쳤는지(creator-verification INV-V22, 2026-12-03). 확인 전 크리에이터도 목록·페이지에 나온다 —
-   * 이 값은 이름 옆 체크 표시와 찾기 순서(verifiedFirst)에만 쓴다.
+   * 본인 채널 인증을 마쳤는지(creator-verification INV-V22). 채널 인증 전 크리에이터도 목록·페이지에 나온다 —
+   * 이 값은 이름 옆 인증 표시·찾기 순서(verifiedFirst)·선물 받기(인증 전이면 받을 수 없다, 2026-12-04)에 쓴다.
    */
   verified: boolean;
 };

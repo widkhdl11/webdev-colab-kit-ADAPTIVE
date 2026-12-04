@@ -166,7 +166,7 @@ describe("크리에이터 본인 확인 승인·취소 (INV-K10)", () => {
   // 여기서는 취소(INV-K10 + INV-V9 사유)와 옛 승인 함수가 신청 없는 승인을 거부하는지를 본다.
   const revokeArgs = (memo = "", code = "channel_gone") => ({ p_creator_id: TEST_CREATOR_ID, p_reason_code: code, p_memo: memo });
 
-  it("INV-K10 (S10) · creator-verification INV-V22: 승인을 취소하면 확인 표시 값만 꺼지고 찾기·팔로우는 그대로다(2026-12-03 — 전에는 찾기에서 사라지고 막혔다)", async () => {
+  it("INV-K10 (S10) · creator-verification INV-V22: 승인을 취소하면 확인 표시 값이 꺼지고 찾기·팔로우는 그대로, 새 선물 등록은 「인증 전」으로 거부된다(2026-12-04)", async () => {
     insertTestCreator(true);
     const staff = await signedInClient("fankkuk_staff");
     const r = await staff.rpc("admin_revoke_creator", revokeArgs("채널이 삭제됨"));
@@ -178,10 +178,11 @@ describe("크리에이터 본인 확인 승인·취소 (INV-K10)", () => {
     expect((await fan.rpc("set_follow", { p_creator_id: TEST_CREATOR_ID, p_following: true })).error).toBeNull();
     expect(psql(`select count(*) from public.follows where creator_id = '${TEST_CREATOR_ID}'`)).toBe("1");
 
-    // 선물 등록은 확인 여부로 거부하지 않는다 — 이 시험 크리에이터는 승인 서명 연결 전이라 그 이유로만 거부된다(approval-signature INV-S16)
+    // 새 선물 등록은 인증 전으로 거부된다(creator-verification INV-V22, 2026-12-04) — 승인 서명 연결 전(INV-S16)보다 먼저 판정한다
     followForTest(SEED.fanId, TEST_CREATOR_ID);
     const reg = await adminClient().rpc("register_order", { ...orderArgs(["small"], SMALL_FIRST), p_creator_id: TEST_CREATOR_ID });
-    expect(reg.error?.message ?? "").not.toMatch(/선물을 받을 수 없는 크리에이터/);
+    expect(reg.error?.code).toBe("FKV22");
+    expect(psql(`select count(*) from public.orders where creator_id = '${TEST_CREATOR_ID}'`)).toBe("0");
   });
 
   it("INV-K10 (실패경로): 옛 승인 함수로 신청 없이 승인할 수 없다 — 취소는 「그 밖」 사유로 된다", async () => {

@@ -15,6 +15,8 @@ import { useUnfollowConfirm } from "./unfollow-dialog";
 // row = 크리에이터 찾기 목록의 작은 버튼, profile = 크리에이터 페이지의 큰 버튼(시안 creators.html · creator.html),
 // card = 크리에이터 카드 아래 띠(2026-10-18 — 팔로우 안 함은 「팔로우」 하나, 팔로우 중은 「선물 보내기」+「팔로우 취소」(아이콘만), 아이콘 포함).
 // 팔로우한 크리에이터 목록도 card 를 쓴다 — 취소가 저장되면 onUnfollowed 로 목록에서 뺀다(실패 처리는 여기 한 곳).
+// card 에서 받는 크리에이터가 채널 인증 전(receiverVerified=false, creator-verification INV-V22)이면 팔로우 중일 때 「선물 보내기」 자리가
+// 옅은 채움 + 선물 아이콘 + 「준비 중」(누를 수 없음, 보내기 화면 링크 없음 — 시안 channel-verify-gift-gate-20261204 [2] C안). 팔로우 전은 「팔로우」 그대로.
 // 「팔로우 중」을 누르면 바로 끊지 않고 확인 창(useUnfollowConfirm)을 띄운다 — 「팔로우 취소」를 눌러야 끊는다(design-rules 12절).
 // 상태는 바뀌는 글자(「팔로우」↔「팔로우 중」)로만 알린다 — 시안이 글자를 바꿔 보여 주므로 aria-pressed 를 같이 달지 않는다
 // (둘 다 달면 화면 낭독기가 「팔로우 중, 눌림」처럼 상태를 두 번 읽는다).
@@ -29,6 +31,7 @@ export function FollowButton({
   mode,
   onUnfollowed,
   canSend = true,
+  receiverVerified,
 }: {
   creatorId: string;
   creatorName: string;
@@ -40,6 +43,8 @@ export function FollowButton({
   onUnfollowed?: () => void;
   /** card 만 — false 면 팔로우 중이어도 「선물 보내기」를 그리지 않는다(크리에이터끼리 선물을 닫아 둔 동안, creator-gift-open) */
   canSend?: boolean;
+  /** card 만 — false 면 받는 크리에이터가 채널 인증 전(INV-V22): 팔로우 중이어도 「선물 보내기」 대신 누를 수 없는 「준비 중」 */
+  receiverVerified: boolean;
 }) {
   const router = useRouter();
   const [following, setFollowing] = useState(initialFollowing);
@@ -50,6 +55,8 @@ export function FollowButton({
   // 카드 띠는 상태가 바뀌면 누른 버튼이 사라진다 — 바뀐 뒤 초점을 옮길 자리(팔로우 → 「선물 보내기」, 팔로우 취소 → 「팔로우」)
   const focusNextRef = useRef<"gift" | "follow" | null>(null);
   const giftRef = useRef<HTMLAnchorElement>(null);
+  // 인증 전(receiverVerified=false)이면 팔로우 뒤 초점이 「준비 중」 칸으로 — 누를 수는 없지만 초점은 받아 바뀐 상태를 읽어 준다
+  const waitRef = useRef<HTMLButtonElement>(null);
   // 「선물 보내기」를 그리지 않을 때(canSend=false) 팔로우 뒤 초점이 갈 자리 — 「팔로우 취소」
   const unfollowRef = useRef<HTMLButtonElement>(null);
   const followRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +64,7 @@ export function FollowButton({
     const next = focusNextRef.current;
     if (!next) return;
     focusNextRef.current = null;
-    (next === "gift" ? (giftRef.current ?? unfollowRef.current) : followRef.current)?.focus();
+    (next === "gift" ? (giftRef.current ?? waitRef.current ?? unfollowRef.current) : followRef.current)?.focus();
   }, [following]);
 
   // 상태가 바뀐 순간 바뀐 글자가 짧게(--dur-fade) 투명에서 보이게 나타난다(design-prompt 12-7, 2026-11-23 1.14배 움직임 대신) — 표시만, 처음 그릴 때는 움직이지 않는다.
@@ -67,7 +74,7 @@ export function FollowButton({
   useEffect(() => {
     if (shownFollowing.current === following) return;
     shownFollowing.current = following;
-    const el = variant === "card" ? (following ? (giftRef.current ?? unfollowRef.current) : followRef.current)?.querySelector("span") : labelRef.current;
+    const el = variant === "card" ? (following ? (giftRef.current ?? waitRef.current ?? unfollowRef.current) : followRef.current)?.querySelector("span") : labelRef.current;
     if (!el) return;
     el.classList.remove(s.swapIn);
     void el.offsetWidth; // 같은 효과를 이어 다시 걸 때 처음부터 다시 돌게
@@ -151,7 +158,12 @@ export function FollowButton({
       <>
         {following ? (
           <>
-            {canSend ? (
+            {canSend && !receiverVerified ? (
+              // INV-V22: 인증 전 — 같은 자리에 옅은 채움 「준비 중」. 누를 수 없고(aria-disabled, 누름 처리 없음) 읽히는 이름은 「○○ 선물 보내기 준비 중」(같은 띠의 다른 버튼처럼 이름을 앞에 — 카드가 여럿이면 낭독기에서 가려 들리게)
+              <button ref={waitRef} className="btn btn--sm btn--line" type="button" aria-disabled="true" aria-label={`${creatorName} 선물 보내기 준비 중`} data-card-btn="main" data-send-wait="">
+                <CardButtonLabel icon="gift">준비 중</CardButtonLabel>
+              </button>
+            ) : canSend ? (
             <Link
               ref={giftRef}
               className="btn btn--sm btn--line"

@@ -76,7 +76,7 @@ export async function registerGift(
 
   const { creatorId, itemCategory, itemOther, boxes, hasElectronicsOrMetal, anniversaryName, hardNoticeCategory, memo } = parsed.data;
   // INV-L8·INV-L9: 받는 크리에이터와의 관계(자기 자신인가·팔로우했는가)를 로그인한 사람 기준으로 서버가 읽어 판정한다
-  // (DB 등록 함수도 따로 막는다)
+  // creator-verification INV-V22: 받는 크리에이터가 채널 인증 전이면 여기서 409 로 끝낸다(DB 등록 함수도 따로 막는다)
   const relation = await deps.creatorRelation(deps.viewer.userId, creatorId);
   const verdict = decideSender(deps.viewer.role, relation);
   if (!verdict.ok) return { ok: false, status: refusalStatus(verdict.reason), message: SENDER_REFUSAL_MESSAGE[verdict.reason] };
@@ -111,8 +111,9 @@ export async function registerGift(
         // 본인 확인 전·차단(unknown_creator)과 채널 이사 중(INV-V12)은 DB 가 처음 판정하는 정상 경로다. 나머지는 서버 판정이 빠졌다는 뜻이다
         // 쉬는 중(creator-receiving INV-B2)도 DB 만 판정하는 정상 경로다. 한도(limit)는 2026-11-14 없애 DB 가 내지 않는다 — 오면 기록한다
         // 받기 어려운 품목 등록 막기(hard-items INV-H7)도 DB 만 판정한다
+        // 인증 전(creator-verification INV-V24)은 서버 판정 뒤 등록 전에 승인이 취소되면 DB 가 처음 거부하는 정상 경로다
         const dbOnly =
-          e.reason === "unknown_creator" || e.reason === "moving" || e.reason === "resting" || e.reason === "hard_item";
+          e.reason === "unknown_creator" || e.reason === "moving" || e.reason === "resting" || e.reason === "hard_item" || e.reason === "unverified";
         if (!dbOnly) console.error(`선물 등록: 서버 판정을 지나 DB 가 받지 않았다 (${e.reason})`);
         const message = SENDER_REFUSAL_MESSAGE[e.reason];
         // hard-items INV-H7: 화면이 이유를 알아야 2단계로 돌아가 안내를 다시 보인다(요금 변경 409 와 가르기)

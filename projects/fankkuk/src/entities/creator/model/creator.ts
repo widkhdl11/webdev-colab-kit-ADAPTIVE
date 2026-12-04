@@ -24,6 +24,6 @@ export type CreatorProfile = {
   photoPath?: string | null;
   /** 테마 색(creator-link INV-E13) — #RRGGBB 대문자, 없으면 null(기본 모양). */
   colors?: CreatorColors;
-  /** 채널 소유자 확인을 마쳤는지(creator-verification INV-V22) — 표시(체크)와 찾기 순서에만 쓴다. 없으면 확인 전. */
+  /** 본인 채널 인증을 마쳤는지(creator-verification INV-V22) — 인증 표시·찾기 순서·선물 받기(2026-12-04)에 쓴다. 없으면 채널 인증 전. */
   verified?: boolean;
 };

@@ -119,7 +119,7 @@ export function CreatorSearchPage({
         </p>
         <p className={s.verify}>
           <CheckIcon />
-          이름 옆 체크는 채널 소유자 확인을 마친 크리에이터입니다.
+          이름 옆 체크는 본인 채널 인증을 마친 크리에이터입니다.
         </p>
       </header>
       {/* 검색창 — 메인 검색과 같은 모양(design-rules 34·35절): 높이 64·반경 16·하늘 「검색」 단추. 치는 대로 걸러지므로
@@ -207,6 +207,7 @@ export function CreatorSearchPage({
                       variant="card"
                       mode={followMode}
                       canSend={canSend}
+                      receiverVerified={c.verified}
                     />
                   </CreatorCardActions>
                 )}

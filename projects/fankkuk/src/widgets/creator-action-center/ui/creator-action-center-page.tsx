@@ -8,9 +8,7 @@ import { priorHistoryLabel } from "@/entities/order/model/prior-history";
 import type { MyAddressStatus } from "@/entities/address/api/my-address-status";
 import {
   approvalShowsDaysLeft,
-  CHANNEL_VERIFY_REJECTED_NOTE,
-  CHANNEL_VERIFY_STATUS,
-  CHANNEL_VERIFY_TITLE,
+  CHANNEL_VERIFY_LINE,
   creatorActionHref,
   type AccountItem,
   daysLeftOf,
@@ -136,17 +134,19 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
         />
       );
     }
-    // signup INV-U23: 채널은 있고 확인을 요청하지 않음(확인 전·반려) — 프로필 「채널」 탭의 확인 칸으로
+    // signup INV-U23: 채널은 있고 채널 인증을 마치지 않음(확인 전·반려·확인 대기) — 프로필 「채널」 탭의 확인 칸으로.
+    // 확인 대기는 할 행동이 없어 버튼이 「보기」(요청 상태를 보러 간다)
     if (it.kind === "channel_verify") {
+      const line = CHANNEL_VERIFY_LINE[it.stage];
       return (
         <Row
           key={keyOf(it)}
           security
-          title={CHANNEL_VERIFY_TITLE}
-          meta={it.rejected ? `${CHANNEL_VERIFY_STATUS.rejected} · ${CHANNEL_VERIFY_REJECTED_NOTE}` : CHANNEL_VERIFY_STATUS.idle}
+          title={line.title}
+          meta={`${line.status} · ${line.note}`}
           action={
             <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>
-              인증
+              {it.stage === "waiting" ? "보기" : "인증"}
             </Link>
           }
         />

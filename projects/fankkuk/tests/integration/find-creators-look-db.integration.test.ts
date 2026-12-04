@@ -8,6 +8,7 @@ import {
   createCvAccounts,
   dropCvAccounts,
   resetCv,
+  revoke,
   verifyVia,
 } from "./creator-verification-helpers";
 import { anonClient, psql, signedInClient } from "./helpers";
@@ -54,12 +55,32 @@ describe("크리에이터 찾기 카드의 꾸민 모양", () => {
     });
   });
 
-  it("본인 확인 전이면 나오지 않는다", async () => {
+  it("creator-verification INV-V22 (S22): 채널 인증 전이어도 찾기에 나오므로 꾸민 모양도 읽힌다 — 인증은 선물 받기 조건이지 보이는 조건이 아니다", async () => {
     psql(
       `update public.creators set fan_name = '여름단' where id = '${B.creatorId}';`,
     );
     const looks = await readCreatorSearchLooks(anonClient());
-    expect(looks[B.creatorId]).toBeUndefined();
+    expect(looks[B.creatorId]).toEqual({
+      bgPath: null,
+      symbolPath: null,
+      fanName: "여름단",
+    });
+  });
+
+  it("creator-verification INV-V10 (실패경로): 「채널 주인 아님(문의 확인)」으로 승인이 취소되면 찾기·팔로우 목록 어디에도 나오지 않는다", async () => {
+    await verifyVia("haru", "https://www.youtube.com/@cvt-look-a");
+    psql(
+      `update public.creators set fan_name = '하루별' where id = '${A.creatorId}';`,
+    );
+    expect((await readCreatorSearchLooks(anonClient()))[A.creatorId]).toBeDefined();
+    expect((await revoke(A.creatorId, "not_owner_confirmed")).error).toBeNull();
+    expect(
+      (await readCreatorSearchLooks(anonClient()))[A.creatorId],
+    ).toBeUndefined();
+    const looks = await readCreatorLooks(await signedInClient("byeolbit_fan"), [
+      A.creatorId,
+    ]);
+    expect(looks[A.creatorId]).toBeUndefined();
   });
 
   it("찾기 노출을 끄면 나오지 않는다 — 카드 목록과 같은 사람만", async () => {
@@ -76,7 +97,7 @@ describe("크리에이터 찾기 카드의 꾸민 모양", () => {
     ).toBe(false);
   });
 
-  it("팔로우 목록용 creator_looks — 찾기 노출을 꺼도 본인 확인된 크리에이터면 꾸민 모양이 나온다(로그인한 사람)", async () => {
+  it("팔로우 목록용 creator_looks — 찾기 노출을 꺼도 꾸민 모양이 나온다(로그인한 사람). 인증 전 크리에이터도 나온다(INV-V22)", async () => {
     await verifyVia("haru", "https://www.youtube.com/@cvt-look-a");
     psql(
       `update public.creators set fan_name = '하루별', searchable = false where id = '${A.creatorId}';`,
@@ -90,8 +111,12 @@ describe("크리에이터 찾기 카드의 꾸민 모양", () => {
       symbolPath: null,
       fanName: "하루별",
     });
-    // 본인 확인 전(B)은 나오지 않는다
-    expect(looks[B.creatorId]).toBeUndefined();
+    // INV-V22: 인증 전(B)도 나온다 — 꾸미지 않았으면 빈 값
+    expect(looks[B.creatorId]).toEqual({
+      bgPath: null,
+      symbolPath: null,
+      fanName: null,
+    });
   });
 
   it("creator_looks 는 로그인하지 않으면 부를 수 없다", async () => {
@@ -106,7 +131,8 @@ describe("크리에이터 찾기 카드의 꾸민 모양", () => {
     const looks = await readCreatorLooks(await signedInClient("byeolbit_fan"), [
       B.creatorId,
     ]);
-    expect(Object.keys(looks)).toEqual([]);
+    // 확인된 A 는 넘기지 않았으니 없고, 넘긴 B(인증 전, INV-V22)만 있다
+    expect(Object.keys(looks)).toEqual([B.creatorId]);
   });
 
   it("creator_looks 는 한 번에 200개까지 — 201개면 거부, 앱은 나눠 불러 201개도 읽는다", async () => {

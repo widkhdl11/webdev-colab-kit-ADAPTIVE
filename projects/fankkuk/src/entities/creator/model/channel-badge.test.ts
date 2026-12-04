@@ -15,18 +15,18 @@ describe("channelBadgeTitle — 마우스를 올리면 보이는 풀이", () => 
 
   it("SOOP — 아이디 그대로(@ 없이)", () => {
     expect(channelBadgeTitle({ platform: "soop", channelKey: "haru01", verifiedOn: "2026-10-14" })).toBe("haru01 · 2026.10.14 확인");
-    expect(channelBadgeTitle({ platform: "soop", channelKey: "haru01", verifiedOn: null })).toBe("haru01 · 채널 소유자 확인");
+    expect(channelBadgeTitle({ platform: "soop", channelKey: "haru01", verifiedOn: null })).toBe("haru01 · 채널 인증 완료");
   });
 
   it("치지직 — 32자 채널 ID 대신 「치지직 채널」", () => {
     const key = "0123456789abcdef0123456789abcdef";
     expect(channelBadgeTitle({ platform: "chzzk", channelKey: key, verifiedOn: "2026-10-14" })).toBe("치지직 채널 · 2026.10.14 확인");
-    expect(channelBadgeTitle({ platform: "chzzk", channelKey: key, verifiedOn: null })).toBe("치지직 채널 소유자 확인");
+    expect(channelBadgeTitle({ platform: "chzzk", channelKey: key, verifiedOn: null })).toBe("치지직 채널 인증 완료");
   });
 
-  it("(실패경로) 확인 날짜가 없거나 꼴이 틀리면 날짜 대신 「채널 소유자 확인」", () => {
-    expect(channelBadgeTitle({ platform: "youtube", channelKey: "gguldanji", verifiedOn: null })).toBe("@gguldanji · 채널 소유자 확인");
-    expect(channelBadgeTitle({ platform: "youtube", channelKey: "gguldanji", verifiedOn: "2026/10/14" })).toBe("@gguldanji · 채널 소유자 확인");
+  it("(실패경로) 확인 날짜가 없거나 꼴이 틀리면 날짜 대신 「채널 인증 완료」", () => {
+    expect(channelBadgeTitle({ platform: "youtube", channelKey: "gguldanji", verifiedOn: null })).toBe("@gguldanji · 채널 인증 완료");
+    expect(channelBadgeTitle({ platform: "youtube", channelKey: "gguldanji", verifiedOn: "2026/10/14" })).toBe("@gguldanji · 채널 인증 완료");
   });
 
   it("「공식·인증된·검증된·안전한」은 쓰지 않는다(design-rules 6절)", () => {
@@ -64,9 +64,9 @@ describe("channelPlatformOfLabel — 크리에이터 카드의 플랫폼 이름�
 });
 
 describe("channelOwnerLine — 선물 보내기 맨 위 한 줄", () => {
-  it("「{닉네임}님의 {플랫폼} 채널 소유자 확인 완료」 — 코드를 받아 화면 이름으로", () => {
-    expect(channelOwnerLine({ name: "하루", platform: "youtube" })).toBe("하루님의 유튜브 채널 소유자 확인 완료");
-    expect(channelOwnerLine({ name: "하루", platform: "soop" })).toBe("하루님의 SOOP 채널 소유자 확인 완료");
+  it("「{닉네임}님의 {플랫폼} 채널 인증 완료」 — 코드를 받아 화면 이름으로", () => {
+    expect(channelOwnerLine({ name: "하루", platform: "youtube" })).toBe("하루님의 유튜브 채널 인증 완료");
+    expect(channelOwnerLine({ name: "하루", platform: "soop" })).toBe("하루님의 SOOP 채널 인증 완료");
   });
 
   it("(실패경로) 크리에이터가 없거나 이름이 비었거나 플랫폼이 네 코드가 아니면 null", () => {

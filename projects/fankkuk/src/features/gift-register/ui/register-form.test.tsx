@@ -20,9 +20,9 @@ const today = { year: 2026, month: 10, day: 11 };
 
 function creators(action: "notice" | "block"): CreatorOption[] {
   return [
-    { id: HARU, name: "하루", platform: "치지직", approvalMinutes: 60, hardItems: { categories: ["flower"], reason: "many", action } },
-    { id: MOMO, name: "모모", platform: "치지직", approvalMinutes: 60 },
-    { id: NARU, name: "나루", platform: "치지직", approvalMinutes: 60, receiving: { resumeOn: "2026-10-20", birthday: null, anniversaries: [] } },
+    { id: HARU, name: "하루", platform: "치지직", approvalMinutes: 60, verified: true, hardItems: { categories: ["flower"], reason: "many", action } },
+    { id: MOMO, name: "모모", platform: "치지직", approvalMinutes: 60, verified: true },
+    { id: NARU, name: "나루", platform: "치지직", approvalMinutes: 60, verified: true, receiving: { resumeOn: "2026-10-20", birthday: null, anniversaries: [] } },
   ];
 }
 
@@ -151,9 +151,9 @@ describe("결제 직전에 다시 본다 — 4단계까지 간 뒤 크리에이�
 describe("d113 D-2: 지금 보낼 수 없는 크리에이터(이사 중·쉬는 중)는 회색 카드 + 이유 한 줄, 고를 수 없다", () => {
   const MOVE = "00000000-0000-4000-b000-000000000005";
   const list: CreatorOption[] = [
-    { id: MOMO, name: "모모", platform: "치지직", approvalMinutes: 60 },
-    { id: NARU, name: "나루", platform: "치지직", approvalMinutes: 60, receiving: { resumeOn: "2026-10-20", birthday: null, anniversaries: [] } },
-    { id: MOVE, name: "모아", platform: "치지직", channelTitle: "모아의 방", approvalMinutes: 60, moving: true },
+    { id: MOMO, name: "모모", platform: "치지직", approvalMinutes: 60, verified: true },
+    { id: NARU, name: "나루", platform: "치지직", approvalMinutes: 60, verified: true, receiving: { resumeOn: "2026-10-20", birthday: null, anniversaries: [] } },
+    { id: MOVE, name: "모아", platform: "치지직", channelTitle: "모아의 방", approvalMinutes: 60, verified: true, moving: true },
   ];
   const card = (id: string) => radio(id)?.closest("label");
   async function show(initial = "") {
@@ -191,6 +191,46 @@ describe("d113 D-2: 지금 보낼 수 없는 크리에이터(이사 중·쉬는 
   it("D-2 (실패경로): 고를 수 없는 크리에이터가 미리 골라져 오면 고른 값이 비어 있고 「다음」은 고르라는 안내", async () => {
     await show(MOVE);
     expect(radio(MOVE)?.checked).toBe(false);
+    await click(button("다음"));
+    expect(visibleStep()).toEqual([1]);
+  });
+});
+
+// creator-verification INV-V22: 팔로우한 인증 전 크리에이터는 목록에서 빠지지 않고 쉬는 중·이사 중과 같은 회색 카드 + 「준비 중」, 고를 수 없다
+describe("INV-V22: 인증 전 크리에이터는 고르기 목록에 남지만 고를 수 없다", () => {
+  const SODAM = "00000000-0000-4000-b000-000000000006";
+  const list: CreatorOption[] = [
+    { id: MOMO, name: "모모", platform: "치지직", approvalMinutes: 60, verified: true },
+    { id: SODAM, name: "소담", platform: "치지직", approvalMinutes: 60, verified: false },
+    { id: NARU, name: "나루", platform: "치지직", approvalMinutes: 60, verified: true, receiving: { resumeOn: "2026-10-20", birthday: null, anniversaries: [] } },
+  ];
+  const card = (id: string) => radio(id)?.closest("label");
+  async function show(initial = "") {
+    act(() => root.render(<RegisterForm creators={list} prices={prices} initialCreatorId={initial} onRegistered={() => {}} today={today} />));
+    await settle();
+  }
+
+  it("INV-V22: 인증 전 크리에이터 — 이름 아래 「준비 중」, 라디오 비활성, 쉬는 중과 같은 회색 카드, 「전체 N명」에 센다", async () => {
+    await show();
+    expect(card(SODAM)?.textContent).toBe("소담준비 중");
+    expect(radio(SODAM)?.disabled).toBe(true);
+    expect(card(SODAM)?.className).toBe(card(NARU)?.className);
+    expect(host.textContent).toContain("전체 3명");
+  });
+
+  it("INV-V22 (실패경로): 눌러도 고른 값이 되지 않고, 인증 완료 크리에이터는 회색이 아니고 고를 수 있다", async () => {
+    await show();
+    expect(card(MOMO)?.textContent).toBe("모모");
+    expect(card(MOMO)?.className).not.toBe(card(SODAM)?.className);
+    await click(radio(MOMO));
+    await click(radio(SODAM));
+    expect(radio(SODAM)?.checked).toBe(false);
+    expect(radio(MOMO)?.checked).toBe(true);
+  });
+
+  it("INV-V22 (실패경로): 인증 전 크리에이터가 미리 골라져 와도 고른 값이 비어 있고 1단계에 머문다", async () => {
+    await show(SODAM);
+    expect(radio(SODAM)?.checked).toBe(false);
     await click(button("다음"));
     expect(visibleStep()).toEqual([1]);
   });

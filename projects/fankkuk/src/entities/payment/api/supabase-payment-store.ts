@@ -89,6 +89,8 @@ export function createSupabasePaymentStore(admin: SupabaseClient): PaymentStore 
       if (error?.code === "42501") throw new SenderRefusedError("role");
       // creator-verification INV-V12: 받는 크리에이터가 채널 이사 중
       if (error?.code === "FKV10") throw new SenderRefusedError("moving");
+      // creator-verification INV-V22·V24: 받는 크리에이터가 채널 인증 전(승인 취소가 등록보다 먼저 끝난 경우 포함)
+      if (error?.code === "FKV22") throw new SenderRefusedError("unverified");
       // creator-receiving INV-B2: 쉬는 중 · INV-B4: 이번 달 한도에 닿았다
       if (error?.code === "FKR01") throw new SenderRefusedError("resting");
       if (error?.code === "FKR02") throw new SenderRefusedError("limit");

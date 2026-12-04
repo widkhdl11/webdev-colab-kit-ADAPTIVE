@@ -62,13 +62,13 @@ function render(isOwner: boolean, member: AdminMemberDetail = creator, suspensio
 const buttons = () => [...host.querySelectorAll("button")].map((b) => b.textContent ?? "");
 
 describe("회원 상세 조치 (member-admin INV-MA5)", () => {
-  it("INV-MA5 (S5): 직원이 크리에이터 상세를 열면 채널 확인 승인·반려는 보이고 회원 탈퇴 버튼은 없다", () => {
+  it("INV-MA5 (S5): 직원이 크리에이터 상세를 열면 채널 인증 승인·반려는 보이고 회원 탈퇴 버튼은 없다", () => {
     render(false);
     expect(buttons()).toEqual(expect.arrayContaining(["승인", "반려"]));
     expect(buttons().some((t) => t.includes("탈퇴"))).toBe(false);
   });
 
-  it("INV-MA5: 대표 화면에는 회원 탈퇴 처리 버튼이 있다 — 팬 상세에는 채널 확인 조치가 없다", () => {
+  it("INV-MA5: 대표 화면에는 회원 탈퇴 처리 버튼이 있다 — 팬 상세에는 채널 인증 조치가 없다", () => {
     render(true);
     expect(buttons()).toContain("회원 탈퇴 처리");
     act(() => root.render(<MemberDetail member={{ ...creator, role: "fan", creator: null, creatorId: null }} isOwner pending={null} events={[]} phoneMasked={null} suspension={null} actions={[]} />));

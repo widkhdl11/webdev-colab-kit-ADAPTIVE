@@ -1,3 +1,4 @@
+import { adminVerificationTables, type AdminVerification } from "@/entities/creator/model/creator-verification";
 import type { AdminInquiry } from "@/entities/inquiry/model/admin-inquiry";
 import type { ExpiryDue, RevgiftShare, UnmatchedParcel } from "@/entities/parcel/model/office-lists";
 import { parcelTabOf, type OfficeParcel, type ParcelTab } from "@/entities/parcel/model/office-parcel";
@@ -17,6 +18,8 @@ export type DashboardSources = {
   parcels: Loaded<OfficeParcel[]>;
   held: Loaded<UnmatchedParcel[]>;
   inquiries: Loaded<AdminInquiry[]>;
+  /** 채널 인증 요청 목록(admin_creator_verifications) — 확인 대기가 앞에 오고 최대 ADMIN_LIST_LIMIT 줄 */
+  verifications: Loaded<AdminVerification[]>;
   payments: Loaded<PaymentRow[]>;
   shares: Loaded<RevgiftShare[]>;
   expiry: Loaded<ExpiryDue[]>;
@@ -26,21 +29,31 @@ export type DashboardSources = {
 export type TileValue = { kind: "count"; count: number; capped: boolean } | { kind: "failed" };
 
 export type DashboardTile = {
-  key: "inbound" | "inspect" | "outbound" | "held" | "inquiries" | "refunds" | "revgifts" | "expiry";
+  key: "inbound" | "inspect" | "outbound" | "held" | "inquiries" | "verifications" | "refunds" | "revgifts" | "expiry";
   label: string;
   href: string;
   value: TileValue;
   foot: string;
-  /** 1건 이상이면 눈에 띄게 그리는 칸(보류 상자·답 안 한 문의·역조공 기한 임박) */
+  /** 1건 이상이면 눈에 띄게 그리는 칸(보류 상자·답 안 한 문의·채널 인증 대기·역조공 기한 임박) */
   hot: boolean;
 };
 
 const REFUND_WAITING: readonly RefundStatus[] = ["due", "failed"];
-const WATCH: ReadonlySet<DashboardTile["key"]> = new Set(["held", "inquiries", "revgifts"]);
+const WATCH: ReadonlySet<DashboardTile["key"]> = new Set(["held", "inquiries", "verifications", "revgifts"]);
 
 function count<T>(src: Loaded<T[]>, pick: (row: T) => boolean): TileValue {
   if (!src.ok) return { kind: "failed" };
   return { kind: "count", count: src.value.filter(pick).length, capped: src.value.length >= ADMIN_LIST_LIMIT };
+}
+
+/**
+ * creator-verification INV-V25: 채널 인증 대기 — 「크리에이터 확인」 화면의 확인 대기 표·왼쪽 메뉴 숫자와 같은 기준(adminVerificationTables).
+ * 목록 함수가 확인 대기를 먼저 주므로, 끝난 요청으로 목록이 꽉 차도 대기 수는 잘리지 않는다 — 대기만으로 한도에 닿을 때만 「적어도」다.
+ */
+function waitingVerifications(src: Loaded<AdminVerification[]>): TileValue {
+  if (!src.ok) return { kind: "failed" };
+  const waiting = adminVerificationTables(src.value).posted.length;
+  return { kind: "count", count: waiting, capped: waiting >= ADMIN_LIST_LIMIT };
 }
 
 function oldestOpenInquiry(src: Loaded<AdminInquiry[]>): string {
@@ -70,6 +83,7 @@ export function buildDashboardTiles(s: DashboardSources, nowIso: string): Dashbo
       foot: "주문을 찾지 못한 상자",
     },
     { key: "inquiries", label: "답 안 한 문의", href: "/admin/inquiries", value: count(s.inquiries, (q) => q.status === "open"), foot: oldestOpenInquiry(s.inquiries) },
+    { key: "verifications", label: "채널 인증 대기", href: "/admin/creators", value: waitingVerifications(s.verifications), foot: "승인·반려 전 인증 요청" },
     { key: "refunds", label: "환불 대기", href: "/admin/payments", value: count(s.payments, (p) => REFUND_WAITING.includes(p.refund.status)), foot: "환불 대기·환불 실패" },
     { key: "revgifts", label: "팬에게 보내기 기한 임박", href: "/admin/revgifts", value: count(s.shares, soon), foot: "받기 기한 48시간 안" },
     { key: "expiry", label: "자동 처리 대기", href: "/admin/automation", value: count(s.expiry, () => true), foot: "기한이 지난 건" },

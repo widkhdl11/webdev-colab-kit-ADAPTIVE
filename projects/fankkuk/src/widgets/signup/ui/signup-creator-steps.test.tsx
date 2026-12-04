@@ -40,12 +40,12 @@ const TAGS = [
   { id: "11111111-1111-4111-8111-000000000001", name: "유튜브" },
   { id: "11111111-1111-4111-8111-000000000002", name: "게임" },
 ];
-const PANEL_TITLE = "채널 소유자 확인";
+const PANEL_TITLE = "본인 채널 인증";
 
 describe("channel_new / channel_made (signup INV-U21)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("INV-U21 (channel_new): 채널이 없으면 제목 「채널 만들기」 · 닉네임 · 팬덤 이름 · 태그 · 「채널 만들기」 버튼 — 채널 소유자 확인은 그리지 않는다. 단계 줄 5는 「채널 만들기」", () => {
+  it("INV-U21 (channel_new): 채널이 없으면 제목 「채널 만들기」 · 닉네임 · 팬덤 이름 · 태그 · 「채널 만들기」 버튼 — 본인 채널 인증은 그리지 않는다. 단계 줄 5는 「채널 만들기」", () => {
     act(() => root.render(<SignupCreatorSteps channel={{ kind: "none", tagOptions: TAGS }} />));
     expect(host.querySelector(".card h2")?.textContent).toBe("내 팬꾹 만들기");
     const labels = [...host.querySelectorAll(".card label")].map((l) => l.textContent?.trim());
@@ -57,7 +57,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     expect(host.querySelector(".card a")?.textContent).toBe("나중에 하기");
   });
 
-  it("INV-U21 (channel_made, 2026-12-04): 만든 뒤에는 초록 요약 줄 하나와 켜진 「가입 완료」(홈으로) — 채널 소유자 확인·「나중에 하기」는 없다", () => {
+  it("INV-U21 (channel_made, 2026-12-04): 만든 뒤에는 초록 요약 줄 하나와 켜진 「가입 완료」(홈으로) — 본인 채널 인증·「나중에 하기」는 없다", () => {
     act(() => root.render(<SignupCreatorSteps channel={{ kind: "made", nickname: "꿀단지", fanName: "꿀벌단" }} />));
     const made = host.querySelector("[role=status]");
     expect(made?.querySelector("svg")).not.toBeNull();
@@ -87,7 +87,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("INV-U21 (실패경로): 서버가 칸 오류(이미 쓰는 닉네임 409)를 주면 그 칸 아래에 서버 문구 — 채널 소유자 확인으로 넘어가지 않는다", async () => {
+  it("INV-U21 (실패경로): 서버가 칸 오류(이미 쓰는 닉네임 409)를 주면 그 칸 아래에 서버 문구 — 본인 채널 인증으로 넘어가지 않는다", async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url === "/api/signup/check") return new Response(JSON.stringify({ result: "available" }), { status: 200 });
       return new Response(JSON.stringify({ field: "nickname", message: "이미 사용 중인 닉네임입니다." }), { status: 409 });

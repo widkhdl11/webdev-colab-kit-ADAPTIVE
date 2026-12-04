@@ -11,7 +11,7 @@ import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 
 // 2026-11-13 재분류(UX 명세 creator-profile): /creator/account 는 「알림 설정」 — 알림 묶음만.
-// 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김)의 접힌 칸 안, 채널 소유자 확인은 프로필 수정 「채널」 탭에
+// 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김)의 접힌 칸 안, 본인 채널 인증은 프로필 수정 「채널」 탭에
 // 끼우는 구역 부품이다 — 구역 안 동작은 그대로라 같은 시험을 부품에 건다. 접힌 칸 배치는 creator-settings-page.test 가 본다.
 // (옛 설명) 계정 설정(크리에이터) /creator/account — 정돈 4파트(design-rules 27절, 카드 d115, 시안 pilot-2026-10-22/creator-account.html).
 // 카드 셋 대신 묶음 둘: 보안 → 알림 → 상세 설정 안내 줄 → 회원 탈퇴(맨 끝). 동작(펼치는 칸·즉시 저장·실패 시 되돌림)은 그대로.
@@ -68,7 +68,7 @@ function renderSettingsParts() {
   });
 }
 
-/** 프로필 수정 「채널」 탭에 끼우는 채널 소유자 확인 줄 */
+/** 프로필 수정 「채널」 탭에 끼우는 본인 채널 인증 줄 */
 function renderChannel(state: MyVerificationState = unverified) {
   act(() => {
     root.render(<CreatorChannelOwnerRow verification={{ state, rows: [], apiPlatforms: [], loginId: "qa_c1029a" }} />);
@@ -82,12 +82,12 @@ const switches = () => [...host.querySelectorAll<HTMLButtonElement>('[role="swit
 const flush = () => act(async () => { await Promise.resolve(); });
 
 describe("알림 설정(옛 계정 설정) — 알림만 남는다 (2026-11-13 재분류)", () => {
-  it("제목은 「알림 설정」, 묶음은 알림 하나 — 보안(비밀번호·휴대폰 번호)·채널 소유자 확인·회원 탈퇴가 없다", () => {
+  it("제목은 「알림 설정」, 묶음은 알림 하나 — 보안(비밀번호·휴대폰 번호)·본인 채널 인증·회원 탈퇴가 없다", () => {
     render();
     expect(host.querySelector("h1")?.textContent).toBe("알림 설정");
     expect(sectionTitles()).toEqual(["알림"]);
     const text = page().textContent ?? "";
-    for (const gone of ["비밀번호", "휴대폰 번호", "채널 소유자 확인", "회원 탈퇴", "탈퇴 안내"]) expect(text).not.toContain(gone);
+    for (const gone of ["비밀번호", "휴대폰 번호", "본인 채널 인증", "회원 탈퇴", "탈퇴 안내"]) expect(text).not.toContain(gone);
     expect(host.querySelector("#verify")).toBeNull();
   });
 
@@ -102,7 +102,7 @@ describe("알림 설정(옛 계정 설정) — 알림만 남는다 (2026-11-13 �
 });
 
 describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13 프로필 수정 「계정」 탭에서 옮김)", () => {
-  it("보안 줄은 비밀번호 → 휴대폰 번호 둘뿐(채널 소유자 확인은 채널 탭) — 제목·판은 계정 설정의 접힌 칸이 그린다", () => {
+  it("보안 줄은 비밀번호 → 휴대폰 번호 둘뿐(본인 채널 인증은 채널 탭) — 제목·판은 계정 설정의 접힌 칸이 그린다", () => {
     renderSettingsParts();
     const security = host.querySelector("[data-ca-group='security']")!;
     const rows = [...security.children] as HTMLElement[];
@@ -132,26 +132,26 @@ describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13
     expect(leave.textContent).toContain("채널 정보");
   });
 
-  it("채널 소유자 확인 판은 공용 판 모양이고 제목은 h2 하나", () => {
+  it("본인 채널 인증 판은 공용 판 모양이고 제목은 h2 하나", () => {
     act(() => root.render(<CreatorChannelOwnerRow verification={{ state: unverified, rows: [], apiPlatforms: [], loginId: "qa_c1029a" }} />));
     const channel = host.querySelector("section")!;
     // 닫힌 확인 창(dialog) 안의 제목은 판 제목이 아니다
     expect([...channel.querySelectorAll("h2")].filter((h) => !h.closest("dialog"))).toHaveLength(1);
-    expect(channel.querySelector("h2")?.textContent?.trim()).toBe("채널 소유자 확인");
+    expect(channel.querySelector("h2")?.textContent?.trim()).toBe("본인 채널 인증");
   });
 });
 
-describe("프로필 수정 「채널」 탭 구역 — 채널 소유자 확인", () => {
-  it("INV-V17: 채널 소유자 확인 — 확인 전이면 「확인 전」 뱃지, 그 줄 아래에 ① 팬꾹 링크 만들기가 늘 펼쳐져 있고 ②·요청은 링크를 만든 뒤에", () => {
+describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", () => {
+  it("INV-V17: 본인 채널 인증 — 채널 인증 전이면 「채널 인증 전」 뱃지, 그 줄 아래에 ① 팬꾹 링크 만들기가 늘 펼쳐져 있고 ②·요청은 링크를 만든 뒤에", () => {
     renderChannel();
     const verify = host.querySelector("#verify")!;
-    expect(verify.textContent).toContain("확인 전");
+    expect(verify.textContent).toContain("채널 인증 전");
     expect(verify.textContent).toContain("팬꾹 링크를 만들어 주세요");
     expect(verify.textContent).not.toContain("채널 주소를 입력해 주세요");
-    expect(buttonByText("채널 확인 요청")).toBeUndefined();
+    expect(buttonByText("채널 인증 요청")).toBeUndefined();
     renderChannel({ ...baseState, handle: "haru" });
     expect(host.querySelector("#verify")!.textContent).toContain("활동 중인 채널에 팬꾹 링크를 올려 주세요");
-    expect(buttonByText("채널 확인 요청")?.getAttribute("aria-disabled")).toBe("true");
+    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("INV-V20: 확인됐으면 「채널 인증이 완료되었습니다」·다음 재확인 날, 「채널 변경」을 누르면 같은 ①② 칸이 펼쳐진다", () => {
@@ -164,7 +164,7 @@ describe("프로필 수정 「채널」 탭 구역 — 채널 소유자 확인",
       nextRecheckAt: "2027-01-31T03:00:00Z",
     });
     const verify = host.querySelector("#verify")!;
-    expect(verify.textContent).toContain("확인 완료");
+    expect(verify.textContent).toContain("채널 인증 완료");
     expect(verify.textContent).toContain("채널 인증이 완료되었습니다 · 2026.11.02");
     expect(verify.textContent).toContain("다음 재확인 2027.01.31");
     expect(verify.textContent).not.toContain("팬꾹 링크를 올려 주세요");
@@ -215,7 +215,7 @@ describe("프로필 수정 「채널」 탭 구역 — 채널 소유자 확인",
     }
   });
 
-  it("INV-V20: 유예 중이면 「링크 확인 필요」·유예 끝 날·「채널 확인 재요청」 — 남은 요청 횟수는 없다(INV-V15)", () => {
+  it("INV-V20: 유예 중이면 「링크 확인 필요」·유예 끝 날·「채널 인증 재요청」 — 남은 요청 횟수는 없다(INV-V15)", () => {
     // 시계를 유예 끝 날 앞으로 고정한다 — 고정하지 않으면 11-16 이 지난 날부터 「유예 끝남」 문구가 나와 실패한다(2026-11-17)
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-14T00:00:00Z"));
@@ -224,7 +224,7 @@ describe("프로필 수정 「채널」 탭 구역 — 채널 소유자 확인",
       const verify = host.querySelector("#verify")!;
       expect(verify.textContent).toContain("링크 확인 필요");
       expect(verify.textContent).toContain("활동 중인 채널에서 팬꾹 링크를 찾지 못했어요. 11월 16일까지 다시 올려 주세요");
-      expect(buttonByText("채널 확인 재요청")).toBeDefined();
+      expect(buttonByText("채널 인증 재요청")).toBeDefined();
       expect(verify.textContent).not.toMatch(/남은|[0-9]+ *(번|회)/);
     } finally {
       vi.useRealTimers();
@@ -324,14 +324,14 @@ describe("알림 설정(크리에이터) — 알림", () => {
   });
 });
 
-describe("채널 소유자 확인 판 — 판 이름은 안쪽 h2 (2026-11-13 ui 리뷰)", () => {
-  it("채널이 있든 없든 판(section)이 aria-labelledby 로 안쪽 h2 「채널 소유자 확인」을 가리키고, h2 는 p·span 이 아닌 div 안에 있다", () => {
+describe("본인 채널 인증 판 — 판 이름은 안쪽 h2 (2026-11-13 ui 리뷰)", () => {
+  it("채널이 있든 없든 판(section)이 aria-labelledby 로 안쪽 h2 「본인 채널 인증」을 가리키고, h2 는 p·span 이 아닌 div 안에 있다", () => {
     for (const state of [unverified, { ...baseState, handle: "haru", verified: true }, { ...baseState, name: null }]) {
       renderChannel(state);
       const sec = host.querySelector("section")!;
       const h = document.getElementById(sec.getAttribute("aria-labelledby") ?? "");
       expect(h?.tagName).toBe("H2");
-      expect(h?.textContent?.trim()).toBe("채널 소유자 확인");
+      expect(h?.textContent?.trim()).toBe("본인 채널 인증");
       expect(sec.contains(h)).toBe(true);
       expect(h!.closest("p, span")).toBeNull();
     }
@@ -339,10 +339,10 @@ describe("채널 소유자 확인 판 — 판 이름은 안쪽 h2 (2026-11-13 ui
 });
 
 describe("채널 없는 크리에이터 (signup INV-U21 · UX 명세 「가입 밖에서 바뀌는 것」)", () => {
-  it("INV-U21: 채널이 없으면 채널 소유자 확인 줄에 ①②(팬꾹 링크·채널 주소) 대신 「채널 만들기」 링크 하나", () => {
+  it("INV-U21: 채널이 없으면 본인 채널 인증 줄에 ①②(팬꾹 링크·채널 주소) 대신 「채널 만들기」 링크 하나", () => {
     renderChannel({ ...baseState, name: null });
     const row = host.querySelector("#verify")!;
-    expect(row.textContent).toContain("채널 소유자 확인");
+    expect(row.textContent).toContain("본인 채널 인증");
     expect(row.textContent).toContain("내 팬꾹 만들기 전");
     expect([...row.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 팬꾹 만들기", "/signup/creator"]]);
     expect(row.querySelector("input")).toBeNull();

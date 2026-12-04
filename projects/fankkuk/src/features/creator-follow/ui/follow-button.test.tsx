@@ -23,7 +23,7 @@ function cardButtons(host: Element) {
 
 describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
   it("팔로우 안 함: 「팔로우」 하나(주 버튼, 하트 더하기 아이콘) — 선물 보내기 없음", () => {
-    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" />));
+    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     const btns = cardButtons(host);
     expect(btns.map((b) => [b.textContent, b.dataset.cardBtn])).toEqual([["팔로우", "main"]]);
     const svg = btns[0]!.querySelector("svg");
@@ -33,7 +33,7 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
   });
 
   it("로그인 전: 「팔로우」 하나가 로그인으로 간다", () => {
-    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="login" />));
+    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="login" receiverVerified />));
     const btns = cardButtons(host);
     expect(btns.length).toBe(1);
     expect(btns[0]!.tagName).toBe("A");
@@ -43,7 +43,7 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
   });
 
   it("팔로우 중: 왼쪽 「선물 보내기」(주, 선물 상자, 그 크리에이터를 고른 화면) · 오른쪽 「팔로우 취소」(보조, 하트 끄기)", () => {
-    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" />));
+    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified />));
     const btns = cardButtons(host);
     // DOM 순서 = 보이는 순서 = 키보드 순서(2026-10-18 사용자 「선물하기 버튼이랑 취소버튼 순서 반대로」)
     expect(btns.map((b) => [b.textContent, b.dataset.cardBtn])).toEqual([
@@ -62,7 +62,7 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
   it("카드 밖(row·profile)은 그대로 — 「팔로우」「팔로우 중」 글자, 아이콘·선물 보내기 없음", () => {
     for (const variant of ["row", "profile"] as const) {
       for (const following of [false, true]) {
-        const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={following} variant={variant} mode="save" />));
+        const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={following} variant={variant} mode="save" receiverVerified />));
         const btn = host.querySelector("button")!;
         expect(btn.textContent).toBe(following ? "팔로우 중" : "팔로우");
         expect(host.querySelector("svg, [data-card-btn]")).toBeNull();
@@ -99,7 +99,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
   });
 
   it("「팔로우」 → 「선물 보내기」+「팔로우 취소」 → 확인 창(닫으면 초점 복귀) → 「팔로우 취소」 → 다시 「팔로우」 하나", async () => {
-    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" />));
+    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     await act(async () => cardButtons(host)[0]!.click());
     expect(saveFollow).toHaveBeenLastCalledWith(ID, true);
     expect(cardButtons(host).map((b) => b.textContent)).toEqual(["선물 보내기", "팔로우 취소"]);
@@ -120,7 +120,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
   });
 
   it("팔로우를 누르면 초점이 「선물 보내기」로, 팔로우 취소를 확정하면 「팔로우」로 옮겨 간다(누른 버튼이 사라져도 초점을 잃지 않게)", async () => {
-    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" />));
+    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     cardButtons(host)[0]!.focus();
     await act(async () => cardButtons(host)[0]!.click());
     expect(document.activeElement?.textContent).toBe("선물 보내기");
@@ -134,7 +134,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
   it("(실패경로) 저장하는 동안 「선물 보내기」는 누를 수 없다(aria-disabled · 이동 막음), 끝나면 풀린다", async () => {
     let finish: (v: string) => void = () => {};
     saveFollow.mockImplementation(() => new Promise((r) => (finish = r)));
-    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" />));
+    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     await act(async () => cardButtons(host)[0]!.click());
     const gift = cardButtons(host)[0]!;
     expect(gift.getAttribute("aria-disabled")).toBe("true");
@@ -147,7 +147,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
 
   it("팔로우 취소가 저장되면 onUnfollowed 를 부른다(팔로우한 크리에이터 목록에서 빼기) · (실패경로) 실패하면 부르지 않고 두 버튼으로 돌아온다", async () => {
     const onUnfollowed = vi.fn();
-    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" onUnfollowed={onUnfollowed} />));
+    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" onUnfollowed={onUnfollowed} receiverVerified />));
     const unfollowOnce = async () => {
       await act(async () => cardButtons(host)[1]!.click());
       const confirm = Array.from(host.querySelectorAll("dialog button")).find((b) => b.textContent === "팔로우 취소") as HTMLButtonElement;
@@ -162,7 +162,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
   });
 
   it("(실패경로) 카드 띠에서 저장이 실패하면 화면에도 보이는 문구 한 줄 — 알림 칸은 하나(두 번 읽히지 않게), 버튼은 원래대로", async () => {
-    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" />));
+    await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     const regions = () => Array.from(host.querySelectorAll<HTMLElement>("[role='status'], [role='alert']"));
     expect(regions().length).toBe(1);
     expect(regions()[0]!.textContent).toBe("");

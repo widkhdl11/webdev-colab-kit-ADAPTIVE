@@ -83,7 +83,7 @@ describe("크리에이터 카드 v28 — 사진 왼쪽 + 이름 줄·뱃지 줄,
       dom(renderToStaticMarkup(<CreatorCardHead name="하루" href="/haru" look={NO_CARD_LOOK} faceTone="#dcd3f6" verified={verified} />));
     const on = render(true);
     const mark = on.querySelector('[role="img"]');
-    expect(mark?.getAttribute("aria-label")).toBe("채널 소유자 확인");
+    expect(mark?.getAttribute("aria-label")).toBe("채널 인증 완료");
     expect(mark?.querySelector("svg")).not.toBeNull();
     // 표시는 이름 줄 안, 링크 바로 뒤 — 줄 글자는 이름만
     expect(mark?.previousElementSibling?.tagName).toBe("A");

@@ -101,20 +101,23 @@ export type ChannelCreateItem = { kind: "channel_create" };
 export type AddressRegisterItem = { kind: "address_register" };
 
 /**
- * 채널 확인 요청(signup INV-U23) — 채널을 만들었지만 확인을 요청하지 않은(확인 전·반려) 크리에이터에게 하나. 주문과 상관없다.
- * 요청을 보내거나 확인되면 다음 읽기에서 없다. rejected = 지난 요청이 반려됨(줄의 상태 글자가 「반려」).
+ * 채널 인증 보안 줄(signup INV-U23) — 채널을 만들었지만 채널 인증을 마치지 않은 크리에이터에게 하나. 주문과 상관없다.
+ * stage: idle = 요청 전(팬꾹 링크 전 포함) · rejected = 지난 요청이 반려됨 · waiting = 요청을 보내 확인 대기(2026-12-04 오후 — 기다리는 동안에도 선물을 받지 못하므로 줄을 남긴다).
+ * 확인되면 다음 읽기에서 없다.
  */
-export type ChannelVerifyItem = { kind: "channel_verify"; rejected: boolean };
+export type ChannelVerifyStage = "idle" | "rejected" | "waiting";
+export type ChannelVerifyItem = { kind: "channel_verify"; stage: ChannelVerifyStage };
 
 /**
- * 채널 인증 보안 줄의 문장(2026-12-04 사용자 지시 그대로, 시안 channel-verify-after-signup-20261204 A안) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
- * 채널 인증은 가입 단계에서 빠졌고 선택이다 — 확인 전에도 찾기에 나오고 선물을 받는다(creator-verification INV-V22).
+ * 채널 인증 보안 줄의 문장(signup INV-U23, 시안 channel-verify-gift-gate-20261204 [3] B안·[4]) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
+ * 인증 전에는 선물을 받을 수 없다(creator-verification INV-V22, 2026-12-04 오후) — 보조 줄이 그 사실을 말한다.
+ * title = 제목, note = 보조 한 줄(반려는 반려 안내), status = 상태 뱃지 글자.
  */
-export const CHANNEL_VERIFY_TITLE = "사칭 방지를 위해 ‘본인 채널인증’을 해주세요!";
-/** 줄의 상태 글자 — 확인 전 · 반려 */
-export const CHANNEL_VERIFY_STATUS = { idle: "인증 전", rejected: "반려" } as const;
-/** 반려일 때 문장 아래 한 줄 */
-export const CHANNEL_VERIFY_REJECTED_NOTE = "지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요";
+export const CHANNEL_VERIFY_LINE: Record<ChannelVerifyStage, { title: string; note: string; status: string }> = {
+  idle: { title: "사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요", note: "인증을 마쳐야 선물을 받을 수 있습니다", status: "채널 인증 전" },
+  rejected: { title: "사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요", note: "지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요", status: "반려" },
+  waiting: { title: "본인 채널 인증 확인 중", note: "확인이 끝나면 선물을 받을 수 있습니다", status: "확인 중" },
+};
 
 /** 선물이 아닌 계정 줄 — 처리할 일 화면의 「계정 설정」 묶음 */
 export type AccountItem = ChannelCreateItem | ChannelVerifyItem | AddressRegisterItem | SignatureLinkItem;
@@ -136,9 +139,9 @@ export function withChannelCreateItem(items: readonly CreatorActionItem[], hasCh
   return hasChannel ? [...items] : [{ kind: "channel_create" }, ...items];
 }
 
-/** 채널 인증이 필요하면(need) 맨 앞에 줄 하나 — 보안 줄이라 계정 줄 가운데 맨 위(2026-12-04, 배송지 등록보다도 위). 채널 만들기 줄과는 함께 뜨지 않는다. 줄 수가 곧 숫자다(INV-J6) */
-export function withChannelVerifyItem(items: readonly CreatorActionItem[], need: { rejected: boolean } | null): CreatorActionItem[] {
-  return need ? [{ kind: "channel_verify", rejected: need.rejected }, ...items] : [...items];
+/** 채널 인증이 끝나지 않았으면(need) 맨 앞에 줄 하나 — 보안 줄이라 계정 줄 가운데 맨 위(2026-12-04, 배송지 등록보다도 위). 채널 만들기 줄과는 함께 뜨지 않는다. 줄 수가 곧 숫자다(INV-J6) */
+export function withChannelVerifyItem(items: readonly CreatorActionItem[], need: { stage: ChannelVerifyStage } | null): CreatorActionItem[] {
+  return need ? [{ kind: "channel_verify", stage: need.stage }, ...items] : [...items];
 }
 
 /** 주소 등록 여부로 줄 목록을 마저 채운다 — 주소가 없으면 맨 앞에 배송지 등록 줄 하나(채널 만들기 줄보다도 위 — 가입 4단계가 5단계보다 먼저, signup INV-U22). 줄 수가 곧 숫자다(INV-J6) */

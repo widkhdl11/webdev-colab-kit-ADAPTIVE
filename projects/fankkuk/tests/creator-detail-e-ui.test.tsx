@@ -174,27 +174,34 @@ describe("배경 사진 면", () => {
 });
 
 describe("확인됨 표시 — 공개 페이지 (creator-verification INV-V22)", () => {
-  it("INV-V22 ①: 확인된 크리에이터는 태그 줄에 체크와 「채널 소유자 확인」, 「채널 확인 전」은 없다", () => {
+  it("INV-V22 ①: 확인된 크리에이터는 태그 줄에 체크와 「채널 인증 완료」, 「채널 확인 전」은 없다", () => {
     render({ creator: { ...card, verified: true, photoUrl: null } });
     const tags = host.querySelector("h1")!.closest("section")!;
-    expect(tags.textContent).toContain("채널 소유자 확인");
+    expect(tags.textContent).toContain("채널 인증 완료");
     expect(tags.textContent).not.toContain("채널 확인 전");
   });
 
-  it("INV-V22 (S22b): 확인 전 크리에이터는 보통 공개 페이지 — 체크 대신 회색 태그 「채널 확인 전」, 팔로우·선물 버튼은 그대로", () => {
-    render({ creator: { ...card, verified: false, photoUrl: null }, followMode: "save", send: "open" });
+  // 2026-12-04 (오후) INV-V22 다시 씀 — 이름 옆 인증 전 표시(회색 태그 「채널 확인 전」)는 없앴고, 선물 보내기 자리가 옅은 「선물 보내기」 + 위 칩 「준비 중」(시안 C안)
+  it("INV-V22 (S22b): 인증 전 크리에이터는 보통 공개 페이지 — 이름 옆 표시 없음, 「선물 보내기」는 누를 수 없고 칩 「준비 중」이 그 버튼 묶음 안에 있다", () => {
+    render({ creator: { ...card, verified: false, following: true, photoUrl: null }, followMode: "save", send: "unverified" });
     const head = host.querySelector("h1")!.closest("section")!;
-    const tag = [...head.querySelectorAll(".tag")].find((t) => t.textContent === "채널 확인 전");
-    expect(tag).toBeDefined();
-    expect(head.textContent).not.toContain("채널 소유자 확인");
-    expect(head.querySelector('[role="img"][aria-label*="확인"]')).toBeNull();
+    expect([...head.querySelectorAll(".tag")].find((t) => t.textContent === "채널 확인 전")).toBeUndefined();
+    expect(head.textContent).not.toContain("채널 확인 전");
+    expect(head.textContent).not.toContain("채널 인증 완료");
+    expect(head.querySelector('[role="img"][aria-label*="인증"]')).toBeNull();
+    const gift = [...head.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.trim() === "선물 보내기")!;
+    expect(gift.getAttribute("aria-disabled")).toBe("true");
+    const stack = gift.closest("[data-gift-stack]")!;
+    expect(stack.firstElementChild?.textContent).toBe("준비 중");
+    expect(stack.lastElementChild).toBe(gift);
+    expect(head.querySelector('a[href^="/gifts/new"]')).toBeNull();
     expect(byText("상세 정보 펼치기")).toBeDefined();
   });
 
   it("INV-V22 ①: 추천 크리에이터 카드는 확인된 크리에이터만 이름 옆 체크, 확인 전은 아무 표시 없음", () => {
     render({ others: [{ ...other(1), verified: true }, { ...other(2), verified: false }] });
     const items = [...host.querySelectorAll("#similar-track li")];
-    expect(items[0]?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("채널 소유자 확인");
+    expect(items[0]?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("채널 인증 완료");
     expect(items[1]?.querySelector('[role="img"]')).toBeNull();
     expect(items[1]?.textContent).not.toContain("확인");
   });

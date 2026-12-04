@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CHANNEL_VERIFY_REJECTED_NOTE, CHANNEL_VERIFY_STATUS, CHANNEL_VERIFY_TITLE, CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
+import { CHANNEL_VERIFY_LINE, CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
 import { printLabelOf, type AddressAccessEntry } from "@/entities/address/model/access-log";
 import type { CreatorColors } from "@/entities/creator/model/creator-color";
 
@@ -44,7 +44,7 @@ type Props = {
 
 export const CREATOR_HOME_LOG_ROWS = 1;
 const ACTION_LABEL: Record<CreatorActionItem["kind"], string> = {
-  channel_create: "만들기 전", channel_verify: CHANNEL_VERIFY_STATUS.idle, address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
+  channel_create: "만들기 전", channel_verify: CHANNEL_VERIFY_LINE.idle.status, address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
   difference: "추가 결제", missing_box: "내 상자 찾기", return_address: "반송 주소 확인", unpaid: "결제 대기",
 };
 const countNote = (n: number | null) => n === null ? "" : `${n}건`;
@@ -85,10 +85,11 @@ export function creatorActionRows(actions: readonly CreatorActionItem[]): HomePr
     if (item.kind === "channel_create") {
       return { id: item.kind, title: "내 팬꾹 만들기", description: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
     }
-    // signup INV-U23: 채널은 있고 확인을 요청하지 않음 — 프로필 「채널」 탭의 확인 칸으로
+    // signup INV-U23: 채널은 있고 채널 인증을 마치지 않음(확인 대기 포함) — 프로필 「채널」 탭의 확인 칸으로
     if (item.kind === "channel_verify") {
-      // 2026-12-04 보안 줄(시안 channel-verify-after-signup-20261204 A안) — 연초록 면 + 방패, 문장 하나(반려면 아래 한 줄)
-      return { id: item.kind, title: CHANNEL_VERIFY_TITLE, description: item.rejected ? CHANNEL_VERIFY_REJECTED_NOTE : "", status: item.rejected ? CHANNEL_VERIFY_STATUS.rejected : ACTION_LABEL[item.kind], tone: "success", href: creatorActionHref(item), security: true };
+      // 보안 줄(design-rules 53절) — 연초록 면 + 방패, 제목 + 보조 한 줄(시안 channel-verify-gift-gate-20261204 [3] B안·[4])
+      const line = CHANNEL_VERIFY_LINE[item.stage];
+      return { id: item.kind, title: line.title, description: line.note, status: line.status, tone: "success", href: creatorActionHref(item), security: true };
     }
     // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
     if (item.kind === "address_register") {

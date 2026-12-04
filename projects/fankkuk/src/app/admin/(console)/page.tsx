@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readAdminVerifications } from "@/entities/creator/api/creator-verification-reads";
 import { readAdminInquiries } from "@/entities/inquiry/api/read-admin-inquiries";
 import { readExpiryDue, readOfficeParcels, readRevgiftShares, readUnmatchedParcels } from "@/entities/parcel/api/read-office-lists";
 import { readAdminPayments } from "@/entities/payment/api/read-admin-payments";
@@ -27,15 +28,17 @@ async function settle<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 // 목록 하나가 실패해도 화면은 그린다 — 그 목록으로 세는 칸만 「불러오지 못했습니다」.
 export default async function Page() {
   const { supabase } = await loadAdminSession();
-  const [parcels, held, inquiries, payments, shares, expiry] = await Promise.all([
+  const [parcels, held, inquiries, verifications, payments, shares, expiry] = await Promise.all([
     settle("들어온 상자", readOfficeParcels(supabase)),
     settle("보류 상자", readUnmatchedParcels(supabase)),
     settle("문의", readAdminInquiries(supabase)),
+    // 왼쪽 메뉴 「크리에이터 확인」 숫자(layout readNavCounts)와 같은 읽기 — creator-verification INV-V25
+    settle("채널 인증", readAdminVerifications(supabase)),
     settle("결제", readAdminPayments(supabase)),
     settle("팬에게 보내기", readRevgiftShares(supabase)),
     settle("자동 처리", readExpiryDue(supabase)),
   ]);
   const now = new Date().toISOString();
-  const tiles = buildDashboardTiles({ parcels, held, inquiries, payments, shares, expiry }, now);
+  const tiles = buildDashboardTiles({ parcels, held, inquiries, verifications, payments, shares, expiry }, now);
   return <DashboardPanel tiles={tiles} today={formatMonthDayKo(now)} />;
 }

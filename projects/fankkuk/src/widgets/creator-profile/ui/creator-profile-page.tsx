@@ -53,9 +53,12 @@ export type CreatorProfilePageProps = {
   followMode: FollowMode;
   /** true = 보는 사람이 크리에이터이고 크리에이터끼리 선물을 닫아 둔 동안 — 「선물 보내기」 자리를 비운다(creator-gift-open) */
   sendClosed?: boolean;
+  /** true = 본인 페이지(self)이고 채널 인증 요청을 보내 확인 대기(이사 대기 아님) — 「내 팬꾹」 옆 회색 배지 「채널 인증 확인 중」(handle.md 2026-12-04, 시안 [4]) */
+  selfVerifyWaiting?: boolean;
   /**
    * open = 「선물 보내기」+「팔로우 중」 / self = 크리에이터 자기 페이지(보내지 않음) / needs_follow = 팔로우하지 않음 → 「팔로우」(INV-L9)
-   * / hidden = 쉬는 중이라 버튼 자리에 쉬는 기간 한 줄(INV-B2) / unsigned = 승인 서명 연결 전(INV-E15). 판단은 서버가 sendOnLinkPage 로 한다.
+   * / hidden = 쉬는 중이라 버튼 자리에 쉬는 기간 한 줄(INV-B2) / unsigned = 승인 서명 연결 전(INV-E15)
+   * / unverified = 채널 인증 전(creator-verification INV-V22) — 옅은 「선물 보내기」 또는 「팔로우」 위에 칩 「준비 중」. 판단은 서버가 sendOnLinkPage 로 한다.
    */
   send?: LinkPageSend;
   /** 지금 공개 요금표 — 서버가 DB 공개 읽기 함수로 읽어 넘긴다. */
@@ -107,8 +110,34 @@ const FLOW_STEPS = [
 /**
  * 버튼 자리(UX 명세 상태표) — needs_follow·open 은 팔로우 묶음(운영자에게는 없음), self 는 꼬리표, hidden(쉬는 중)은 쉬는 기간 한 줄,
  * unsigned(승인 서명 연결 전 — creator-link INV-E15)는 팔로우 묶음에서 「선물 보내기」 대신 「승인 수단 등록 전」 배지.
+ * unverified(채널 인증 전 — creator-verification INV-V22, UX 명세 handle.md 2026-12-04 절)는 팔로우 묶음에서 「선물 보내기」를 옅게(누를 수 없음) +
+ * 바로 위 칩 「준비 중」(팔로우 전이면 「팔로우」 위). 운영자에게는 없다. 크리에이터끼리 선물 닫힘이면 칩 없이 팔로우만.
+ * 겹치면 인증 전이 먼저 갈리므로(sendOnLinkPage) unsigned·open·needs_follow 갈래의 크리에이터는 인증 완료다.
  */
-function Actions({ send, creator, followMode, restingText, sendClosed }: { send: LinkPageSend; creator: CreatorLinkView; followMode: FollowMode; restingText: string | null; sendClosed: boolean }) {
+function Actions({
+  send,
+  creator,
+  followMode,
+  restingText,
+  sendClosed,
+  selfVerifyWaiting,
+}: {
+  send: LinkPageSend;
+  creator: CreatorLinkView;
+  followMode: FollowMode;
+  restingText: string | null;
+  sendClosed: boolean;
+  selfVerifyWaiting: boolean;
+}) {
+  if (send === "unverified") {
+    // 운영자(followMode hidden)는 팔로우하지 않고 선물도 보내지 않는다 — 버튼 자리를 비운다(칩도 없다)
+    if (followMode === "hidden") return null;
+    return (
+      <div className={sendClosed ? s.btnrow : `${s.btnrow} ${s.stackRow}`}>
+        <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={creator.following} signedIn={followMode !== "login"} receiverVerified={false} sendClosed={sendClosed} />
+      </div>
+    );
+  }
   if (send === "unsigned") {
     // 운영자는 팔로우하지 않는다 — 배지만 남긴다(누를 것이 없는 안내라 운영자에게도 같은 사실을 보인다)
     if (followMode === "hidden") {
@@ -120,7 +149,7 @@ function Actions({ send, creator, followMode, restingText, sendClosed }: { send:
     }
     return (
       <div className={s.btnrow}>
-        <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={creator.following} signedIn={followMode !== "login"} canSend={false} sendClosed={sendClosed} />
+        <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={creator.following} signedIn={followMode !== "login"} canSend={false} sendClosed={sendClosed} receiverVerified />
       </div>
     );
   }
@@ -129,7 +158,7 @@ function Actions({ send, creator, followMode, restingText, sendClosed }: { send:
     if (followMode === "hidden") return null;
     return (
       <div className={s.btnrow}>
-        <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={send === "open"} signedIn={followMode !== "login"} sendClosed={sendClosed} />
+        <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={send === "open"} signedIn={followMode !== "login"} sendClosed={sendClosed} receiverVerified />
       </div>
     );
   }
@@ -137,6 +166,8 @@ function Actions({ send, creator, followMode, restingText, sendClosed }: { send:
     return (
       <div className={s.btnrow}>
         <span className={`tag ${s.selfTag}`}>내 팬꾹</span>
+        {/* 본인이 채널 인증 요청을 보내 기다리는 동안 — 누를 것이 없는 상태 배지(승인 수단 등록 전과 같은 모양) */}
+        {selfVerifyWaiting ? <span className={s.noSend}>채널 인증 확인 중</span> : null}
       </div>
     );
   }
@@ -149,6 +180,7 @@ export function CreatorProfilePage({
   others,
   followMode,
   sendClosed = false,
+  selfVerifyWaiting = false,
   send = "open",
   prices,
   prohibited,
@@ -221,15 +253,13 @@ export function CreatorProfilePage({
                 </p>
               ) : null}
               <div className={s.tags}>
-                {/* creator-verification INV-V22: 확인됐으면 체크와 「채널 소유자 확인」, 확인 전이면 회색 태그 「채널 확인 전」(상세 페이지에만 — 목록 카드에는 없다) */}
+                {/* creator-verification INV-V22 ②: 인증됐으면 체크와 인증 표시 글자. 인증 전이면 아무 표시 없음(2026-12-04 — 12-03 의 회색 태그 「채널 확인 전」은 없앴다, 인증 전은 선물 보내기 자리가 말한다) */}
                 {creator.verified ? (
                   <span className={s.verified} title={channel ? channelBadgeTitle(channel) : undefined}>
                     <CheckIcon />
                     {VERIFIED_LABEL}
                   </span>
-                ) : (
-                  <span className="tag">채널 확인 전</span>
-                )}
+                ) : null}
                 {/* 태그 — 숨기지 않은 선택지 뒤에 필터를 통과한 직접 입력(creator-tags INV-T4) */}
                 {platformFirst(creator.tags).map((t) => (
                   <CreatorTag key={t} name={t} />
@@ -249,7 +279,7 @@ export function CreatorProfilePage({
 
           {/* 윗줄 오른쪽: 버튼 묶음(상태표) + 바로 아래 요금 줄 */}
           <div className={s.actions}>
-            <Actions send={send} creator={creator} followMode={followMode} restingText={restingText} sendClosed={sendClosed} />
+            <Actions send={send} creator={creator} followMode={followMode} restingText={restingText} sendClosed={sendClosed} selfVerifyWaiting={selfVerifyWaiting} />
             {/* 요금 · 평균 승인 소요 시간 한 줄 + 받기 어려운 선물 — 팔로우·선물 보내기 바로 아래, 오른쪽 끝을 버튼에 맞춘다(design-prompt 8-16 · 14-7 5)) */}
             <div className={s.sendMeta}>
               <dl className={s.sendInfo}>

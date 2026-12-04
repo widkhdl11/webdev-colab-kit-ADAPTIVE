@@ -119,12 +119,21 @@ describe("확인된 채널의 공개 읽기 — creator_link_extras (추가분 4
     });
   });
 
-  it("(실패경로) 본인 확인 전·승인 취소된 크리에이터는 빈 목록 — 팬덤 이름도 나오지 않는다", async () => {
+  it("creator-verification INV-V22 (실패경로): 채널 인증 전·승인 취소(채널이 사라짐)된 크리에이터는 공개 페이지가 열리므로 팬덤 이름은 나오고, 확인된 채널 칸은 빈 값이다", async () => {
     await saveProfile(B.login, "여름단");
-    expect((await anonClient().rpc("creator_link_extras", { p_creator_id: B.creatorId })).data).toEqual([]);
+    expect(await readCreatorLinkExtras(anonClient(), B.creatorId)).toEqual({ fanName: "여름단", channel: null, look: NO_LOOK });
     await verifyVia("haru", `https://www.youtube.com/@${YT_KEY}`);
-    expect(((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data as unknown[]).length).toBe(1);
+    await saveProfile(A.login, "꿀벌단");
+    expect((await readCreatorLinkExtras(anonClient(), A.creatorId)).channel?.channelKey).toBe(YT_KEY);
     expect((await revoke(A.creatorId)).error).toBeNull();
+    expect(await readCreatorLinkExtras(anonClient(), A.creatorId)).toEqual({ fanName: "꿀벌단", channel: null, look: NO_LOOK });
+  });
+
+  it("creator-verification INV-V10 (실패경로): 「채널 주인 아님(문의 확인)」으로 승인이 취소된 크리에이터는 빈 목록 — 팬덤 이름도 나오지 않는다", async () => {
+    await verifyVia("haru", `https://www.youtube.com/@${YT_KEY}`);
+    await saveProfile(A.login, "꿀벌단");
+    expect(((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data as unknown[]).length).toBe(1);
+    expect((await revoke(A.creatorId, "not_owner_confirmed")).error).toBeNull();
     expect((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data).toEqual([]);
     expect(await readCreatorLinkExtras(anonClient(), A.creatorId)).toEqual({ fanName: null, channel: null, look: NO_LOOK });
   });

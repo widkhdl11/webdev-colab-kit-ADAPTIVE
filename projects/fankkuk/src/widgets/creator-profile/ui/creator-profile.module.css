@@ -44,6 +44,8 @@
 .actions { grid-area: act; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); min-width: 0; padding-top: var(--space-4); } /* 버튼과 요금 줄의 오른쪽 끝을 본문 칸 오른쪽 끝에 맞춘다 */
 .btnrow { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 .btnrow :global(.btn) { white-space: nowrap; }
+/* 채널 인증 전(INV-V22) — 칩 「준비 중」이 얹힌 묶음과 옆 「팔로우 중」의 아래 끝을 맞춘다(시안 C안 .btnrow.stackRow) */
+.btnrow.stackRow { align-items: flex-end; }
 .btnrow :global(.btn svg) { width: 20px; height: 20px; }
 /* 채움 버튼은 사이트 공용 하늘 알약(테두리 없는 한 색 면, 2026-12-02) — 전에 있던 짙은 하늘 선 1px 은 뺐다 */
 .selfTag:global(.tag) { font-weight: var(--fw-btn); }

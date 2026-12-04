@@ -39,7 +39,7 @@ export async function readWithdrawnCreator(
   return data === true;
 }
 
-/** 이번 달(한국 시간) 결제가 끝난 선물을 보낸 서로 다른 팬 수. 본인 확인 전이면 0. */
+/** 이번 달(한국 시간) 결제가 끝난 선물을 보낸 서로 다른 팬 수. 공개 조건이 아니면(채널 없음·탈퇴·이용 정지 등, INV-V22) 0. */
 export async function readCreatorMonthFans(client: Pick<SupabaseClient, "rpc">, creatorId: string): Promise<number> {
   const { data, error } = await client.rpc("creator_month_fan_total", { p_creator_id: creatorId });
   if (error) throw new Error(`이번 달 팬 수를 읽지 못했다: ${error.code}`);
@@ -105,7 +105,7 @@ export async function readMyCreatorLook(client: Pick<SupabaseClient, "rpc">): Pr
   return row ? lookOf(row) : null;
 }
 
-/** 공개 읽기 — 크리에이터 ID 꼴이 아니면 DB 를 부르지 않는다. 본인 확인 전·없는 크리에이터는 둘 다 null. */
+/** 공개 읽기 — 크리에이터 ID 꼴이 아니면 DB 를 부르지 않는다. 공개 조건이 아니거나(채널 없음·탈퇴·이용 정지 등, INV-V22) 없는 크리에이터는 둘 다 null. */
 export async function readCreatorLinkExtras(client: Pick<SupabaseClient, "rpc">, creatorId: string): Promise<CreatorLinkExtras> {
   if (!z.guid().safeParse(creatorId).success) return NO_EXTRAS;
   const { data, error } = await client.rpc("creator_link_extras", { p_creator_id: creatorId });

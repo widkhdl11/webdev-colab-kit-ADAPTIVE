@@ -26,12 +26,12 @@ import { sendVerification } from "../api/send-verification";
 import type { VerificationAction } from "../model/run-verification-action";
 import s from "./verification-panel.module.css";
 
-// 크리에이터 「채널 소유자 확인」 (creator-verification INV-V4·V9·V10·V15·V17·V19·V20, UX 명세 signup.md 「2026-11-02 채널 확인」 상태표).
+// 크리에이터 「본인 채널 인증」 (creator-verification INV-V4·V9·V10·V15·V17·V19·V20, UX 명세 signup.md 「2026-11-02 채널 확인」 상태표).
 // 시안 docs/design/mockups/channel-link-verify-20261102/index.html · design-rules 42절. 가입 4단계(variant="signup", 카드 안)와
 // 계정 설정 보안 묶음의 한 줄(variant="account")이 같은 부품을 쓴다 — 무엇이 보이는지는 같고 틀만 다르다.
-// - 확인 전: ① 팬꾹 링크(없으면 만들기 — 상세 설정과 같은 저장 라우트, 있으면 올리기 안내 + 복사 + 예시) → ② 채널 주소 → 「채널 확인 요청」.
+// - 채널 인증 전: ① 팬꾹 링크(없으면 만들기 — 상세 설정과 같은 저장 라우트, 있으면 올리기 안내 + 복사 + 예시) → ② 채널 주소 → 「채널 인증 요청」.
 //   링크가 없으면 ①만 보인다(②·요청은 링크를 만든 뒤). 「치지직으로 바로 확인」은 실제 연결이 생길 때까지 두지 않는다(서버 길은 그대로).
-// - 요청 완료 · 반려(사유 값 한 줄) · 신청 마감 · 확인 완료(다음 재확인 날) · 링크 확인 필요(유예 끝 날 + 「채널 확인 재요청」).
+// - 요청 완료 · 반려(사유 값 한 줄) · 신청 마감 · 확인 완료(다음 재확인 날) · 링크 확인 필요(유예 끝 날 + 「채널 인증 재요청」).
 // 남은 요청 횟수는 어디에도 보이지 않는다(INV-V15). 단계·뱃지·알림 문구는 entities 모델이 정하고 여기서는 그리기만 한다.
 // 거부·허용은 서버와 DB 가 다시 판정하고, 처리 뒤에는 화면을 다시 읽는다.
 
@@ -45,7 +45,7 @@ type Props = {
   rows: readonly MyVerification[];
   /** 로그인 아이디 — 팬꾹 링크가 이것과 같으면 서버에 묻지 않고 「로그인 아이디와 다르게」(signup INV-U14 S14e). 모르면 null(저장 때 DB 가 거부한다) */
   loginId: string | null;
-  /** account 줄의 이름(「채널 소유자 확인」)을 판 제목으로 쓸 때 — 그 판의 제목 단계(h2)와 글자 모양. 없으면 지금처럼 줄 안 글자 */
+  /** account 줄의 이름(「본인 채널 인증」)을 판 제목으로 쓸 때 — 그 판의 제목 단계(h2)와 글자 모양. 없으면 지금처럼 줄 안 글자 */
   titleAs?: "h2";
   titleClassName?: string;
   /** 판 제목 h2 의 id — 바깥 판(section)이 aria-labelledby 로 이름을 읽는다 */
@@ -170,9 +170,9 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
         <div className={`${s.step} ${s.tight}`}>
           <p className={s.sent}>
             <CheckIcon />
-            채널 확인 요청을 보냈습니다
+            채널 인증 요청을 보냈습니다
           </p>
-          <p className={s.sub16}>운영자가 채널을 확인하면 채널 확인이 완료됩니다.</p>
+          <p className={s.sub16}>운영자가 채널을 확인하면 채널 인증이 완료됩니다.</p>
         </div>
         <dl className={s.kv}>
           <div>
@@ -241,7 +241,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       ) : (
         <div>
           <button className="btn" type="button" aria-disabled={busy} onClick={() => void run({ action: "recheck_request" }, null)}>
-            {busy ? "요청 중…" : "채널 확인 재요청"}
+            {busy ? "요청 중…" : "채널 인증 재요청"}
           </button>
         </div>
       )}
@@ -252,8 +252,8 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
   );
 
   const withdrawSheet = (
-    <BottomSheet open={withdrawing} title="확인 요청을 취소할까요?" onClose={() => setWithdrawing(false)}>
-      <p>취소한 요청은 복구할 수 없습니다. 취소 후에는 다른 사람도 이 채널의 소유자 확인을 요청할 수 있습니다.</p>
+    <BottomSheet open={withdrawing} title="인증 요청을 취소할까요?" onClose={() => setWithdrawing(false)}>
+      <p>취소한 요청은 복구할 수 없습니다. 취소 후에는 다른 사람도 이 채널로 채널 인증을 요청할 수 있습니다.</p>
       <div role="status" className={s.status}>{withdrawing ? <NoteLine note={note} /> : null}</div>
       <div className={s["sheet-btns"]}>
         <button className="btn btn--line" type="button" onClick={() => setWithdrawing(false)}>
@@ -287,7 +287,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
     return (
       <section className={s.panel} aria-labelledby={`${ids}-h`}>
         <div className={`${s.head} ${lead ? s["has-lead"] : ""}`}>
-          <h2 id={`${ids}-h`}>채널 소유자 확인</h2>
+          <h2 id={`${ids}-h`}>본인 채널 인증</h2>
           <StageTag panel={panel} />
         </div>
         {lead ? <p className={s.lead}>사칭 방지를 위해 본인 채널임을 확인합니다.</p> : null}
@@ -345,11 +345,11 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           <Kl className={s.kl}>
             {titleAs === "h2" ? (
               <h2 className={titleClassName} id={titleId ?? `${ids}-h`}>
-                채널 소유자 확인
+                본인 채널 인증
               </h2>
             ) : (
               <span className={s.k16} id={`${ids}-h`}>
-                채널 소유자 확인
+                본인 채널 인증
               </span>
             )}
             <StageTag panel={panel} dot />
@@ -379,7 +379,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       {verified ? (
         moving ? (
           <div className={s["acct-body"]} id={`${ids}-move`}>
-            <p className={s.lead}>새 채널의 소유자 확인이 필요합니다. 확인 중에는 기존 채널로 표시되며 새 선물을 받을 수 없습니다.</p>
+            <p className={s.lead}>새 채널로 본인 채널 인증을 다시 받아야 합니다. 확인 중에는 기존 채널로 표시되며 새 선물을 받을 수 없습니다.</p>
             {beforeBody(false)}
           </div>
         ) : null
@@ -508,7 +508,7 @@ function RequestForm({
             });
           }}
         >
-          {busy ? "요청 중…" : again ? "채널 확인 재요청" : "채널 확인 요청"}
+          {busy ? "요청 중…" : again ? "채널 인증 재요청" : "채널 인증 요청"}
         </button>
         <div role="status" className={s.status}>
           <NoteLine note={note} />
