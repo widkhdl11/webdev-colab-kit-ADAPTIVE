@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { GiftSendWait, ReadyChipStack } from "./gift-ready-wait";
+import { useEffect, useRef, useState } from "react";
+import { GiftSendWait } from "./gift-ready-wait";
 import { useFollowSave } from "./use-follow-save";
 
 // 「팔로우하고 선물 보내기」 — 팔로우한 크리에이터에게만 보낼 수 있어서(session-login INV-L9) 팔로우하지 않은 사람에게 보이는 버튼.
 // 누르면 팔로우를 저장하고 그 사람을 미리 고른 선물 보내기로 간다. 손님은 팔로우할 수 없으니 로그인으로 간다.
 // 저장에 실패하면 이동하지 않고 알린다(저장·실패 처리는 useFollowSave). 보낼 수 있는지는 등록 때 서버·DB 가 다시 판정한다.
 // receiverVerified=false(받는 크리에이터가 채널 인증 전 — creator-verification INV-V22): 보낼 수 없으니 버튼은 「팔로우」이고, 저장해도 보내기 화면으로
-// 넘기지 않고 지금 화면을 다시 그린다(서버가 선물 보내기 자리를 정한다). 버튼 바로 위 가운데에 칩 「준비 중」(공개 페이지와 같은 묶음 — ReadyChipStack).
+// 넘기지 않고 지금 화면을 다시 그린다(서버가 선물 보내기 자리를 정한다). 옅은 「선물 보내기」 + 그 위 칩 「준비 중」(GiftSendWait)을 먼저 두고 「팔로우」는 옆 테두리 — 공개 페이지와 같은 배치.
 
 export function FollowThenSend({
   creatorId,
@@ -36,16 +36,20 @@ export function FollowThenSend({
   }, [followedWait]);
   const text = receiverVerified ? "팔로우하고 선물 보내기" : "팔로우";
   const label = `${creatorName}님 ${text}`;
-  // INV-V22: 인증 전이면 칩 「준비 중」과 한 묶음 — 버튼은 칩을 설명으로 붙인다
-  const withChip = (button: (chipId: string | undefined) => ReactNode) =>
-    receiverVerified ? button(undefined) : <ReadyChipStack>{(chipId) => button(chipId)}</ReadyChipStack>;
+  // INV-V22: 인증 전이면 칩 「준비 중」은 옅은 「선물 보내기」 위(GiftSendWait 가 칩과 한 묶음), 「팔로우」는 그 옆 테두리 버튼 —
+  // 공개 페이지와 같은 배치(2026-12-04 사용자 「팔로우 말고 선물 보내기 버튼 위에 준비중 배지」). 인증 완료면 버튼 하나만
+  const followClass = receiverVerified ? className : `${className} btn--line`;
+  const wait = receiverVerified ? null : <GiftSendWait creatorName={creatorName} className={className} />;
 
   if (!signedIn) {
-    return withChip((chipId) => (
-      <Link className={className} href="/login" aria-label={`${label} — 로그인 필요`} aria-describedby={chipId}>
-        {text}
-      </Link>
-    ));
+    return (
+      <>
+        {wait}
+        <Link className={followClass} href="/login" aria-label={`${label} — 로그인 필요`}>
+          {text}
+        </Link>
+      </>
+    );
   }
 
   const go = async () => {
@@ -62,11 +66,10 @@ export function FollowThenSend({
 
   return (
     <>
-      {withChip((chipId) => (
-        <button className={className} type="button" aria-label={label} aria-describedby={chipId} onClick={() => void go()}>
-          {text}
-        </button>
-      ))}
+      {wait}
+      <button className={followClass} type="button" aria-label={label} onClick={() => void go()}>
+        {text}
+      </button>
       <span className="sr-only" role="status">
         {failText}
       </span>

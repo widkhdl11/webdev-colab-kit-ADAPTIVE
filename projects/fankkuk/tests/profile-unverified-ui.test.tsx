@@ -112,21 +112,30 @@ describe("공개 페이지 — 인증 전 크리에이터의 선물 보내기 �
     expect(giftLinks()).toHaveLength(0);
   });
 
-  it("INV-V22: 팔로우 전이면 「팔로우」(채움) 위에 칩 「준비 중」, 선물 보내기는 없다", () => {
-    renderProfile("unverified", "save", { following: false });
-    const follow = buttonByText("팔로우")!;
-    const stack = follow.closest("[data-gift-stack]")!;
-    expect(stack).not.toBeNull();
+  // 2026-12-04 사용자 「팔로우 말고 선물 보내기 버튼 위에 준비중 배지가 있어야」 — 팔로우 전에도 칩은 옅은 「선물 보내기」 위, 「팔로우」는 묶음 밖 테두리 버튼
+  const expectGiftStackWithFollowBeside = (follow: Element) => {
+    const gift = buttonByText("선물 보내기")!;
+    expect(gift.getAttribute("aria-disabled")).toBe("true");
+    const stack = gift.closest("[data-gift-stack]")!;
     expect(stack.firstElementChild?.textContent).toBe(CHIP);
-    expect(stack.lastElementChild).toBe(follow);
-    expect(buttonByText("선물 보내기")).toBeUndefined();
+    expect(stack.lastElementChild).toBe(gift);
+    expect(stack.contains(follow)).toBe(false);
+    expect(follow.parentElement).toBe(stack.parentElement);
+    expect(follow.classList.contains("btn--line")).toBe(true);
+    expect(chips()).toHaveLength(1);
+    expect(giftLinks()).toHaveLength(0);
+  };
+
+  it("INV-V22: 팔로우 전이면 칩 「준비 중」은 옅은 「선물 보내기」 위, 옆에 「팔로우」(테두리)", () => {
+    renderProfile("unverified", "save", { following: false });
+    expectGiftStackWithFollowBeside(buttonByText("팔로우")!);
   });
 
-  it("INV-V22: 로그인 전도 「팔로우」(로그인 링크) 위에 칩 「준비 중」", () => {
+  it("INV-V22: 로그인 전도 같다 — 칩은 옅은 「선물 보내기」 위, 「팔로우」(로그인 링크, 테두리)는 옆", () => {
     renderProfile("unverified", "login");
     const follow = buttonByText("팔로우")!;
     expect(follow.getAttribute("href")).toBe("/login");
-    expect(follow.closest("[data-gift-stack]")?.firstElementChild?.textContent).toBe(CHIP);
+    expectGiftStackWithFollowBeside(follow);
   });
 
   it("INV-V22: 팔로우하면 그 자리에서 옅은 「선물 보내기」로 바뀌고 칩은 그대로 — 보내기 화면 링크는 생기지 않는다", async () => {

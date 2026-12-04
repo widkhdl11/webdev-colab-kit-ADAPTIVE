@@ -72,8 +72,13 @@ describe("FollowThenSend — 팔로우하고 선물 보내기 (INV-L9)", () => {
 describe("FollowThenSend — 인증 전 크리에이터 (INV-V22)", () => {
   it("INV-V22: 버튼은 「팔로우」 — 저장에 성공해도 보내기 화면으로 가지 않고 화면만 다시 그린다", async () => {
     act(() => root.render(<FollowThenSend creatorId={CREATOR_ID} creatorName="하루" signedIn receiverVerified={false} />));
-    const button = host.querySelector<HTMLButtonElement>("button")!;
-    expect(button.textContent).toBe("팔로우");
+    // 팔로우 전에도 칩 「준비 중」은 옅은 「선물 보내기」 위, 「팔로우」는 그 묶음 밖 테두리 버튼(2026-12-04 사용자)
+    const before = host.querySelector<HTMLButtonElement>('button[aria-disabled="true"]')!;
+    expect(before.getAttribute("aria-label")).toBe("하루님 선물 보내기");
+    expect(before.closest("[data-gift-stack]")?.firstElementChild?.textContent).toBe("준비 중");
+    const button = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "팔로우")!;
+    expect(button.closest("[data-gift-stack]")).toBeNull();
+    expect(button.classList.contains("btn--line")).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("하루님 팔로우");
     act(() => button.click());
     await flush();
@@ -92,5 +97,7 @@ describe("FollowThenSend — 인증 전 크리에이터 (INV-V22)", () => {
     const link = host.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/login");
     expect(link.textContent).toBe("팔로우");
+    expect(link.closest("[data-gift-stack]")).toBeNull();
+    expect(host.querySelector('[data-gift-stack] button[aria-disabled="true"]')?.getAttribute("aria-label")).toBe("하루님 선물 보내기");
   });
 });

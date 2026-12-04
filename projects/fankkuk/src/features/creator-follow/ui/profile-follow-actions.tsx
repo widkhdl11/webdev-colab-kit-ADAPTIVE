@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import s from "./follow-button.module.css";
-import { GiftIcon, GiftSendWait, ReadyChipStack } from "./gift-ready-wait";
+import { GiftIcon, GiftSendWait } from "./gift-ready-wait";
 import { useUnfollowConfirm } from "./unfollow-dialog";
 import { useFollowSave } from "./use-follow-save";
 
@@ -19,8 +19,8 @@ import { useFollowSave } from "./use-follow-save";
 // canSend=false(승인 서명 연결 전 — creator-link INV-E15, UX 명세 handle.md `unsigned`): 「팔로우」/「팔로우 중」은 그대로, 「선물 보내기」 자리에
 // 누를 수 없는 회색 배지 「승인 수단 등록 전」. 보내기 화면으로 가는 링크는 그리지 않는다.
 // receiverVerified=false(채널 인증 전 — creator-verification INV-V22, UX 명세 handle.md 2026-12-04 `unverified`, 시안 channel-verify-gift-gate-20261204 C안):
-// 팔로우 중이면 인증 완료와 같은 자리·모양의 「선물 보내기」를 옅게(누를 수 없음, 링크 없음), 팔로우 전이면 「팔로우」 — 둘 다 바로 위 가운데에 칩 「준비 중」.
-// 칩과 그 버튼을 한 묶음(ReadyChipStack)으로 둬서 버튼 폭이 바뀌어도 칩이 따라간다 — 옅은 「선물 보내기」는 GiftSendWait(다른 자리와 같은 부품).
+// 팔로우 전·후 모두 인증 완료와 같은 자리·모양의 「선물 보내기」를 옅게(누를 수 없음, 링크 없음) + 바로 위 가운데에 칩 「준비 중」. 팔로우 전에는 옆에 「팔로우」를 테두리로(2026-12-04 사용자 — 칩은 선물 보내기 위).
+// 칩과 옅은 「선물 보내기」를 한 묶음(GiftSendWait 안의 ReadyChipStack)으로 둬서 버튼 폭이 바뀌어도 칩이 따라간다 — 옅은 「선물 보내기」는 GiftSendWait(다른 자리와 같은 부품).
 // 크리에이터끼리 선물 닫힘(sendClosed)이면 칩도 옅은 버튼도 없다.
 
 // 버튼 아이콘 — 꾸밈이라 읽지 않는다. 마우스를 올렸을 때의 움직임은 follow-button.module.css(사용자 「버튼 디테일 살려줘」)
@@ -78,22 +78,21 @@ export function ProfileFollowActions({
   }, [following]);
 
   const noSend = sendClosed ? null : <span className={s.noSend}>승인 수단 등록 전</span>;
-  // INV-V22: 인증 전이면 칩 「준비 중」을 그 자리 버튼(옅은 「선물 보내기」 또는 「팔로우」) 바로 위 가운데에 — 선물 닫힘이면 칩 없이 버튼만
+  // INV-V22: 인증 전이면 팔로우 전·후 모두 옅은 「선물 보내기」 바로 위 가운데에 칩 「준비 중」(GiftSendWait 가 칩과 한 묶음) —
+  // 팔로우 전에는 그 옆에 「팔로우」를 테두리 버튼으로(채움 버튼은 하나, 주 버튼은 선물 보내기 — 2026-12-04 사용자). 선물 닫힘이면 칩도 옅은 버튼도 없다
   const unverified = !receiverVerified && !sendClosed;
-  const withChip = (button: (chipId: string | undefined) => ReactNode) =>
-    unverified ? <ReadyChipStack>{(chipId) => button(chipId)}</ReadyChipStack> : button(undefined);
+  const followClass = unverified ? `btn btn--line ${s.follow}` : `btn ${s.follow}`;
 
   if (!signedIn) {
     return (
       <>
-        {withChip((chipId) => (
-          <Link className={`btn ${s.follow}`} href="/login" aria-label={`${creatorName}님 팔로우 — 로그인 필요`} aria-describedby={chipId}>
-            <span className={s.ico}>
-              <Icon d={PLUS} />
-            </span>
-            팔로우
-          </Link>
-        ))}
+        {unverified ? <GiftSendWait creatorName={creatorName} /> : null}
+        <Link className={followClass} href="/login" aria-label={`${creatorName}님 팔로우 — 로그인 필요`}>
+          <span className={s.ico}>
+            <Icon d={PLUS} />
+          </span>
+          팔로우
+        </Link>
         {canSend || !receiverVerified ? null : noSend}
       </>
     );
@@ -156,14 +155,15 @@ export function ProfileFollowActions({
           </button>
         </>
       ) : (
-        withChip((chipId) => (
-          <button ref={followRef} className={`btn ${s.follow}`} type="button" aria-label={`${creatorName}님 팔로우`} aria-describedby={chipId} aria-disabled={busy} aria-busy={busy} onClick={onFollow}>
+        <>
+          {unverified ? <GiftSendWait creatorName={creatorName} labelClassName={lbl} buttonRef={waitRef} /> : null}
+          <button ref={followRef} className={followClass} type="button" aria-label={`${creatorName}님 팔로우`} aria-disabled={busy} aria-busy={busy} onClick={onFollow}>
             <span className={s.ico}>
               <Icon d={PLUS} />
             </span>
             <span className={lbl}>팔로우</span>
           </button>
-        ))
+        </>
       )}
       {!following && !canSend && receiverVerified ? noSend : null}
       {/* 저장 실패 알림 — 늘 같은 칸(읽기 프로그램이 바뀐 글자를 읽는다). 비었을 때는 자리를 차지하지 않고, 실패하면 버튼 묶음 아래 한 줄로 보인다 */}

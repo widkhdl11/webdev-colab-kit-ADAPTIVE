@@ -63,13 +63,16 @@ describe("INV-V22: 함께한 시간 — 인증 전 크리에이터의 선물 보
     expect(wait?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("INV-V22: 팔로우 전이면 「팔로우하고 선물 보내기」 대신 「팔로우」, 그 위에 칩 「준비 중」", () => {
+  it("INV-V22: 팔로우 전이면 「팔로우하고 선물 보내기」 대신 「팔로우」(테두리) — 칩 「준비 중」은 옅은 「선물 보내기」 위(2026-12-04 사용자)", () => {
     act(() => root.render(<TogetherPage {...props("unverified", false)} />));
     expect(chip()?.textContent).toBe("준비 중");
     expect(spot()?.textContent).not.toContain("팔로우하고 선물 보내기");
-    const follow = chip()?.nextElementSibling;
-    expect(follow?.tagName).toBe("BUTTON");
-    expect(follow?.textContent).toBe("팔로우");
+    const gift = chip()?.nextElementSibling;
+    expect(gift?.getAttribute("aria-disabled")).toBe("true");
+    expect(gift?.textContent).toContain("선물 보내기");
+    const follow = [...(spot()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "팔로우");
+    expect(follow?.closest("[data-gift-stack]")).toBeNull();
+    expect(follow?.classList.contains("btn--line")).toBe(true);
   });
 
   it("INV-V22 (실패경로): 인증 완료면 칩이 없고 「선물 보내기」는 보내기 화면 링크, 팔로우 전이면 「팔로우하고 선물 보내기」", () => {
