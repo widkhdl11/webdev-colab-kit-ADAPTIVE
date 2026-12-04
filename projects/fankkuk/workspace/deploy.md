@@ -1,10 +1,17 @@
 ---
 project: fankkuk
 status: deployed
-basis: 904b31dc935f
+basis: bb9823110fa0
 ---
 
 # 배포 기록 — fankkuk
+
+## 2026-12-05 새벽 — 채널 인증 전 크리에이터에게 선물 등록 거부 · 「지금 할 일」 채널 인증 줄 문구
+
+- 순서: 사용자 「선물 등록 거부를 먼저 내보낸다 · 6번 문구는 그 뒤에 따로」 → ① push 0128484e..b6ecc8ca(24커밋, 선물 등록 거부 e48d6f83 포함) → Vercel 운영 Ready(6분) → ② push b6ecc8ca..d217909c(문구 8957f831·줄바꿈 묶음 2864e95d) → 운영 Ready.
+- **코드가 DB 보다 먼저 나갔다(의도).** 새 코드는 DB 전에 서버가 409 로 막고, register_order 는 service_role 만 실행할 수 있어 밖에서 부를 수 없다. 빠진 것은 DB 쪽 인증 조건·취소와 등록 동시 잠금(INV-V24)뿐.
+- 운영 DB: 마이그레이션 20261204000040 은 사용자 적용 대기. 다른 세션의 커밋 전 마이그레이션 20261205000010 이 로컬에 있어 `db push` 대신 SQL 편집기 + `migration repair --status applied 20261204000040 --remote` 로 안내.
+- 운영 확인(①뒤): fankkuk.com/creators/<id> — 인증 전 셋(나히11·짹슨색슨·APLA) `data-send-chip` 1, 인증 완료(김제로) 0. 로그인한 화면은 운영에서 시험 로그인을 하지 않아 로컬 캡처(docs/design/mockups/channel-verify-captures-20261205)로 대신.
 
 ## 2026-12-03 — 이용 정지·해제 · 크리에이터 멈춤 기록 · 프로필 수정 세 탭·사이드바 「내 팬꾹」 단독 칸
 
