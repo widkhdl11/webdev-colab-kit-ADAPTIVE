@@ -117,6 +117,10 @@ git apply -R docs/references/pending-patches/2026-12-04-graph-stop-project-reuse
 
 ## push 전 전체 검사 (같이 확인한 것 — 이 패치에는 없다)
 
+> **2026-12-04 적용 끝.** 사용자가 패치를 붙였고(검사 23/23 통과), 아래 제안대로 `.git/hooks/pre-push` 에 줄을 넣었다.
+> 임시 레포에서 확인: 통과 상태 push 는 나감 · 시험 실패를 심은 커밋 push 는 멈추고 원격이 그대로 · 고친 뒤 push 는 나감 ·
+> 약관 검사 `--install` 을 다시 돌려도 이 줄이 남음. 아래는 넣기 전의 판단 기록이다.
+
 지금 push 직전에 전체 검사를 돌리는 장치는 없다. `.git/hooks/pre-push` 가 있지만 약관 브랜치 커밋만 막고
 (`scripts/guard-terms-branch.mjs`, 2026-12-04 다른 세션), CI 도 없다. `docs/references/commit-policy.md` 의
 「push 전 `node gates/run-gates.mjs` 통과」는 규칙 문장일 뿐 강제되지 않는다. 이 패치 전에는 턴마다 전체가 돌았으니

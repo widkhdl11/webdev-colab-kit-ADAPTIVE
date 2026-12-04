@@ -82,6 +82,11 @@ id 를 적는 이유는 커밋에서 "왜"로 거슬러 갈 수 있게 하려는
 
 **push 자체는 `auto-decide` 다.** 물어서 정하지 않는다.
 
+push 직전에는 `.git/hooks/pre-push` 가 `node gates/run-gates.mjs` 를 옵션 없이 돌린다(2026-12-04~) — 턴 끝 검사는
+바뀐 프로젝트만 다시 돌리므로, 모든 프로젝트를 한 번에 확인하는 자리가 여기다. 실패하면 push 가 멈춘다.
+`git push --no-verify` 로 건너뛰는 것은 사용자가 시킬 때만이다. 이 훅은 레포에 저장되지 않아 새로 받은 사본에는 없다
+— 넣는 줄은 `docs/references/pending-patches/2026-12-04-graph-stop-project-reuse.md` 에 있다.
+
 **`escalate` 인 것은 이미 올라간 것을 바꾸는 일이다** — push 된 커밋의 amend, 이력 재작성,
 force push. 남이 이미 받아 갔을 수 있는 것을 바꾸는 일이라 되돌릴 수 없다. 카드로 올린다.
 

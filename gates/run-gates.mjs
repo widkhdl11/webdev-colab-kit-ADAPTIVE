@@ -1,16 +1,27 @@
 #!/usr/bin/env node
 // 결정론 게이트. 위반 시 exit 2 (stderr가 모델에 주입됨)
-// 사용: node gates/run-gates.mjs [--quick]  (--quick: tsc/테스트/스펙커버리지 생략)
+// 사용: node gates/run-gates.mjs [--quick] [--tsc-test-skip=<이름,이름>]
+//   --quick: tsc/테스트/스펙커버리지 생략
+//   --tsc-test-skip: 이 프로젝트들의 tsc·테스트만 건너뛴다(나머지 검사는 그대로 전부 돈다).
+//     graph-stop 이 「직전 통과 뒤 파일이 그대로인 프로젝트」를 뺄 때 쓴다. 사람이 옵션 없이 부르면 언제나 전부 돈다.
+//     빼는 목록으로 받는 이유: 돌릴 목록으로 받으면 부르는 쪽이 모르는 새 프로젝트가 검사에서 빠진다.
 // 프로젝트는 projects/<이름>/ 에 산다. projects/*/src 를 모두 스캔한다.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { readSpec } from "./lib/read-spec.mjs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 const PROJECTS = join(ROOT, "projects");
 const QUICK = process.argv.includes("--quick");
+const TSC_TEST_SKIP = new Set(
+  (process.argv.find((a) => a.startsWith("--tsc-test-skip=")) ?? "")
+    .slice("--tsc-test-skip=".length)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
 const LAYERS = ["app", "pages", "widgets", "features", "entities", "shared"];
 const rank = new Map(LAYERS.map((l, i) => [l, i]));
 // FSD 정의상 app 과 shared 는 슬라이스가 없고 세그먼트만 있다. 이 두 레이어 안에서는
@@ -459,10 +470,30 @@ const HARNESS_REFS = [
   { re: /^[ \t]*basis:/, what: "사인오프 해시 필드" },
 ];
 
+// 시안 폴더(docs/design/mockups)는 훑지 않는다 — 그날 방향을 잡으려고 만든 정적 HTML·CSS·그림과 그때의 메모라
+// 현행 기준 문서가 아니고(기준은 design-rules.md), 파일이 많아(2026-12-04 fankkuk 텍스트 1,080개·21MB)
+// 편집마다 도는 이 검사 시간의 대부분을 먹었다. 예전 오탐(CSS flex-basis) 2건도 여기서 났다.
+// 폴더 안으로 아예 들어가지 않는다(파일마다 stat 하는 시간도 아낀다).
+function walkExcept(dir, skipDir) {
+  if (dir === skipDir) return [];
+  let out = [];
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    const p = join(dir, e);
+    if (statSync(p).isDirectory()) out = out.concat(walkExcept(p, skipDir));
+    else out.push(p);
+  }
+  return out;
+}
 for (const projDir of projectDirs) {
   const docsDir = join(projDir, "docs");
   if (!existsSync(docsDir)) continue;
-  for (const f of walk(docsDir)) {
+  for (const f of walkExcept(docsDir, join(docsDir, "design", "mockups"))) {
     if (!/\.(md|html|css|txt|json|ya?ml)$/i.test(f)) continue;
     const rel = relative(ROOT, f);
     const src = readFileSync(f, "utf-8");
@@ -563,10 +594,19 @@ for (const projDir of projectDirs) {
 // 턴 자체는 GATE_KIND 의 낮춤 규칙이 막지 않게 해 준다(graph.mjs).
 let ranTsc = 0;
 let ranTest = 0;
+const skippedTscTest = [];
 if (!QUICK) {
   // 2) 프로젝트별 tsc + 테스트 (각 프로젝트 디렉터리를 cwd로)
   for (const projDir of projectDirs) {
     const label = relative(ROOT, projDir);
+    const labelPosix = label.split(sep).join("/");
+    if (TSC_TEST_SKIP.has(basename(projDir))) {
+      skippedTscTest.push(basename(projDir));
+      continue;
+    }
+    // 프로젝트마다 결과 줄을 따로 찍는다 — 실패 목록은 아래에서 30건까지만 출력되므로, 부르는 쪽이
+    // 실패 줄이 없다는 것만 보고 「통과」로 읽으면 잘린 실패를 통과로 저장한다. 통과는 이 줄로만 판정한다.
+    const errorsBefore = errors.length;
     if (existsSync(join(projDir, "tsconfig.json"))) {
       ranTsc++;
       const r = spawnSync("npx", ["tsc", "--noEmit", "--pretty", "false"], {
@@ -620,7 +660,10 @@ if (!QUICK) {
         `[test-notrun/NO_TEST_SCRIPT] ${label} — package.json 에 scripts.test 가 없어 테스트가 아예 돌지 않았다. ` +
           `검사 안 함은 통과가 아니다: 테스트를 붙이거나, 이번 작업에 qa 가 해당 없으면 n/a 로 선언해라.`,
       );
+    console.log(`ℹ [tsc-test/RESULT] ${labelPosix} ${errors.length === errorsBefore ? "pass" : "fail"}`);
   }
+  if (skippedTscTest.length)
+    console.log(`ℹ [tsc-test/SKIPPED] ${skippedTscTest.join(",")} — 부른 쪽이 빼 달라고 해 tsc·테스트를 돌리지 않았다(--tsc-test-skip)`);
   // 3) 스펙 커버리지: approved 스펙의 모든 INV는 테스트가 참조해야 한다
   const sc = spawnSync("node", [join(ROOT, "gates", "spec-coverage.mjs")], {
     cwd: ROOT,
@@ -977,7 +1020,8 @@ console.log(
   `게이트 통과 (${fileCount}개 파일, ${n}개 프로젝트: ${profiles.join(", ")}` +
     (QUICK
       ? ", quick — tsc·test 는 안 돌림"
-      : ` · tsc ${ranTsc}/${n} · test ${ranTest}/${n}`) +
+      : ` · tsc ${ranTsc}/${n} · test ${ranTest}/${n}` +
+        (skippedTscTest.length ? ` · 건너뜀 ${skippedTscTest.join(",")}` : "")) +
     `)`,
 );
 

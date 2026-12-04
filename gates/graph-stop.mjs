@@ -422,8 +422,70 @@ function treeFingerprint() {
   }
   return h.digest("hex");
 }
+// ── 프로젝트별 타입 검사·테스트 재사용 (2단) ──────────────────────
+// 위 1단은 레포 어디든 한 파일만 바뀌어도 빗나간다. 세션 여럿이 동시에 일하면 거의 매 턴 빗나가
+// 프로젝트 4개의 타입 검사·테스트(약 5분)가 매번 다시 돌았다(2026-12-04 실측 401초).
+// 그래서 타입 검사·테스트만은 프로젝트마다 따로 기억한다. 건너뛰는 조건(넷 다):
+//   · 그 프로젝트 지문이 직전 「통과」 때와 같다 — projects/<이름>/ 안의 커밋 내용 + 커밋 대비 바뀐 내용 +
+//     추적 안 하는 파일의 경로·크기·수정 시각. 빼는 것: workspace/(과정 기록 — 매 턴 바뀌고, 어느 프로젝트의
+//     시험도 읽지 않는다. 2026-12-04 네 프로젝트 확인), *.log
+//   · 공용 지문이 같다 — projects/<이름>/ 밖 전부(gates·scripts·.claude·.agents·docs·graph.mjs·ACTIVE·
+//     루트 설정 파일, projects/ 바로 아래 파일). 여기가 하나라도 바뀌면 모든 프로젝트가 다시 돈다
+//   · 직전 결과가 통과였다 — 실패한 프로젝트는 기록을 지우므로 같은 파일이어도 다시 돈다
+//   · 2시간이 안 지났다(1단과 같은 한도)
+// 통과는 run-gates 가 프로젝트마다 찍는 결과 줄(ℹ [tsc-test/RESULT] projects/<이름> pass)로만 판정한다.
+// 실패 줄이 없다는 것으로 판정하면 30건에서 잘린 실패를 통과로 저장한다. 결과 줄을 안 찍는 옛 run-gates 와
+// 붙으면 아무것도 저장하지 않는다 — 그러면 지금처럼 매번 전부 돈다.
+// 사람이 부르는 `node gates/run-gates.mjs`(옵션 없음)는 이 기록을 안 보고 언제나 전부 돈다.
+const PROJECT_CACHE_FILE = "graph-stop-project-cache.json";
+function lsTreeZ(args) {
+  const b = gitBuf(["ls-tree", "-z", "HEAD", ...args]);
+  return b === null ? null : b.toString("utf-8").split("\0").filter(Boolean);
+}
+function addChanges(h, pathspec) {
+  const diff = gitBuf(["diff", "HEAD", "--binary", "--no-ext-diff", "--no-textconv", "--", ...pathspec]);
+  const others = gitBuf(["ls-files", "--others", "--exclude-standard", "-z", "--", ...pathspec]);
+  if (diff === null || others === null) return false;
+  h.update(diff).update("\0");
+  for (const p of others.toString("utf-8").split("\0").filter(Boolean).sort()) {
+    let st = null;
+    try { st = statSync(join(ROOT, p)); } catch { /* 그사이 지워짐 */ }
+    h.update(`${p}\0${st ? `${st.size}:${st.mtimeMs}` : "gone"}\0`);
+  }
+  return true;
+}
+function sharedFingerprint() {
+  const root = lsTreeZ([]);
+  const underProjects = lsTreeZ(["projects/"]);
+  if (root === null || underProjects === null) return null;
+  const h = createHash("sha256");
+  for (const l of root) if (!l.endsWith("\tprojects")) h.update(l + "\0");
+  for (const l of underProjects) if (!/^\d+ tree /.test(l)) h.update(l + "\0");   // projects/ 바로 아래 파일만(폴더는 각 프로젝트 몫)
+  if (!addChanges(h, [".", ":(exclude,glob)projects/*/**", ":(exclude,glob)**/*.log"])) return null;
+  return h.digest("hex");
+}
+function projectFingerprint(name, shared) {
+  const tree = lsTreeZ([`projects/${name}/`]);
+  if (tree === null) return null;
+  const h = createHash("sha256").update(shared).update("\0");
+  for (const l of tree) {
+    const path = l.split("\t")[1] ?? "";
+    if (path === `projects/${name}/workspace` || path.endsWith(".log")) continue;
+    h.update(l + "\0");
+  }
+  if (!addChanges(h, [`projects/${name}`, `:(exclude,glob)projects/${name}/workspace/**`, ":(exclude,glob)**/*.log"])) return null;
+  return h.digest("hex");
+}
+function listProjectNames() {
+  try {
+    return readdirSync(join(ROOT, "projects")).filter((n) => {
+      try { return statSync(join(ROOT, "projects", n)).isDirectory(); } catch { return false; }
+    }).sort();
+  } catch { return []; }
+}
+
 function runGatesCached() {
-  const run = () => spawnSync("node", [join(ROOT, "gates", "run-gates.mjs")], { cwd: ROOT, encoding: "utf-8" });
+  const run = (args = []) => spawnSync("node", [join(ROOT, "gates", "run-gates.mjs"), ...args], { cwd: ROOT, encoding: "utf-8" });
   if (process.env.GRAPH_STOP_FULL === "1") return run();
   const gitDir = gitBuf(["rev-parse", "--absolute-git-dir"]);
   const fp = treeFingerprint();   // 검사 **전** 상태 — 검사 중에 파일이 바뀌면 다음 턴 지문이 달라 다시 돈다
@@ -438,9 +500,39 @@ function runGatesCached() {
     console.log(`게이트: 바뀐 파일이 없어 ${Math.round((now - hit.at) / 60000)}분 전 전체 검사 결과(exit ${hit.status})를 다시 썼다 — 다시 돌리려면 GRAPH_STOP_FULL=1`);
     return { status: hit.status, stdout: hit.stdout, stderr: hit.stderr };
   }
-  const res = run();
+
+  // 2단 — 지문은 검사 **전** 상태로 잡는다(1단과 같은 이유)
+  const projCacheFile = join(gitDir.toString("utf-8").trim(), PROJECT_CACHE_FILE);
+  let passed = {};
+  try { passed = JSON.parse(readFileSync(projCacheFile, "utf-8")).projects ?? {}; } catch { /* 기록이 없거나 깨졌다 → 전부 돈다 */ }
+  const shared = sharedFingerprint();
+  const projFp = new Map();
+  if (shared !== null) {
+    for (const name of listProjectNames()) {
+      const f = projectFingerprint(name, shared);
+      if (f !== null) projFp.set(name, f);
+    }
+  }
+  const skip = [...projFp]
+    .filter(([name, f]) => { const e = passed[name]; return e && e.fp === f && now - e.at >= 0 && now - e.at < GATE_CACHE_MAX_AGE_MS; })
+    .map(([name]) => name);
+  if (skip.length)
+    console.log(`게이트: 직전 통과 뒤 파일이 그대로인 프로젝트는 타입 검사·테스트를 건너뛴다 — ${skip.join(", ")} (다시 돌리려면 GRAPH_STOP_FULL=1)`);
+  const res = run(skip.length ? [`--tsc-test-skip=${skip.join(",")}`] : []);
   const out = (res.stdout ?? "") + "\n" + (res.stderr ?? "");
-  const storable = (res.status === 0 || res.status === 2) && !/^\[(test|tsc)\//m.test(out);
+  let touched = false;
+  for (const m of out.matchAll(/^ℹ \[tsc-test\/RESULT\] projects\/([^\s/]+) (pass|fail)\r?$/gm)) {
+    touched = true;
+    if (m[2] === "pass" && projFp.has(m[1])) passed[m[1]] = { fp: projFp.get(m[1]), at: Date.now() };
+    else delete passed[m[1]];                       // 실패는 기록을 지운다 — 다음 턴에 반드시 다시 돈다
+  }
+  if (touched) {
+    try { writeFileSync(projCacheFile, JSON.stringify({ projects: passed })); }
+    catch { /* 기록 실패는 다음 턴에 다시 검사할 뿐이다 */ }
+  }
+
+  // 1단 저장 조건에 결과 줄도 본다 — 실패 줄은 30건에서 잘리므로 [test/·[tsc/ 가 안 보여도 실패였을 수 있다
+  const storable = (res.status === 0 || res.status === 2) && !/^\[(test|tsc)\//m.test(out) && !/^ℹ \[tsc-test\/RESULT\] \S+ fail\r?$/m.test(out);
   if (storable) {
     const entry = { fp, at: Date.now(), status: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
     try { writeFileSync(cacheFile, JSON.stringify({ entries: [entry, ...entries.filter((e) => e.fp !== fp)].slice(0, 8) })); }
