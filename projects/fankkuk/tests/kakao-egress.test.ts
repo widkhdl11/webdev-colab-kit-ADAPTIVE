@@ -34,7 +34,9 @@ describe("INV-S10: 앱 서버 코드에 카카오 인증 API 주소가 없다", 
     expect(kakaoAuthHits([{ path: join("widgets", "z.tsx"), text: "카카오톡 인증서로 서명해요" }])).toEqual([]);
   });
 
-  it("INV-S10 S10: src 전체에서 고정 IP 경로 밖에는 주소가 나오지 않는다", () => {
+  // src 파일을 전부 읽는다 — 혼자 돌면 1초 안이지만, 다른 시험이 동시에 디스크를 쓰면 기본 제한 5초를 넘는다
+  // (2026-12-04 시험 환경을 node/jsdom 으로 나눈 뒤 5.39초로 실패). 파일 수에 따라 느는 시험이라 제한을 따로 둔다.
+  it("INV-S10 S10: src 전체에서 고정 IP 경로 밖에는 주소가 나오지 않는다", { timeout: 30_000 }, () => {
     const files = sourceFiles(SRC).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, "utf8") }));
     expect(files.length).toBeGreaterThan(50);
     expect(kakaoAuthHits(files)).toEqual([]);
