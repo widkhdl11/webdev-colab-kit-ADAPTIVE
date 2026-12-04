@@ -5,7 +5,7 @@
 /* 입력 한 판 — 겉모양·판 안 칸(.sec)·칸 이름·도움말·저장 줄은 공용 settings-panel(2026-11-14 시안 settings-profile-20261113). .form 은 아래 선 버튼 규칙의 범위 표시로만 쓴다 */
 /* 팬덤 이름 — 칸 폭은 값 길이(10자)에 맞춘 240, 글자 수 세기는 칸 오른쪽 끝(41절). 휴대폰은 칸이 폭을 채운다 */
 .short > h3, .short > :global(.field) { width: 100%; max-width: 240px; }
-/* 선 버튼 짙은 선 --gray-500(41절). 팬마크 「업로드」 — 권리 확인 전(누를 수 없음)에도 「삭제」와 같은 선 버튼 모양, 글자만 흐리게 */
+/* 선 버튼 짙은 선 --gray-500(41절). 팬마크 「업로드」·「삭제」 — 저장 중(누를 수 없음)에도 같은 선 버튼 모양, 글자만 흐리게 */
 .form.form :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
 .form.form :global(.btn--line)[aria-disabled="true"] { background: var(--white); color: var(--sub); }
 /* 팬마크 칸 64 — 옅은 면 + 1px --tint-line(41절 「얼굴·배경·썸네일 칸」) */

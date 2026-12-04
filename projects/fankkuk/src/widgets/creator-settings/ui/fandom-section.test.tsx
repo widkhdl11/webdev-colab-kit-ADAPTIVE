@@ -1,5 +1,6 @@
 import { act } from "react";
-import { IMAGE_RIGHTS_NOTICE, photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
+import { photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
