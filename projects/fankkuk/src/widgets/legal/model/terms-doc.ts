@@ -149,7 +149,7 @@ export function termsDoc(prices: PublicPriceTable, cap: number = SITE_INFO.compe
         tags: ["크리에이터"],
         title: "제6조 크리에이터 채널 소유자 확인",
         blocks: [
-          { kind: "text", text: "크리에이터는 활동 채널의 소유자임을 확인받아야 크리에이터 찾기에 표시되고 선물을 받을 수 있습니다." },
+          { kind: "text", text: "크리에이터는 채널 소유자임을 확인받기 전에도 크리에이터 찾기에 표시되고 선물을 받을 수 있습니다. 확인을 마친 크리에이터는 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 표시되며, 확인 전인 크리에이터는 프로필에 「채널 확인 전」이 표시됩니다." },
           {
             kind: "list",
             items: [

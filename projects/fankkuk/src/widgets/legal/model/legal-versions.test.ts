@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
 import { CURRENT, resolveLegal, type ArchivedDoc } from "./legal-versions";
+import { termsDoc } from "./terms-doc";
 
 const doc = (title: string): LegalDoc => ({
   title,
@@ -43,5 +44,27 @@ describe("약관 버전과 시행일", () => {
 
   it("약관·처리방침·환불 규정 셋 모두 버전이 있다", () => {
     for (const k of ["terms", "privacy", "refund"] as const) expect(CURRENT[k].version).toMatch(/\S/);
+  });
+});
+
+describe("이용약관 2026-12-04 판(제6조 채널 확인 전 공개)", () => {
+  const p = (n: number) => ({ priceKrw: n, revgiftPriceKrw: 0, returnShippingKrw: 0 });
+  const prices = { small: p(5900), medium: p(7900), large: p(9900) };
+  const textOf = (d: LegalDoc) => JSON.stringify(d.sections.find((s) => s.id === "creator"));
+
+  it("지금 판은 2026-12-11 시행이고, 제6조는 확인 전에도 찾기에 표시된다고 적는다", () => {
+    const r = resolveLegal("terms", "/terms", termsDoc(prices), undefined);
+    expect(r?.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-04"], ["시행일", "2026-12-11"]]);
+    expect(textOf(r!.doc)).toContain("확인받기 전에도 크리에이터 찾기에 표시되고");
+    expect(textOf(r!.doc)).not.toContain("확인받아야");
+  });
+
+  it("2026-10-01 판은 ?v= 로 그대로 열리고, 그 판의 제6조·시행일·요금이 남아 있다", () => {
+    const r = resolveLegal("terms", "/terms", termsDoc(prices), "2026-10-01");
+    expect(r?.current).toBe(false);
+    expect(r?.doc.facts).toContainEqual(["시행일", "2026-12-03"]);
+    expect(textOf(r!.doc)).toContain("확인받아야 크리에이터 찾기에 표시되고");
+    expect(JSON.stringify(r!.doc)).toContain("이 약관은 2026-12-03부터 시행합니다.");
+    expect(r?.history.map((h) => h.href)).toEqual(["/terms", "/terms?v=2026-10-01"]);
   });
 });

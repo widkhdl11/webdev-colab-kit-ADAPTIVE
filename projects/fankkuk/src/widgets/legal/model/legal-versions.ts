@@ -1,5 +1,6 @@
 import { TERMS_VERSIONS } from "@/features/signup/model/signup-input";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
+import { TERMS_2026_10_01 } from "./terms-2026-10-01";
 
 // 약관·개인정보처리방침·환불 규정의 버전과 시행일. 약관을 바꿀 때 하는 일:
 //   1. 지금 글을 ARCHIVE 에 그대로 옮겨 적는다(그때의 요금 숫자까지 글자로 굳힌 LegalDoc).
@@ -16,15 +17,17 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 // 세 문서 모두 카드사 심사 전에 시행일을 2026-10-24 로 당겼다(사용자 지시).
 // 개인정보처리방침은 2026-11-11 판 — 크리에이터 이름 통합(11-10)으로 수집 항목에서 공개 이름·채널 이름을 뺐다. 수집 항목을 줄이기만 해 다시 동의받지 않는다(사용자 결정 11-11).
 // 출시 전(운영 가입을 받지 않음)이라 이전 판을 ARCHIVE 에 옮기지 않았다 — 그 판에 동의한 회원이 없다.
+// 이용약관 2026-12-04 판(시행 2026-12-11) — 제6조: 채널 확인 전 크리에이터도 찾기에 표시·선물 받기(DECISIONS 2026-12-04). 2026-12-04 에 공지.
+//   2026-10-01 판(시행 2026-12-03)에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
-  terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-03" },
+  terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-11" },
   privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-03" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
-/** 지난 버전 — 최신이 앞. 아직 시행 전이라 비어 있다. */
+/** 지난 버전 — 최신이 앞. */
 export const ARCHIVE: Readonly<Record<VersionedKind, readonly ArchivedDoc[]>> = {
-  terms: [],
+  terms: [{ version: "2026-10-01", effectiveDate: "2026-12-03", doc: TERMS_2026_10_01 }],
   privacy: [],
   refund: [],
 };
