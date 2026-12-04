@@ -124,7 +124,7 @@ describe("가입 — 정상 경로", () => {
       p_verification_id: VID,
       p_terms: [
         { key: "age14", version: "2026-10-29" },
-        { key: "service", version: "2026-10-01" },
+        { key: "service", version: TERMS_VERSIONS.service },
         { key: "privacy", version: TERMS_VERSIONS.privacy },
       ],
       p_nickname: "새팬",
@@ -150,7 +150,7 @@ describe("가입 — 정상 경로", () => {
     const create = h.rpcCalls.find((c) => c.fn === "create_account");
     expect(create?.args.p_terms).toEqual([
       { key: "age14", version: "2026-10-29" },
-      { key: "service", version: "2026-10-01" },
+      { key: "service", version: TERMS_VERSIONS.service },
       { key: "privacy", version: TERMS_VERSIONS.privacy },
       { key: "news", version: "2026-10-01" },
     ]);
@@ -377,7 +377,7 @@ describe("INV-U21: 크리에이터 가입은 닉네임·팬덤 이름·태그 �
       p_verification_id: VID,
       p_terms: [
         { key: "age14", version: "2026-10-29" },
-        { key: "service", version: "2026-10-01" },
+        { key: "service", version: TERMS_VERSIONS.service },
         { key: "privacy", version: TERMS_VERSIONS.privacy },
       ],
     });

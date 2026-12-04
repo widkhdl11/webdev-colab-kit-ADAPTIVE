@@ -1,5 +1,6 @@
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { FAN_STEP_LABEL } from "@/entities/order/ui/fan-stage-copy";
+import { LINK_GRACE_DAYS, VERIFICATION_TRIES } from "@/entities/creator/model/creator-verification";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { OVERSIZE_RULE_FORMAL, PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
@@ -24,7 +25,7 @@ export function termsDoc(prices: PublicPriceTable, cap: number = SITE_INFO.compe
     summary: [
       "회사는 팬이 보낸 선물을 사무실에서 검수한 뒤, 크리에이터가 승인한 선물만 배송합니다.",
       "이용요금은 상자별 크기·무게 구간에 따라 부과하며, 거절·반송·취소 시 환불 금액은 선물의 진행 상태에 따라 산정합니다.",
-      "보낼 수 없는 물품을 보내거나 타인의 채널로 채널 소유자 확인을 받는 경우 서비스 이용이 제한될 수 있습니다.",
+      "보낼 수 없는 물품을 보내거나 타인의 채널로 채널 인증을 받는 경우 서비스 이용이 제한될 수 있습니다.",
     ],
     facts: [["운영", OPERATOR_NAME]],
     // 왼쪽 목차 다섯 묶음 — 시안 docs/design/mockups/site/v26-terms
@@ -147,17 +148,18 @@ export function termsDoc(prices: PublicPriceTable, cap: number = SITE_INFO.compe
       {
         id: "creator",
         tags: ["크리에이터"],
-        title: "제6조 크리에이터 채널 소유자 확인",
+        title: "제6조 본인 채널 인증",
         blocks: [
-          { kind: "text", text: "크리에이터는 활동 채널의 소유자임을 확인받아야 크리에이터 찾기에 표시되고 선물을 받을 수 있습니다." },
+          { kind: "text", text: "크리에이터는 본인 채널 인증(이하 「채널 인증」)을 받기 전에도 크리에이터 찾기에 표시되며, 선물은 채널 인증을 마친 후에 받을 수 있습니다. 채널 인증을 마친 크리에이터는 이름 옆에 인증 표시가 붙고 크리에이터 찾기에서 먼저 표시됩니다. 채널 인증은 가입 후 언제든지 요청할 수 있습니다." },
           {
             kind: "list",
             items: [
-              "유튜브·치지직·인스타그램(프로페셔널 계정)은 해당 계정으로 로그인하여 확인하거나, 인증 코드를 채널 소개란에 임시로 게시하여 자동 확인을 받을 수 있습니다.",
-              "SOOP 등 자동 확인이 지원되지 않는 플랫폼은 인증 코드를 채널 소개란에 게시하거나 팬꾹 계정에 DM으로 보내면 운영자가 확인합니다. 공개 게시물을 통한 확인 방식은 사용하지 않습니다.",
-              "하나의 채널은 하나의 계정으로만 확인받을 수 있습니다. 같은 채널에 대한 인증 코드 신청은 3회까지 가능하며, 운영자가 신청을 다시 허용할 수 있습니다.",
-              "이미 다른 계정으로 확인된 채널은 1:1 문의를 통해 운영자가 처리합니다.",
-              "「이용 규칙 위반」으로 확인이 취소된 경우에는 운영자의 승인을 받아야만 다시 확인받을 수 있습니다.",
+              "크리에이터는 팬꾹 링크를 활동 채널의 소개 또는 프로필 링크 칸에 올린 뒤 채널 주소를 적어 채널 인증을 요청하고, 운영자가 그 채널에서 팬꾹 링크를 확인합니다. 단축 주소나 링크 모음 페이지를 거친 주소, 게시물·댓글에만 있는 링크로는 인증하지 않습니다.",
+              "회사가 플랫폼 계정 로그인을 통한 채널 인증을 지원하는 경우에는 해당 계정으로 로그인하여 채널 인증을 받을 수 있습니다.",
+              `하나의 채널은 하나의 계정으로만 채널 인증을 받을 수 있습니다. 같은 채널로 인증되지 않고 끝난 요청이 ${VERIFICATION_TRIES}회가 되면 더 요청할 수 없으며, 1:1 문의를 통해 운영자가 다시 허용할 수 있습니다.`,
+              "이미 다른 계정으로 인증된 채널은 1:1 문의를 통해 운영자가 처리합니다.",
+              `회사는 인증된 채널에 팬꾹 링크가 있는지 정기적으로 다시 확인합니다. 채널에서 팬꾹 링크를 찾을 수 없으면 ${LINK_GRACE_DAYS}일 안에 다시 올려야 하며, 그때까지 다시 확인되지 않으면 채널 인증이 취소되어 인증 표시가 빠지고, 다시 채널 인증을 받을 때까지 새 선물을 받을 수 없습니다. 취소 전에 등록된 선물은 그대로 진행합니다.`,
+              "「이용 규칙 위반」으로 채널 인증이 취소된 경우에는 운영자의 승인을 받아야만 다시 채널 인증을 받을 수 있습니다.",
             ],
           },
         ],
@@ -444,7 +446,7 @@ export function termsDoc(prices: PublicPriceTable, cap: number = SITE_INFO.compe
           { kind: "text", text: `이용 제한의 절차 및 범위(계정 정지 기간 등): ${TO_DECIDE}` },
           {
             kind: "text",
-            text: "회원이 게시한 사진에 대한 책임은 해당 회원에게 있습니다. 팬마크는 직접 제작하거나 적법한 사용 권한을 보유한 이미지임을 확인한 경우에만 등록할 수 있습니다. 권리를 침해당한 사람은 「신고·문의」를 통해 신고할 수 있으며, 회사는 사실 확인 후 해당 사진을 삭제할 수 있습니다.",
+            text: "회원이 게시한 사진에 대한 책임은 해당 회원에게 있습니다. 팬마크는 직접 제작하거나 적법한 사용 권한을 보유한 이미지만 등록할 수 있습니다. 권리를 침해당한 사람은 「신고·문의」를 통해 신고할 수 있으며, 회사는 사실 확인 후 해당 사진을 삭제할 수 있습니다.",
           },
           { kind: "text", text: `권리 침해 신고를 받은 사진의 처리 기한과 절차: ${toCheck("게시 중단 절차·기한")}` },
         ],
