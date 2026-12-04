@@ -82,10 +82,38 @@ id 를 적는 이유는 커밋에서 "왜"로 거슬러 갈 수 있게 하려는
 
 **push 자체는 `auto-decide` 다.** 물어서 정하지 않는다.
 
-push 직전에는 `.git/hooks/pre-push` 가 `node gates/run-gates.mjs` 를 옵션 없이 돌린다(2026-12-04~) — 턴 끝 검사는
-바뀐 프로젝트만 다시 돌리므로, 모든 프로젝트를 한 번에 확인하는 자리가 여기다. 실패하면 push 가 멈춘다.
-`git push --no-verify` 로 건너뛰는 것은 사용자가 시킬 때만이다. 이 훅은 레포에 저장되지 않아 새로 받은 사본에는 없다
-— 넣는 줄은 `docs/references/pending-patches/2026-12-04-graph-stop-project-reuse.md` 에 있다.
+### 배포 프로젝트는 배포 빌드가 테스트를 먼저 돌린다 (2026-12-04~)
+
+main 에 push 하면 운영 배포되는 프로젝트는 **fankkuk(fankkuk.com)·signal(simoori.com)** 둘이다. 둘 다 `vercel.json` 의
+`buildCommand` 가 그 프로젝트의 단위 테스트를 먼저 돌리고, 하나라도 실패하면 빌드가 멈춰 이전 배포가 그대로 남는다.
+배포 빌드는 push 된 커밋 내용만 받으므로, 커밋에서 빠진 파일·다른 세션의 미커밋 파일과 무관하다.
+signal 은 그 폴더가 안 바뀐 push 에서는 빌드 자체를 건너뛴다(Vercel 설정).
+
+**테스트는 Vercel 환경 변수 없이 돈다** — `env -i PATH="$PATH" HOME="$HOME" NODE_ENV=test npm test …`.
+운영 빌드에는 `VERCEL_ENV=production` 과 운영 비밀값이 들어 있어서, 그대로 돌면 제품 코드가 가짜 창구 대신 실제 창구를
+고르고 테스트가 운영 서비스에 요청을 보낸다(2026-12-04 운영 빌드에서 fankkuk 주소 저장 테스트가 운영 서명 창구에 두 번 닿았다 —
+창구가 가짜 연결 도장을 거부해 발송은 없었다). 미리보기 빌드(`VERCEL_ENV=preview`)에서는 드러나지 않으므로, 배포 설정을
+미리보기로만 확인하고 끝내지 않는다. `NODE_ENV=test` 도 빼면 안 된다 — 빌드 환경이 `NODE_ENV=production` 이라 React 가
+`act` 를 내보내지 않아 화면 테스트가 전부 실패한다. 두 프로젝트의 `tests/setup/refuse-production-env.ts`(vitest `globalSetup`)가
+`VERCEL_ENV=production` 이면 테스트를 하나도 시작하지 않고 실패시킨다 — `env -i` 가 빠지면 비밀값을 든 채 도는 대신 빌드가 멈춘다.
+
+push 직전 전체 검사(`.git/hooks/pre-push` 가 `node gates/run-gates.mjs` 를 돌리던 것)는 이것으로 대신하고 같은 날 없앴다.
+원문은 `docs/references/hook-archive/2026-12-04-pre-push-full-gates.sh`. pre-push 에는 약관 브랜치 검사만 남아 있으므로
+`git push --no-verify` 로 건너뛰는 것은 여전히 사용자가 시킬 때만이다.
+
+**push 한 뒤의 규칙:**
+
+1. 배포 프로젝트나 공용 파일 변경이 들어간 push 를 한 세션은 그 push 의 배포 결과를 확인한다.
+   `gh api "repos/{owner}/{repo}/deployments?sha=<커밋>"` 과 그 `statuses`, 또는
+   `npx vercel ls <Vercel 프로젝트> -m githubCommitSha=<커밋>` 로 성공·실패를 읽는다
+   (Vercel 프로젝트: fankkuk = `webdev-colab-kit-adaptive-xqne`, signal = `webdev-colab-kit-adaptive`).
+2. 실패 원인이 자기 작업의 커밋이면 그 세션이 고친다.
+3. 실패 원인이 다른 세션·도구의 커밋이면 고치지 않고, 원인 커밋과 실패한 테스트를 사용자에게 알린다.
+4. 자기 push 이전부터 실패 상태였으면 알리기만 한다.
+5. 테스트의 가짜 실패(시간 초과 등)로 급한 배포가 막혔을 때는 사용자 지시로 `buildCommand` 커밋을 되돌린다.
+
+배포 기계는 이 PC 보다 약 4배 느리다(fankkuk 테스트 로컬 63초 · 배포 256~335초, 빌드 전체 약 6~7분). 빌드 로그에 테스트마다 걸린 시간이
+남으므로(`--reporter=verbose --slowTestThreshold=0`), 기본 제한 5초에 가까워지는 테스트는 그 로그에서 찾는다.
 
 **`escalate` 인 것은 이미 올라간 것을 바꾸는 일이다** — push 된 커밋의 amend, 이력 재작성,
 force push. 남이 이미 받아 갔을 수 있는 것을 바꾸는 일이라 되돌릴 수 없다. 카드로 올린다.
