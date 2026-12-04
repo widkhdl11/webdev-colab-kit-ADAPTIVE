@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 — 채널 인증 전 선물 받기 제한 (2026-12-04)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 값은 src/shared/ui/tokens.css · creator-profile.module.css · creator-card-head.module.css · home.module.css 에서 그대로 가져왔다 */
+:root{
+  --ink:#1F2937; --sub:#4B5563; --gray-50:#f9fafb; --gray-100:#f3f4f6; --gray-200:#e5e7eb; --gray-300:#d1d5db; --gray-500:#6b7280; --gray-600:#4b5563;
+  --primary:#89CFF0; --primary-50:#e0f2fe; --on-brand:#1F2937; --white:#fff; --bg:#F7F9FB; --card-line:#DCE3EA;
+  --success:#15803d; --success-soft:#f0fdf4; --warn-soft:#fff5db; --warn-ink:#805b16;
+  --card-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(31,41,55,.04),0 4px 12px rgba(31,41,55,.04);
+}
+*{box-sizing:border-box}
+body{margin:0;word-break:keep-all;font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto;padding:48px 32px 96px}
+h1{font-size:32px;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead,.d{color:var(--sub);font-size:14px;margin:0 0 16px}
+.sec{margin-top:64px}
+.ctx{margin-top:24px;padding:16px 24px;background:var(--white);border:1px solid var(--card-line);border-radius:16px;font-size:14px}
+.ctx ul{margin:8px 0 0;padding-left:20px}.ctx li{margin:4px 0}
+code{background:var(--gray-100);padding:0 4px;border-radius:4px}
+.pick{display:inline-block;background:#0f172a;color:#fff;border-radius:999px;padding:2px 12px;font-size:12px;font-weight:600;margin-right:8px}
+.var{margin-top:48px}.var:first-of-type{margin-top:24px}
+.vt{font-size:16px;font-weight:700;margin:0 0 8px}
+.pcap{font-size:12px;font-weight:600;color:var(--sub);margin:0 0 8px}
+.copy{font-size:14px;color:var(--sub);margin:12px 0 0}.copy p{margin:0 0 8px}.copy b{color:var(--ink)}
+svg[data-icon]{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* 공개 페이지 머리 — creator-profile.module.css */
+.pcframe{width:100%;max-width:1080px;background:var(--white);border:1px solid var(--card-line);border-radius:24px;padding:32px 24px 32px;box-shadow:var(--card-shadow)}
+.pcframe.slim{max-width:420px;padding:24px}
+.head{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start}
+.id{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:24px;min-width:0}
+.face{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;border:6px solid #fff;box-shadow:0 0 0 1px var(--gray-200);background:var(--primary-50);font:800 32px "Tmoney Round Wind",Pretendard,sans-serif}
+.idText{min-width:0;padding-top:8px}
+.nameLine{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.name{margin:0;font-size:32px;line-height:1.35;font-weight:800;letter-spacing:-.02em}
+.verified{display:inline-flex;align-items:center;gap:4px;color:var(--gray-600);font-size:12px;font-weight:500;line-height:1.4}
+.meta{display:flex;align-items:center;gap:4px;margin:4px 0 0;color:var(--sub);font-size:14px;font-weight:600}
+.tags{display:flex;gap:8px;margin-top:12px}
+.ctag{display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;background:var(--gray-100);font-size:12px;font-weight:600;color:var(--ink)}
+.ctag.s{height:22px;padding:0 8px}
+.intro{margin:16px 0 0;font-size:16px}
+.actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:16px;min-width:0}
+.actions.self{padding-top:0;align-items:flex-start}
+.btnrow{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border:0;border-radius:999px;font:600 16px/1.5 inherit;font-family:inherit;white-space:nowrap}
+.btn.fill{background:var(--primary);color:var(--on-brand)}
+.btn.line{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--gray-200)}
+/* 누를 수 없음 — 사이트 공통 비활성 모양(--disabled 면 + --disabled-ink 글자 6.9:1), 포인터는 not-allowed */
+.btn.off{background:var(--gray-100);color:var(--gray-600);cursor:not-allowed}
+/* C안 — 주 버튼 자리·모양은 인증 완료와 같고 채움만 옅게(누를 수 없음, 상태는 위 칩이 말한다) */
+/* C안 칩은 상태를 말하는 선물 버튼과 한 묶음 — 버튼 바로 위 가운데, 옆 버튼은 아래 끝을 맞춘다 */
+.giftStack{display:inline-flex;flex-direction:column;align-items:center;gap:8px}
+.btnrow.stackRow{align-items:flex-end}
+.btn.fill.wait,.main.wait{opacity:.6;cursor:not-allowed}
+.main.wait{background:var(--primary);color:var(--on-brand);box-shadow:none}
+/* 승인 수단 등록 전 배지와 같은 모양 — follow-button.module.css .noSend */
+.noSend{display:inline-flex;align-items:center;align-self:center;min-height:24px;padding:0 12px;font-size:12px;line-height:1.2;border-radius:999px;background:var(--gray-100);color:var(--gray-600);font-weight:600;white-space:nowrap}
+.subline{margin:0;font-size:12px;color:var(--gray-600);text-align:right}
+.chip{display:inline-flex;align-items:center;min-height:24px;padding:0 12px;border-radius:999px;background:var(--primary-50);color:var(--ink);font-size:12px;font-weight:600}
+.tag.selfTag{display:inline-flex;align-items:center;min-height:24px;padding:0 12px;border-radius:999px;background:var(--gray-100);font-size:12px;font-weight:600}
+
+/* 휴대폰 */
+.split{display:grid;grid-template-columns:minmax(0,300px) 390px minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.split2{display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;align-items:flex-start}
+.phone{width:390px;background:var(--white);border:1px solid var(--card-line);border-radius:24px;padding:24px 16px}
+.box{padding:16px;background:var(--white);border:1px solid var(--card-line);border-radius:16px}
+.box .actions{padding-top:0}
+.head.m{grid-template-columns:1fr;row-gap:24px}
+.head.m .id{grid-template-columns:96px minmax(0,1fr);column-gap:16px}
+.head.m .name{font-size:24px}
+.head.m .face{width:96px;height:96px}
+.head.m .actions{align-items:flex-start;padding-top:0}
+.head.m .btnrow{justify-content:flex-start}
+.head.m .subline{text-align:left}
+
+/* 찾기·홈 카드 */
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin-top:16px}
+.ccard{display:flex;flex-direction:column;overflow:hidden;background:var(--white);border:1px solid var(--card-line);border-radius:16px;box-shadow:var(--card-shadow)}
+.cover{aspect-ratio:2/1;background:var(--gray-100)}
+.cbody{padding:16px 16px 12px;flex:1}
+.cname{font-size:20px;line-height:1.4}
+.cline{margin:4px 0 8px;font-size:14px;color:var(--gray-600);line-height:1.5;height:42px;overflow:hidden}
+.ctags{min-height:22px}
+.acts{display:flex;align-items:center;gap:8px;min-height:60px;padding:12px 16px;background:var(--white);border-top:1px solid var(--gray-200)}
+.main{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:36px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--gray-300);font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap;color:var(--ink)}
+.main.off{background:var(--gray-100);color:var(--gray-600);box-shadow:none;cursor:not-allowed}
+.main.noSendMain{box-shadow:none;padding:0}
+.sub{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--gray-300)}
+
+/* 보안 줄 — home.module.css */
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.opt{margin-top:24px}.olab{font-size:14px;font-weight:700;margin:0 0 8px}
+.rows{margin:0;padding:0;list-style:none;border-radius:16px;background:var(--white);box-shadow:inset 0 0 0 1px var(--gray-200),var(--card-shadow);overflow:hidden}
+.rows>li+li{border-top:1px solid var(--gray-200)}
+.row{display:flex;align-items:center;gap:16px;min-height:64px;padding:12px 16px;color:var(--ink)}
+.row.secRow{background:var(--success-soft)}
+.shield{width:24px;height:24px;stroke:var(--success)}
+.w{flex:1;min-width:0}.w b{display:block;font-weight:600;overflow-wrap:anywhere}
+.w span{display:block;font-size:14px;line-height:1.5;color:var(--gray-600)}
+.stt{flex:none;display:inline-flex;align-items:center;min-height:24px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;background:var(--white);color:var(--success)}
+.secRow .stt{background:var(--white)}
+.stt.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.chev{width:20px;height:20px;stroke:var(--gray-600)}
+.phone .row{flex-wrap:wrap;row-gap:8px}
+.phone .row .w{flex:1 1 calc(100% - 20px - 24px - 32px)}
+.phone .row .chev{order:1}.phone .row .stt{order:2;margin-left:40px}
+.phone .row:not(.secRow) .w{flex-basis:calc(100% - 20px - 16px)}
+.phone .row:not(.secRow) .stt{margin-left:0}
+@media (max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.three,.two{grid-template-columns:1fr}.head{grid-template-columns:1fr}}
+.split.ok{grid-template-columns:390px minmax(0,1fr)}
+
+</style>
+</head>
+<body>
+<!-- 시안: 채널 인증 전 크리에이터에게 팬이 선물을 보낼 수 없을 때의 화면들 (2026-12-04)
+ 적용 원칙(docs/design/design-prompt.md): 1-2 주 행동 하나(C안도 주 행동은 선물 보내기 — 옅게 누를 수 없음) · 2-1·2-2 간격 8의 배수·묶음 안 ≤ 묶음 사이 절반 · 2-5 버튼 사이 8 · 
+ 3-2 글자 단계(상태 줄·배지는 12~14) · 3-6 대비(회색 면 #F3F4F6 위 #4B5563 6.9:1) · 4-1·4-2 상태는 면 + 글자(색만 쓰지 않음, 빨강·경고 아이콘 없음) · 8-8 카드 아래 정보 위치 고정 · 8-12 누르는 칸 44 이상 ·
+ 8-16 버튼 바로 아래 한 줄은 확인된 사실만 · 9-3 설명 문장 덧붙이지 않음 · 14-7(1) 운영 화면보다 크지 않게(글자·버튼은 운영 CSS 값 그대로).
+ 값 출처: creator-profile.module.css(.head .actions .btnrow .noSend .verified) · follow-button.module.css(.noSend) · creator-card-head.module.css(.acts) · home.module.css(.secRow .rows) · tokens.css -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<div class="wrap">
+<h1>채널 인증 전 크리에이터 — 선물 받기 제한 시안</h1>
+<p class="lead">정책: 인증 전에도 공개 페이지(내 팬꾹)가 열리고 찾기·검색에 나오지만, 팬은 선물을 보낼 수 없습니다. 팔로우 등은 그대로입니다. 이름 옆에는 인증 전 표시를 붙이지 않고, 채널 인증 완료일 때만 인증 표시(체크)가 붙습니다.</p>
+
+<aside class="ctx" aria-label="시안에는 없지만 같이 바뀌어야 하는 곳">
+<b>시안에는 없지만 같이 바뀌어야 하는 곳</b>
+<ul>
+<li>선물 보내기 화면(gifts/new)에서 크리에이터를 고르는 칸 — 인증 전 크리에이터는 고를 수 없게 되고, 주소로 직접 들어와도 보낼 수 없어야 합니다.</li>
+<li>「팔로우하고 선물 보내기」(follow-then-send)와 주소 끝 <code>?creator=</code> 링크 — 인증 전이면 팔로우만 되고 보내기 화면으로 넘어가지 않아야 합니다.</li>
+<li>이름 옆 체크의 지금 문구 「채널 소유자 확인」(VERIFIED_LABEL) — 새 용어에 맞춰 「채널 인증 완료」로 바꿔야 합니다(시안은 새 문구로 그림).</li>
+</ul></aside>
+
+<section class="sec"><h2>[1] 팬이 보는 공개 페이지 머리</h2>
+<p class="d">같은 크리에이터 「소담」, 팬이 팔로우한 상태 기준(팔로우 전은 각 안의 작은 상자). 폭은 PC 1080 기둥 · 휴대폰 390.</p>
+
+<div class="var"><p class="vt"><span class="pick">비교용</span> 채널 인증 완료 — 체크 + 선물 보내기 활성</p>
+<div class="pcframe"><div class="head">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3><span class="verified"><svg data-icon width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>채널 인증 완료</span></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions"><div class="btnrow"><span class="btn fill"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div></div></div></div>
+<div class="split ok"><div class="phone"><p class="pcap">휴대폰 390</p><div class="head m">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3><span class="verified"><svg data-icon width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>채널 인증 완료</span></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions m"><div class="btnrow"><span class="btn fill"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div></div></div></div><div class="copy"><p>이름 옆 체크 문구: 「채널 인증 완료」</p><p>버튼: 「선물 보내기」(채움) · 「팔로우 중」(테두리)</p></div></div></div>
+
+<div class="var"><p class="vt"><span class="pick">A안</span> 회색 버튼 + 바로 아래 회색 한 줄</p>
+<div class="pcframe"><div class="head">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions"><div class="btnrow"><button class="btn off" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능</p></div></div></div>
+<div class="split"><div><p class="pcap">팔로우 전</p><div class="box"><div class="actions"><div class="btnrow"><span class="btn fill"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>팔로우</span></div><p class="subline">지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능</p></div></div></div>
+<div class="phone"><p class="pcap">휴대폰 390</p><div class="head m">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions m"><div class="btnrow"><button class="btn off" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능</p></div></div></div>
+<div class="copy"><p><b>문구 원문</b> 버튼 「선물 보내기」(누를 수 없음, 회색) · 아래 한 줄 「지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능」</p>
+<p><b>참고</b> Etsy 휴가 모드 — 상점은 열어 두고 「잠시 쉬는 중」이라는 일시 상태로 말하고, 상품 칸은 「구매 불가」로만 둠. 문제가 아니라 지금 상태로 말하는 방식을 가져왔습니다.</p>
+<p><b>팔로우 전</b> 지금 코드대로 팔로우 버튼만 보이고, 같은 한 줄이 그 아래에 붙습니다.</p></div></div></div>
+
+<div class="var"><p class="vt"><span class="pick">B안</span> 버튼 자리를 회색 배지로 (승인 수단 등록 전 배지와 같은 모양·자리)</p>
+<div class="pcframe"><div class="head">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions"><div class="btnrow"><span class="noSend">채널 인증 전</span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">인증 후 선물을 받을 수 있습니다</p></div></div></div>
+<div class="split"><div><p class="pcap">팔로우 전 (지금 코드의 배지 자리와 같음)</p><div class="box"><div class="actions"><div class="btnrow"><span class="btn fill"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>팔로우</span><span class="noSend">채널 인증 전</span></div><p class="subline">인증 후 선물을 받을 수 있습니다</p></div></div></div>
+<div class="phone"><p class="pcap">휴대폰 390</p><div class="head m">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions m"><div class="btnrow"><span class="noSend">채널 인증 전</span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">인증 후 선물을 받을 수 있습니다</p></div></div></div>
+<div class="copy"><p><b>문구 원문</b> 배지 「채널 인증 전」 · 보조 한 줄 「인증 후 선물을 받을 수 있습니다」</p>
+<p><b>참고</b> 팬꾹 자체 선례(「승인 수단 등록 전」 배지) · YouTube 멤버십(자격이 없으면 버튼 자체를 두지 않음) · Airbnb(후기 3개 전에는 별점을 비워 두고 「신규」로 표시 — 부정 표시 대신 「아직 없음」). 버튼 대신 상태가 놓이는 방식과 중립 톤을 가져왔습니다.</p>
+<p><b>확인</b> 이 줄은 선물을 받는 쪽 이름이 아니라 상태 이름(채널 인증 전)을 그대로 씁니다.</p></div></div></div>
+
+<div class="var"><p class="vt"><span class="pick">C안</span> 버튼 위 상태 칩 + 선물 보내기(주 버튼, 옅게·누를 수 없음) + 팔로우 그대로</p>
+<div class="pcframe"><div class="head">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions"><div class="btnrow stackRow"><span class="giftStack"><span class="chip">준비 중</span><button class="btn fill wait" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button></span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div></div></div></div>
+<div class="split"><div><p class="pcap">팔로우 전</p><div class="box"><div class="actions"><div class="btnrow stackRow"><span class="giftStack"><span class="chip">준비 중</span><span class="btn fill"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>팔로우</span></span></div></div></div></div>
+<div class="phone"><p class="pcap">휴대폰 390</p><div class="head m">
+  <div class="id"><span class="face" aria-hidden="true">소</span>
+    <div class="idText"><div class="nameLine"><h3 class="name">소담</h3></div>
+    <p class="meta"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>팬 1,284명</p>
+    <div class="tags"><span class="ctag">YouTube 소담의 작업실</span></div>
+    <p class="intro">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p></div></div>
+  <div class="actions m"><div class="btnrow stackRow"><span class="giftStack"><span class="chip">준비 중</span><button class="btn fill wait" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button></span><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div></div></div></div>
+<div class="copy"><p><b>문구 원문</b> 칩 「준비 중」 · 주 버튼 「선물 보내기」(채움을 옅게, 누를 수 없음) · 「팔로우 중」은 평소처럼 테두리 (12-04 사용자: 주 버튼은 선물 보내기 · 칩은 「준비 중」)</p>
+<p><b>참고</b> Kickstarter 출시 전 페이지 — 후원 자리에 「출시 알림」을 두어 팬이 지금 할 일을 남김. 팬꾹에는 「인증되면 알림」이 없어 알림 문구는 쓰지 않았습니다. 버튼 배치·강조는 인증 완료와 같게 두어, 인증되면 버튼만 켜집니다.</p>
+<p><b>확인</b> 팔로우 전에는 지금 코드대로 「팔로우」만 채움 버튼입니다(팔로우해야 선물을 보낼 수 있다). 팔로우한 뒤에는 인증 완료와 같은 자리·모양에 「선물 보내기」가 옅게 놓이고, 인증되면 그대로 켜집니다.</p></div></div></div>
+</section>
+
+<section class="sec"><h2>[2] 찾기 카드 · 홈 카드</h2>
+<p class="d">홈의 카드(front-slots ④-2)는 찾기와 같은 카드를 씁니다. 카드 아래 띠: 팔로우 전은 「팔로우」 하나 — 인증 전이어도 그대로. 팔로우 중이면 평소 「선물 보내기」 + 팔로우 취소 아이콘이던 자리가 아래처럼 바뀝니다. 이름 옆에 인증 전 표시는 없습니다.</p>
+<div class="cards">
+<div><p class="pcap">비교: 인증 완료 · 팔로우 중</p><div class="ccard"><div class="cover"></div><div class="cbody"><b class="cname">소담</b><p class="cline">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p><div class="ctags"><span class="ctag s">YouTube</span></div></div><div class="acts"><span class="main"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg><span>선물 보내기</span></span><span class="sub" aria-hidden="true"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></span></div></div></div>
+<div><p class="pcap">공통: 인증 전 · 팔로우 전</p><div class="ccard"><div class="cover"></div><div class="cbody"><b class="cname">소담</b><p class="cline">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p><div class="ctags"><span class="ctag s">YouTube</span></div></div><div class="acts"><span class="main"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>팔로우</span></span></div></div><p class="copy">띠: 「팔로우」(변화 없음)</p></div>
+<div><p class="pcap">A안 · 팔로우 중</p><div class="ccard"><div class="cover"></div><div class="cbody"><b class="cname">소담</b><p class="cline">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p><div class="ctags"><span class="ctag s">YouTube</span></div></div><div class="acts"><span class="main off" aria-disabled="true"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg><span>선물 보내기</span></span><span class="sub" aria-hidden="true"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></span></div></div><p class="copy">띠: 회색 「선물 보내기」(누를 수 없음)</p></div>
+<div><p class="pcap">B안 · 팔로우 중</p><div class="ccard"><div class="cover"></div><div class="cbody"><b class="cname">소담</b><p class="cline">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p><div class="ctags"><span class="ctag s">YouTube</span></div></div><div class="acts"><span class="main noSendMain"><span class="noSend">채널 인증 전</span></span><span class="sub" aria-hidden="true"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></span></div></div><p class="copy">띠: 배지 「채널 인증 전」</p></div>
+<div><p class="pcap">C안 · 팔로우 중</p><div class="ccard"><div class="cover"></div><div class="cbody"><b class="cname">소담</b><p class="cline">손으로 만든 작은 소품을 올리는 공방 채널입니다.</p><div class="ctags"><span class="ctag s">YouTube</span></div></div><div class="acts"><span class="main wait" aria-disabled="true" aria-label="선물 보내기 준비 중"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg><span>준비 중</span></span><span class="sub" aria-hidden="true"><svg data-icon width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg></span></div></div><p class="copy">띠: 선물 보내기 자리를 옅은 채움 선물 아이콘 + 「준비 중」으로(카드는 좁아 칩과 버튼을 한 칸으로 합침)</p></div>
+</div></section>
+
+<section class="sec"><h2>[3] 크리에이터 본인이 보는 「지금 할 일」 보안 줄</h2>
+<p class="d">줄 모양(연초록 면 + 방패 + 상태 글자 + 꺾쇠)은 지금 홈과 같고 문구만 바뀝니다. 상태 글자 「인증 전」은 새 용어에 맞춰 「채널 인증 전」으로 그렸습니다. 아래 두 줄: 위는 인증 전, 아래는 반려(상태 글자 「반려」 + 기존 반려 안내).</p>
+<div class="three">
+<div class="opt"><p class="olab"><span class="pick">지금</span></p>
+  <div class=""><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널인증’을 해주세요!</b></span><span class="stt">인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널인증’을 해주세요!</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+  <p class="copy">제목 「사칭 방지를 위해 ‘본인 채널인증’을 해주세요!」 · 상태 「인증 전」 · 반려 안내 「지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요」</p></div>
+<div class="opt"><p class="olab"><span class="pick">A안 제목만</span></p>
+  <div class=""><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>선물을 받으려면 본인 채널 인증을 해 주세요</b></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>선물을 받으려면 본인 채널 인증을 해 주세요</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+  <p class="copy">제목 「선물을 받으려면 본인 채널 인증을 해 주세요」 · 상태 「채널 인증 전」 · 보조 줄 없음. 사칭 방지 이유는 빠지고 선물이 바로 읽힘.</p></div>
+<div class="opt"><p class="olab"><span class="pick">B안 제목 + 보조</span></p>
+  <div class=""><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요</b><span>인증을 마쳐야 선물을 받을 수 있습니다</span></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+  <p class="copy">제목 「사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요」 · 보조 「인증을 마쳐야 선물을 받을 수 있습니다」 · 상태 「채널 인증 전」. 지금 문장을 살리고 한 줄만 더함(느낌표는 문구 규칙에 맞춰 뺌).</p></div>
+<div class="opt"><p class="olab"><span class="pick">C안 제목 + 보조</span></p>
+  <div class=""><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증을 마쳐야 선물을 받을 수 있습니다</b><span>사칭 방지를 위해 필요합니다</span></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증을 마쳐야 선물을 받을 수 있습니다</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+  <p class="copy">제목 「본인 채널 인증을 마쳐야 선물을 받을 수 있습니다」 · 보조 「사칭 방지를 위해 필요합니다」 · 상태 「채널 인증 전」. 결과를 제목에, 이유를 보조에.</p></div>
+</div>
+<div class="split2"><div class="phone"><p class="pcap">휴대폰 390 · B안 인증 전 / 반려</p><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요</b><span>인증을 마쳐야 선물을 받을 수 있습니다</span></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+<div class="phone"><p class="pcap">휴대폰 390 · A안 인증 전 / 반려</p><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>선물을 받으려면 본인 채널 인증을 해 주세요</b></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>선물을 받으려면 본인 채널 인증을 해 주세요</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+<div class="phone"><p class="pcap">휴대폰 390 · C안 인증 전 / 반려</p><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증을 마쳐야 선물을 받을 수 있습니다</b><span>사칭 방지를 위해 필요합니다</span></span><span class="stt">채널 인증 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증을 마쳐야 선물을 받을 수 있습니다</b><span>지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요</span></span><span class="stt">반려</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div></div>
+</section>
+
+<section class="sec"><h2>[4] 인증 요청을 보낸 뒤, 운영자 승인을 기다리는 동안</h2>
+<div class="two">
+<div class="opt"><p class="olab"><span class="pick">지금</span> 요청하면 줄이 사라짐</p><ul class="rows"><li><div class="row"><span class="w"><b>배송지 등록</b><span>선물을 받으려면 주소가 필요합니다</span></span><span class="stt warn">등록 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul><p class="copy">보안 줄이 없어지고 다른 할 일만 남습니다. 요청을 보낸 크리에이터는 선물을 아직 못 받는데 홈에는 아무 표시가 없습니다.</p></div>
+<div class="opt"><p class="olab"><span class="pick">제안</span> 줄을 남기고 「확인 중」</p><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증 확인 중</b><span>확인이 끝나면 선물을 받을 수 있습니다</span></span><span class="stt">확인 중</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row"><span class="w"><b>배송지 등록</b><span>선물을 받으려면 주소가 필요합니다</span></span><span class="stt warn">등록 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul><p class="copy">제목 「본인 채널 인증 확인 중」 · 보조 「확인이 끝나면 선물을 받을 수 있습니다」 · 상태 「확인 중」. 누르면 채널 인증 화면(요청 상태)으로 갑니다. 기간·시간은 약속하지 않습니다.</p></div>
+</div>
+<div class="split2"><div class="phone"><p class="pcap">휴대폰 390 · 확인 중 줄</p><ul class="rows"><li><div class="row secRow"><svg class="shield" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="w"><b>본인 채널 인증 확인 중</b><span>확인이 끝나면 선물을 받을 수 있습니다</span></span><span class="stt">확인 중</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li><li><div class="row"><span class="w"><b>배송지 등록</b><span>선물을 받으려면 주소가 필요합니다</span></span><span class="stt warn">등록 전</span><svg class="chev" data-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></li></ul></div>
+<div class="opt"><p class="olab"><span class="pick">본인이 보는 내 팬꾹</span> 요청을 보낸 뒤 버튼 자리</p>
+<div class="pcframe slim"><div class="actions self"><div class="btnrow"><span class="tag selfTag">내 팬꾹</span><span class="noSend">채널 인증 확인 중</span></div></div></div>
+<p class="copy">지금은 「내 팬꾹」 꼬리표 하나. 요청 전에는 「채널 인증 전」, 요청 뒤에는 「채널 인증 확인 중」 회색 배지를 그 옆에 둡니다(본인만 봄, 누를 수 없음). 줄을 남기는 안과 같이 가야 합니다.</p></div></div>
+<div class="opt"><p class="olab"><span class="pick">팬이 보는 화면</span> 요청 전과 요청 뒤가 같음 (기본)</p>
+<div class="two"><div><p class="pcap">채널 인증 전</p><div class="box"><div class="actions"><div class="btnrow"><button class="btn off" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능</p></div></div></div><div><p class="pcap">요청을 보낸 뒤 (확인 중)</p><div class="box"><div class="actions"><div class="btnrow"><button class="btn off" type="button" aria-disabled="true"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3z"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/><path d="M5 13v8h14v-8M12 9v12"/></svg>선물 보내기</button><span class="btn line"><svg data-icon width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>팔로우 중</span></div><p class="subline">지금은 선물을 받을 수 없습니다 · 채널 인증 후 가능</p></div></div></div></div>
+<p class="copy"><b>근거</b> Stripe·Meta Verified·Twitch는 방문자에게 「검토 중」을 따로 보여 주지 않습니다. 팬에게 필요한 것은 지금 보낼 수 있는지뿐이고, 검토 중 표시는 크리에이터가 낸 요청이라는 내부 사정을 드러냅니다. A·B·C 어느 안이든 같은 규칙입니다(그림은 A안).</p></div>
+</section>
+</div>
+</body>
+</html>

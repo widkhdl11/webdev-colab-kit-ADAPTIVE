@@ -5,13 +5,17 @@
 // - 검사 대상: src/ 아래 .ts/.tsx, 시험 파일(*.test.*)은 뺀다.
 // - 주석은 지우고 본다. 식별자는 ASCII 규칙이라, 주석을 지운 뒤 남은 한글은 문자열·템플릿·JSX 글자뿐이다.
 // - 용어집 11절 「고정 문장」 표의 첫 열에 적힌 상수는 정의 부분(= 부터 문장 끝까지)을 건너뛴다.
+// - 용어집 9절 「원문 유지 예외」 표(파일 · 금지어 · 건수 · 사유)는 그 파일의 그 금지어를 정확히 그 건수만큼 넘긴다.
+//   시행 중인 약관처럼 개정 전까지 원문을 지켜야 하는 글을 위한 것이다(2026-12-04). 소스에 주석을 끼우지 않는 까닭은
+//   개정 판이 다른 브랜치에 있어 합칠 때 같은 줄이 충돌하기 때문이다. 건수가 다르면(늘거나 줄거나 0) 실패한다 —
+//   새 옛 표기가 섞여 들어오거나, 개정 판이 합쳐져 예외가 필요 없어진 것이다.
 // - 걸리면 「파일:줄 · 금지어 · 문구」를 한 줄씩 내고 종료 코드 1.
 //
 // 사용: node scripts/copy-lint.mjs [검사할 폴더]   (폴더를 안 주면 src/)
 // TypeScript 7 은 JS API(createSourceFile)가 없어 작은 토크나이저를 직접 쓴다.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,6 +42,19 @@ function readForbiddenWords(text) {
   const words = section.slice(open + 1, close).map((l) => l.trim()).filter(Boolean);
   if (words.length === 0) throw new Error("glossary.md 9절 코드 블록이 비어 있다");
   return words;
+}
+
+// 9절 「원문 유지 예외」 표 — | `파일` | 금지어 | 건수 | 사유 |. 사유가 비면 예외로 치지 않는다(읽다가 멈춘다).
+function readKeepExceptions(text) {
+  const section = readSection(text, 9) ?? [];
+  const out = [];
+  for (const line of section) {
+    const m = /^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*([^|]*?)\s*\|\s*$/.exec(line);
+    if (!m) continue;
+    if (m[4] === "") throw new Error(`glossary.md 9절 원문 유지 예외에 사유가 없다: ${m[1]} · ${m[2]}`);
+    out.push({ file: m[1], word: m[2], count: Number(m[3]), reason: m[4] });
+  }
+  return out;
 }
 
 function readFixedConstants(text) {
@@ -198,6 +215,7 @@ function listFiles(dir) {
 const glossary = readFileSync(glossaryPath, "utf8");
 const forbidden = readForbiddenWords(glossary);
 const fixedNames = readFixedConstants(glossary);
+const keeps = readKeepExceptions(glossary);
 
 const hits = [];
 for (const file of listFiles(scanRoot)) {
@@ -229,8 +247,28 @@ for (const file of listFiles(scanRoot)) {
   }
 }
 
+// 원문 유지 예외 — 그 파일·그 금지어의 걸린 수가 표의 건수와 같을 때만 통째로 넘긴다
+const problems = [];
+let kept = 0;
+// 폴더를 지정해 일부만 검사할 때 예외 표의 파일이 그 폴더 밖이면 건수를 비교하지 않는다 — 읽지 않은 파일은 0건으로 보여 「예외가 필요 없어졌다」로 잘못 실패한다
+const inScanRoot = (file) => {
+  const rel = relative(scanRoot, resolve(projectRoot, file));
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+};
+for (const k of keeps) {
+  if (!inScanRoot(k.file)) continue;
+  const mine = hits.filter((h) => h.file === k.file && h.word === k.word);
+  if (mine.length === k.count) {
+    kept += mine.length;
+    for (const h of mine) hits.splice(hits.indexOf(h), 1);
+  } else {
+    problems.push(`원문 유지 예외 건수가 다르다: ${k.file} · ${k.word} · 표 ${k.count}건, 실제 ${mine.length}건 — ${mine.length === 0 ? "예외가 필요 없어졌으면 용어집 9절 표에서 지운다" : mine.length > k.count ? "새로 들어온 옛 표기를 고친다" : "원문이 바뀌었으면 표의 건수를 맞춘다"}`);
+  }
+}
+
 hits.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 for (const h of hits) console.log(`${h.file}:${h.line} · ${h.word} · ${h.text}`);
 const fileCount = new Set(hits.map((h) => h.file)).size;
-console.log(`\n금지어 ${hits.length}건 · 파일 ${fileCount}개 (금지어 ${forbidden.length}개, 고정 문장 상수 ${fixedNames.length}개 건너뜀)`);
-process.exit(hits.length > 0 ? 1 : 0);
+for (const p of problems) console.log(p);
+console.log(`\n금지어 ${hits.length}건 · 파일 ${fileCount}개 (금지어 ${forbidden.length}개, 고정 문장 상수 ${fixedNames.length}개 건너뜀, 원문 유지 예외 ${kept}건)`);
+process.exit(hits.length > 0 || problems.length > 0 ? 1 : 0);

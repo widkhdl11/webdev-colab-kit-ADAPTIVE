@@ -129,6 +129,9 @@ DB 상태가 아니라 화면 안 상태다. 단계는 `StepNo = 1|2|3|4`(`src/f
 
 | 상태 | 조건 | 지금 보이는 것 | 출처 |
 |---|---|---|---|
+| `unverified` · 채널 인증 전 / 화면 표기 「준비 중」 (2026-12-04) | 받는 크리에이터가 채널 인증을 마치지 않음(확인 대기 포함) — creator-verification INV-V22 | 목록에 남되 회색 카드 + 「준비 중」, 고를 수 없다. 주소(`?creator=`)로 고르고 오면 보낼 수 없다는 안내 카드. 크리에이터 페이지(handle.md 2026-12-04 절)·함께한 시간·찾기 카드의 선물 보내기 자리도 같은 상태 이름이다 | `receiving-notice.ts` `stopReason`, `sender-rule.ts` `sendOnLinkPage` |
 | `moving` · 채널 이사 중 | creator-verification INV-V12 | 회색 카드 + 「채널 이사 중 · 지금은 선물을 받지 않아요」 | `register-form.tsx:34`, `:481` |
 | 쉬는 중 | `receiving.resumeOn` 이 오늘 뒤 | 회색 카드 + 쉬는 중 문장 | `register-form.tsx:480` |
-| 보낼 수 있음 | 위 둘이 아님 | 채널 이름 · 평균 승인 시간 | — |
+| 보낼 수 있음 | 위 셋이 아님 | 채널 이름 · 평균 승인 시간 | — |
+
+겹치면 표의 위쪽이 이긴다 — 채널 인증 전 → 채널 이사 중 → 쉬는 중(→ 승인 서명 연결 전). DB 등록 함수·서버 판정과 같은 순서이고 코드는 `sender-rule.ts` 의 `RECEIVER_BLOCK_ORDER` 한 곳에서 정한다.
