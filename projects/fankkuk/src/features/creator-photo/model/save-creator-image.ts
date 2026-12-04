@@ -10,7 +10,7 @@ import { PHOTO_SIDE } from "./process-photo";
 // - 받은 바이트를 열어 보고 사진 정보를 지운 뒤 다시 굽는다(reencodePhoto). 배경사진은 비율을 두고 긴 변만 줄이고, 심볼은 가운데 정사각으로 자른다.
 //   원본은 저장하지 않는다.
 // - 경로({크리에이터 ID}/bg-{판}.webp · /sym-{판}.webp)의 판은 DB 가 정한다(creator_image_next · set_creator_image — 비밀 키로만 부른다).
-// - 심볼은 권리 확인 체크가 있는 요청만 받는다(INV-E12) — 여기서 먼저 거르고, DB 함수도 체크 없이는 붙이지 않는다(체크 시각은 DB 가 남긴다).
+// - 심볼도 권리 확인 체크 없이 받는다(INV-E12 — 2026-12-05 체크 칸을 빼고 화면 안내 목록의 권리 안내 줄로 바꿨다). DB 에 체크 값을 보내지 않는다.
 // - 붙이거나 뗀 뒤의 미리보기 고르기를 DB 가 돌려준다 — 심볼을 떼면 DB 가 프로필 사진으로 되돌리므로 화면은 이 값을 받아 쓴다(INV-E10).
 
 export type CreatorImageKind = "background" | "symbol";
@@ -30,11 +30,6 @@ export const IMAGE_LABEL: Record<CreatorImageKind, PhotoWhat> = { background: "�
 
 export type ImageResult = { ok: true; path: string | null; previewPick: PreviewPick } | PhotoFailure;
 
-/** 심볼 권리 확인 체크가 없을 때의 문구(INV-E12). */
-export const SYMBOL_RIGHTS_REQUIRED = "「직접 제작했거나 사용 권한이 있는 이미지입니다」에 동의해야 업로드할 수 있습니다.";
-
-const RIGHTS_REFUSED: PhotoFailure = { ok: false, status: 400, message: SYMBOL_RIGHTS_REQUIRED };
-
 const attachedSchema = z.array(z.object({ old_path: z.string().nullable(), preview_pick: z.enum(["photo", "symbol"]) })).length(1);
 
 function readAttached(data: unknown): { oldPath: string | null; previewPick: PreviewPick } {
@@ -46,11 +41,9 @@ export async function saveCreatorImage(
   deps: PhotoDeps,
   kind: CreatorImageKind,
   file: Blob | null,
-  opts: { rightsChecked: boolean },
 ): Promise<ImageResult> {
   const denied = photoGate(deps.viewer, IMAGE_LABEL[kind]);
   if (denied) return denied;
-  if (kind === "symbol" && !opts.rightsChecked) return RIGHTS_REFUSED;
   if (!file) return { ok: false, status: 400, message: "사진 파일을 선택해 주세요." };
   const processed = await reencodePhoto(new Uint8Array(await file.arrayBuffer()), SIZE[kind]);
   if (!processed.ok) return { ok: false, status: 400, message: PHOTO_PROBLEM_MESSAGE[processed.problem] };
@@ -60,8 +53,7 @@ export async function saveCreatorImage(
     what: IMAGE_LABEL[kind],
     next: () => deps.admin.rpc("creator_image_next", { p_profile_id: userId, p_kind: kind }),
     pathOf: (creatorId, version) => `${creatorId}/${FILE_PREFIX[kind]}${version}.webp`,
-    attach: (version) => deps.admin.rpc("set_creator_image", { p_profile_id: userId, p_kind: kind, p_version: version, p_rights_checked: opts.rightsChecked }),
-    refusals: { P0095: RIGHTS_REFUSED },
+    attach: (version) => deps.admin.rpc("set_creator_image", { p_profile_id: userId, p_kind: kind, p_version: version }),
   }, deps.now);
   if (!r.ok) return r;
   const after = readAttached(r.attached);
@@ -72,7 +64,7 @@ export async function saveCreatorImage(
 export async function removeCreatorImage(deps: PhotoDeps, kind: CreatorImageKind): Promise<ImageResult> {
   const denied = photoGate(deps.viewer, IMAGE_LABEL[kind]);
   if (denied) return denied;
-  const set = await deps.admin.rpc("set_creator_image", { p_profile_id: deps.viewer!.userId, p_kind: kind, p_version: null, p_rights_checked: false });
+  const set = await deps.admin.rpc("set_creator_image", { p_profile_id: deps.viewer!.userId, p_kind: kind, p_version: null });
   if (set.error) {
     if (set.error.code === "P0002") return NO_CREATOR;
     throw new Error(`${IMAGE_LABEL[kind]}을 지우지 못했다: ${set.error.code}`);

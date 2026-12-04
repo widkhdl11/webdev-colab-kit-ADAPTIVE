@@ -11,6 +11,7 @@ import { CreatorHead } from "@/entities/creator/ui/creator-head";
 import { CREATOR_HOME, CREATOR_PROFILE_TABS, creatorProfileTabHref, movedProfileTabSectionHref, type CreatorProfileTab } from "@/entities/session/model/home-path";
 import { NICKNAME_MAX } from "@/entities/session/model/nickname-rule";
 import { sendCreatorImage } from "@/features/creator-photo/api/send-creator-image";
+import { BACKGROUND_SIZE_LABEL, photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { sendCreatorPhoto } from "@/features/creator-photo/api/send-creator-photo";
 import { ImageField, type ImageSendResult } from "@/features/creator-photo/ui/image-field";
 import { sendCreatorProfile } from "@/features/creator-settings-save/api/send-creator-settings";
@@ -219,6 +220,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                   view={<span className={s.face}>{photoUrl ? <img src={photoUrl} alt="" width={512} height={512} /> : <FaceAvatar className="" />}</span>}
                   hasImage={photoPath !== null}
                   pickLabel="프로필 사진 변경"
+                  help={photoSpecLines(SQUARE_SIZE_LABEL)}
                   upload={async (f) => photoOut(await sendCreatorPhoto(f))}
                   onSaved={setPhotoPath}
                   onLogin={toLogin}
@@ -297,15 +299,8 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                     view={<span className={s.bgThumb}>{bgUrl ? <img src={bgUrl} alt="" width={1200} height={600} /> : null}</span>}
                     hasImage={bgPath !== null}
                     pickLabel="배경 사진 변경"
-                    hint={
-                      <>
-                        JPG·PNG·WebP · 가로형 사진 권장
-                        <br />
-                        업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다. 사진 미등록 시 테마 색이 표시됩니다.
-                      </>
-                    }
-                    sizeHint="권장 크기 1200×600px"
-                    upload={(f) => sendCreatorImage("background", f, { rightsChecked: false })}
+                    help={[...photoSpecLines(BACKGROUND_SIZE_LABEL), "업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다.", "사진 미등록 시 테마 색이 표시됩니다."]}
+                    upload={(f) => sendCreatorImage("background", f)}
                     onSaved={setBgPath}
                     onLogin={toLogin}
                     savedText="배경 사진이 변경되었습니다."

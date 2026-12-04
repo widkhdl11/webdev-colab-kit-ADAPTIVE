@@ -13,3 +13,9 @@ export const PHOTO_MAX_PIXELS = 40_000_000;
 
 /** 고를 수 있는 파일 종류(파일 칸 accept). 실제 형식은 서버가 내용을 열어 보고 다시 판단한다. */
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+
+/** 정사각으로 저장하는 사진(프로필 사진·팬마크)의 한 변 — 서버가 가운데를 잘라 이 크기로 다시 만든다. */
+export const PHOTO_SQUARE_SIDE = 512;
+
+/** 서버가 받는 형식 — 내용을 열어 본 형식 이름(sharp 의 format). 안내 목록의 「파일 형식」도 이 값으로 만든다. */
+export const PHOTO_FORMATS = ["jpeg", "png", "webp"] as const;

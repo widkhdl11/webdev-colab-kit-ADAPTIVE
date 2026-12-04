@@ -1,4 +1,5 @@
 import { act } from "react";
+import { IMAGE_RIGHTS_NOTICE, photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,7 +70,6 @@ async function choose(input: HTMLInputElement, file: File) {
 }
 
 const symbolFile = () => host.querySelector<HTMLInputElement>("#fd-sym")!;
-const rights = () => host.querySelector<HTMLInputElement>("#fd-rights")!;
 const swatches = () => [...host.querySelectorAll<HTMLInputElement>("input[name='fd-theme']")];
 const swatch = (value: string) => swatches().find((i) => i.value === value)!;
 /** 글자 칸에 값을 넣는다 — React 가 듣는 input 사건까지 */
@@ -82,24 +82,25 @@ function typeInto(input: HTMLInputElement, value: string) {
 }
 const saveBtn = () => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "저장")!;
 
-describe("INV-E12: 팬마크(팬덤 심볼)는 권리 확인 체크 뒤에만 — 시안에 체크가 없어도 둔다", () => {
-  it("INV-E12 (실패경로): 체크 전에는 파일 칸이 꺼져 있고, 꺼진 까닭(권리 확인 문구)을 설명으로 읽어 준다", async () => {
+describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 버튼 아래 안내 목록 끝에 권리 안내가 늘 보인다", () => {
+  it("INV-E12: 체크 칸이 없고 파일 칸은 처음부터 켜져 있다 — 안내 목록(크기·용량·형식·권리)을 설명으로 읽어 준다", async () => {
     await render();
-    expect(symbolFile().disabled).toBe(true);
-    expect((symbolFile().getAttribute("aria-describedby") ?? "").split(" ")).toContain("fd-sym-right");
-    expect(host.querySelector("#fd-sym-right")?.textContent).toBe("직접 제작했거나 사용 권한이 있는 이미지입니다");
+    expect(host.querySelector("#fd-rights")).toBeNull();
+    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(symbolFile().disabled).toBe(false);
+    expect((symbolFile().getAttribute("aria-describedby") ?? "").split(" ")).toContain("fd-sym-hint");
+    const items = [...host.querySelectorAll("#fd-sym-hint li")].map((li) => li.textContent);
+    expect(items).toEqual([...photoSpecLines(SQUARE_SIZE_LABEL), IMAGE_RIGHTS_NOTICE]);
     expect([...host.querySelectorAll("button")].some((b) => /신고/.test(b.textContent ?? ""))).toBe(false);
   });
 
-  it("INV-E12: 체크하면 칸이 켜지고, 올릴 때 체크가 요청에 같이 실린다", async () => {
+  it("INV-E12 (실패경로): 올릴 때 요청에 체크 값(rights)이 실리지 않는다", async () => {
     await render();
-    await act(async () => rights().click());
-    expect(symbolFile().disabled).toBe(false);
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ path: `${ID}/sym-1.webp` }), { status: 200 }));
     await choose(symbolFile(), new File([new Uint8Array([1, 2, 3])], "sym.png", { type: "image/png" }));
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/creator/image/symbol");
-    expect((init.body as FormData).get("rights")).toBe("1");
+    expect((init.body as FormData).has("rights")).toBe(false);
     expect(host.querySelector("#fd-sym-msg")?.textContent).toBe("팬마크가 등록되었습니다.");
     // 올린 마크가 미리보기 뱃지에 들어간다
     expect(host.querySelector(`[data-fandom-badge] img[src*="sym-1.webp"]`)).not.toBeNull();

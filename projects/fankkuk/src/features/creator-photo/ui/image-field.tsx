@@ -3,11 +3,12 @@
 import { useRef, useState, type ReactNode } from "react";
 import { PHOTO_ACCEPT } from "@/shared/lib/image/photo-limits";
 import { photoPickProblem } from "@/shared/lib/image/photo-pick";
+import { HelpList } from "@/shared/ui/help-list";
 import s from "./image-field.module.css";
 
 // 사진 한 칸(프로필 사진·배경사진·팬덤 심볼) — 크리에이터 「프로필 수정」·「상세 설정」(팬마크)이 같이 쓴다 — 고르면 바로 서버로 보낸다. 서버가 열어 보고 사진 정보를 지운 뒤 다시 굽는다(creator-link INV-E9).
 // 파일 칸은 sr-only 로 숨기고 라벨을 버튼 모양으로 보인다(키보드·화면 읽기는 그대로). 결과 문구는 파일 칸의 설명으로 이어 읽힌다.
-// 보내기 전 검사(종류·크기)는 안내일 뿐이다 — 판단은 서버가 다시 한다. 막혀 있으면(blocked) 파일 칸을 끄고 그 까닭을 설명으로 잇는다.
+// 보내기 전 검사(종류·크기)는 안내일 뿐이다 — 판단은 서버가 다시 한다. 버튼 아래 안내는 점 목록(크기·용량·형식 등, 2026-12-05)이고 파일 칸의 설명으로 이어 읽힌다.
 
 export type ImageSendResult = { kind: "ok"; path: string | null } | { kind: "login" } | { kind: "failed"; message: string };
 
@@ -22,10 +23,8 @@ export function ImageField({
   hasImage,
   pickLabel,
   removeLabel,
-  hint,
-  sizeHint,
+  help,
   layout = "row",
-  blocked = null,
   upload,
   remove,
   onSaved,
@@ -41,14 +40,10 @@ export function ImageField({
   pickLabel: string;
   /** 지우기 버튼 글자 — 지우기(remove)를 넘긴 칸에만 있다(프로필 사진·배경 사진은 2026-11-13 시안에서 지우기를 뺐다) */
   removeLabel?: string;
-  /** 칸 아래 안내 — 시안에 없으면 넘기지 않는다 */
-  hint?: ReactNode;
-  /** 안내 아래 권장 크기 한 줄(배경 사진 「권장 크기 1200×480」 — 시안 v24-creator-card cprofile) */
-  sizeHint?: string;
+  /** 버튼 아래 안내 목록 한 줄씩(크기·용량·형식 …) — 시안 upload-hint-list-20261204 */
+  help: readonly string[];
   /** 배치 — row: 사진 옆 버튼(가운데 맞춤) · top: 사진 옆 버튼(사진 윗선에 맞춤) · side: 왼쪽 사진, 오른쪽에 버튼·안내(배경 사진) */
   layout?: "row" | "top" | "side";
-  /** 고를 수 없는 까닭의 설명 요소 id — 있으면 파일 칸을 끈다 */
-  blocked?: string | null;
   upload: (file: File) => Promise<ImageSendResult>;
   remove?: () => Promise<ImageSendResult>;
   /** 저장된 새 경로(지웠으면 null) */
@@ -90,7 +85,7 @@ export function ImageField({
     finish(await remove(), removedText ?? "");
   };
 
-  const off = busy || blocked !== null;
+  const off = busy;
   const buttons = (
     <div className={s.btns}>
       <input
@@ -100,7 +95,7 @@ export function ImageField({
         type="file"
         accept={PHOTO_ACCEPT}
         disabled={off}
-        aria-describedby={[blocked, hint ? `${id}-hint` : null, sizeHint ? `${id}-size` : null, `${id}-msg`].filter(Boolean).join(" ")}
+        aria-describedby={`${id}-hint ${id}-msg`}
         onChange={(e) => void picked(e.currentTarget.files?.[0])}
       />
       <label className={`btn btn--line ${s.pick}`} htmlFor={id} aria-disabled={off}>
@@ -115,16 +110,7 @@ export function ImageField({
   );
   const notes = (
     <>
-      {hint ? (
-        <p className={s.hint} id={`${id}-hint`}>
-          {hint}
-        </p>
-      ) : null}
-      {sizeHint ? (
-        <p className={s.hint} id={`${id}-size`}>
-          {sizeHint}
-        </p>
-      ) : null}
+      <HelpList id={`${id}-hint`} lines={help} />
       <p className={`${s.msg} ${msg && !msg.ok ? "err" : s.hint}`} role="status" id={`${id}-msg`}>
         {msg?.text}
       </p>

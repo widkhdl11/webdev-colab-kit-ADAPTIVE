@@ -67,7 +67,7 @@ describe("INV-E9: 프로필 배경사진 — 서버가 열어 보고 사진 정�
   it("INV-E9: 위치 정보가 든 2000×1000 사진은 사진 정보 없는 1280×640 webp 로 저장된다 — 비율은 그대로, 원본은 어디에도 없다", async () => {
     const input = await photoWithGps();
     expect((await sharp(input).metadata()).exif).toBeDefined();
-    expect(await saveCreatorImage(admin(), "background", blob(input), { rightsChecked: false })).toMatchObject({ ok: true });
+    expect(await saveCreatorImage(admin(), "background", blob(input))).toMatchObject({ ok: true });
     const path = col(A.creatorId, "bg_path");
     expect(path).toBe(`${A.creatorId}/bg-1.webp`);
     expect(await storedNames(A.creatorId)).toEqual(["bg-1.webp"]);
@@ -82,25 +82,25 @@ describe("INV-E9: 프로필 배경사진 — 서버가 열어 보고 사진 정�
   });
 
   it("INV-E9: 작은 배경사진은 키우지 않는다", async () => {
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps(600, 200)), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps(600, 200)));
     const meta = await sharp(await stored(col(A.creatorId, "bg_path"))).metadata();
     expect([meta.width, meta.height]).toEqual([600, 200]);
   });
 
   it("INV-E9 (실패경로): 이미지 아닌 파일·gif·팬은 거부되고 아무것도 저장되지 않는다", async () => {
-    expect(await saveCreatorImage(admin(), "background", new Blob(["<html>x</html>"], { type: "image/jpeg" }), { rightsChecked: false })).toMatchObject({ ok: false, status: 400 });
+    expect(await saveCreatorImage(admin(), "background", new Blob(["<html>x</html>"], { type: "image/jpeg" }))).toMatchObject({ ok: false, status: 400 });
     const gif = await sharp({ create: { width: 10, height: 10, channels: 3, background: "#fff" } }).gif().toBuffer();
-    expect(await saveCreatorImage(admin(), "background", blob(gif), { rightsChecked: false })).toMatchObject({ ok: false, status: 400 });
-    expect(await saveCreatorImage({ admin: adminClient(), viewer: { userId: SEED.fanId, role: "fan" } }, "background", blob(await photoWithGps()), { rightsChecked: false })).toMatchObject({ ok: false, status: 403 });
-    expect(await saveCreatorImage({ admin: adminClient(), viewer: null }, "background", blob(await photoWithGps()), { rightsChecked: false })).toMatchObject({ ok: false, status: 401 });
+    expect(await saveCreatorImage(admin(), "background", blob(gif))).toMatchObject({ ok: false, status: 400 });
+    expect(await saveCreatorImage({ admin: adminClient(), viewer: { userId: SEED.fanId, role: "fan" } }, "background", blob(await photoWithGps()))).toMatchObject({ ok: false, status: 403 });
+    expect(await saveCreatorImage({ admin: adminClient(), viewer: null }, "background", blob(await photoWithGps()))).toMatchObject({ ok: false, status: 401 });
     expect(await storedNames(A.creatorId)).toEqual([]);
     expect(col(A.creatorId, "bg_version")).toBe("0");
   });
 
   it("INV-E9 S9c: 바꾸면 옛 파일을 지우고, 지우면 파일도 지운다 — 프로필 사진 파일은 건드리지 않는다", async () => {
     psql(`update public.creators set photo_version = 1, photo_path = id::text || '/1.webp' where id = '${A.creatorId}'`);
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps(2000, 1000, "#8e8")), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps(2000, 1000, "#8e8")));
     expect(await storedNames(A.creatorId)).toEqual(["bg-2.webp"]);
     expect(await removeCreatorImage(admin(), "background")).toMatchObject({ ok: true, path: null });
     expect(await storedNames(A.creatorId)).toEqual([]);
@@ -108,35 +108,33 @@ describe("INV-E9: 프로필 배경사진 — 서버가 열어 보고 사진 정�
   });
 });
 
-describe("INV-E12·E9: 팬덤 심볼 — 권리 확인 체크 뒤에만, 정사각 512", () => {
-  it("INV-E12 (실패경로): 권리 확인 체크 없이 올리면 서버가 거부하고 아무것도 저장되지 않는다", async () => {
-    const r = await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: false });
-    expect(r).toMatchObject({ ok: false, status: 400 });
-    expect(await storedNames(A.creatorId)).toEqual([]);
-    expect([col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_rights_at"), col(A.creatorId, "symbol_version")]).toEqual(["", "", "0"]);
-  });
-
-  it("INV-E12 (실패경로): 심볼을 붙이는 DB 함수도 체크 없이는 거부한다 — 서버 코드를 건너뛰어도 막힌다", async () => {
-    const r = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 1, p_rights_checked: false });
-    expect(r.error?.code).toBe("P0095");
-    expect(col(A.creatorId, "symbol_path")).toBe("");
-  });
-
-  it("INV-E12·E9: 체크하고 올리면 사진 정보 없는 512×512 webp 로 저장되고 체크한 시각이 같이 남는다", async () => {
-    const before = Date.now();
-    expect(await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true })).toMatchObject({ ok: true });
+describe("INV-E12·E9: 팬덤 심볼 — 권리 확인 체크 없이, 정사각 512", () => {
+  it("INV-E12·E9: 체크 없이 올린 심볼이 사진 정보 없는 512×512 webp 로 저장되고, 체크 시각은 남지 않는다", async () => {
+    expect(await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()))).toMatchObject({ ok: true });
     const path = col(A.creatorId, "symbol_path");
     expect(path).toBe(`${A.creatorId}/sym-1.webp`);
     const file = await stored(path);
     const meta = await sharp(file).metadata();
     expect([meta.format, meta.width, meta.height, meta.exif]).toEqual(["webp", 512, 512, undefined]);
     expect(file.includes(Buffer.from("FankkukTestCam"))).toBe(false);
-    const at = Date.parse(col(A.creatorId, "symbol_rights_at"));
-    expect(at).toBeGreaterThanOrEqual(before - 60_000);
+    expect(col(A.creatorId, "symbol_rights_at")).toBe("");
   });
 
-  it("INV-E12: 심볼을 지우면 체크 시각도 지우고, 미리보기 고르기는 프로필 사진으로 돌아간다 — 저장 함수가 그 값을 돌려준다", async () => {
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true });
+  it("INV-E12: 붙이는 DB 함수도 체크 값 없이 심볼을 붙인다 — 체크 시각이 남은 옛 심볼을 바꾸면 그 시각을 지운다", async () => {
+    psql(`update public.creators set symbol_version = 1, symbol_path = id::text || '/sym-1.webp', symbol_rights_at = now() where id = '${A.creatorId}'`);
+    const r = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 2 });
+    expect(r.error).toBeNull();
+    expect([col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_rights_at")]).toEqual([`${A.creatorId}/sym-2.webp`, ""]);
+  });
+
+  it("INV-E12 (실패경로): 옛 서버처럼 체크 값(참)을 보내도 체크 시각을 남기지 않는다 — 배포 순서가 바뀌어도 기록이 생기지 않는다", async () => {
+    const r = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 1, p_rights_checked: true });
+    expect(r.error).toBeNull();
+    expect([col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_rights_at")]).toEqual([`${A.creatorId}/sym-1.webp`, ""]);
+  });
+
+  it("INV-E12: 심볼을 지우면 (옛) 체크 시각도 지우고, 미리보기 고르기는 프로필 사진으로 돌아간다 — 저장 함수가 그 값을 돌려준다", async () => {
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
     expect(await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" })).toEqual({ ok: true });
     expect(await removeCreatorImage(admin(), "symbol")).toEqual({ ok: true, path: null, previewPick: "photo" });
     expect([col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_rights_at"), col(A.creatorId, "preview_pick")]).toEqual(["", "", "photo"]);
@@ -146,14 +144,14 @@ describe("INV-E12·E9: 팬덤 심볼 — 권리 확인 체크 뒤에만, 정사�
 
 describe("INV-E9: 판 번호가 엇갈리면 붙이지 않는다", () => {
   it("INV-E9 (실패경로): 다른 요청이 판을 먼저 올린 뒤 옛 판 번호로 붙이면 DB 가 40001 로 거부하고 지금 파일·판은 그대로다", async () => {
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps(2000, 1000, "#8e8")), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps(2000, 1000, "#8e8")));
     // 지금 판은 2 — 첫 요청이 받아 둔 판 1(그리고 이미 지나간 판 2)로 붙이려 하면 거부된다
     for (const stale of [1, 2]) {
-      const r = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: stale, p_rights_checked: false });
+      const r = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: stale });
       expect([stale, r.error?.code]).toEqual([stale, "40001"]);
     }
-    const sym = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 5, p_rights_checked: true });
+    const sym = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 5 });
     expect(sym.error?.code).toBe("40001");
     expect([col(A.creatorId, "bg_path"), col(A.creatorId, "bg_version"), col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_version")]).toEqual([
       `${A.creatorId}/bg-2.webp`,
@@ -162,7 +160,7 @@ describe("INV-E9: 판 번호가 엇갈리면 붙이지 않는다", () => {
       "0",
     ]);
     // 다음 판(3)은 붙는다
-    const ok = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: 3, p_rights_checked: false });
+    const ok = await adminClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: 3 });
     expect(ok.error).toBeNull();
     expect(ok.data).toEqual([{ old_path: `${A.creatorId}/bg-2.webp`, preview_pick: "photo" }]);
   });
@@ -172,8 +170,8 @@ describe("INV-E1: 배경사진·심볼·미리보기 고르기는 본인만", ()
   it("INV-E1 (실패경로): 사진 판을 정하는 DB 함수는 화면 쪽 키로 부를 수 없다", async () => {
     const me = await linkClient(A.login);
     expect((await me.rpc("creator_image_next", { p_profile_id: A.id, p_kind: "background" })).error).not.toBeNull();
-    expect((await me.rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: 1, p_rights_checked: false })).error).not.toBeNull();
-    expect((await anonClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 1, p_rights_checked: true })).error).not.toBeNull();
+    expect((await me.rpc("set_creator_image", { p_profile_id: A.id, p_kind: "background", p_version: 1 })).error).not.toBeNull();
+    expect((await anonClient().rpc("set_creator_image", { p_profile_id: A.id, p_kind: "symbol", p_version: 1 })).error).not.toBeNull();
     expect([col(A.creatorId, "bg_version"), col(A.creatorId, "symbol_version")]).toEqual(["0", "0"]);
   });
 
@@ -187,8 +185,8 @@ describe("INV-E1: 배경사진·심볼·미리보기 고르기는 본인만", ()
   });
 
   it("INV-E1: 미리보기 고르기 저장 함수에는 크리에이터를 고를 칸이 없다 — 로그인한 크리에이터 한 줄만 바뀐다", async () => {
-    await saveCreatorImage({ admin: adminClient(), viewer: asViewer(B) }, "symbol", blob(await photoWithGps()), { rightsChecked: true });
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true });
+    await saveCreatorImage({ admin: adminClient(), viewer: asViewer(B) }, "symbol", blob(await photoWithGps()));
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
     const me = await linkClient(A.login);
     expect((await me.rpc("set_my_preview_pick", { p_pick: "symbol" })).error).toBeNull();
     expect([col(A.creatorId, "preview_pick"), col(B.creatorId, "preview_pick")]).toEqual(["symbol", "photo"]);
@@ -213,8 +211,8 @@ describe("INV-E1: 배경사진·심볼·미리보기 고르기는 본인만", ()
 
 describe("INV-E7: 공개 읽기는 공개 칸만", () => {
   it("INV-E7: 공개 읽기 함수는 배경사진·심볼 경로·미리보기 고르기를 더해 돌려준다 — 체크 시각·판 번호는 없다", async () => {
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
     await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" });
     const raw = await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId });
     expect(raw.error).toBeNull();
@@ -226,7 +224,7 @@ describe("INV-E7: 공개 읽기는 공개 칸만", () => {
   });
 
   it("INV-E7 (실패경로): 이용 정지된 크리에이터는 배경사진·심볼도 읽히지 않는다", async () => {
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
     await whileSuspended(A.id, async () => {
       expect((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data).toEqual([]);
       expect((await readCreatorLinkExtras(anonClient(), A.creatorId)).look).toEqual(NO_LOOK);
@@ -234,14 +232,14 @@ describe("INV-E7: 공개 읽기는 공개 칸만", () => {
   });
 
   it("creator-verification INV-V22: 본인 확인 전 크리에이터도 꾸밈은 읽히고, 채널 칸(플랫폼·키·주소·확인 날짜)만 빈 값이다", async () => {
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
     psql(`begin; set local session_replication_role = replica; update public.creators set identity_verified = false, platform = 'soop', channel_key = 'haru', channel_url = 'https://www.sooplive.com/station/haru' where id = '${A.creatorId}'; commit;`);
     const row = ((await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId })).data as Record<string, unknown>[])[0];
     expect(row).toMatchObject({ bg_path: `${A.creatorId}/bg-1.webp`, platform: null, channel_key: null, channel_url: null, verified_on: null });
   });
 
   it("INV-E1: 본인 꾸미기 읽기는 로그인한 크리에이터 본인 것만 — 팬·로그인 안 함은 읽지 못한다", async () => {
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true });
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
     expect(await readMyCreatorLook(await linkClient(A.login))).toEqual({ bgPath: null, symbolPath: `${A.creatorId}/sym-1.webp`, previewPick: "photo" });
     expect(await readMyCreatorLook(await linkClient(B.login))).toEqual(NO_LOOK);
     expect(await readMyCreatorLook(await linkClient("byeolbit_fan"))).toBeNull();
@@ -256,18 +254,18 @@ describe("INV-E9·E10: 링크 페이지와 미리보기 주소", () => {
       return previewImagePath(page!.props.creator, page!.props.look);
     };
     expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=0`);
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()), { rightsChecked: true });
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
     expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=0`);
     await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" });
     expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=s1`);
-    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps(800, 800, "#88e")), { rightsChecked: true });
+    await saveCreatorImage(admin(), "symbol", blob(await photoWithGps(800, 800, "#88e")));
     expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=s2`);
   });
 
   it("INV-E7: 링크 페이지 데이터의 배경사진은 공개 저장소 주소, 없으면 null", async () => {
     const empty = await loadCreatorLinkPage({ client: anonClient(), viewer: null, creatorId: A.creatorId, photoBase: "http://photo.test" });
     expect(empty!.props.backgroundUrl).toBeNull();
-    await saveCreatorImage(admin(), "background", blob(await photoWithGps()), { rightsChecked: false });
+    await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
     const page = await loadCreatorLinkPage({ client: anonClient(), viewer: null, creatorId: A.creatorId, photoBase: "http://photo.test" });
     expect(page!.props.backgroundUrl).toBe(`http://photo.test/storage/v1/object/public/${BUCKET}/${A.creatorId}/bg-1.webp`);
   });

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { PHOTO_MAX_BYTES, PHOTO_MAX_PIXELS } from "./photo-limits";
+import { PHOTO_FORMATS, PHOTO_MAX_BYTES, PHOTO_MAX_PIXELS } from "./photo-limits";
 import type { PhotoProblem } from "./photo-problem";
 
 // 올린 사진을 서버에서 다시 만든다 — 받은 바이트를 실제로 열어 보고(그림 크기 상한), 방향을 바로잡은 뒤 크기를 맞춰 webp 로 새로 쓴다.
@@ -14,7 +14,7 @@ export type ReencodeResult = { ok: true; webp: Buffer } | { ok: false; problem: 
 /** 받는 파일 — 크기 상한과 열어 본 형식(sharp 의 format 이름). 기본은 사진 상한(10MB · jpeg·png·webp). */
 export type ReencodeAccept = { maxBytes: number; formats: readonly string[] };
 
-const PHOTO_ACCEPT_FORMATS: ReencodeAccept = { maxBytes: PHOTO_MAX_BYTES, formats: ["jpeg", "png", "webp"] };
+const PHOTO_ACCEPT_FORMATS: ReencodeAccept = { maxBytes: PHOTO_MAX_BYTES, formats: PHOTO_FORMATS };
 
 export async function reencodePhoto(bytes: Uint8Array, size: Reencode, accept: ReencodeAccept = PHOTO_ACCEPT_FORMATS): Promise<ReencodeResult> {
   if (bytes.byteLength === 0) return { ok: false, problem: "empty" };

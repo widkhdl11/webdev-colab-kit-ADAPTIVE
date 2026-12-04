@@ -337,7 +337,7 @@ describe("미리보기·공지 이미지 라우트가 그리는 것 (INV-E7·E10
     const square = await sharp({ create: { width: 600, height: 600, channels: 3, background: "#88e" } }).jpeg().toBuffer();
     const viewer = { userId: A.id, role: "creator" as const };
     for (let i = 0; i < 2; i += 1) {
-      expect(await saveCreatorImage({ admin: adminClient(), viewer }, "symbol", new Blob([new Uint8Array(square)], { type: "image/jpeg" }), { rightsChecked: true })).toMatchObject({ ok: true });
+      expect(await saveCreatorImage({ admin: adminClient(), viewer }, "symbol", new Blob([new Uint8Array(square)], { type: "image/jpeg" }))).toMatchObject({ ok: true });
     }
     expect(await savePreviewPick({ client: await linkClient(A.login), viewer }, { pick: "symbol" })).toEqual({ ok: true });
     const at = (q: string) => previewGet(new Request(`http://app.test/api/og/${A.creatorId}${q}`), { params: Promise.resolve({ id: A.creatorId }) });

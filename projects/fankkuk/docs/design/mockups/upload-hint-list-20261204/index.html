@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 올리기 안내 목록 시안 (2026-12-04)</title>
+<!-- 값은 사이트 토큰 그대로(design-prompt 적용 규칙: 시안에 색·글꼴을 따로 짓지 않는다). 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<link rel="stylesheet" href="/src/shared/ui/base.css">
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindRegular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+/* 새 토큰 후보 — 「버튼 아래 보조 안내」 전용. 사이트 최소 글자(--fs-small 14)는 그대로 둔다 */
+:root { --fs-help: 13px; --fs-help-alt: 12px; }
+
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-12); }
+.head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+.head p { margin: 0; color: var(--sub); font-size: var(--fs-body); }
+.grp { display: grid; gap: var(--space-4); }
+.grp > h2 { margin: 0; font-size: var(--fs-card); }
+.grp > p.note { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
+.cols { display: grid; gap: var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tag { display: inline-flex; align-items: center; height: var(--tag-h); padding: 0 var(--space-2); border-radius: 999px; background: var(--white); box-shadow: var(--hair); font-size: var(--fs-badge); font-weight: 600; color: var(--sub); }
+.tag.rec { background: var(--primary-50); color: var(--ink); }
+.cap { display: flex; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-2); }
+
+/* 실제 화면의 판(settings-panel)·사진 칸(image-field)과 같은 값 */
+.panel { min-width: 0; border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); padding: var(--space-6) var(--space-8) var(--space-8); }
+.lbl { margin: 0 0 var(--space-3); font-weight: var(--fw-btn); }
+.row { display: flex; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; }
+.row.top { gap: var(--space-6); }
+.main { display: grid; gap: var(--space-3); align-content: start; min-width: 0; flex: 1 1 200px; }
+.btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mark { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--primary-50); box-shadow: var(--hair); }
+.face { flex: none; width: 96px; height: 96px; border-radius: 50%; background: var(--gray-100); box-shadow: var(--hair); }
+.bg { flex: none; width: 240px; max-width: 100%; aspect-ratio: 2 / 1; border-radius: var(--r-md, 12px); background: linear-gradient(135deg, var(--primary-50), var(--gray-100)); box-shadow: var(--hair); }
+.hint { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
+.check { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; font-size: var(--fs-body); }
+.check input { width: 24px; height: 24px; margin: 0; accent-color: var(--gray-900); }
+
+/* 새 모양 — 버튼 아래 점 목록(참고: SOOP 프로필 이미지 설정) */
+.help { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); }
+.help.s12 { font-size: var(--fs-help-alt); }
+.help li { position: relative; padding-left: 10px; overflow-wrap: anywhere; }
+.help li::before { content: ""; position: absolute; left: 0; top: calc(0.75em - 1.5px); width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+
+.keep { margin: var(--space-2) 0 0; font-size: var(--fs-small); color: var(--sub); }
+
+@media (max-width: 1023px) { .cols { grid-template-columns: minmax(0, 1fr); } .cols.two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .wrap { padding: var(--space-8) var(--space-4); gap: var(--space-10); }
+  .panel { padding: var(--space-6) var(--space-4); }
+  .bg { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>사진 올리기 안내 목록 시안</h1>
+    <p>팬마크의 권리 확인 체크 칸을 빼고, 버튼 아래에 작은 회색 점 목록을 둡니다. 크기·용량·형식은 코드에 있는 실제 값입니다.</p>
+  </header>
+
+  <!-- 1. 팬마크 -->
+  <section class="grp" aria-labelledby="g1">
+    <h2 id="g1">1. 팬마크 (프로필 수정 · 채널 탭)</h2>
+    <p class="note">「지금」이 지금 화면입니다. 13px를 추천합니다 — 사이트 최소 글자 14px보다 한 단계 작고, 뱃지 전용 12px과는 겹치지 않습니다.</p>
+    <div class="cols">
+      <div>
+        <p class="cap"><span class="tag">지금</span></p>
+        <div class="panel">
+          <p class="lbl">팬마크</p>
+          <div class="row">
+            <span class="mark" aria-hidden="true"></span>
+            <div class="main">
+              <div class="btns"><span class="btn btn--line" aria-disabled="true" style="background:var(--gray-100);color:var(--gray-600)">팬마크 업로드</span></div>
+              <p class="hint">JPG·PNG · 정사각형 이미지 권장<br>팬 배지에는 축소해서 표시됩니다.</p>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox"><span>직접 제작했거나 사용 권한이 있는 이미지입니다</span></label>
+        </div>
+      </div>
+      <div>
+        <p class="cap"><span class="tag rec">바꾼 모양 · 13px (추천)</span></p>
+        <div class="panel">
+          <p class="lbl">팬마크</p>
+          <div class="row">
+            <span class="mark" aria-hidden="true"></span>
+            <div class="main">
+              <div class="btns"><span class="btn btn--line">팬마크 업로드</span></div>
+              <ul class="help" data-probe="help13">
+                <li>권장 크기: 512×512px 정사각형</li>
+                <li>최대 용량: 10MB</li>
+                <li>파일 형식: JPG, PNG, WebP</li>
+                <li>직접 만들었거나 사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="cap"><span class="tag">비교용 · 12px</span></p>
+        <div class="panel">
+          <p class="lbl">팬마크</p>
+          <div class="row">
+            <span class="mark" aria-hidden="true"></span>
+            <div class="main">
+              <div class="btns"><span class="btn btn--line">팬마크 업로드</span></div>
+              <ul class="help s12" data-probe="help12">
+                <li>권장 크기: 512×512px 정사각형</li>
+                <li>최대 용량: 10MB</li>
+                <li>파일 형식: JPG, PNG, WebP</li>
+                <li>직접 만들었거나 사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 다른 사진 자리 -->
+  <section class="grp" aria-labelledby="g2">
+    <h2 id="g2">2. 다른 사진 자리 — 넣을지는 정해 주세요</h2>
+    <p class="note">권리 안내 줄은 넣지 않았습니다. 지금 있는 설명 문장은 빼지 않고 목록 끝에 옮겼습니다.</p>
+
+    <h3 class="lbl" style="margin:var(--space-4) 0 0">크리에이터 · 프로필 사진</h3>
+    <div class="cols two">
+      <div><p class="cap"><span class="tag">지금 — 안내 없음</span></p>
+        <div class="panel"><div class="row top"><span class="face" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">프로필 사진 변경</span></div></div></div></div></div>
+      <div><p class="cap"><span class="tag rec">같은 모양을 쓴다면</span></p>
+        <div class="panel"><div class="row top"><span class="face" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">프로필 사진 변경</span></div>
+            <ul class="help"><li>권장 크기: 512×512px 정사각형</li><li>최대 용량: 10MB</li><li>파일 형식: JPG, PNG, WebP</li></ul></div></div></div></div>
+    </div>
+
+    <h3 class="lbl" style="margin:var(--space-4) 0 0">크리에이터 · 배경 사진</h3>
+    <div class="cols two">
+      <div><p class="cap"><span class="tag">지금</span></p>
+        <div class="panel"><div class="row"><span class="bg" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">배경 사진 변경</span></div>
+            <p class="hint">JPG·PNG·WebP · 가로형 사진 권장<br>업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다. 사진 미등록 시 테마 색이 표시됩니다.</p>
+            <p class="hint">권장 크기 1200×600px</p></div></div></div></div>
+      <div><p class="cap"><span class="tag rec">같은 모양을 쓴다면</span></p>
+        <div class="panel"><div class="row"><span class="bg" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">배경 사진 변경</span></div>
+            <ul class="help"><li>권장 크기: 1200×600px 가로형</li><li>최대 용량: 10MB</li><li>파일 형식: JPG, PNG, WebP</li><li>업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다.</li><li>사진 미등록 시 테마 색이 표시됩니다.</li></ul></div></div></div></div>
+    </div>
+
+    <h3 class="lbl" style="margin:var(--space-4) 0 0">팬 · 프로필 사진</h3>
+    <div class="cols two">
+      <div><p class="cap"><span class="tag">지금</span></p>
+        <div class="panel"><div class="row top"><span class="face" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">사진 변경</span></div>
+            <p class="hint">JPG·PNG·WebP · 최대 10MB<br>사진 미등록 시 닉네임 첫 글자 표시</p></div></div></div></div>
+      <div><p class="cap"><span class="tag rec">같은 모양을 쓴다면</span></p>
+        <div class="panel"><div class="row top"><span class="face" aria-hidden="true"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">사진 변경</span></div>
+            <ul class="help"><li>권장 크기: 512×512px 정사각형</li><li>최대 용량: 10MB</li><li>파일 형식: JPG, PNG, WebP</li><li>사진 미등록 시 닉네임 첫 글자 표시</li></ul></div></div></div></div>
+    </div>
+
+    <h3 class="lbl" style="margin:var(--space-4) 0 0">팬 · 배경 사진</h3>
+    <div class="cols two">
+      <div><p class="cap"><span class="tag">지금</span></p>
+        <div class="panel"><div class="row"><span class="bg" aria-hidden="true" style="aspect-ratio:3/1"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">사진 변경</span></div>
+            <p class="hint">가로형 사진 권장 · 미등록 시 기본 하늘색 배경 표시</p></div></div></div></div>
+      <div><p class="cap"><span class="tag rec">같은 모양을 쓴다면</span></p>
+        <div class="panel"><div class="row"><span class="bg" aria-hidden="true" style="aspect-ratio:3/1"></span>
+          <div class="main"><div class="btns"><span class="btn btn--line">사진 변경</span></div>
+            <ul class="help"><li>권장 크기: 가로형 사진</li><li>최대 용량: 10MB</li><li>파일 형식: JPG, PNG, WebP</li><li>미등록 시 기본 하늘색 배경 표시</li></ul></div></div></div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

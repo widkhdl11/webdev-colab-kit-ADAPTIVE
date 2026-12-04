@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { FAN_IMAGE_PREFIX, FAN_PHOTO_BUCKET, type FanImageKind } from "@/entities/fan/model/fan-profile";
 import type { Viewer } from "@/entities/session/model/viewer";
+import { PHOTO_SQUARE_SIDE } from "@/shared/lib/image/photo-limits";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { reencodePhoto, type Reencode } from "@/shared/lib/image/reencode-photo";
 import { sweepOlderVersions, uploadVersioned } from "@/shared/api/storage/versioned-upload";
@@ -25,7 +26,7 @@ export type FanImageResult = { ok: true; path: string | null } | FanImageFailure
 const LABEL: Record<FanImageKind, string> = { photo: "프로필 사진", background: "배경 사진" };
 
 /** 저장 크기 — 프로필 사진 한 변·배경 사진 긴 변. */
-export const FAN_PHOTO_SIDE = 512;
+export const FAN_PHOTO_SIDE = PHOTO_SQUARE_SIDE;
 export const FAN_BACKGROUND_LONG_SIDE = 1280;
 
 const SIZE: Record<FanImageKind, Reencode> = {

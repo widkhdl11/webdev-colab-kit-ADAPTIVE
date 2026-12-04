@@ -11,6 +11,7 @@ import { ImageField } from "@/features/creator-photo/ui/image-field";
 import { sendCreatorProfile } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars, FAN_NAME_MAX, oneLine } from "@/features/creator-settings-save/model/creator-settings-input";
 import { creatorProfileTabHref } from "@/entities/session/model/home-path";
+import { IMAGE_RIGHTS_NOTICE, photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { charCount } from "@/shared/lib/validation/char-count";
 import panel from "@/shared/ui/settings-panel.module.css";
 import s from "./fandom-section.module.css";
@@ -24,7 +25,7 @@ import s from "./fandom-section.module.css";
 //   테마 색은 파스텔 8색 원형 견본 · 「직접 고르기」(react-colorful 고르개 + 색 코드 칸 + 「옅게 맞추기」) · 「선택 안 함」(기본 모양)
 //   (creator-link INV-E13, 2026-11-13 — 서버·DB 는 #RRGGBB 꼴만 다시 본다. 「옅게 맞추기」는 보내기 전에 화면이 색을 바꾸는 기능이고 체크 상태는 저장하지 않는다).
 //   팬컬러는 고르지 않는다 — 보내지도 않는다(INV-E13).
-// - 팬마크 = 팬덤 심볼(INV-E9·E12). 권리 확인 체크를 해야 고를 수 있고 체크는 요청에도 실린다 — 시안에는 체크가 없지만 스펙(INV-E12)대로 둔다.
+// - 팬마크 = 팬덤 심볼(INV-E9·E12). 체크 칸 없이 고르고, 버튼 아래 안내 목록(크기·용량·형식) 끝에 권리 안내 줄을 늘 둔다(2026-12-05, 시안 upload-hint-list-20261204).
 // - 팬덤 뱃지는 테마 색으로 그린다: 면 = 테마 색, 테두리 = 테마 색 + #1F2937 22%, 글자 = #000000·#FFFFFF 중 대비가 큰 쪽(INV-E14).
 
 /** 견본 이름(화면 낭독기용) — THEME_COLORS 순서 그대로 */
@@ -239,7 +240,6 @@ export function FandomForm(p: FandomFormProps) {
   const router = useRouter();
   const { fanName, setFanName, theme, setTheme, setSymbolUrl, symbolUrl } = useFandomDraft();
   const [saved, setSaved] = useState<{ fanName: string; theme: ThemeColor | null }>({ fanName: p.fanName, theme: creatorColorOrNull(p.colors.personal) });
-  const [rights, setRights] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -316,25 +316,14 @@ export function FandomForm(p: FandomFormProps) {
               hasImage={symbolUrl !== null}
               pickLabel="팬마크 업로드"
               removeLabel="삭제"
-              hint={
-                <>
-                  JPG·PNG · 정사각형 이미지 권장
-                  <br />
-                  팬 배지에는 축소해서 표시됩니다.
-                </>
-              }
-              blocked={rights ? null : "fd-sym-right"}
-              upload={(f) => sendCreatorImage("symbol", f, { rightsChecked: rights })}
+              help={[...photoSpecLines(SQUARE_SIZE_LABEL), IMAGE_RIGHTS_NOTICE]}
+              upload={(f) => sendCreatorImage("symbol", f)}
               remove={() => deleteCreatorImage("symbol")}
               onSaved={(path) => setSymbolUrl(creatorSymbolUrl(p.photoBase, path))}
               onLogin={() => router.push(LOGIN)}
               savedText="팬마크가 등록되었습니다."
               removedText="팬마크가 삭제되었습니다."
             />
-            <label className={s.chk} htmlFor="fd-rights">
-              <input type="checkbox" id="fd-rights" checked={rights} onChange={(e) => setRights(e.currentTarget.checked)} />
-              <span id="fd-sym-right">직접 제작했거나 사용 권한이 있는 이미지입니다</span>
-            </label>
           </div>
 
           <ThemeField key={themeKey} value={theme} onChange={setTheme} />

@@ -2,7 +2,7 @@
 .fld { display: grid; gap: var(--space-2); min-width: 0; }
 .lbl { font-weight: var(--fw-btn); }
 .msg:empty { display: none; }
-/* 안내 · 권장 크기 — 14 / --sub(칸 아래 도움말과 같은 값) */
+/* 결과 문구(저장됨) — 14 / --sub. 버튼 아래 안내 목록은 공용 HelpList(13) */
 .hint { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
 /* 사진 옆 버튼 한 줄 — 버튼은 짙은 선 48(41절) */
 .imgRow { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
@@ -12,7 +12,6 @@
 /* 배경 사진 — 왼쪽 사진 240(2:1), 오른쪽에 버튼 · 안내. 휴대폰은 위아래 */
 .side { grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .sideMain { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-.sideMain > .hint + .hint { margin-top: calc(-1 * var(--space-1)); }
 .file:focus-visible + .pick { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pick { cursor: pointer; }
 .pick[aria-disabled="true"] { background: var(--gray-100); color: var(--gray-600); cursor: not-allowed; }

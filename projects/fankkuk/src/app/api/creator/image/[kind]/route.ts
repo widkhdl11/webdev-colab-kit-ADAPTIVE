@@ -10,7 +10,7 @@ import { isSameOrigin } from "@/shared/lib/http/same-origin";
 // — creator-link INV-E1·E9·E12. 프로필 사진 라우트(/api/creator/photo)와 같은 방식이다: 같은 사이트의 요청만, 사람은 세션에서 확인한 크리에이터만,
 // 저장소 쓰기는 서버의 비밀 키로. 본문(파일)을 읽기 전에 사람 확인·크기 밝힘(411)·상한(413)을 먼저 거른다. 응답은 캐시하지 않는다.
 // 응답은 새 경로(지웠으면 null)와 그 뒤의 미리보기 고르기 — 심볼을 떼면 DB 가 프로필 사진으로 되돌린 값을 화면이 받아 쓴다.
-// 심볼은 양식 칸 rights=1(「내가 만들었거나 쓸 권리가 있는 이미지예요」 체크)이 있어야 저장한다(INV-E12) — 없으면 저장 함수가 거부한다.
+// 심볼도 권리 확인 체크 없이 받는다(INV-E12, 2026-12-05 — 화면의 안내 목록 마지막 줄이 권리 안내다).
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
@@ -48,16 +48,14 @@ export async function POST(req: Request, ctx: Ctx) {
     }
     if (Number(declared) > PHOTO_BODY_LIMIT) return Response.json({ message: "사진은 최대 10MB까지 업로드할 수 있습니다." }, { status: 413, headers: NO_STORE });
     let file: Blob | null = null;
-    let rightsChecked = false;
     try {
       const form = await req.formData();
       const value = form.get("photo");
       file = value instanceof Blob ? value : null;
-      rightsChecked = form.get("rights") === "1";
     } catch {
       file = null;
     }
-    return saveCreatorImage(deps, kind, file, { rightsChecked });
+    return saveCreatorImage(deps, kind, file);
   });
 }
 

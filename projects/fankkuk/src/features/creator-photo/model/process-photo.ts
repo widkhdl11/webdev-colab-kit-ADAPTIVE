@@ -1,3 +1,4 @@
+import { PHOTO_SQUARE_SIDE } from "@/shared/lib/image/photo-limits";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { reencodePhoto } from "@/shared/lib/image/reencode-photo";
 
@@ -6,7 +7,7 @@ import { reencodePhoto } from "@/shared/lib/image/reencode-photo";
 // 사진 정보(EXIF·GPS·ICC·XMP)는 결과에 남지 않는다. 원본 바이트는 이 함수 밖으로 나가지 않는다(저장하지 않는다).
 
 /** 저장하는 정사각 한 변. */
-export const PHOTO_SIDE = 512;
+export const PHOTO_SIDE = PHOTO_SQUARE_SIDE;
 
 export type ProcessedPhoto = { ok: true; webp: Buffer } | { ok: false; message: string };
 

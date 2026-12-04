@@ -8,9 +8,11 @@ import { NICKNAME_MAX } from "@/entities/session/model/nickname-rule";
 import { deleteFanImage, sendFanImage, sendFanProfile } from "@/features/fan-profile-edit/api/send-fan-profile";
 import { planFanProfileSave } from "@/features/fan-profile-edit/model/plan-profile-save";
 import { FAN_INTRO_MAX } from "@/features/fan-profile-edit/model/profile-input";
+import { photoSpecLines, SQUARE_SIZE_LABEL, WIDE_PHOTO_LABEL } from "@/shared/lib/image/photo-help";
 import { PHOTO_ACCEPT } from "@/shared/lib/image/photo-limits";
 import { photoPickProblem } from "@/shared/lib/image/photo-pick";
 import { charCount } from "@/shared/lib/validation/char-count";
+import { HelpList } from "@/shared/ui/help-list";
 import s from "./fan-profile-edit.module.css";
 
 // 팬 프로필 수정 (design-rules 27절 「4파트 나머지 다섯 화면」, 카드 d115 · 시안 docs/design/mockups/site/pilot-2026-10-22/me-profile.html, 값은 pilot.css .me-*·.pf-*).
@@ -51,7 +53,8 @@ function PhotoField({
   title: string;
   view: ReactNode;
   hasImage: boolean;
-  help: ReactNode;
+  /** 안내 목록 한 줄씩(크기·용량·형식 …) — 2026-12-05 시안 upload-hint-list-20261204 */
+  help: readonly string[];
   onSaved: (path: string | null) => void;
   onLogin: () => void;
 }) {
@@ -130,11 +133,7 @@ function PhotoField({
       {title}
     </span>
   );
-  const helpLine = (
-    <p className={s.sub} id={`${id}-h`}>
-      {help}
-    </p>
-  );
+  const helpLine = <HelpList id={`${id}-h`} lines={help} />;
   // 알림 칸은 늘 두고 글자만 바꾼다 — 오류는 alert, 끝남은 status
   const notes = (
     <>
@@ -151,12 +150,11 @@ function PhotoField({
     <div className={s.item} data-pf-row={kind}>
       <div className={`${s.row} ${s.photoRow}`}>
         {view}
-        <div className={s.txt}>
-          {name}
-          {helpLine}
-        </div>
+        <div className={s.txt}>{name}</div>
         {actions}
       </div>
+      {/* 안내 목록은 줄 아래 전체 폭 — 이름 칸 안에 두면 390 폭에서 「권장 크기:」 뒤가 끊긴다(2026-12-05) */}
+      {helpLine}
       {notes}
     </div>
   ) : (
@@ -249,13 +247,7 @@ export function FanProfileEditPage(p: FanProfileEditProps) {
               </span>
             }
             hasImage={photoPath !== null}
-            help={
-              <>
-                JPG·PNG·WebP · 최대 10MB
-                <br />
-                사진 미등록 시 닉네임 첫 글자 표시
-              </>
-            }
+            help={[...photoSpecLines(SQUARE_SIZE_LABEL), "사진 미등록 시 닉네임 첫 글자 표시"]}
             onSaved={setPhotoPath}
             onLogin={toLogin}
           />
@@ -268,7 +260,7 @@ export function FanProfileEditPage(p: FanProfileEditProps) {
               </span>
             }
             hasImage={bgPath !== null}
-            help="가로형 사진 권장 · 미등록 시 기본 하늘색 배경 표시"
+            help={[...photoSpecLines(WIDE_PHOTO_LABEL), "미등록 시 기본 하늘색 배경 표시"]}
             onSaved={setBgPath}
             onLogin={toLogin}
           />
