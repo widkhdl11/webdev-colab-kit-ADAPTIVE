@@ -1,7 +1,7 @@
 ---
 project: fankkuk
 status: passed
-basis: 04e9a9dba231
+basis: bb9823110fa0
 reviewers: [security-reviewer, code-reviewer, ux-reviewer, ui-reviewer]
 ---
 
@@ -12,6 +12,8 @@ reviewers: [security-reviewer, code-reviewer, ux-reviewer, ui-reviewer]
 - 범위: 8957f831 — `CHANNEL_VERIFY_LINE` 인증 전·반려 제목 「사칭 방지를 위해 채널 인증을 해 주세요」, 인증 전 보조 「인증을 마치면 팬의 선물을 받을 수 있어요.」. 반려 보조 줄·확인 중 줄·뱃지·버튼·동작은 그대로. 스펙 signup INV-U23 문장·design-rules 보안 줄 문장 같이.
 - 리뷰어: 다시 돌리지 않음 — 문구 상수 한 곳과 그 문장을 보는 시험뿐이라 「카피 조정 = 자동 게이트만」에 해당한다. 54절 리뷰어 넷의 판정은 그대로 이 코드에 해당한다.
 - 실행 근거: 시험 기대 문장을 먼저 바꿔 빨간불 4건 확인 → 상수 고침 → 관련 7파일 108 통과 · `tsc --noEmit` 0 · `copy:lint` 0.
+- 더함 2864e95d: 390 폭에서 제목이 「사칭 방지를 위해 채널 인증을 / 해 주세요」로 끊겨 「해 주세요」만 떨어졌다 → 끝 구절 「채널 인증을 해 주세요」를 한 덩어리로 묶는 부품(shared/ui `KeepTail`, `white-space: nowrap` 한 줄)으로 「사칭 방지를 위해 / 채널 인증을 해 주세요」. 홈·처리할 일 둘 다. 시험에 묶음 자리(DOM)를 먼저 넣어 빨간불 2건 확인 뒤 구현. ui-reviewer 는 돌리지 않음 — 새 시각 값 없이 줄바꿈 자리만 바꿨고, 화면에서 직접 쟀다.
+- 화면 근거(로컬, 2864e95d): 390 홈·처리할 일 제목 두 줄 「사칭 방지를 위해 」/「채널 인증을 해 주세요」 · 가로 넘침 0 · 1440 한 줄. 확인 대기(호롱이) 홈 「본인 채널 인증 확인 중」 한 줄. 캡처 docs/design/mockups/channel-verify-captures-20261205.
 
 ## 54. 채널 인증 전 크리에이터에게 선물 등록 거부(DB·서버·화면) · 인증 요청 운영자 메일 · 보안 줄 「확인 중」 · 용어 「본인 채널 인증」 — 2026-12-04 오후 (카드 fankkuk-20261204-5-d1, creator-verification INV-V22·V24·V25, 시안 channel-verify-gift-gate-20261204 C안)
 
