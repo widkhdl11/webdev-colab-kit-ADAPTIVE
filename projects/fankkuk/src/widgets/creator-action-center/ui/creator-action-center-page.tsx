@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldIcon } from "@/shared/ui/shield-icon";
 import { giftDetailHref } from "@/entities/action-item/model/action-items";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -7,7 +8,9 @@ import { priorHistoryLabel } from "@/entities/order/model/prior-history";
 import type { MyAddressStatus } from "@/entities/address/api/my-address-status";
 import {
   approvalShowsDaysLeft,
-  CHANNEL_VERIFY_NOTE,
+  CHANNEL_VERIFY_REJECTED_NOTE,
+  CHANNEL_VERIFY_STATUS,
+  CHANNEL_VERIFY_TITLE,
   creatorActionHref,
   type AccountItem,
   daysLeftOf,
@@ -67,9 +70,10 @@ function metaOf(kind: string, due: { text: string } | null, rest: readonly strin
 }
 
 /** 촘촘한 줄(시안 v37 .drow — 공통 .lrow). 얼굴 없는 줄: 제목 + 설명, 오른쪽 버튼 */
-function Row({ title, meta, action }: { title: string; meta: string; action: ReactNode }) {
+function Row({ title, meta, action, security = false }: { title: string; meta: string; action: ReactNode; security?: boolean }) {
   return (
-    <li className={`lrow ${s.row}`} data-row="">
+    <li className={security ? `lrow ${s.row} ${s.secRow}` : `lrow ${s.row}`} data-row="" data-security={security ? "" : undefined}>
+      {security ? <ShieldIcon className={s.shield} /> : null}
       <p className="lrow-txt">
         <strong data-title="">{title}</strong>
         <span className="meta">{meta}</span>
@@ -137,11 +141,12 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
       return (
         <Row
           key={keyOf(it)}
-          title="채널 확인 요청"
-          meta={it.rejected ? "반려 · 반려 사유를 확인하고 다시 요청해 주세요" : `확인 전 · ${CHANNEL_VERIFY_NOTE}`}
+          security
+          title={CHANNEL_VERIFY_TITLE}
+          meta={it.rejected ? `${CHANNEL_VERIFY_STATUS.rejected} · ${CHANNEL_VERIFY_REJECTED_NOTE}` : CHANNEL_VERIFY_STATUS.idle}
           action={
             <Link className="btn btn--sm btn--line" href={creatorActionHref(it)}>
-              요청
+              인증
             </Link>
           }
         />

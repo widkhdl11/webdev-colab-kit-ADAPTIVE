@@ -135,6 +135,11 @@ describe("INV-U23: 채널 확인 요청 줄(읽기)", () => {
     expect(rejected[0]).toEqual({ kind: "channel_verify", rejected: true });
   });
 
+  it("INV-U23 (S23b, 2026-12-04): 보안 줄이라 맨 위 — 주소가 없어도 배송지 등록보다 위", async () => {
+    const items = await readCreatorActionItems(client(LINKED, undefined, undefined, ADDRESS_OFF, UNVERIFIED) as never);
+    expect(orderNos(items)).toEqual(["channel_verify", "address_register", "RG-1", "RG-2"]);
+  });
+
   it("INV-U23 (S23a, 실패경로): 확인 대기 · 확인됨 · 채널 없음에는 채널 확인 요청 줄이 없다", async () => {
     expect(orderNos(await read(UNVERIFIED, { data: [{ ...APP, status: "posted" }], error: null }))).toEqual(["RG-1", "RG-2"]);
     expect(orderNos(await read(VERIFIED))).toEqual(["RG-1", "RG-2"]);

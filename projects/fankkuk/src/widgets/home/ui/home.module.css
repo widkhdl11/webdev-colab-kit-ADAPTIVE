@@ -28,6 +28,8 @@
 .row { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; padding: var(--space-3) var(--space-4); color: var(--ink); text-decoration: none; }
 .row:hover { background: var(--gray-50); }
 .w { flex: 1; min-width: 0; }
+/* 채널 인증 보안 줄(2026-12-04 시안 channel-verify-after-signup-20261204 A안) — 연초록 면 + 방패. 상태는 색 + 「인증 전」 글자 + 방패 모양(design-prompt 4-1·4-2) */
+.shield { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--success); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .w b { display: block; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
 .w span { display: block; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--gray-600); }
 .chev { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gray-600); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -88,6 +90,9 @@
   .row .w { flex: 1 1 calc(100% - 20px - var(--space-4)); }
   .row .chev { order: 1; }
   .row .stt { order: 2; max-width: 100%; }
+  /* 보안 줄: 방패 옆에 문장, 뱃지는 문장 줄에 맞춰 들여 쓴다 */
+  .secRow .w { flex-basis: calc(100% - 20px - 24px - 2 * var(--space-4)); }
+  .secRow .stt { margin-left: calc(24px + var(--space-4)); }
   /* 팬 홈 줄은 앞에 얼굴 40 — 뱃지를 이름 글자 줄에 맞춘다 */
   .row:has(.faceSm) .w { flex-basis: calc(100% - 40px - 20px - 2 * var(--space-4)); }
   .row:has(.faceSm) .stt { margin-left: calc(40px + var(--space-4)); }
@@ -108,3 +113,6 @@
 
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
 .emptyCard, .rows { border: 0; border-bottom: 1px solid var(--gray-200); border-radius: 0; background: none; box-shadow: none; }
+/* 채널 인증 보안 줄 면 — 마우스·누름·터치 기기 규칙보다 뒤에 둬 늘 연초록(design-rules 53절) */
+.row.secRow, .row.secRow:hover, .row.secRow:active { background: var(--success-soft); }
+.secRow .stt.stt { background: var(--white); } /* 같은 연초록 면 위라 뱃지는 흰 바탕(시안 A안) */

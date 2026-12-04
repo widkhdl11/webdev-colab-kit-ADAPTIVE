@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CHANNEL_VERIFY_NOTE, CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
+import { CHANNEL_VERIFY_REJECTED_NOTE, CHANNEL_VERIFY_STATUS, CHANNEL_VERIFY_TITLE, CREATOR_ACTION_CENTER_HREF, creatorActionHref, type CreatorActionItem } from "@/entities/action-item/model/creator-action-items";
 import { printLabelOf, type AddressAccessEntry } from "@/entities/address/model/access-log";
 import type { CreatorColors } from "@/entities/creator/model/creator-color";
 
@@ -9,6 +9,7 @@ import type { FanGiftView } from "@/entities/order/model/fan-view";
 
 import { NO_ADDRESS_ASK } from "@/shared/config/site-copy";
 import { formatDateTime } from "@/shared/lib/format/datetime";
+import { ShieldIcon } from "@/shared/ui/shield-icon";
 import type { StatusTone } from "@/shared/ui/status-tone";
 import { EmptyCard, NoticesSlot, RoleHome, SlotSection, StatusBadge, type FrontNotice, type FrontTile } from "./front-slots";
 import welcome from "./creator-welcome.module.css";
@@ -26,7 +27,7 @@ export type CreatorHomeProfile = {
 };
 
 /** 상태 이름은 기존 표시 함수를 라우트에서 적용한 값이다. tone = 뱃지 색 갈래(없으면 회색). href = 그 줄만 다른 곳으로 갈 때(없으면 묶음의 주소) */
-export type HomeProgressRow = { id: string; title: string; description: string; status: string; tone?: StatusTone; href?: string };
+export type HomeProgressRow = { id: string; title: string; description: string; status: string; tone?: StatusTone; href?: string; security?: boolean };
 
 type Props = {
   profile: CreatorHomeProfile;
@@ -43,7 +44,7 @@ type Props = {
 
 export const CREATOR_HOME_LOG_ROWS = 1;
 const ACTION_LABEL: Record<CreatorActionItem["kind"], string> = {
-  channel_create: "만들기 전", channel_verify: "확인 전", address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
+  channel_create: "만들기 전", channel_verify: CHANNEL_VERIFY_STATUS.idle, address_register: "등록 전", signature_link: "연결 전", approval: "승인 대기", bluetooth: "확인할 선물", tracker: "확인할 선물", unconfirmed: "내 상자 찾기",
   difference: "추가 결제", missing_box: "내 상자 찾기", return_address: "반송 주소 확인", unpaid: "결제 대기",
 };
 const countNote = (n: number | null) => n === null ? "" : `${n}건`;
@@ -62,10 +63,11 @@ function SummaryRows({ rows, href, label }: { rows: readonly HomeProgressRow[]; 
     <ul className={h.rows} aria-label={label}>
       {rows.slice(0, 3).map((row) => (
         <li key={row.id}>
-          <Link href={row.href ?? href} className={h.row}>
+          <Link href={row.href ?? href} className={row.security ? `${h.row} ${h.secRow}` : h.row} data-security={row.security ? "" : undefined}>
+            {row.security ? <ShieldIcon className={h.shield} /> : null}
             <span className={h.w}>
               <b>{row.title}</b>
-              <span>{row.description}</span>
+              {row.description ? <span>{row.description}</span> : null}
             </span>
             <StatusBadge tone={row.tone ?? "plain"} text={row.status} />
             <Chev />
@@ -85,7 +87,8 @@ export function creatorActionRows(actions: readonly CreatorActionItem[]): HomePr
     }
     // signup INV-U23: 채널은 있고 확인을 요청하지 않음 — 프로필 「채널」 탭의 확인 칸으로
     if (item.kind === "channel_verify") {
-      return { id: item.kind, title: "채널 확인 요청", description: CHANNEL_VERIFY_NOTE, status: item.rejected ? "반려" : ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+      // 2026-12-04 보안 줄(시안 channel-verify-after-signup-20261204 A안) — 연초록 면 + 방패, 문장 하나(반려면 아래 한 줄)
+      return { id: item.kind, title: CHANNEL_VERIFY_TITLE, description: item.rejected ? CHANNEL_VERIFY_REJECTED_NOTE : "", status: item.rejected ? CHANNEL_VERIFY_STATUS.rejected : ACTION_LABEL[item.kind], tone: "success", href: creatorActionHref(item), security: true };
     }
     // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
     if (item.kind === "address_register") {

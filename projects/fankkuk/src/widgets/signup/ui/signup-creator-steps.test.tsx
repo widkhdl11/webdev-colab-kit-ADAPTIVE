@@ -34,33 +34,19 @@ describe("kakao_done (signup INV-U19)", () => {
   });
 });
 
-// 4단계 채널 만들기 (signup INV-U21 · UX 명세 「2026-11-11 크리에이터 4단계 채널 만들기」 · 시안 creator-channel-create-20261111)
-const STATE = {
-  creatorId: "11111111-2222-4333-8444-555555555555",
-  name: null,
-  channelTitle: "",
-  verified: false,
-  platform: null,
-  channelUrl: null,
-  verifiedAt: null,
-  operatorOnly: false,
-  handle: null,
-  nextRecheckAt: null,
-  graceUntil: null,
-  recheckRequestedAt: null,
-};
+// 5단계 채널 만들기 (signup INV-U21 · UX 명세 「2026-11-11 크리에이터 4단계 채널 만들기」 · 시안 creator-channel-create-20261111)
+// 2026-12-04: 채널 인증은 가입에서 빠졌다(시안 channel-verify-after-signup-20261204) — 만들면 바로 가입 완료.
 const TAGS = [
   { id: "11111111-1111-4111-8111-000000000001", name: "유튜브" },
   { id: "11111111-1111-4111-8111-000000000002", name: "게임" },
 ];
-const verification = (name: string | null) => ({ state: { ...STATE, name }, rows: [], apiPlatforms: [], loginId: "honeypot" });
 const PANEL_TITLE = "채널 소유자 확인";
 
 describe("channel_new / channel_made (signup INV-U21)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("INV-U21 (channel_new): 채널이 없으면 제목 「채널 만들기」 · 닉네임 · 팬덤 이름 · 태그 · 「채널 만들기」 버튼 — 채널 소유자 확인은 그리지 않는다. 단계 줄 5는 「채널 만들기」", () => {
-    act(() => root.render(<SignupCreatorSteps verification={verification(null)} channel={{ kind: "none", tagOptions: TAGS }} />));
+    act(() => root.render(<SignupCreatorSteps channel={{ kind: "none", tagOptions: TAGS }} />));
     expect(host.querySelector(".card h2")?.textContent).toBe("내 팬꾹 만들기");
     const labels = [...host.querySelectorAll(".card label")].map((l) => l.textContent?.trim());
     expect(labels.slice(0, 2)).toEqual(["닉네임", "팬덤 이름 (선택)"]);
@@ -71,27 +57,27 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     expect(host.querySelector(".card a")?.textContent).toBe("나중에 하기");
   });
 
-  it("INV-U21 (channel_made): 채널을 만든 뒤에는 초록 요약 줄(체크 + 「채널을 만들었습니다」 + 닉네임 · 팬덤 이름) 아래 채널 소유자 확인 — 만들기 칸은 없다", () => {
-    act(() => root.render(<SignupCreatorSteps verification={verification("꿀단지")} channel={{ kind: "made", nickname: "꿀단지", fanName: "꿀벌단" }} />));
+  it("INV-U21 (channel_made, 2026-12-04): 만든 뒤에는 초록 요약 줄 하나와 켜진 「가입 완료」(홈으로) — 채널 소유자 확인·「나중에 하기」는 없다", () => {
+    act(() => root.render(<SignupCreatorSteps channel={{ kind: "made", nickname: "꿀단지", fanName: "꿀벌단" }} />));
     const made = host.querySelector("[role=status]");
     expect(made?.querySelector("svg")).not.toBeNull();
     expect(made?.textContent).toBe("내 팬꾹을 만들었습니다꿀단지 · 꿀벌단");
-    const panel = [...host.querySelectorAll("h2")].find((h) => h.textContent === PANEL_TITLE);
-    expect(panel).toBeDefined();
-    // 요약 줄이 채널 소유자 확인보다 위
-    expect(made!.compareDocumentPosition(panel!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(host.querySelector("input[autocomplete=nickname]")).toBeNull();
+    expect(host.textContent).not.toContain(PANEL_TITLE);
+    expect(host.textContent).not.toContain("팬꾹 링크");
+    expect(host.querySelector("input")).toBeNull();
+    const actions = [...host.querySelectorAll(".card a, .card button")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-disabled")]);
+    expect(actions).toEqual([["가입 완료", "/creator", null]]);
   });
 
   it("INV-U21 (channel_made): 팬덤 이름이 없으면 요약 줄에 닉네임만", () => {
-    act(() => root.render(<SignupCreatorSteps verification={verification("꿀단지")} channel={{ kind: "made", nickname: "꿀단지", fanName: null }} />));
+    act(() => root.render(<SignupCreatorSteps channel={{ kind: "made", nickname: "꿀단지", fanName: null }} />));
     expect(host.querySelector("[role=status]")?.textContent).toBe("내 팬꾹을 만들었습니다꿀단지");
   });
 
   it("INV-U21 (실패경로): 빈 닉네임으로 「채널 만들기」를 누르면 서버에 보내지 않고 닉네임 칸 아래에 안내", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    act(() => root.render(<SignupCreatorSteps verification={verification(null)} channel={{ kind: "none", tagOptions: TAGS }} />));
+    act(() => root.render(<SignupCreatorSteps channel={{ kind: "none", tagOptions: TAGS }} />));
     const make = [...host.querySelectorAll("button")].find((b) => b.textContent === "내 팬꾹 만들기")!;
     await act(async () => make.click());
     const nick = host.querySelector<HTMLInputElement>("input[autocomplete=nickname]")!;
@@ -107,7 +93,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
       return new Response(JSON.stringify({ field: "nickname", message: "이미 사용 중인 닉네임입니다." }), { status: 409 });
     });
     vi.stubGlobal("fetch", fetchMock);
-    act(() => root.render(<SignupCreatorSteps verification={verification(null)} channel={{ kind: "none", tagOptions: TAGS }} />));
+    act(() => root.render(<SignupCreatorSteps channel={{ kind: "none", tagOptions: TAGS }} />));
     const nick = host.querySelector<HTMLInputElement>("input[autocomplete=nickname]")!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     act(() => {

@@ -260,9 +260,9 @@ describe("INV-U22: 배송지 등록 줄", () => {
 });
 
 describe("INV-U23: 채널 확인 요청 줄", () => {
-  it("INV-U23 (S23): 요청이 필요하면 한 줄 — 순서는 배송지 등록 · 채널 확인 요청 · 카카오톡 인증 알림 연결(가입 순서)", () => {
+  it("INV-U23 (S23): 요청이 필요하면 한 줄 — 보안 줄이라 맨 앞(2026-12-04), 그 뒤 배송지 등록 · 카카오톡 인증 알림 연결", () => {
     const base = withSignatureLinkItem([], false);
-    expect(withAddressRegisterItem(withChannelVerifyItem(base, { rejected: false }), false).map((i) => i.kind)).toEqual(["address_register", "channel_verify", "signature_link"]);
+    expect(withChannelVerifyItem(withAddressRegisterItem(base, false), { rejected: false }).map((i) => i.kind)).toEqual(["channel_verify", "address_register", "signature_link"]);
     expect(withChannelVerifyItem([], { rejected: true })).toEqual([{ kind: "channel_verify", rejected: true }]);
   });
   it("INV-U23 (S23a, 실패경로): 필요 없으면(null) 줄을 더하지 않는다", () => {

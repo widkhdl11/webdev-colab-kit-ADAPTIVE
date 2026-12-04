@@ -107,10 +107,14 @@ export type AddressRegisterItem = { kind: "address_register" };
 export type ChannelVerifyItem = { kind: "channel_verify"; rejected: boolean };
 
 /**
- * 채널 확인 요청 줄의 설명(UX 명세 signup.md 2026-12-03 절) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
- * 확인 전에도 찾기에 나오고 선물을 받으므로(creator-verification INV-V22, 2026-12-03) 확인이 바꾸는 것(이름 옆 표시 · 찾기 순서)만 말한다.
+ * 채널 인증 보안 줄의 문장(2026-12-04 사용자 지시 그대로, 시안 channel-verify-after-signup-20261204 A안) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
+ * 채널 인증은 가입 단계에서 빠졌고 선택이다 — 확인 전에도 찾기에 나오고 선물을 받는다(creator-verification INV-V22).
  */
-export const CHANNEL_VERIFY_NOTE = "확인을 마치면 이름 옆에 확인 표시가 붙고 크리에이터 찾기에서 먼저 보입니다";
+export const CHANNEL_VERIFY_TITLE = "사칭 방지를 위해 ‘본인 채널인증’을 해주세요!";
+/** 줄의 상태 글자 — 확인 전 · 반려 */
+export const CHANNEL_VERIFY_STATUS = { idle: "인증 전", rejected: "반려" } as const;
+/** 반려일 때 문장 아래 한 줄 */
+export const CHANNEL_VERIFY_REJECTED_NOTE = "지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요";
 
 /** 선물이 아닌 계정 줄 — 처리할 일 화면의 「계정 설정」 묶음 */
 export type AccountItem = ChannelCreateItem | ChannelVerifyItem | AddressRegisterItem | SignatureLinkItem;
@@ -132,7 +136,7 @@ export function withChannelCreateItem(items: readonly CreatorActionItem[], hasCh
   return hasChannel ? [...items] : [{ kind: "channel_create" }, ...items];
 }
 
-/** 채널 확인 요청이 필요하면(need) 맨 앞에 줄 하나 — 승인 서명 연결 줄보다 위, 배송지 등록 줄보다 아래(채널 만들기 줄과 같은 자리, 둘은 함께 뜨지 않는다). 줄 수가 곧 숫자다(INV-J6) */
+/** 채널 인증이 필요하면(need) 맨 앞에 줄 하나 — 보안 줄이라 계정 줄 가운데 맨 위(2026-12-04, 배송지 등록보다도 위). 채널 만들기 줄과는 함께 뜨지 않는다. 줄 수가 곧 숫자다(INV-J6) */
 export function withChannelVerifyItem(items: readonly CreatorActionItem[], need: { rejected: boolean } | null): CreatorActionItem[] {
   return need ? [{ kind: "channel_verify", rejected: need.rejected }, ...items] : [...items];
 }

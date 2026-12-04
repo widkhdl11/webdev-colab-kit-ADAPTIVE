@@ -161,7 +161,6 @@
 .made svg { flex-shrink: 0; margin-top: 4px; color: var(--success); }
 .made-t { margin: 0; color: var(--success); font-weight: var(--fw-btn); }
 .made-n { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.chan-after { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--gray-200); }
 @media (max-width: 767px) {
   .make-btn { width: 100%; }
 }

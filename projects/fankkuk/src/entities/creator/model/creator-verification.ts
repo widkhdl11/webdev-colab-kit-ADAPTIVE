@@ -296,7 +296,7 @@ export function recheckNotice(state: Pick<MyVerificationState, "graceUntil" | "r
   };
 }
 
-/** INV-V17: 가입 4단계가 끝났는가 — 요청을 보냈거나(확인 대기) 확인됐다. 선물 받기는 여전히 승인 뒤다(signup INV-U5). */
+/** INV-V17: 확인 단계가 끝났는가 — 요청을 보냈거나(확인 대기) 확인됐다. 확인은 선물 받기의 조건이 아니다(INV-V22). 2026-12-04 가입 단계에서는 더 쓰지 않는다 — 채널 인증이 가입에서 빠졌다. */
 export function channelStepDone(stage: PanelStage): boolean {
   return stage === "waiting" || stage === "verified" || stage === "recheck_missing";
 }

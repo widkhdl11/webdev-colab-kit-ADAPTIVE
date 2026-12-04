@@ -31,11 +31,11 @@ export function NoticeSizes({ creatorId, ready, siteOrigin, linkPlace }: { creat
   if (!ready)
     return linkPlace === "verify" ? (
       <p className={s.lock}>
-        ‘<a href="#verify">채널 소유자 확인</a>’에서 팬꾹 링크를 만들고 확인을 마치면 다운로드할 수 있습니다.
+        ‘<a href="#verify">채널 소유자 확인</a>’에서 팬꾹 링크를 만들면 다운로드할 수 있습니다.
       </p>
     ) : (
       <p className={s.lock}>
-        채널 소유자 확인 후 ‘<a href="#link">내 팬꾹 링크</a>’에서 링크 주소를 등록하면 다운로드할 수 있습니다.
+        ‘<a href="#link">내 팬꾹 링크</a>’에서 링크 주소를 등록하면 다운로드할 수 있습니다.
       </p>
     );
   return (

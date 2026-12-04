@@ -24,7 +24,7 @@ export async function readCreatorActionItems(client: Pick<SupabaseClient, "rpc">
   ]);
   // signup INV-U23: 채널을 만든 뒤에만 — 만들기 전에는 채널 만들기 줄이 대신 뜬다. 크리에이터 줄이 없으면(null) 띄우지 않는다
   const verifyNeed = hasChannel && verifyState ? channelVerifyNeed(myVerificationPanel(verifyState, verifyRows).stage) : null;
-  return withAddressRegisterItem(withChannelCreateItem(withChannelVerifyItem(withSignatureLinkItem(rows, link.linked), verifyNeed), hasChannel), hasAddress);
+  return withChannelVerifyItem(withAddressRegisterItem(withChannelCreateItem(withSignatureLinkItem(rows, link.linked), hasChannel), hasAddress), verifyNeed);
 }
 
 /** 숫자만 곁들이는 화면(사이드바·홈)용 — 못 읽으면 null(뱃지와 한 줄이 함께 빠진다) */
