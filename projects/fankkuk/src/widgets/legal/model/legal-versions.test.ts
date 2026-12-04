@@ -48,14 +48,14 @@ describe("약관 버전과 시행일", () => {
   });
 });
 
-describe("이용약관 2026-12-04 판(제6조 본인 채널 인증 — 인증 전에도 찾기 표시, 선물은 인증 뒤)", () => {
+describe("이용약관 2026-12-05 판(제6조 본인 채널 인증 — 인증 전에도 찾기 표시, 선물은 인증 뒤)", () => {
   const p = (n: number) => ({ priceKrw: n, revgiftPriceKrw: 0, returnShippingKrw: 0 });
   const prices = { small: p(5900), medium: p(7900), large: p(9900) };
   const textOf = (d: LegalDoc) => JSON.stringify(d.sections.find((s) => s.id === "creator"));
 
-  it("지금 판은 2026-12-11 시행이고, 제6조는 채널 인증 전에도 찾기에 표시되지만 선물은 인증 뒤에 받는다고 적는다", () => {
+  it("지금 판은 2026-12-12 시행이고, 제6조는 채널 인증 전에도 찾기에 표시되지만 선물은 인증 뒤에 받는다고 적는다", () => {
     const r = resolveLegal("terms", "/terms", termsDoc(prices), undefined);
-    expect(r?.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-04"], ["시행일", "2026-12-11"]]);
+    expect(r?.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-05"], ["시행일", "2026-12-12"]]);
     expect(textOf(r!.doc)).toContain("받기 전에도 크리에이터 찾기에 표시되며, 선물은 채널 인증을 마친 후에 받을 수 있습니다.");
     // 2026-12-04 오후 정책: 인증 전에는 선물을 받을 수 없다 — 「인증 전에도 선물을 받는다」·「선택 사항」 문장이 남으면 안 된다
     expect(textOf(r!.doc)).not.toContain("표시되고 선물을 받을 수 있습니다");
