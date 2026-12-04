@@ -436,12 +436,12 @@ describe("배송지 등록 줄 (signup INV-U22)", () => {
 });
 
 describe("채널 인증 보안 줄 (signup INV-U23, 2026-12-04 A안)", () => {
-  it("INV-U23 (S23): 「계정 설정」 맨 위 — 제목 · 「채널 인증 전 · 인증을 마쳐야 선물을 받을 수 있습니다」 · 방패 · 「인증」이 채널 탭으로, 연초록 보안 줄 표시", () => {
+  it("INV-U23 (S23): 「계정 설정」 맨 위 — 제목 · 「채널 인증 전 · 인증을 마치면 팬의 선물을 받을 수 있어요.」 · 방패 · 「인증」이 채널 탭으로, 연초록 보안 줄 표시", () => {
     render([{ kind: "channel_verify", stage: "idle" }, { kind: "address_register" }]);
     const [verify, address] = [...host.querySelectorAll<HTMLElement>("[data-row]")];
     expect(verify?.dataset.security).toBe("");
-    expect(verify?.querySelector("[data-title]")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
-    expect(verify?.querySelector(".meta")?.textContent).toBe("채널 인증 전 · 인증을 마쳐야 선물을 받을 수 있습니다");
+    expect(verify?.querySelector("[data-title]")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
+    expect(verify?.querySelector(".meta")?.textContent).toBe("채널 인증 전 · 인증을 마치면 팬의 선물을 받을 수 있어요.");
     expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
     const go = [...verify!.querySelectorAll("a")].find((a) => a.textContent === "인증");
     expect(go?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");
@@ -451,7 +451,7 @@ describe("채널 인증 보안 줄 (signup INV-U23, 2026-12-04 A안)", () => {
 
   it("INV-U23 (실패경로): 반려면 같은 제목 · 설명이 반려 문장", () => {
     render([{ kind: "channel_verify", stage: "rejected" }]);
-    expect(host.querySelector("[data-row] [data-title]")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
+    expect(host.querySelector("[data-row] [data-title]")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
     expect(host.querySelector("[data-row] .meta")?.textContent).toBe("반려 · 지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요");
   });
 

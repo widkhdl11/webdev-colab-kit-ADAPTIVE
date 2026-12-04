@@ -120,13 +120,13 @@ describe("크리에이터 홈 — 채널 인증 보안 줄 (signup INV-U23)", ()
   const items = (stage: "idle" | "rejected" | "waiting") => [{ kind: "channel_verify" as const, stage }, { kind: "address_register" as const }];
   const rowsOf = () => [...host.querySelectorAll<HTMLAnchorElement>("ul[aria-label='지금 할 일'] > li > a")];
 
-  it("INV-U23 (S23): 맨 위 줄은 제목 「사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요」 + 보조 「인증을 마쳐야 선물을 받을 수 있습니다」 · 방패 · 초록 「채널 인증 전」 뱃지 · 채널 탭으로", () => {
+  it("INV-U23 (S23): 맨 위 줄은 제목 「사칭 방지를 위해 채널 인증을 해 주세요」 + 보조 「인증을 마치면 팬의 선물을 받을 수 있어요.」 · 방패 · 초록 「채널 인증 전」 뱃지 · 채널 탭으로", () => {
     draw(creator({ actions: items("idle"), actionCount: 2 }));
     const [verify, address] = rowsOf();
     expect(verify?.dataset.security).toBe("");
-    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
+    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
     // 보조 줄은 제목 바로 다음 칸
-    expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("인증을 마쳐야 선물을 받을 수 있습니다");
+    expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("인증을 마치면 팬의 선물을 받을 수 있어요.");
     expect(verify?.querySelector("svg[data-shield]")).not.toBeNull();
     const badge = verify?.querySelector(".tag");
     expect(badge?.textContent).toBe("채널 인증 전");
@@ -141,7 +141,7 @@ describe("크리에이터 홈 — 채널 인증 보안 줄 (signup INV-U23)", ()
   it("INV-U23 (실패경로): 반려면 같은 제목 · 보조 자리에 반려 안내 · 뱃지 「반려」", () => {
     draw(creator({ actions: items("rejected"), actionCount: 2 }));
     const [verify] = rowsOf();
-    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요");
+    expect(verify?.querySelector("b")?.textContent).toBe("사칭 방지를 위해 채널 인증을 해 주세요");
     expect(verify?.querySelector("b")?.nextElementSibling?.textContent).toBe("지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요");
     expect(verify?.querySelector(".tag")?.textContent).toBe("반려");
   });

@@ -111,11 +111,12 @@ export type ChannelVerifyItem = { kind: "channel_verify"; stage: ChannelVerifySt
 /**
  * 채널 인증 보안 줄의 문장(signup INV-U23, 시안 channel-verify-gift-gate-20261204 [3] B안·[4]) — 홈 한 줄과 처리할 일 화면이 같은 문장을 쓴다.
  * 인증 전에는 선물을 받을 수 없다(creator-verification INV-V22, 2026-12-04 오후) — 보조 줄이 그 사실을 말한다.
+ * 2026-12-04 밤 사용자: 제목 「사칭 방지를 위해 채널 인증을 해 주세요」·보조 「인증을 마치면 팬의 선물을 받을 수 있어요.」로 바꿈(반려 보조 줄·확인 중 줄은 그대로).
  * title = 제목, note = 보조 한 줄(반려는 반려 안내), status = 상태 뱃지 글자.
  */
 export const CHANNEL_VERIFY_LINE: Record<ChannelVerifyStage, { title: string; note: string; status: string }> = {
-  idle: { title: "사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요", note: "인증을 마쳐야 선물을 받을 수 있습니다", status: "채널 인증 전" },
-  rejected: { title: "사칭 방지를 위해 ‘본인 채널 인증’을 해 주세요", note: "지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요", status: "반려" },
+  idle: { title: "사칭 방지를 위해 채널 인증을 해 주세요", note: "인증을 마치면 팬의 선물을 받을 수 있어요.", status: "채널 인증 전" },
+  rejected: { title: "사칭 방지를 위해 채널 인증을 해 주세요", note: "지난 요청이 반려됐습니다. 사유를 확인하고 다시 요청해 주세요", status: "반려" },
   waiting: { title: "본인 채널 인증 확인 중", note: "확인이 끝나면 선물을 받을 수 있습니다", status: "확인 중" },
 };
 
