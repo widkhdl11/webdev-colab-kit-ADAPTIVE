@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **로컬 통합 시험: 채널 만들기가 creator_name_changes.before_name 빈 값으로 거부됨** (2026-12-04) — creator-channel-create-db 4건·creator-signup-db 2건이 23502(before_name not null)로 실패. 한도 변경(c2f8f0a0)과 무관한 경로, 로컬 DB 상태나 채널 만들기 쪽 최근 변경이 원인으로 보임 · 되살릴 조건: 채널 만들기·이름 기록을 다음에 고칠 때, 또는 전체 통합 시험 전에 로컬 DB 를 다시 맞춘 뒤 재현되면
 - [ ] **`npm run test:related` 가 20분 넘게 출력 없이 멈춤** (2026-12-04) — 여러 세션이 함께 돌 때. 대신 `npx vitest run` 전체로 확인했다(3,988/3,989, 실패 1 은 creator-color 대비 전수 검사 시간 초과 — 단독 14/14). 다시 나면 원인(파일 수·메모리)부터.
 - [ ] **가입용 채널 확인 칸 갈래가 안 쓰인다** (2026-12-04) — 채널 인증이 가입에서 빠져(DECISIONS 12-04) `VerificationPanel` 의 `variant="signup"` 갈래, `channelStepDone`(creator-verification.ts), 멈춤 기록 코드 `later_channel_made` 를 아무 화면도 쓰지 않는다. 지금 지워도 되고, 채널 확인 칸을 다시 고칠 때 같이 지운다. 멈춤 기록의 옛 `later_channel_made` 줄은 읽기용으로 남긴다.
 - [ ] **처리방침 「채널 소유자 확인 방법 및 인증 코드 기록」** (2026-12-04) — 인증 코드 방식은 11-02 에 없어졌지만 옛 기록이 남아 있어 수집 항목 문장은 틀리지 않다. 처리방침을 다음에 고칠 때 「팬꾹 링크」 방식으로 다듬는다(따로 개정할 이유는 없음).
