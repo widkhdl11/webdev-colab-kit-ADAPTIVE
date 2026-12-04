@@ -1,7 +1,7 @@
 # HANDOFF.md — 그래프 런타임 상태 (graph-stop.mjs 가 자동 갱신 — 손으로 편집 금지)
 
 # 토폴로지는 루트 graph.mjs. 여기는 dirty/hash 상태만 담는다(학습·이유는 LESSONS/DECISIONS).
-# 프론티어(지금 작업할 노드, 파생값): deploy
+# 프론티어(지금 작업할 노드, 파생값): review
 
 ```json
 {
@@ -19,7 +19,7 @@
   },
   "design/page-designer": {
     "status": "clean",
-    "hash": "be67e563809c"
+    "hash": "cf01cbf30efb"
   },
   "design/schema-designer": {
     "status": "clean",
@@ -27,15 +27,15 @@
   },
   "implement": {
     "status": "clean",
-    "hash": "bcc18a231101"
+    "hash": "39a8b0a69eb6"
   },
   "qa": {
     "status": "clean",
-    "hash": "a5cd8b746019"
+    "hash": "32e51036380f"
   },
   "review": {
-    "status": "clean",
-    "hash": "8598081fcc5e"
+    "status": "dirty",
+    "hash": null
   },
   "deploy": {
     "status": "dirty",
