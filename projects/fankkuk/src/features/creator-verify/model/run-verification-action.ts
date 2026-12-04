@@ -99,17 +99,16 @@ async function recordRefusal(deps: VerificationActionDeps, code: string): Promis
 }
 
 /**
- * INV-V25: 요청이 새로 생겼음을 운영자에게 알린다 — 닉네임·플랫폼·관리자 화면 주소만.
+ * INV-V25: 요청이 새로 생겼음을 운영자에게 알린다 — 닉네임·관리자 화면 주소만(2026-12-05 플랫폼 뺌).
  * 메일을 못 보내도 요청은 이미 생겼으므로 응답을 바꾸지 않는다(던지지 않는다). 기록은 오류 코드만.
  * 기다리는 시간은 발송기의 시간 제한(shared/api/mail/send.ts)까지다 — 가입 환영 메일과 같다.
  */
-/** 요청 함수(request_creator_verification)가 돌려준 줄 중 메일에 쓰는 두 칸 — 신뢰 경계 밖이라 꼴을 본다. 칸이 없거나 꼴이 다르면 그 칸만 버린다(메일은 보낸다) */
+/** 요청 함수(request_creator_verification)가 돌려준 줄 중 메일에 쓰는 칸(요청 번호) — 신뢰 경계 밖이라 꼴을 본다. 칸이 없거나 꼴이 다르면 버린다(메일은 보낸다) */
 const createdRowSchema = z.object({
-  platform: z.string().optional().catch(undefined),
   application_id: z.string().optional().catch(undefined),
 });
 
-async function notifyOperator(deps: VerificationActionDeps, platform: string, data: unknown): Promise<void> {
+async function notifyOperator(deps: VerificationActionDeps, data: unknown): Promise<void> {
   try {
     const mailer = deps.getMailer();
     const parsed = createdRowSchema.safeParse(data);
@@ -117,7 +116,6 @@ async function notifyOperator(deps: VerificationActionDeps, platform: string, da
     await mailer.send(
       buildVerificationRequestMail({
         nickname: deps.viewer?.nickname ?? "",
-        platform: row.platform ?? platform,
         appOrigin: mailer.appOrigin,
         applicationId: row.application_id ?? null,
       }),
@@ -148,7 +146,7 @@ export async function runVerificationAction(deps: VerificationActionDeps, body: 
       }
       const { data, error } = await deps.session.rpc("request_creator_verification", { p_channel_url: parsed.channel.channelUrl });
       if (!error) {
-        const notify = () => notifyOperator(deps, parsed.channel.platform, data);
+        const notify = () => notifyOperator(deps, data);
         if (deps.defer) deps.defer(notify);
         else await notify();
         return OK;

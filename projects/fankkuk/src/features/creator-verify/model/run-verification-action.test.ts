@@ -234,7 +234,7 @@ describe("INV-V25: 확인 요청이 새로 생기면 운영자에게 메일 한 
   const CHANNEL = "https://www.youtube.com/@GgulDanji";
   const created = { request_creator_verification: { data: { application_id: APP, platform: "youtube", channel_url: "https://www.youtube.com/@gguldanji" } } };
 
-  it("INV-V25 (S25): 요청이 생기면 운영 메일 주소로 한 통 — 닉네임·플랫폼·관리자 「크리에이터 확인」 주소만, 채널 주소는 없다", async () => {
+  it("INV-V25 (S25): 요청이 생기면 운영 메일 주소로 한 통 — 닉네임·관리자 「크리에이터 확인」 주소만, 플랫폼·채널 주소는 없다(2026-12-05 플랫폼 줄 뺌)", async () => {
     const s = setup({ replies: created });
     expect(await runVerificationAction(s.deps, { action: "request", channelUrl: CHANNEL })).toEqual({ status: 200, body: { ok: true } });
     expect(s.sent).toHaveLength(1);
@@ -242,8 +242,10 @@ describe("INV-V25: 확인 요청이 새로 생기면 운영자에게 메일 한 
     expect(m.to).toBe(SITE_INFO.supportEmail);
     expect(m.subject).toBe("[팬꾹 운영] 채널 인증 요청 — 하루");
     for (const part of [m.text, m.html ?? ""]) {
-      expect(part).toContain("하루");
-      expect(part).toContain(CHANNEL_PLATFORM_LABEL.youtube);
+      expect(part).toContain("채널 인증 요청이 접수되었습니다.");
+      expect(part).toContain("닉네임: 하루");
+      expect(part).not.toContain(CHANNEL_PLATFORM_LABEL.youtube);
+      expect(part).not.toContain("플랫폼");
       expect(part).toContain(`${ORIGIN}/admin/creators`);
       // 채널 주소·채널 키·계정 값은 담지 않는다
       expect(part.toLowerCase()).not.toContain("youtube.com");

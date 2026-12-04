@@ -2,6 +2,7 @@ import { isMustDeliver, NOTIFICATION_KINDS } from "@/entities/notification/model
 import { kindLabel } from "@/entities/notification/api/read-notification-failures";
 import { buildEmailChangedMail } from "@/features/account-edit/lib/email-changed-mail";
 import { buildVerificationRequestMail } from "@/features/creator-verify/lib/verification-request-mail";
+import { buildInquiryReceivedMail } from "@/features/inquiry-submit/lib/inquiry-received-mail";
 import { buildNotificationBody, type NotificationBodyInput } from "@/features/notification-dispatch/lib/notification-body";
 import { buildSignupMail } from "@/features/signup/lib/signup-mail";
 
@@ -55,6 +56,7 @@ const HEAD = `# 이메일 문구 모음
 > - 이메일 변경 안내(예전 주소로): \`src/features/account-edit/lib/email-changed-mail.ts\`
 > - 메일 끝 안내(알림 설정·1:1 문의 링크): \`src/shared/config/mail-footer.ts\`
 > - 채널 인증 요청 알림(운영자에게): \`src/features/creator-verify/lib/verification-request-mail.ts\` (creator-verification INV-V25 — 받는 주소는 사이트 정보의 고객센터 이메일)
+> - 1:1 문의 접수 알림(운영자에게): \`src/features/inquiry-submit/lib/inquiry-received-mail.ts\` (admin-console INV-K20 — 닉네임·관리자 화면 주소만, 문의 내용은 넣지 않는다)
 > - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
 >
 > 메일은 텍스트판과 HTML판을 함께 보낸다(\`src/shared/api/mail/compose.ts\`). 이 문서는 텍스트판이고, HTML판은 같은 내용에서 링크 이름(「선물 보기」「계정 설정」「1:1 문의」 등)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
@@ -74,8 +76,9 @@ export function renderEmailTemplatesDoc(): string {
   const operator = [
     block(
       "채널 인증 요청 알림 — 운영자에게",
-      buildVerificationRequestMail({ nickname: "하루", platform: "youtube", appOrigin: ORIGIN, applicationId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" }),
+      buildVerificationRequestMail({ nickname: "하루", appOrigin: ORIGIN, applicationId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" }),
     ),
+    block("1:1 문의 접수 알림 — 운영자에게", buildInquiryReceivedMail({ nickname: "별빛", appOrigin: ORIGIN, inquiryId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" })),
   ];
   const notifications: string[] = [];
   for (const kind of NOTIFICATION_KINDS) {
