@@ -17,6 +17,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // 운영 배포 환경이면 테스트를 시작하지 않고 실패한다(운영 비밀값을 든 채 돌지 않게)
+    globalSetup: ["./tests/setup/refuse-production-env.ts"],
     projects: [
       {
         extends: true,
