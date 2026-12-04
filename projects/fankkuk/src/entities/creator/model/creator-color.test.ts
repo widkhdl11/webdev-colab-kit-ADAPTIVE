@@ -36,7 +36,8 @@ describe("테마 색 위 글자 (creator-link INV-E14)", () => {
     expect(contrastRatio("#2B4C9B", BADGE_INK_LIGHT)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("INV-E14 S13: 어떤 색에서도 고른 글자의 대비가 4.5:1 이상 — RGB 를 3 간격으로 모두 훑고, 가장 낮은 색 근처 #5D60FF 도", () => {
+  // 색 약 70만 개를 계산한다 — 다른 시험·세션이 CPU 를 쓰면 기본 제한 5초에 닿는다(2026-12-04 실측 4.3초). 제한을 따로 둔다.
+  it("INV-E14 S13: 어떤 색에서도 고른 글자의 대비가 4.5:1 이상 — RGB 를 3 간격으로 모두 훑고, 가장 낮은 색 근처 #5D60FF 도", { timeout: 30_000 }, () => {
     let worst = 21;
     for (let r = 0; r < 256; r += 3) {
       for (let g = 0; g < 256; g += 3) {
