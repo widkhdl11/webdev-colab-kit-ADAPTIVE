@@ -7,11 +7,11 @@
 {
   "product": {
     "status": "clean",
-    "hash": "12eadde7f0db"
+    "hash": "40f48beb8a6f"
   },
   "spec": {
     "status": "clean",
-    "hash": "54daa8d0d9eb"
+    "hash": "5c1b67bde14b"
   },
   "design": {
     "status": "clean",
@@ -19,19 +19,19 @@
   },
   "design/page-designer": {
     "status": "clean",
-    "hash": "c35dbb5ebbff"
+    "hash": "accc034c8c97"
   },
   "design/schema-designer": {
     "status": "clean",
-    "hash": "040d013568e0"
+    "hash": "99ef846e8e75"
   },
   "implement": {
     "status": "clean",
-    "hash": "6e49b7f7434f"
+    "hash": "1e88a0f18013"
   },
   "qa": {
     "status": "clean",
-    "hash": "03448abaf455"
+    "hash": "4d0a501c1464"
   },
   "review": {
     "status": "dirty",
