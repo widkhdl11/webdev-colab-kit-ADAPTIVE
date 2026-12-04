@@ -48,21 +48,25 @@ describe("약관 버전과 시행일", () => {
   });
 });
 
-describe("이용약관 2026-12-04 판(제6조 본인 채널 인증 — 인증 전 공개)", () => {
+describe("이용약관 2026-12-04 판(제6조 본인 채널 인증 — 인증 전에도 찾기 표시, 선물은 인증 뒤)", () => {
   const p = (n: number) => ({ priceKrw: n, revgiftPriceKrw: 0, returnShippingKrw: 0 });
   const prices = { small: p(5900), medium: p(7900), large: p(9900) };
   const textOf = (d: LegalDoc) => JSON.stringify(d.sections.find((s) => s.id === "creator"));
 
-  it("지금 판은 2026-12-11 시행이고, 제6조는 채널 인증 전에도 찾기에 표시된다고 적는다", () => {
+  it("지금 판은 2026-12-11 시행이고, 제6조는 채널 인증 전에도 찾기에 표시되지만 선물은 인증 뒤에 받는다고 적는다", () => {
     const r = resolveLegal("terms", "/terms", termsDoc(prices), undefined);
     expect(r?.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-04"], ["시행일", "2026-12-11"]]);
-    expect(textOf(r!.doc)).toContain("받기 전에도 크리에이터 찾기에 표시되고");
+    expect(textOf(r!.doc)).toContain("받기 전에도 크리에이터 찾기에 표시되며, 선물은 채널 인증을 마친 후에 받을 수 있습니다.");
+    // 2026-12-04 오후 정책: 인증 전에는 선물을 받을 수 없다 — 「인증 전에도 선물을 받는다」·「선택 사항」 문장이 남으면 안 된다
+    expect(textOf(r!.doc)).not.toContain("표시되고 선물을 받을 수 있습니다");
+    expect(textOf(r!.doc)).not.toContain("선택 사항");
     expect(textOf(r!.doc)).not.toContain("확인받아야");
   });
 
-  it("제6조 확인 방법은 실제와 같다(2026-12-04 같은 판에 더함) — 선택 · 팬꾹 링크 · 한도 · 재확인 유예, 없어진 인증 코드·DM·3회는 없다", () => {
+  it("제6조 확인 방법은 실제와 같다(2026-12-04 같은 판에 더함) — 가입 후 요청 · 팬꾹 링크 · 한도 · 재확인 유예와 취소 뒤 새 선물 거부, 없어진 인증 코드·DM·3회는 없다", () => {
     const t = textOf(resolveLegal("terms", "/terms", termsDoc(prices), undefined)!.doc);
-    expect(t).toContain("채널 인증은 선택 사항이며, 가입 후 언제든지 요청할 수 있습니다.");
+    expect(t).toContain("채널 인증은 가입 후 언제든지 요청할 수 있습니다.");
+    expect(t).toContain("다시 채널 인증을 받을 때까지 새 선물을 받을 수 없습니다. 취소 전에 등록된 선물은 그대로 진행합니다.");
     expect(t).toContain("팬꾹 링크를 활동 채널의 소개 또는 프로필 링크 칸에 올린 뒤");
     expect(t).toContain(`끝난 요청이 ${VERIFICATION_TRIES}회가 되면`);
     expect(t).toContain(`${LINK_GRACE_DAYS}일 안에 다시 올려야`);
@@ -73,7 +77,8 @@ describe("이용약관 2026-12-04 판(제6조 본인 채널 인증 — 인증 �
     const doc = resolveLegal("terms", "/terms", termsDoc(prices), undefined)!.doc;
     const t = textOf(doc);
     expect(t).toContain("제6조 본인 채널 인증");
-    expect(t).toContain("「채널 인증 전」");
+    // 「채널 인증 전」 프로필 표시 문장은 2026-12-04 오후 뺐다(사용자: 방송 채널 링크 옆 표시는 무효) — 약관은 화면 표시를 적지 않는다
+    expect(t).toContain("(이하 「채널 인증」)");
     expect(t).toContain("인증 표시가 붙고");
     const all = JSON.stringify(doc);
     for (const old of ["채널 소유자 확인", "채널 소유 확인", "소유자임을", "확인 표시", "채널 확인 전"]) expect([old, all.includes(old)]).toEqual([old, false]);
