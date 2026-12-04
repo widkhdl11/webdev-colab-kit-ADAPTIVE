@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm test && npm run build",
+  "buildCommand": "NODE_ENV=test npm test && npm run build",
   "regions": ["icn1"]
 }
