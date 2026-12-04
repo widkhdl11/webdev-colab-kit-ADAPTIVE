@@ -1,0 +1,38 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "brokenImages": 0,
+      "steps": 6
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "brokenImages": 0,
+      "steps": 6
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "brokenImages": 0,
+      "steps": 6
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "brokenImages": 0,
+      "steps": 6
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "brokenImages": 0,
+      "steps": 6
+    }
+  ],
+  "zoomOpened": true,
+  "zoomClosed": true,
+  "createOpened": true,
+  "createClosed": true
+}

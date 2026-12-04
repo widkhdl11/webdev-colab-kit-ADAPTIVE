@@ -1,0 +1,23 @@
+[
+  {
+    "width": 1440,
+    "overflow": false,
+    "broken": 0,
+    "steps": 6,
+    "screens": 3
+  },
+  {
+    "width": 390,
+    "overflow": false,
+    "broken": 0,
+    "steps": 6,
+    "screens": 3
+  },
+  {
+    "width": 320,
+    "overflow": false,
+    "broken": 0,
+    "steps": 6,
+    "screens": 3
+  }
+]

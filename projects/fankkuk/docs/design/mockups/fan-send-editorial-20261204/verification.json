@@ -1,0 +1,45 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "heroCtaVisible": true,
+      "images": true,
+      "h1Height": 130
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "heroCtaVisible": true,
+      "images": true,
+      "h1Height": 93.59375
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "heroCtaVisible": true,
+      "images": true,
+      "h1Height": 80.59375
+    },
+    {
+      "width": 760,
+      "overflow": false,
+      "heroCtaVisible": true,
+      "images": true,
+      "h1Height": 93.59375
+    },
+    {
+      "width": 761,
+      "overflow": false,
+      "heroCtaVisible": true,
+      "images": true,
+      "h1Height": 157.5
+    }
+  ],
+  "faq": true,
+  "mobilePackingRefinement": {
+    "width": 390,
+    "overflow": false,
+    "parcelWidth": 350
+  }
+}

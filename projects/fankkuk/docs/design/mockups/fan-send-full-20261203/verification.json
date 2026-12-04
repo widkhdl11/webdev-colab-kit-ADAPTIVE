@@ -1,0 +1,111 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "images": true,
+      "h1": 129.59375,
+      "ctaBottom": 554.796875,
+      "viewportHeight": 900,
+      "fonts": true
+    },
+    {
+      "width": 760,
+      "overflow": false,
+      "images": true,
+      "h1": 86.375,
+      "ctaBottom": 355.5625,
+      "viewportHeight": 900,
+      "fonts": true
+    },
+    {
+      "width": 761,
+      "overflow": false,
+      "images": true,
+      "h1": 64.78125,
+      "ctaBottom": 475.578125,
+      "viewportHeight": 900,
+      "fonts": true
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "images": true,
+      "h1": 129.5625,
+      "ctaBottom": 425.9375,
+      "viewportHeight": 844,
+      "fonts": true
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "images": true,
+      "h1": 172.75,
+      "ctaBottom": 469.125,
+      "viewportHeight": 640,
+      "fonts": true
+    },
+    {
+      "width": 430,
+      "overflow": false,
+      "images": true,
+      "h1": 86.375,
+      "ctaBottom": 382.75,
+      "viewportHeight": 932,
+      "fonts": true
+    }
+  ],
+  "faq": true,
+  "anchor": true,
+  "motion": "0s",
+  "detectsOverflow": true,
+  "errors": [],
+  "afterRefinement": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "h1Height": 129.59375,
+      "logoHitHeights": [
+        44,
+        44
+      ],
+      "ctaVisible": true
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "h1Height": 64.78125,
+      "logoHitHeights": [
+        44,
+        44
+      ],
+      "ctaVisible": true
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "h1Height": 64.78125,
+      "logoHitHeights": [
+        44,
+        44
+      ],
+      "ctaVisible": true
+    }
+  ],
+  "sectionSeparation": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "deliveryBackground": "rgb(240, 248, 255)",
+      "faqBackground": "rgb(249, 250, 251)",
+      "packingBorder": "1px"
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "deliveryBackground": "rgb(240, 248, 255)",
+      "faqBackground": "rgb(249, 250, 251)",
+      "packingBorder": "1px"
+    }
+  ]
+}

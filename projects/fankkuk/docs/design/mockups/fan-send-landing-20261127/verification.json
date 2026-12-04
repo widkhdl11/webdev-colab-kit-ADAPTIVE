@@ -1,0 +1,43 @@
+{
+  "viewports": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "brokenImages": 0,
+      "scenes": 6,
+      "arrows": 3
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "brokenImages": 0,
+      "scenes": 6,
+      "arrows": 3
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "brokenImages": 0,
+      "scenes": 6,
+      "arrows": 3
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "brokenImages": 0,
+      "scenes": 6,
+      "arrows": 3
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "brokenImages": 0,
+      "scenes": 6,
+      "arrows": 3
+    }
+  ],
+  "zoomOpened": true,
+  "zoomClosed": true,
+  "createOpened": true,
+  "createClosed": true
+}

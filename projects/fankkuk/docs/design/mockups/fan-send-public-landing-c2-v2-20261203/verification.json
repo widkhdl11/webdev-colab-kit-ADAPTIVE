@@ -1,0 +1,17 @@
+[
+  {
+    "width": 1440,
+    "overflow": false,
+    "loaded": 6,
+    "sectionPadding": "48px"
+  },
+  {
+    "width": 390,
+    "overflow": false,
+    "loaded": 6,
+    "sectionPadding": "20px"
+  },
+  {
+    "faqOpens": true
+  }
+]
