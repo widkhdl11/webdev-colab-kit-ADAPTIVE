@@ -750,7 +750,8 @@ describe("플랫폼 로그인 확인 (INV-V14)", () => {
   });
 });
 
-describe("확인 요청 횟수 (INV-V15)", () => {
+// 한도(100번)만큼 요청을 만들고 끝내는 데 한 번에 30초 넘게 걸려 이 묶음만 시간 제한을 늘린다(2026-12-04 한도 10→100)
+describe("확인 요청 횟수 (INV-V15)", { timeout: 240_000 }, () => {
   /** 꿀단지가 X 로 끝난 요청을 만든다. key 가 https 로 시작하면 그 주소로. */
   async function ended(kind: "rejected" | "withdrawn", key = "cntx"): Promise<string> {
     const a = await requestOk("ggul", key.startsWith("https://") ? key : YT(key));
@@ -766,8 +767,8 @@ describe("확인 요청 횟수 (INV-V15)", () => {
   }
   const tries = () => Number(psql("select public.cv_verification_tries()"));
 
-  it("INV-V15: 한도는 10번이고 앱 상수와 같다", () => {
-    expect(tries()).toBe(10);
+  it("INV-V15: 한도는 100번이고 앱 상수와 같다", () => {
+    expect(tries()).toBe(100);
     expect(tries()).toBe(VERIFICATION_TRIES);
   });
 
