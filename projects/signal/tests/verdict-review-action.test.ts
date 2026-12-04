@@ -35,6 +35,7 @@ const call = async (raw: unknown = INPUT) => {
 beforeEach(() => {
   vi.resetModules();
   host = "localhost:3000";
+  vi.stubEnv("VERCEL", undefined);   // 배포 빌드 안(VERCEL=1)에서도 「이 PC」 조건으로 시작한다 — Vercel 거부는 아래 테스트가 따로 켠다
   answer.mockClear();
   createReviewStore.mockClear();
 });
