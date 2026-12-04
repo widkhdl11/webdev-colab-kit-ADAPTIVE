@@ -98,7 +98,8 @@ signal 은 그 폴더가 안 바뀐 push 에서는 빌드 자체를 건너뛴다
 `VERCEL_ENV=production` 이면 테스트를 하나도 시작하지 않고 실패시킨다 — `env -i` 가 빠지면 비밀값을 든 채 도는 대신 빌드가 멈춘다.
 
 push 직전 전체 검사(`.git/hooks/pre-push` 가 `node gates/run-gates.mjs` 를 돌리던 것)는 이것으로 대신하고 같은 날 없앴다.
-원문은 `docs/references/hook-archive/2026-12-04-pre-push-full-gates.sh`. pre-push 에는 약관 브랜치 검사만 남아 있으므로
+원문은 `docs/references/hook-archive/2026-12-04-pre-push-full-gates.sh`, 되살리는 절차(그날 같이 바꾼 턴 끝 검사 되돌리기 포함)는
+`docs/references/hook-archive/README.md`. pre-push 에는 약관 브랜치 검사만 남아 있으므로
 `git push --no-verify` 로 건너뛰는 것은 여전히 사용자가 시킬 때만이다.
 
 **push 한 뒤의 규칙:**
