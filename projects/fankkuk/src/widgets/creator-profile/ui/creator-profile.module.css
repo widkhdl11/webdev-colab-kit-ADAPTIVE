@@ -36,8 +36,6 @@
 .intro { margin-top: var(--space-4); font-size: var(--fs-card); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 .symbol { display: block; width: 56px; height: 56px; margin-top: var(--space-4); border-radius: var(--r-btn); object-fit: cover; }
 /* 감사 문장은 소개·팬마크와 한 묶음(8), 소개가 없으면 태그 줄과 다른 묶음(16) — 2026-12-02 사용자 「상단이 따닥따닥」: 소개가 빈 크리에이터에서 태그 줄에 4 로 붙어 있었다(design-prompt 2-1·2-2) */
-.thanks { margin-top: var(--space-4); color: var(--sub); font-weight: 400; }
-.intro + .thanks, .symbol + .thanks { margin-top: var(--space-2); }
 /* 소개·팬마크·감사 문장 묶음. 묶음 위 16, 묶음 안 첫 줄은 위 간격 없음 — PC 배치는 묶기 전과 같다 */
 .about { margin-top: var(--space-4); }
 .about > :first-child { margin-top: 0; }
@@ -192,9 +190,9 @@
 @container (max-width: 719px) {
   .id { grid-template-columns: minmax(0, 1fr); }
   .photo:global(.face) { width: 128px; height: 128px; margin: -60px 0 0 var(--space-4); }
-  /* 휴대폰: 소개 묶음을 「소개 2줄 + 8 + 감사 한 줄」 높이로 확보한다(2026-12-02 사용자 「C로가자」, 시안 mockups/creator-intro-height-20261202/ C).
-     소개와 감사 문장은 늘 8 로 붙고, 소개가 짧거나 없으면 남는 높이가 묶음 아래(버튼 위)로 간다 — 크리에이터마다 버튼 자리가 같다 */
-  .about { min-height: calc(2 * 1.6 * var(--fs-card) + var(--space-2) + 1.6em); }
+  /* 휴대폰: 소개 묶음을 「소개 2줄」 높이로 확보한다(2026-12-02 사용자 「C로가자」, 시안 mockups/creator-intro-height-20261202/ C — 2026-12-04 감사 문장을 빼며 그 한 줄 몫을 덜었다).
+     소개가 짧거나 없으면 남는 높이가 묶음 아래(버튼 위)로 간다 — 크리에이터마다 버튼 자리가 같다 */
+  .about { min-height: calc(2 * 1.6 * var(--fs-card)); }
   .ringed .photo:global(.face) { outline-offset: -8px; }
   .actions, .boxes { padding-left: 0; }
   .btnrow { justify-content: flex-start; } /* 휴대폰도 버튼은 글자만큼의 알약(2026-12-02 하늘 알약) — 전에는 화면 폭을 둘이 나눠 가득 채웠다 */

@@ -68,17 +68,12 @@ function renderLink(extra: { fanName?: string | null; channel?: ChannelBadge | n
   );
 }
 
-describe("링크 페이지 — 팬덤 이름 감사 문장 (추가분 4-1)", () => {
-  it("팬덤 이름이 있으면 「{팬덤 이름} 여러분의 마음 늘 감사해요」", () => {
-    renderLink({ fanName: "꿀벌단" });
-    expect(host.textContent).toContain("꿀벌단 여러분의 마음 늘 감사해요");
-    expect(host.textContent).not.toContain("보내 주시는 마음 늘 감사해요");
-  });
-
-  it("(실패경로) 없으면 기본 문장", () => {
-    renderLink({ fanName: null });
-    expect(host.textContent).toContain("보내 주시는 마음 늘 감사해요");
-    expect(host.textContent).not.toContain("여러분의 마음");
+describe("링크 페이지 — 감사 문장 없음 (2026-12-04 사용자 지시로 뺌)", () => {
+  it("팬덤 이름이 있어도 없어도 「마음 늘 감사해요」 문장이 나오지 않는다", () => {
+    for (const fanName of ["꿀벌단", null]) {
+      renderLink({ fanName });
+      expect(host.textContent).not.toContain("마음 늘 감사해요");
+    }
   });
 });
 

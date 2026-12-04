@@ -12,7 +12,6 @@ import { CreatorTag, platformFirst } from "@/entities/creator/ui/creator-tag";
 import { ChannelLinkIcon, ChannelVerifiedMark, VERIFIED_LABEL } from "@/entities/creator/ui/channel-badge-icon";
 import { CheckIcon } from "@/entities/creator/ui/check-icon";
 import { channelBadgeTitle, type ChannelBadge } from "@/entities/creator/model/channel-badge";
-import { thanksLine } from "@/entities/creator/model/fan-name";
 import { creatorColorVars, hasThemeVars } from "@/entities/creator/model/creator-color";
 import { FandomBadge } from "@/entities/creator/ui/fandom-badge";
 import type { PublicCreatorLook } from "@/entities/creator/model/link-images";
@@ -71,7 +70,7 @@ export type CreatorProfilePageProps = {
   monthFans: number;
   /** 한국 시간 오늘 — 서버가 정해 넘긴다 */
   today: CalendarDate;
-  /** 팬을 부르는 이름(추가분 4-1) — 있으면 감사 문장이 「{팬덤 이름} 여러분의 마음 늘 감사해요」 */
+  /** 팬을 부르는 이름(추가분 4-1) — 이름 줄의 팬덤 뱃지 */
   fanName?: string | null;
   /** 확인된 채널(추가분 4-3) — 공개 칸(플랫폼·채널 키·주소·확인 날짜)만. 없으면 아이콘을 그리지 않는다 */
   channel?: ChannelBadge | null;
@@ -237,12 +236,14 @@ export function CreatorProfilePage({
                 ))}
               </div>
               {/* 한 줄 소개(INV-E6 — 40자, 줄바꿈 없음). 크리에이터가 직접 쓰는 글이라 다른 문장과 잇지 않는다 */}
-              {/* 소개 · 팬마크 · 감사 문장 한 묶음 — 휴대폰에서는 소개 2줄 높이를 확보하고 남는 높이는 묶음 아래로(design-rules 44절) */}
-              <div className={s.about}>
-                {creator.intro ? <p className={s.intro}>{creator.intro}</p> : null}
-                {symbolUrl && !fanName ? <img className={s.symbol} src={symbolUrl} alt="팬마크" width={512} height={512} /> : null}
-                <p className={s.thanks}>{thanksLine(fanName)}</p>
-              </div>
+              {/* 소개 · 팬마크 한 묶음(감사 문장은 2026-12-04 사용자 지시로 뺐다) — 휴대폰에서는 소개 2줄 높이를 확보하고 남는 높이는 묶음 아래로(design-rules 44절) */}
+              {/* 소개도 팬마크도 없으면 묶음을 두지 않는다 — 빈 두 줄 높이가 버튼 위에 남지 않게(2026-12-04) */}
+              {creator.intro || (symbolUrl && !fanName) ? (
+                <div className={s.about}>
+                  {creator.intro ? <p className={s.intro}>{creator.intro}</p> : null}
+                  {symbolUrl && !fanName ? <img className={s.symbol} src={symbolUrl} alt="팬마크" width={512} height={512} /> : null}
+                </div>
+              ) : null}
             </div>
           </div>
 
