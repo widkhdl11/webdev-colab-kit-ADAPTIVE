@@ -6,7 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 const sendNotify = vi.fn();
 vi.mock("@/features/creator-settings-save/api/send-creator-settings", () => ({ sendCreatorNotify: (...args: unknown[]) => sendNotify(...args) }));
 
-import type { MyVerificationState } from "@/entities/creator/model/creator-verification";
+import type { MyVerification, MyVerificationState } from "@/entities/creator/model/creator-verification";
 import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 
@@ -69,9 +69,9 @@ function renderSettingsParts() {
 }
 
 /** 프로필 수정 「채널」 탭에 끼우는 본인 채널 인증 줄 */
-function renderChannel(state: MyVerificationState = unverified) {
+function renderChannel(state: MyVerificationState = unverified, rows: MyVerification[] = []) {
   act(() => {
-    root.render(<CreatorChannelOwnerRow verification={{ state, rows: [], apiPlatforms: [], loginId: "qa_c1029a" }} />);
+    root.render(<CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [], loginId: "qa_c1029a" }} />);
   });
 }
 
@@ -152,6 +152,19 @@ describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", ()
     renderChannel({ ...baseState, handle: "haru" });
     expect(host.querySelector("#verify")!.textContent).toContain("활동 중인 채널에 팬꾹 링크를 올려 주세요");
     expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("INV-V22: 채널 인증 전·확인 중이면 안내에 「선물을 받을 수 있는」 조건이 있다 — 인증 완료면 없다(2026-12-04 사용자 「인증을 해야 선물을 받을 수 있다는 문구도 빠졌는데」)", () => {
+    renderChannel({ ...baseState, handle: "haru" });
+    expect(host.querySelector("#verify")!.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
+    renderChannel({ ...baseState, handle: "haru" }, [
+      { id: "v1", platform: "youtube", channelUrl: "https://www.youtube.com/@haru", linkHandle: "haru", method: "link", status: "posted", issuedAt: "2026-12-04T03:00:00Z", reasonCode: null, remainingCount: 2 },
+    ]);
+    const waiting = host.querySelector("#verify")!.textContent;
+    expect(waiting).toContain("채널 인증 요청을 보냈습니다");
+    expect(waiting).toContain("운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.");
+    renderChannel({ ...baseState, handle: "haru", verified: true, channelUrl: "https://www.youtube.com/@haru", verifiedAt: "2026-11-02T03:00:00Z", nextRecheckAt: "2027-01-31T03:00:00Z" });
+    expect(host.querySelector("#verify")!.textContent).not.toContain("선물을 받을 수");
   });
 
   it("INV-V20: 확인됐으면 「채널 인증이 완료되었습니다」·다음 재확인 날, 「채널 변경」을 누르면 같은 ①② 칸이 펼쳐진다", () => {

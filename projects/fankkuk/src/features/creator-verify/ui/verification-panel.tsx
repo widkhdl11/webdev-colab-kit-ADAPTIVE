@@ -115,6 +115,11 @@ function CopyLink({ handle }: { handle: string }) {
   );
 }
 
+// 인증 전에는 선물을 받을 수 없다(creator-verification INV-V22, 2026-12-04 오후) — 확인 전·반려 안내와 확인 중(첫 인증) 안내가 그 조건을 말한다.
+// 「지금 할 일」 보안 줄의 보조 줄(CHANNEL_VERIFY_LINE)과 같은 말. 채널 변경(move) 확인 중은 그 칸 위 안내가 이미 말한다
+const LEAD = "사칭 방지를 위해 본인 채널임을 확인합니다. 인증을 마쳐야 선물을 받을 수 있습니다.";
+const WAITING_VERIFY = "운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.";
+
 export function VerificationPanel({ variant, state, rows, loginId, titleAs, titleClassName, titleId }: Props) {
   const router = useRouter();
   const ids = useId();
@@ -172,7 +177,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             <CheckIcon />
             채널 인증 요청을 보냈습니다
           </p>
-          <p className={s.sub16}>운영자가 채널을 확인하면 채널 인증이 완료됩니다.</p>
+          <p className={s.sub16}>{panel.mode === "verify" ? WAITING_VERIFY : "운영자가 채널을 확인하면 채널 인증이 완료됩니다."}</p>
         </div>
         <dl className={s.kv}>
           <div>
@@ -290,7 +295,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           <h2 id={`${ids}-h`}>본인 채널 인증</h2>
           <StageTag panel={panel} />
         </div>
-        {lead ? <p className={s.lead}>사칭 방지를 위해 본인 채널임을 확인합니다.</p> : null}
+        {lead ? <p className={s.lead}>{LEAD}</p> : null}
         {panel.stage === "waiting" ? (
           <div className={s.body}>{sent}</div>
         ) : panel.stage === "locked" ? (
@@ -393,7 +398,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             <div className={s.recheck}>{recheck}</div>
           ) : (
             <>
-              {lead ? <p className={s.lead}>사칭 방지를 위해 본인 채널임을 확인합니다.</p> : null}
+              {lead ? <p className={s.lead}>{LEAD}</p> : null}
               {beforeBody(panel.stage === "rejected")}
             </>
           )}
