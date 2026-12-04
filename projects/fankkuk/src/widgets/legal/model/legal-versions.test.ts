@@ -93,3 +93,14 @@ describe("이용약관 2026-12-05 판(제6조 본인 채널 인증 — 인증 �
     expect(r?.history.map((h) => h.href)).toEqual(["/terms", "/terms?v=2026-10-01"]);
   });
 });
+
+describe("개인정보처리방침 2026-12-05 판 — 팬마크 권리 확인 시각을 예전 기록으로 좁힘", () => {
+  it("지금 판은 좁힌 문장, ?v=2026-11-11 은 그때 문장 그대로", async () => {
+    const { privacyDoc } = await import("./privacy-doc");
+    const now = JSON.stringify(resolveLegal("privacy", "/privacy", privacyDoc(), undefined)?.doc);
+    const old = JSON.stringify(resolveLegal("privacy", "/privacy", privacyDoc(), "2026-11-11")?.doc);
+    expect(now).toContain("팬마크(예전에 이미지 사용 권리 확인 체크를 하고 등록한 팬마크는 그 확인 시각 포함)");
+    expect(now).not.toContain("팬마크 및 이미지 사용 권리 확인 시각");
+    expect(old).toContain("팬마크 및 이미지 사용 권리 확인 시각");
+  });
+});

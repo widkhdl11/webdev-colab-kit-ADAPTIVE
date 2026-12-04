@@ -1,5 +1,6 @@
 import { TERMS_VERSIONS } from "@/features/signup/model/signup-input";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
+import { PRIVACY_2026_11_11 } from "./privacy-2026-11-11";
 import { TERMS_2026_10_01 } from "./terms-2026-10-01";
 
 // 약관·개인정보처리방침·환불 규정의 버전과 시행일. 약관을 바꿀 때 하는 일:
@@ -19,16 +20,18 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 // 출시 전(운영 가입을 받지 않음)이라 이전 판을 ARCHIVE 에 옮기지 않았다 — 그 판에 동의한 회원이 없다.
 // 이용약관 2026-12-05 판(공지 2026-12-05, 시행 2026-12-12) — 제6조 본인 채널 인증: 채널 인증 전 크리에이터도 찾기에 표시, 선물은 채널 인증 뒤(DECISIONS 2026-12-04 — 오후에 「인증 전에도 선물」을 바꿈). 공지는 사용자가 문안 확인 뒤 올린다.
 //   2026-10-01 판(시행 2026-12-03)에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다.
+// 개인정보처리방침 2026-12-05 판(공지 2026-12-05, 시행 2026-12-12) — 팬마크 권리 확인 체크를 없애(2026-12-05 사용자 결정) 「권리 확인 시각」을 예전에 체크하고 올린 팬마크로 좁혔다.
+//   수집 항목을 줄이기만 해 다시 동의받지 않는다(11-11 결정과 같은 기준). 2026-11-11 판에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
-  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-03" },
+  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-12" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
 /** 지난 버전 — 최신이 앞. */
 export const ARCHIVE: Readonly<Record<VersionedKind, readonly ArchivedDoc[]>> = {
   terms: [{ version: "2026-10-01", effectiveDate: "2026-12-03", doc: TERMS_2026_10_01 }],
-  privacy: [],
+  privacy: [{ version: "2026-11-11", effectiveDate: "2026-12-03", doc: PRIVACY_2026_11_11 }],
   refund: [],
 };
 
