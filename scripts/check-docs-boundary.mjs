@@ -36,7 +36,7 @@
 // 전부 임시 디렉터리에서 돈다 — 이 레포의 파일은 하나도 건드리지 않는다.
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, dirname, resolve, relative } from "node:path";
+import { join, dirname, resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -172,11 +172,14 @@ surfaces: []
 //    게이트에 검사가 아직 없으면 게이트 출력만 보는 E 는 무조건 통과해 버린다(헛돈다).
 //    그래서 같은 판정을 여기서 직접 돌린다 — 패치를 붙이기 **전에** 무엇이 걸릴지 볼 수 있다.
 {
+  // 게이트와 같은 범위를 본다 — 시안 폴더(docs/design/mockups)는 그날의 기록이라 게이트도 훑지 않는다(2026-12-04).
   const found = [];
   for (const projDir of listDirs(join(ROOT, "projects"))) {
     const docs = join(projDir, "docs");
     if (!existsSync(docs)) continue;
+    const mockups = join(docs, "design", "mockups");
     for (const f of walk(docs)) {
+      if (f.startsWith(mockups + sep)) continue;
       if (!/\.(md|html|css|txt|json|ya?ml)$/i.test(f)) continue;
       const rel = relative(ROOT, f).split("\\").join("/");
       const src = readFileSync(f, "utf-8");
