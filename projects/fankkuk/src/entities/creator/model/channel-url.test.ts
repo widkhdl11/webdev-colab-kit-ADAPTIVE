@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHANNEL_URL_CASES } from "./channel-url-cases";
-import { channelUrlOf, parseChannelUrl, percentDecode } from "./channel-url";
+import { channelUrlOf, isFankkukAddress, parseChannelUrl, percentDecode } from "./channel-url";
 
 describe("채널 주소 형식 검사 (creator-verification INV-V2)", () => {
   for (const c of CHANNEL_URL_CASES) {
@@ -25,5 +25,36 @@ describe("채널 주소 형식 검사 (creator-verification INV-V2)", () => {
     expect(percentDecode("%E")).toBeNull();
     expect(percentDecode("%C3%28")).toBeNull();
     expect(percentDecode("a%00b")).toBeNull();
+  });
+});
+
+describe("채널 주소 칸의 팬꾹 주소 판별 (creator-verification INV-V2 — 오류 문구 고르기)", () => {
+  it.each([
+    "https://fankkuk.com/sample",
+    "https://www.fankkuk.com/sample",
+    "fankkuk.com/sample",
+    "www.fankkuk.com",
+    "  https://FanKKuk.COM/Sample  ",
+    "http://fankkuk.com/sample",
+    "https://fankkuk.com",
+    "https://fankkuk.com?x=1",
+  ])("팬꾹 주소로 본다: %s", (v) => {
+    expect(isFankkukAddress(v)).toBe(true);
+  });
+
+  it.each([
+    "",
+    "https://www.youtube.com/@fankkuk.com",
+    "https://chzzk.naver.com/abc?ref=fankkuk.com",
+    "https://fankkuk.com.example.org/sample",
+    "https://notfankkuk.com/sample",
+    "https://m.fankkuk.com/sample",
+    "https://www.instagram.com/fankkuk.com",
+  ])("팬꾹 주소로 보지 않는다: %s", (v) => {
+    expect(isFankkukAddress(v)).toBe(false);
+  });
+
+  it("팬꾹 주소는 요청할 수 있는 채널 주소가 아니다 — 판별과 별개로 parseChannelUrl 이 막는다", () => {
+    expect(parseChannelUrl("https://fankkuk.com/sample")).toEqual({ ok: false, reason: "unsupported" });
   });
 });

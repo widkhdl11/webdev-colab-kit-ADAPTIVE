@@ -4,7 +4,9 @@
 // 통합 시험(tests/integration/channel-url-parity.integration.test.ts)이 같은 주소 목록을 DB 와 이 함수에 함께 넣어 확인한다.
 // 저장하는 주소는 언제나 DB 가 채널 키로 다시 만든 것이다 — 이 함수의 결과는 검사와 안내에만 쓴다.
 
-export const CHANNEL_PLATFORMS = ["youtube", "chzzk", "soop", "instagram"] as const;
+import { LINK_HOST } from "./creator-handle";
+
+export const CHANNEL_PLATFORMS =["youtube", "chzzk", "soop", "instagram"] as const;
 export type ChannelPlatform = (typeof CHANNEL_PLATFORMS)[number];
 
 export const CHANNEL_PLATFORM_LABEL: Record<ChannelPlatform, string> = {
@@ -22,12 +24,27 @@ export type ChannelUrlResult = { ok: true; channel: ParsedChannel } | { ok: fals
 export const CHANNEL_URL_MESSAGE = {
   unsupported: "지원하지 않는 플랫폼입니다. 1:1 문의를 이용해 주세요.",
   shape: "아래 예시를 참고해 채널 주소를 확인해 주세요.",
+  // 팬꾹 링크를 채널 주소 칸에 넣은 경우(2026-12-05 채널 확인 안내 전달 문서의 확정 문구). 판별은 isFankkukAddress
+  fankkuk: "팬꾹 주소가 아니라, 활동 중인 채널의 주소를 입력해 주세요.",
 } as const;
 
-/** 화면 안내용 — 플랫폼마다 받는 주소 꼴(INV-V2 표). */
+/**
+ * 채널 주소 칸에 팬꾹 주소(fankkuk.com · www.fankkuk.com)를 넣었는지 — 오류 문구를 고르는 데만 쓴다.
+ * 요청을 막는 것은 parseChannelUrl(팬꾹은 받는 플랫폼이 아니라 unsupported)과 DB 다. 이 함수는 막지 않는다.
+ * 주소의 호스트로만 본다: 앞뒤 공백·https:// 나 http:// 생략·호스트 대소문자는 같은 주소로 보고,
+ * 다른 호스트의 경로·쿼리에 들어간 fankkuk.com 이나 fankkuk.com.example.org 같은 다른 도메인은 팬꾹 주소가 아니다.
+ */
+export function isFankkukAddress(input: string): boolean {
+  const v = input.trim().replace(/^https?:\/\//i, "");
+  const authority = v.split(/[/?#]/, 1)[0] ?? "";
+  const host = (authority.split("@").pop() ?? "").split(":")[0]!.toLowerCase().replace(/\.$/, "");
+  return host === LINK_HOST || host === `www.${LINK_HOST}`;
+}
+
+/** 화면 안내용 — 플랫폼마다 받는 주소 꼴(INV-V2 표). 순서는 채널 확인 안내의 예시 순서(치지직 먼저) */
 export const CHANNEL_URL_EXAMPLES: ReadonlyArray<{ platform: ChannelPlatform; example: string }> = [
-  { platform: "youtube", example: "https://www.youtube.com/@핸들" },
   { platform: "chzzk", example: "https://chzzk.naver.com/채널ID" },
+  { platform: "youtube", example: "https://www.youtube.com/@핸들" },
   { platform: "soop", example: "https://www.sooplive.com/station/아이디" },
   { platform: "instagram", example: "https://www.instagram.com/사용자이름" },
 ];

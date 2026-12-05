@@ -15,6 +15,7 @@ export function BottomSheet({
   meta,
   busy = false,
   centered = false,
+  wide = false,
   onClose,
   children,
 }: {
@@ -26,6 +27,8 @@ export function BottomSheet({
   busy?: boolean;
   /** 짧은 확인 창·결과 하나만 남은 창(design-prompt 2-17) — 제목과 본문 글자를 가운데로. 버튼 줄은 부르는 쪽이 폭 전체로 둔다(2-21 의 6·8) */
   centered?: boolean;
+  /** 그림을 크게 보여 주는 창 — 768px 이상에서 폭을 넓힌다(기본 480). 767px 이하는 그대로 화면 폭 */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -60,7 +63,7 @@ export function BottomSheet({
   return (
     <dialog
       ref={ref}
-      className={centered ? `${b.sheet} ${b.centered}` : b.sheet}
+      className={[b.sheet, centered ? b.centered : "", wide ? b.wide : ""].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onClose={(e) => {
         // 창 안에 겹쳐 연 다른 창(주소 검색 등)이 닫힐 때의 이벤트도 React 가 여기로 올려 보낸다 — 이 창 자신이 닫힐 때만 처리한다(2026-11-14)

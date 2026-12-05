@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CHANNEL_PLATFORM_LABEL, CHANNEL_URL_EXAMPLES, CHANNEL_URL_MESSAGE, parseChannelUrl } from "@/entities/creator/model/channel-url";
+import { CHANNEL_PLATFORM_LABEL, CHANNEL_URL_EXAMPLES, CHANNEL_URL_MESSAGE, isFankkukAddress, parseChannelUrl } from "@/entities/creator/model/channel-url";
 import { saveLinkHandle } from "@/entities/creator/api/link-handle-client";
 import { HANDLE_LOCK_DAYS, HANDLE_MAX, LINK_HOST, linkText } from "@/entities/creator/model/creator-handle";
 import {
@@ -117,7 +117,27 @@ function CopyLink({ handle }: { handle: string }) {
 
 // 인증 전에는 선물을 받을 수 없다(creator-verification INV-V22, 2026-12-04 오후) — 확인 전·반려 안내와 확인 중(첫 인증) 안내가 그 조건을 말한다.
 // 「지금 할 일」 보안 줄의 보조 줄(CHANNEL_VERIFY_LINE)과 같은 말. 채널 변경(move) 확인 중은 그 칸 위 안내가 이미 말한다
-const LEAD = "사칭 방지를 위해 본인 채널임을 확인합니다. 인증을 마쳐야 선물을 받을 수 있습니다.";
+// 2026-12-05 채널 확인 안내 전달 문서의 두 줄 + 선물 조건 한 줄(INV-V22 — 확인 전 안내가 그 조건을 말한다, 빼지 않는다)
+const LEAD: readonly string[] = [
+  "주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.",
+  "링크를 올린 채널 주소를 보내 주시면 운영자가 확인합니다.",
+  "인증을 마쳐야 선물을 받을 수 있습니다.",
+];
+function Lead() {
+  return (
+    <p className={s.lead}>
+      {LEAD.map((line, i) => (
+        <span key={line}>
+          {i > 0 ? <br /> : null}
+          {line}
+        </span>
+      ))}
+    </p>
+  );
+}
+// 링크 등록 예시 그림 — 가상 채널(실존 인물·채널 없음). 원본 비율 그대로(1983×793), 확대 보기도 같은 그림
+const EXAMPLE_IMG = "/img/channel-link-example.webp";
+const EXAMPLE_ALT = "채널 소개 또는 정보의 링크 중 한 곳에 팬꾹 링크를 등록한 예시";
 const WAITING_VERIFY = "운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.";
 
 export function VerificationPanel({ variant, state, rows, loginId, titleAs, titleClassName, titleId }: Props) {
@@ -295,7 +315,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           <h2 id={`${ids}-h`}>본인 채널 인증</h2>
           <StageTag panel={panel} />
         </div>
-        {lead ? <p className={s.lead}>{LEAD}</p> : null}
+        {lead ? <Lead /> : null}
         {panel.stage === "waiting" ? (
           <div className={s.body}>{sent}</div>
         ) : panel.stage === "locked" ? (
@@ -398,7 +418,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             <div className={s.recheck}>{recheck}</div>
           ) : (
             <>
-              {lead ? <p className={s.lead}>{LEAD}</p> : null}
+              {lead ? <Lead /> : null}
               {beforeBody(panel.stage === "rejected")}
             </>
           )}
@@ -432,84 +452,133 @@ function RequestForm({
   onLoginExpired: () => void;
 }) {
   const [url, setUrl] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const trimmed = url.trim();
   const parsed = trimmed === "" ? null : parseChannelUrl(trimmed);
 
   if (state.handle === null) return <LinkMaker ids={ids} loginId={loginId} onLoginExpired={onLoginExpired} />;
   const handle = state.handle;
 
+  // 오류는 칸을 한 번 떠난 뒤부터 보인다 — 처음 들어온 빈 칸·입력하는 중간에는 숨기고, 한 번 보인 뒤에는 고치는 동안 다시 판별해 맞으면 지운다
+  // (2026-12-05 채널 확인 안내 전달 문서의 「제안 동작」). 팬꾹 주소면 전용 문구, 아니면 기존 문구(받지 않는 플랫폼·꼴 틀림)
+  const urlError: string | null =
+    parsed === null || parsed.ok ? null : isFankkukAddress(trimmed) ? CHANNEL_URL_MESSAGE.fankkuk : CHANNEL_URL_MESSAGE[parsed.reason];
+  const showError = touched && urlError !== null;
+
   return (
     <>
-      <div className={s.step}>
-        <p className={s.label}>
+      {/* 1 — 팬꾹 링크 올리기: 내 링크 한 줄 + 대표 예시 그림 하나(플랫폼별로 나누지 않는다) */}
+      <section className={s.step} aria-labelledby={`${ids}-s1`}>
+        <h3 className={s.label} id={`${ids}-s1`}>
           <span className={s.no} aria-hidden="true">
             1
           </span>
-          <span>활동 중인 채널에 팬꾹 링크를 올려 주세요</span>
-        </p>
-        <div className={s.linkbox}>
-          <div className={s.lrow}>
+          <span>활동 채널에 팬꾹 링크 올리기</span>
+        </h3>
+        <div className={s.stepBody}>
+          <div className={s.mylink}>
+            <span className={s.k}>내 팬꾹 링크</span>
             <span className={s.url}>{linkText(handle)}</span>
             <CopyLink handle={handle} />
           </div>
-          <div className={s.ex}>
-            <span className={s.k}>예시</span>
-            <p>
-              게임 방송하는 하루입니다. 선물은 여기로 보내 주세요
-              <br />
-              <b>{linkText("haru")}</b>
-            </p>
+          <div className={s.exHead}>
+            <p className={s.exTitle}>링크 등록 예시</p>
+            <div className={s.exRow}>
+              <p className={s.exText}>채널 소개나 프로필의 링크에 팬꾹 링크를 올려 주세요.</p>
+              <button className={s.textBtn} type="button" onClick={() => setZoom(true)}>
+                예시 크게 보기
+              </button>
+            </div>
           </div>
+          <figure className={s.figure}>
+            <img className={s.exImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} loading="lazy" decoding="async" />
+            <figcaption className={s.cap}>
+              <span className={s.capMain}>한 곳에만 올리셔도 됩니다.</span>
+              <span className={s.capSub}>이해를 돕기 위한 가상 채널 예시입니다.</span>
+            </figcaption>
+          </figure>
         </div>
-      </div>
-      <div className={s.step}>
-        <label htmlFor={`${ids}-url`} className={s.label}>
+      </section>
+      {/* 2 — 링크를 올린 채널 주소 */}
+      <section className={s.step} aria-labelledby={`${ids}-s2`}>
+        <h3 className={s.label} id={`${ids}-s2`}>
           <span className={s.no} aria-hidden="true">
             2
           </span>
-          <span>팬꾹 링크를 올린 채널 주소를 입력해 주세요</span>
-        </label>
-        <input
-          className={s.field}
-          id={`${ids}-url`}
-          inputMode="url"
-          autoComplete="url"
-          placeholder="https://www.youtube.com/@핸들"
-          value={url}
-          aria-describedby={`${ids}-url-hint`}
-          aria-invalid={parsed !== null && !parsed.ok}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            onClearNote();
-          }}
-        />
-        <div id={`${ids}-url-hint`} className={s.hintwrap}>
-          {parsed !== null && !parsed.ok ? (
-            <p className={s.msg}>
-              <span className={s.mark} aria-hidden="true">
-                !
-              </span>
-              {CHANNEL_URL_MESSAGE[parsed.reason]}
-            </p>
-          ) : null}
-          <ul className={s.examples}>
-            {CHANNEL_URL_EXAMPLES.map((x) => (
-              <li key={x.example}>
-                <span className={s.pl}>{CHANNEL_PLATFORM_LABEL[x.platform]}</span> <span className={s.u}>{x.example}</span>
-              </li>
-            ))}
-          </ul>
+          <span>링크를 올린 채널 주소 입력하기</span>
+        </h3>
+        <div className={s.stepBody}>
+          <div className={s.fieldWrap}>
+            <label htmlFor={`${ids}-url`} className={s.fieldLabel}>
+              활동 채널 주소
+            </label>
+            <input
+              className={s.field}
+              id={`${ids}-url`}
+              inputMode="url"
+              autoComplete="url"
+              placeholder="https://chzzk.naver.com/채널ID"
+              value={url}
+              aria-describedby={showError ? `${ids}-url-err ${ids}-url-ex` : `${ids}-url-ex`}
+              aria-invalid={showError}
+              onBlur={() => {
+                if (trimmed !== "") setTouched(true);
+              }}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                onClearNote();
+              }}
+            />
+            {showError ? (
+              <p className={s.msg} id={`${ids}-url-err`}>
+                <span className={s.mark} aria-hidden="true">
+                  !
+                </span>
+                {urlError}
+              </p>
+            ) : null}
+          </div>
+          <div className={s.exList} id={`${ids}-url-ex`}>
+            <p className={s.exTitle}>채널 주소 예시</p>
+            <dl className={s.examples}>
+              {CHANNEL_URL_EXAMPLES.map((x) => (
+                <div key={x.example}>
+                  <dt className={s.pl}>{CHANNEL_PLATFORM_LABEL[x.platform]}</dt>
+                  <dd className={s.u}>{x.example}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
-      </div>
-      <div className={s.step}>
+      </section>
+      {/* 3 — 진행 과정 안내(완료 표시가 아니다). 승인 여부는 운영자 처리 결과로만 보인다 */}
+      <section className={s.step} aria-labelledby={`${ids}-s3`}>
+        <h3 className={s.label} id={`${ids}-s3`}>
+          <span className={s.no} aria-hidden="true">
+            3
+          </span>
+          <span>팬꾹 확인 및 승인</span>
+        </h3>
+        <p className={`${s.stepBody} ${s.stepText}`}>팬꾹이 채널에 올린 링크를 확인한 뒤, 본인 채널로 승인해요.</p>
+      </section>
+      <div className={s.submit}>
         <button
           className={`btn ${s.block}`}
           type="button"
           aria-disabled={busy || !parsed?.ok}
           onClick={() => {
-            if (busy || !parsed?.ok) return;
+            if (busy) return;
+            if (!parsed?.ok) {
+              // 막힌 버튼을 누르면 숨겨 둔 오류를 보여 준다(빈 칸이면 보일 오류가 없다)
+              if (trimmed !== "") setTouched(true);
+              return;
+            }
             void onRequest(parsed.channel.channelUrl).then((ok) => {
-              if (ok) setUrl("");
+              if (ok) {
+                setUrl("");
+                setTouched(false);
+              }
             });
           }}
         >
@@ -519,6 +588,10 @@ function RequestForm({
           <NoteLine note={note} />
         </div>
       </div>
+      <BottomSheet open={zoom} wide title="링크 등록 예시" onClose={() => setZoom(false)}>
+        <img className={s.zoomImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} />
+        <p className={s.capSub}>한 곳에만 올리셔도 됩니다. 이해를 돕기 위한 가상 채널 예시입니다.</p>
+      </BottomSheet>
     </>
   );
 }

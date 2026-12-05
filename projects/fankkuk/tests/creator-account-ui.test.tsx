@@ -148,10 +148,70 @@ describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", ()
     expect(verify.textContent).toContain("채널 인증 전");
     expect(verify.textContent).toContain("팬꾹 링크를 만들어 주세요");
     expect(verify.textContent).not.toContain("채널 주소를 입력해 주세요");
+    expect(verify.textContent).not.toContain("활동 채널 주소");
     expect(buttonByText("채널 인증 요청")).toBeUndefined();
     renderChannel({ ...baseState, handle: "haru" });
-    expect(host.querySelector("#verify")!.textContent).toContain("활동 중인 채널에 팬꾹 링크를 올려 주세요");
+    expect(host.querySelector("#verify")!.textContent).toContain("활동 채널에 팬꾹 링크 올리기");
     expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("INV-V2: 채널 확인 안내는 1 링크 올리기 → 2 채널 주소 → 3 팬꾹 확인 및 승인 → 요청 버튼 순서, 예시 그림은 하나(플랫폼 탭 없음)", () => {
+    renderChannel({ ...baseState, handle: "haru" });
+    const verify = host.querySelector("#verify")!;
+    const steps = [...verify.querySelectorAll("h3")].map((h) => h.textContent?.replace(/^\d/, "").trim());
+    expect(steps).toEqual(["활동 채널에 팬꾹 링크 올리기", "링크를 올린 채널 주소 입력하기", "팬꾹 확인 및 승인"]);
+    const step3 = verify.querySelectorAll("h3")[2]!.closest("section")!;
+    const request = buttonByText("채널 인증 요청")!;
+    // 요청 버튼은 3단계 뒤(문서 순서)
+    expect(step3.compareDocumentPosition(request) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(step3.contains(request)).toBe(false);
+    const imgs = [...verify.querySelectorAll("img")].filter((i) => !i.closest("dialog"));
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]!.getAttribute("alt")).toBe("채널 소개 또는 정보의 링크 중 한 곳에 팬꾹 링크를 등록한 예시");
+    expect(verify.querySelector('[role="tab"], [role="tablist"]')).toBeNull();
+    // 내 팬꾹 링크는 로그인한 크리에이터의 것 — 그림 속 가상 주소(sample)가 아니다
+    expect(verify.textContent).toContain("fankkuk.com/haru");
+    expect(verify.textContent).not.toContain("fankkuk.com/sample");
+  });
+
+  it("INV-V2: 채널 주소 칸에 팬꾹 주소를 넣으면 칸을 떠난 뒤 전용 오류가 보이고 요청이 막히며, 맞는 주소로 고치면 오류가 사라진다", () => {
+    renderChannel({ ...baseState, handle: "haru" });
+    const input = host.querySelector<HTMLInputElement>("#verify input[inputmode='url']")!;
+    const setValue = (v: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, v);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const blur = () => act(() => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    const errText = () => (input.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    const FANKKUK = "팬꾹 주소가 아니라, 활동 중인 채널의 주소를 입력해 주세요.";
+
+    // 처음 — 빈 칸, 오류 없음, 버튼 꺼짐
+    expect(input.value).toBe("");
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect(host.textContent).not.toContain(FANKKUK);
+    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
+
+    // 입력하는 중에는 아직 숨긴다
+    setValue("https://fankkuk.com/sample");
+    expect(host.textContent).not.toContain(FANKKUK);
+    // 칸을 떠나면 보인다 — 입력칸과 연결되고 버튼은 꺼진 채
+    blur();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(errText()).toContain(FANKKUK);
+    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
+
+    // 고치는 동안 다시 판별 — 맞는 채널 주소면 오류가 사라지고 버튼이 켜진다
+    setValue("https://www.youtube.com/@haru");
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect(host.textContent).not.toContain(FANKKUK);
+    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("false");
+
+    // 다른 도메인에 fankkuk.com 이 들어 있어도 팬꾹 주소 오류가 아니다(기존 문구)
+    setValue("https://fankkuk.com.example.org/sample");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(host.textContent).not.toContain(FANKKUK);
+    expect(errText()).toContain("지원하지 않는 플랫폼입니다.");
   });
 
   it("INV-V22: 채널 인증 전·확인 중이면 안내에 「선물을 받을 수 있는」 조건이 있다 — 인증 완료면 없다(2026-12-04 사용자 「인증을 해야 선물을 받을 수 있다는 문구도 빠졌는데」)", () => {
@@ -180,12 +240,12 @@ describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", ()
     expect(verify.textContent).toContain("채널 인증 완료");
     expect(verify.textContent).toContain("채널 인증이 완료되었습니다 · 2026.11.02");
     expect(verify.textContent).toContain("다음 재확인 2027.01.31");
-    expect(verify.textContent).not.toContain("팬꾹 링크를 올려 주세요");
+    expect(verify.textContent).not.toContain("팬꾹 링크 올리기");
     const btn = buttonByText("채널 변경")!;
     act(() => btn.click());
     const panel = document.getElementById(btn.getAttribute("aria-controls")!)!;
     expect(verify.contains(panel)).toBe(true);
-    expect(panel.textContent).toContain("팬꾹 링크를 올린 채널 주소를 입력해 주세요");
+    expect(panel.textContent).toContain("링크를 올린 채널 주소 입력하기");
   });
 
   it("INV-U14 (S14e, 실패경로): 팬꾹 링크 칸에 로그인 아이디와 같은 값(대소문자만 다름)을 넣으면 서버에 묻지 않고 「로그인 아이디와 다르게 정해 주세요.」", async () => {
