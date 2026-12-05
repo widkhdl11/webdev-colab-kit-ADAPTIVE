@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>색 역할 — 주색·포인트색·보조색 (2026-12-05)</title>
+<!-- 사용자 「우리 주색은 '보낸선물' 배경에 있는 옅은 하늘색이다. 포인트색은 그것보다 조금 짙은 파란계열 색이고, 보조색은 팔로우 사이드바 색으로 하자」.
+     주색 = 옅은 하늘(primary-refine D 의 선택 면 #E3F2FE), 포인트색 = D 버튼(#7CCBFD → #62B9FC → #6FA7F7), 보조색 = 크림(--band-cream).
+     크림은 흰 바탕과 3:1 이 안 돼 상태 표시(뱃지·고른 칩·진행 막대)를 칠할 수 없다 — 상태 표시를 어떻게 할지 두 안을 비교한다. 새 값은 (가정). 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<link rel="stylesheet" href="/src/shared/ui/base.css">
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-8); }
+.head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+.head p { margin: 0 0 var(--space-2); color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 860px; }
+.roles { display: flex; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-4); }
+.role { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-small); }
+.role i { width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.cols { display: grid; gap: var(--space-10) var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 640px); justify-content: center; } }
+.cand > h2 { margin: 0 0 var(--space-2); font-size: var(--fs-card); display: flex; gap: var(--space-2); align-items: center; }
+.cand > p.what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 68px; }
+.tag { display: inline-flex; align-items: center; height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); font-size: var(--fs-badge); font-weight: 600; background: var(--main); }
+
+/* 세 역할 — (가정) */
+.cand {
+  --main: #E3F2FE;            /* 주색: 옅은 하늘 — 선택 면·넓은 면 */
+  --main-deep: #D3EBFD;       /* 주색 판 그러데이션 끝 */
+  --point: linear-gradient(135deg, #7CCBFD 0%, #62B9FC 50%, #6FA7F7 100%); /* 포인트색: 최우선 버튼 */
+  --point-solid: #62B9FC;
+  --sub-face: var(--band-cream); /* 보조색: 크림 */
+  --sub-line: var(--line-on-cream);
+}
+.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); overflow: hidden; }
+.hero { background: radial-gradient(70% 90% at 100% 100%, rgb(236 214 192 / 0.35) 0%, transparent 70%), linear-gradient(135deg, var(--main) 0%, var(--main-deep) 100%); padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-3); justify-items: start; }
+.hero h3 { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: var(--fs-page); letter-spacing: -0.02em; line-height: 1.35; }
+.hero p { margin: 0; font-size: var(--fs-small); color: var(--sub); }
+.btns { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.btn { height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); font-weight: 700; border: 0; font-family: inherit; color: var(--ink); }
+.btn.main { background: var(--point); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 6px rgb(98 160 240 / 0.22); }
+.btn.sub { background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); }
+.body { padding: var(--space-6); display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: var(--space-5); }
+.side { display: grid; gap: var(--space-1); align-content: start; }
+.side div { padding: var(--space-2) var(--space-3); border-radius: 8px; font-size: var(--fs-small); font-weight: 600; }
+.side .cur { background: var(--main); }
+.mid { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.row b { font-size: var(--fs-body); }
+.count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-badge); font-weight: 700; margin-left: var(--space-2); }
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.chip { height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); background: var(--white); box-shadow: var(--hair); }
+.chip.on { font-weight: 700; }
+.steps small { font-size: var(--fs-small); color: var(--sub); }
+.dots { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.dot { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--gray-200); }
+.box { border-radius: var(--r-btn); padding: var(--space-4); display: grid; gap: var(--space-1); background: var(--sub-face); box-shadow: inset 0 0 0 1px var(--sub-line); }
+.box strong { font-size: var(--fs-small); }
+.box span { font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.panel { border-radius: var(--r-card); padding: var(--space-4); background: var(--sub-face); box-shadow: inset 0 0 0 1px var(--sub-line); align-self: start; display: grid; gap: var(--space-1); }
+.panel small { font-size: var(--fs-small); color: var(--sub); font-weight: 600; }
+.panel b { font-family: var(--font-round); font-size: var(--fs-title); line-height: 1.1; }
+.facts { margin: var(--space-3) 0 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.6; }
+
+/* 가: 상태 표시를 주색(옅은 하늘) 면 + 짙은 회색 테두리·글자로 */
+.ga .count { background: var(--main); box-shadow: inset 0 0 0 1px var(--gray-900); }
+.ga .chip.on { background: var(--main); box-shadow: inset 0 0 0 1.5px var(--gray-900); }
+.ga .dot.done { background: var(--gray-900); }
+/* 나: 상태 표시도 포인트색으로 */
+.na .count { background: var(--point-solid); }
+.na .chip.on { background: var(--point-solid); box-shadow: none; }
+.na .dot.done { background: var(--point-solid); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>색 역할 — 주색 · 포인트색 · 보조색</h1>
+    <p>정하신 대로 나눴습니다. 주색은 「보낸 선물」 선택 면의 옅은 하늘, 포인트색은 D안 버튼의 짙은 하늘, 보조색은 팔로우 사이드바의 크림입니다.</p>
+    <p>크림은 흰 바탕과 거의 구분되지 않아(1.1:1) 개수 뱃지·고른 칩·진행 막대를 칠할 수 없습니다. 그래서 상태 표시를 어떻게 칠할지 두 안을 나란히 놓았습니다. 나머지는 두 칸이 같습니다.</p>
+    <div class="roles">
+      <span class="role"><i style="background:#E3F2FE"></i>주색 옅은 하늘 #E3F2FE — 첫 화면 판·선택 메뉴</span>
+      <span class="role"><i style="background:linear-gradient(135deg,#7CCBFD,#62B9FC,#6FA7F7)"></i>포인트색 #62B9FC(물빛 결) — 최우선 버튼</span>
+      <span class="role"><i style="background:linear-gradient(180deg,#FFFAF7,#F6EDE4)"></i>보조색 크림 #FFFAF7 → #F6EDE4 — 요약 판·안내 상자</span>
+    </div>
+  </header>
+  <div class="cols"></div>
+</main>
+<template id="screen">
+  <div class="screen">
+    <div class="hero">
+      <h3>좋아하는 크리에이터에게 선물을 보내요</h3>
+      <p>크리에이터가 승인한 선물만 배송합니다.</p>
+      <div class="btns"><button class="btn main">선물 보내기</button><button class="btn sub">둘러보기</button></div>
+    </div>
+    <div class="body">
+      <div class="side"><div class="cur">보낸 선물</div><div>받은 선물</div><div>팔로우</div></div>
+      <div class="mid">
+        <div class="row"><b>지금 할 일<span class="count">3</span></b></div>
+        <div class="chips"><span class="chip on">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
+        <div class="steps"><small>선물함 만들기 2/4 · 다음: 상자 크기 고르기</small><div class="dots"><span class="dot done"></span><span class="dot done"></span><span class="dot"></span><span class="dot"></span></div></div>
+        <div class="box"><strong>주소는 크리에이터에게만 보입니다</strong><span>다른 팬에게는 공개되지 않습니다.</span></div>
+      </div>
+      <div class="panel"><small>팔로우한 크리에이터</small><b>12</b></div>
+    </div>
+  </div>
+</template>
+<script>
+// 같은 화면을 두 번 쓰려고 템플릿으로 복사한다(시안 전용)
+const items = [
+  ["ga", "가. 상태 표시 = 주색 면 + 짙은 테두리", "뱃지·고른 칩은 옅은 하늘 면에 짙은 회색 테두리, 진행 막대 채운 칸은 짙은 회색입니다. 포인트색은 화면에서 「선물 보내기」 하나뿐이라 버튼이 가장 먼저 보입니다. 지금 사이트가 고른 칸 테두리에 쓰는 방식(짙은 회색 선)과 같습니다.", true],
+  ["na", "나. 상태 표시 = 포인트색", "뱃지·고른 칩·진행 막대를 버튼과 같은 짙은 하늘로 칠합니다. 색이 더 화사하지만, 포인트색이 버튼 말고도 세 군데 생겨 「포인트색은 최우선 버튼에만」(12-05 결정)과 부딪힙니다.", false],
+];
+const slot = document.querySelector(".cols"), tpl = document.getElementById("screen");
+const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return ((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2); };
+for (const [cls, name, what, rec] of items) {
+  const col = document.createElement("div"); col.className = "cand " + cls;
+  col.innerHTML = `<h2>${name}${rec ? ' <span class="tag">추천</span>' : ""}</h2><p class="what">${what}</p>`;
+  col.appendChild(tpl.content.cloneNode(true));
+  const f = document.createElement("p"); f.className = "facts"; col.appendChild(f);
+  slot.appendChild(col);
+  // 진행 막대 채운 칸이 흰 바탕과 구분되는 정도(3:1 기준)
+  const d = getComputedStyle(col.querySelector(".dot.done")).backgroundColor;
+  f.textContent = `실측 — 진행 막대 채운 칸 흰 바탕 대비 ${ratio(d, "rgb(255,255,255)")}:1`;
+}
+</script>
+</body>
+</html>
