@@ -38,8 +38,9 @@
 .fold[open] > .foldBody { animation: settings-fold-in 0.25s var(--ease-micro) both; }
 @keyframes settings-fold-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fold[open] > .foldBody { animation: none; } }
-/* 펼친 내용 — 면은 칸(.fold[open])이 칠한다. 제목 줄과 사이 선 없이 이어져 같은 칸으로 읽힌다(제목 줄 72 의 아래 여백이 위 여백을 맡는다) */
-.foldBody { display: grid; gap: var(--space-6); min-width: 0; padding: 0 var(--space-6) var(--space-8); }
+/* 펼친 내용 — 면은 칸(.fold[open])이 칠한다. 제목 줄과 사이 선 없이 이어져 같은 칸으로 읽힌다.
+   위 여백 16 — 0 이면 첫 소제목이 제목 줄 바로 밑에 붙어 제목 줄 마우스 올림 면(--gray-100)에 맞닿아 가려 보였다(2026-12-05 사용자 지적) */
+.foldBody { display: grid; gap: var(--space-6); min-width: 0; padding: var(--space-4) var(--space-6) var(--space-8); }
 .foldBody > * { min-width: 0; }
 
 /* 카카오톡 인증 알림 줄 — 접는 칸이 아니라 상태 줄 한 장(흰 카드 80). 연결 전은 줄 전체가 링크 */
@@ -120,7 +121,7 @@
   /* 시안 768 이하: 줄 안쪽 16 · 펼친 칸 0 16 24(2026-12-05) · 저장 줄은 폭 전체 + 저장이 위(design-prompt 2-21 2) */
   .group { gap: var(--space-6); }
   .fold > summary, .linkRow { padding-inline: var(--space-4); }
-  .foldBody { padding: 0 var(--space-4) var(--space-6); }
+  .foldBody { padding: var(--space-4) var(--space-4) var(--space-6); }
   .note { padding: var(--space-4); }
   .bar { flex-direction: column-reverse; align-items: stretch; padding: var(--space-3) var(--space-4); }
   .actions { flex-direction: column-reverse; }
