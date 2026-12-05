@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주색 다듬기 비교 시안 (2026-12-05)</title>
+<!-- 사용자 「너무 단색 느낌, 아무 색 찍은 느낌 — 주색을 다듬던가 효과를 다듬던가」.
+     지난 비교(primary-tone-20261202): 같은 하늘 위 밝게·아래 깊게(빛과 그늘)는 버튼에서 되돌림, 「하늘 → 물빛」은 BACKLOG 에 「나중에 해 보게」로 남김.
+     후보 값은 (가정) — 고르면 tokens.md 에 올린다. 보조색은 후보 라벤더로 고정해 두고 주색만 바꾼다. 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<link rel="stylesheet" href="/src/shared/ui/base.css">
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-8); }
+.head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+.head p { margin: 0 0 var(--space-2); color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 820px; }
+.cols { display: grid; gap: var(--space-10) var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 560px); justify-content: center; } }
+
+.cand { margin: 0; }
+.cand > h2 { margin: 0 0 var(--space-2); font-size: var(--fs-card); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.cand > p.what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 68px; }
+.tag { display: inline-flex; align-items: center; height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); font-size: var(--fs-badge); font-weight: 600; background: var(--primary-50); color: var(--ink); }
+.sws { display: flex; gap: 4px; }
+.sws i { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+
+.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); overflow: hidden; display: grid; }
+.hero { background: var(--c-hero); padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-3); }
+.hero h3 { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: var(--fs-page); letter-spacing: -0.02em; line-height: 1.35; }
+.hero p { margin: 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.btns { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.btn { height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); font-weight: 700; border: 0; font-family: inherit; color: var(--ink); }
+.btn.main { background: var(--c-btn); color: var(--on-brand); box-shadow: var(--c-btn-shadow); }
+.btn.main.hover { box-shadow: var(--c-btn-shadow-hover); }
+.btn.sub { background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); }
+.body { padding: var(--space-6); display: grid; grid-template-columns: 140px 1fr; gap: var(--space-6); }
+.side { display: grid; gap: var(--space-1); align-content: start; }
+.side div { padding: var(--space-2) var(--space-3); border-radius: 8px; font-size: var(--fs-small); font-weight: 600; }
+.side .cur { background: var(--c-50); }
+.main-col { display: grid; gap: var(--space-4); align-content: start; }
+.row b { font-size: var(--fs-body); }
+.count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-badge); font-weight: 700; margin-left: var(--space-2); background: var(--sec); color: var(--ink); }
+.chips { display: flex; gap: var(--space-2); }
+.chip { height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); background: var(--white); box-shadow: var(--hair); }
+.chip.on { font-weight: 700; box-shadow: none; background: var(--sec); }
+.box { border-radius: var(--r-btn); padding: var(--space-4); display: grid; gap: var(--space-1); background: var(--c-tint); box-shadow: inset 0 0 0 1px var(--c-tint-line); }
+.box strong { font-size: var(--fs-small); }
+.box span { font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.facts { margin: var(--space-3) 0 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.6; }
+
+/* 보조색은 고정(후보 라벤더). 주색 계열만 칸마다 바뀐다. 아래 값은 모두 (가정) */
+.cand { --sec: #8C85E0; }
+/* A 지금 — tokens.css 값 그대로 */
+.a { --c-btn: var(--primary); --c-btn-shadow: var(--btn-fill-shadow); --c-btn-shadow-hover: var(--btn-fill-shadow-hover);
+     --c-50: var(--primary-50); --c-tint: var(--tint); --c-tint-line: var(--tint-line); --c-hero: var(--grad-hero); }
+/* B 주색 다듬기 — 로고 하늘 #62B9FC 를 주색으로, 옅은 단계도 같은 색에서 뽑는다. 버튼은 지금처럼 한 색 */
+.b { --c-btn: #62B9FC; --c-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45); --c-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(98 185 252 / 0.45);
+     --c-50: #E3F2FE; --c-tint: #F2F9FF; --c-tint-line: #BBDEFB; --c-hero: linear-gradient(135deg, #D9EEFE 0%, #EEF0FF 100%); }
+/* C 효과 다듬기 — 색은 거의 그대로, 왼쪽 위 하늘 → 오른쪽 아래 물빛(보랏빛 파랑)으로 색이 옮겨 간다. BACKLOG 「하늘 → 물빛」 값 */
+.c { --c-btn: linear-gradient(135deg, #9AD7F3 0%, #8CC8F0 50%, #8EB7EC 100%); --c-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55); --c-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 4px 12px rgb(116 176 226 / 0.45);
+     --c-50: #E3EFFC; --c-tint: #F3F7FE; --c-tint-line: #C5D9F2;
+     --c-hero: radial-gradient(120% 140% at 100% 0%, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 45%), linear-gradient(135deg, #F0F8FF 0%, #E6EEFC 100%); }
+/* D 둘 다 — B 의 로고 하늘 + C 의 색 옮김. 첫 화면 판은 하늘빛과 라벤더빛이 양 끝에서 번진다 */
+.d { --c-btn: linear-gradient(135deg, #7CCBFD 0%, #62B9FC 50%, #6FA7F7 100%); --c-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 6px rgb(98 160 240 / 0.22); --c-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 6px 16px rgb(98 160 240 / 0.4);
+     --c-50: #E3F2FE; --c-tint: #F2F9FF; --c-tint-line: #BBDEFB;
+     --c-hero: radial-gradient(70% 90% at 0% 0%, rgb(98 185 252 / 0.30) 0%, rgb(98 185 252 / 0) 70%), radial-gradient(70% 90% at 100% 100%, rgb(140 133 224 / 0.22) 0%, rgb(140 133 224 / 0) 70%), #F6FAFF; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>주색 다듬기</h1>
+    <p>지금 주색 #89CFF0 은 색 이름표 「베이비 블루」의 표준 견본 값과 정확히 같습니다. 버튼은 이 한 색으로만 칠해져 있고, 로고 하늘(#62B9FC)과도 색이 다릅니다.</p>
+    <p>네 칸은 같은 화면이고 주색 계열(주 버튼·첫 화면 판·선택 메뉴·안내 상자)만 다릅니다. 개수 뱃지·고른 칩은 보조색 후보 라벤더로 고정했습니다. 버튼 둘째 칸은 마우스를 올린 모양입니다.</p>
+    <p>지난 12-02 비교에서 「같은 하늘 · 위 밝게 아래 깊게」는 버튼에서 되돌리셨기 때문에 이번 후보에는 넣지 않았습니다. 「하늘 → 물빛」은 그때 「나중에 해 보게 기억해 둬」로 남긴 것이라 C에 넣었습니다.</p>
+  </header>
+  <div class="cols"></div>
+</main>
+<template id="screen">
+  <div class="screen">
+    <div class="hero">
+      <h3>좋아하는 크리에이터에게 선물을 보내요</h3>
+      <p>크리에이터가 승인한 선물만 배송합니다.</p>
+      <div class="btns"><button class="btn main">선물 보내기</button><button class="btn main hover">선물 보내기</button><button class="btn sub">둘러보기</button></div>
+    </div>
+    <div class="body">
+      <div class="side"><div class="cur">보낸 선물</div><div>받은 선물</div><div>팔로우</div></div>
+      <div class="main-col">
+        <div class="row"><b>지금 할 일<span class="count">3</span></b></div>
+        <div class="chips"><span class="chip on">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
+        <div class="box"><strong>주소는 크리에이터에게만 보입니다</strong><span>다른 팬에게는 공개되지 않습니다.</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+// 같은 화면 조각을 네 번 쓰려고 템플릿으로 복사한다(시안 전용)
+const items = [
+  ["a", "A. 지금", "#89CFF0 한 색. 버튼·옅은 면·첫 화면 판이 모두 같은 하늘의 밝기 차이뿐이라 평평하게 보입니다.", ["#89CFF0", "#E0F2FE", "#F0F8FF"], ["#89CFF0"], false],
+  ["b", "B. 주색 다듬기 — 로고 하늘", "주색을 로고 하늘 #62B9FC 로 맞추고 옅은 단계도 같은 색에서 뽑았습니다. 색이 더 맑고 또렷해집니다. 버튼은 지금처럼 한 색이라 효과는 그대로입니다.", ["#62B9FC", "#E3F2FE", "#F2F9FF"], ["#62B9FC"], false],
+  ["c", "C. 효과 다듬기 — 하늘 → 물빛", "색은 거의 그대로 두고, 버튼이 왼쪽 위 하늘에서 오른쪽 아래 물빛(보랏빛 파랑)으로 옮겨 갑니다. 밝기가 아니라 색이 바뀌어 12-02의 「위 밝게 아래 깊게」와 다릅니다.", ["#9AD7F3", "#8CC8F0", "#8EB7EC"], ["#9AD7F3", "#8CC8F0", "#8EB7EC"], false],
+  ["d", "D. 둘 다 — 로고 하늘 + 물빛", "B의 로고 하늘에 C의 색 옮김을 더했습니다. 첫 화면 판은 하늘빛과 라벤더빛이 양 끝에서 번지고, 버튼 아래에 아주 옅은 하늘빛 그림자를 둡니다.", ["#7CCBFD", "#62B9FC", "#6FA7F7"], ["#7CCBFD", "#62B9FC", "#6FA7F7"], true],
+];
+const slot = document.querySelector(".cols");
+const tpl = document.getElementById("screen");
+const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+for (const [cls, name, what, sw, stops, rec] of items) {
+  const col = document.createElement("div");
+  col.className = "cand " + cls;
+  col.innerHTML = `<h2><span class="sws" aria-hidden="true">${sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${name}${rec ? ' <span class="tag">추천</span>' : ""}</h2><p class="what">${what}</p>`;
+  col.appendChild(tpl.content.cloneNode(true));
+  // 버튼 글자(#1F2937)와 버튼 면 색 중 가장 어두운 지점의 대비 — 4.5:1 이상이어야 한다
+  const worst = Math.min(...stops.map((s) => ratio("#1F2937", s)));
+  const f = document.createElement("p"); f.className = "facts";
+  f.textContent = `버튼 색 ${stops.join(" → ")} · 버튼 글자 대비(가장 낮은 곳) ${worst.toFixed(1)}:1`;
+  col.appendChild(f);
+  slot.appendChild(col);
+}
+</script>
+</body>
+</html>
