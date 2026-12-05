@@ -16,7 +16,7 @@ const CREATE_PATH = "/creator/revgift-boxes/new";
 function Arrow() {
   return (
     <svg className={s.arrow} viewBox="0 0 90 60" aria-hidden="true">
-      <path d="M9 39C25 13 52 13 78 29M68 18L78 29 64 32" />
+      <path d="M9 39C25 13 52 13 78 29M66 29L78 29 72 18" />
     </svg>
   );
 }
