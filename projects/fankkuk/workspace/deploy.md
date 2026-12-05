@@ -10,7 +10,7 @@ basis: 7ad3134c657e
 
 - 순서: 사용자 「푸쉬해」 → push 5692f1b8..0f345f2c(14커밋 — 이 작업 672c05be·0f345f2c, 나머지 12개는 다른 세션의 /fan-send·/pricing) → Vercel 운영(-xqne) Ready → 사용자가 운영 DB 에 20261205000040 적용(「했다」).
 - **앱이 DB 보다 먼저(의도)** — DB 가 먼저면 옛 앱이 새 거부 코드(FKV22)를 몰라 해당 주문의 결제 성공 주소가 오류 화면이 된다.
-- 운영 DB 읽기 전용 확인(`supabase db query --remote --read-only`): claim_payment plpgsql·FKV22·for share·identity_verified 있음 · resume_gift_payment FKV22 있음 · gift_payment_resumable 은 옛 정의 그대로(인증 조건 없음 — 의도). **기록표(migration list)에는 20261205000040 이 없다** — 함수는 적용됐고 기록만 빠짐. 다른 세션의 20261205000030 도 운영에 없다(그 세션 몫).
+- 운영 DB 읽기 전용 확인(`supabase db query --remote --read-only`): claim_payment plpgsql·FKV22·for share·identity_verified 있음 · resume_gift_payment FKV22 있음 · gift_payment_resumable 은 옛 정의 그대로(인증 조건 없음 — 의도). 기록표(migration list)에는 처음에 20261205000040 이 빠져 있었다(함수는 적용됨) → 사용자가 `migration repair --status applied 20261205000040` → 기록표에 있음 확인. 다른 세션의 20261205000030 도 운영에 없다(그 세션 몫).
 - 운영 확인: fankkuk.com/gifts/new?payment=unverified 200 · 「크리에이터의 채널 인증이 취소되어 결제되지 않았습니다」 1곳 · ?payment=constructor 200(안내 없음). 결제창을 거치는 흐름은 운영에서 돌리지 않았다.
 
 ## 2026-12-05 — 이용약관·개인정보처리방침 2026-12-05 판(시행 2026-12-12) 합침
