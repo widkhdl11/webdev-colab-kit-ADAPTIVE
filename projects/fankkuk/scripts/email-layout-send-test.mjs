@@ -4,8 +4,8 @@
 // 메일용 그림(public/images/email/)은 운영에 올라가 있다 — 사이트 주소(APP_ORIGIN, 없으면 https://fankkuk.com)에서 불러온다.
 // 출력에는 받는 주소·키를 찍지 않는다 — 결과(Resend 발송 id 또는 오류 코드)만.
 //
-// 실행(projects/fankkuk 에서) — 환경 파일을 넘기는 방법은 mail-send-test.mjs 머리 주석과 같다:
-//   node <환경 파일 옵션> scripts/email-layout-send-test.mjs <받을 이메일> [닉네임] [--only=welcome,approval_request] [--all]
+// 실행(projects/fankkuk 에서) — 환경 파일은 운영 RESEND_API_KEY 가 든 것(12-03 시험 발송 때 쓴 .env.prod-once):
+//   node --env-file=.env.prod-once scripts/email-layout-send-test.mjs <받을 이메일> [닉네임] [--only=welcome,approval_request] [--all]
 
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
