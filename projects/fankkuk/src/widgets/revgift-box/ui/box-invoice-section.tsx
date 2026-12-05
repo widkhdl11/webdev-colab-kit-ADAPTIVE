@@ -10,8 +10,8 @@ import s from "./revgift-box.module.css";
 
 // 명세서·결제 (revgift-box INV-GB9·GB13·GB16·GB17·GB18·GB19 · UX 명세 「4페이지」). 팬 줄마다 구간(대형 초과는 「개인접수」)·택배비·할증(제주·도서만)·서비스료·금액,
 // 착불로 받은 큰 상자 택배비, 합계. 팬 정보는 닉네임과 할증 구분뿐이다.
-// - 결제 요청: 결제 기한(명세서 + 72시간) · 결제하기
-// - 결제 기한 지남: 결제 기한 · 착불 반송 시각 한 줄 · 결제하기
+// - 결제 요청: 결제 기한(명세서 + 168시간 = 반송 시각) 한 줄 · 결제하기
+// - 결제 기한 지남: 기한이 지났지만 결제 승인 중이라 반송을 미룬 선물함뿐 — 확인 중 문장, 결제하기 없음(새 결제는 DB 가 거부)
 // - 결제 「승인 중」이 있으면 결제하기 대신 확인 중 문장(두 번 결제되지 않게)
 // - 발송 중·끝: 「결제했어요. 바로 발송합니다」 · 줄마다 진행 칸
 // - 착불 반송·반송됨: 「결제가 없어 착불로 돌려보냈어요」
@@ -68,8 +68,11 @@ export function BoxInvoiceSection({
   deliverySource: DeliveryStatusSource;
 }) {
   // INV-GB18 2026-12-05: 결제 기한은 반송 시각과 같은 하나다. 「결제 기한 지남」은 기한이 지났지만 결제 승인 중이라 반송을 미룬 선물함뿐이고, 이때 새 결제는 DB 가 거부한다 — 버튼을 두지 않는다
-  const payable = status === "invoiced";
+  // 기한이 지났는데 예약 작업이 아직 돌지 않아 결제 요청으로 남은 동안에도 버튼을 두지 않는다 — 눌러도 DB 가 거부한다(코드 리뷰 2026-12-05)
+  const pastDue = Date.parse(now) >= Date.parse(invoice.payDueAt);
+  const payable = status === "invoiced" && !pastDue;
   const waiting = status === "overdue";
+  const lapsing = status === "invoiced" && pastDue;
   const paid = status === "paid" || status === "done";
   const returned = status === "returning" || status === "returned";
   return (
@@ -142,6 +145,7 @@ export function BoxInvoiceSection({
           )}
         </>
       ) : null}
+      {lapsing ? <p role="status">결제 기한이 지나 선물을 착불로 돌려보냅니다.</p> : null}
       {waiting ? <p role="status">결제 기한이 지났습니다. 진행 중인 결제를 확인하고 있으며, 결제가 완료되지 않으면 선물을 착불로 돌려보냅니다.</p> : null}
       {paid ? <p role="status">결제했어요. 바로 발송합니다.</p> : null}
       {returned ? <p>결제가 없어 착불로 돌려보냈어요.</p> : null}

@@ -49,7 +49,7 @@ export type BoxInvoice = {
   serviceFeeKrw: number;
   cartonCodKrw: number;
   createdAt: string;
-  /** 결제 기한(명세서 발행 + 72시간, INV-GB18) · 착불 반송 시각(+ 168시간, INV-GB19) */
+  /** 결제 기한(INV-GB18)과 착불 반송 시각(INV-GB19) — 2026-12-05 부터 둘 다 명세서 발행 + 168시간 */
   payDueAt: string;
   returnAt: string;
   /** 결제사 승인을 기다리는 결제가 있다 — 결제 버튼 대신 「확인 중」 */

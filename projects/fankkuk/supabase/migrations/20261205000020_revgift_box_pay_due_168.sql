@@ -33,3 +33,10 @@ as $$
     'print_max', 3              -- INV-GB20 한 신청에 주소 열기 최대 3회(다시 출력 포함)
   )
 $$;
+
+-- 이미 「결제 기한 지남」인 선물함(옛 규칙으로 72시간에 바뀐 것)을 결제 요청으로 되돌린다 — 새 화면은 결제 기한 지남에 결제 버튼을 두지 않으므로,
+-- 168시간 전이면 결제할 수 있는데 길이 없어진다(2026-12-05 보안 리뷰). 새 규칙에서는 168시간 전에 결제 기한 지남이 생기지 않아 다시 돌려도 바뀌는 줄이 없다.
+update public.revgift_boxes
+set status = 'invoiced'
+where status = 'overdue'
+  and clock_timestamp() < invoiced_at + make_interval(hours => (public.revgift_box_rules() ->> 'unpaid_return_hours')::integer);
