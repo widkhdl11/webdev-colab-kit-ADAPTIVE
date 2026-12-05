@@ -222,9 +222,9 @@ export function BoxListPage({
             </section>
             <section className={s.sec} aria-labelledby="what-h">
               {explainHead("h2")}
-              <BoxStory />
+              <BoxStory level={3} />
+              <BoxDetail price={price} level={3} />
             </section>
-            <BoxDetail price={price} />
           </>
         )}
         <div className={s.endrow}>{createButton()}</div>

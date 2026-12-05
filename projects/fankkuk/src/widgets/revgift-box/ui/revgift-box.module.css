@@ -53,66 +53,42 @@
 .secH { font-family: var(--font-round); font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; letter-spacing: 0; }
 .endrow { display: flex; justify-content: flex-end; }
 
-/* 큰 흐름 그림 — 큰 상자 → 팬꾹 → 팬 세 갈래. 칸 폭 900 이상 가로, 아래는 세로(캡션은 그림 아래 12, 2-14) */
-.storyBox { container-type: inline-size; }
-.story { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "a" "ca" "ab" "b" "cb" "fv" "c" "cc"; padding: var(--panel-pad); border-radius: var(--r-panel); background: var(--surface-brand); box-shadow: inset 0 0 0 1px var(--tint-line); color: var(--gray-600); }
-.sA { grid-area: a; }
-.sB { grid-area: b; }
-.sC { grid-area: c; }
-.arrAb { grid-area: ab; }
-.capA { grid-area: ca; }
-.capB { grid-area: cb; }
-.capC { grid-area: cc; }
-.fanV { grid-area: fv; display: block; width: 100%; height: 96px; }
-.fanH { display: none; grid-area: fh; }
-.sPic { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 160px; padding-top: var(--space-6); border-radius: var(--r-icon); background: var(--white); box-shadow: inset 0 0 0 1px var(--tint-line); }
-.sB { padding-top: 0; }
-.sPic img { width: auto; height: auto; max-width: 45%; max-height: 96px; object-fit: contain; }
-.sB img { max-width: 70%; max-height: 112px; }
-.chipA { position: absolute; top: var(--space-2); left: var(--space-2); min-height: 24px; padding: 0 var(--space-3); font-size: var(--fs-badge); line-height: 1.2; background: var(--primary-50); font-weight: var(--fw-btn); }
-.arr { display: grid; place-items: center; color: var(--gray-600); }
-.arr svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.arrAb { height: 48px; }
-.arrAb svg { transform: rotate(90deg); }
-.fans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); align-self: center; margin: 0; padding: 0; list-style: none; }
-.fan { display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-height: 88px; padding: var(--space-2); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--tint-line); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); }
-.fan img { width: auto; height: 32px; }
-.sCap { margin-top: var(--space-3); color: var(--ink); }
-.sCap h3 { font-family: var(--font); font-size: var(--fs-card); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.4; }
-.sCap p { margin-top: var(--space-2); color: var(--sub); }
-@container (min-width: 900px) {
-  .story { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 96px minmax(0, 1fr); grid-template-rows: 192px auto; align-items: center; grid-template-areas: "a ab b fh c" "ca . cb . cc"; }
-  .arrAb { height: auto; }
-  .arrAb svg { transform: none; }
-  .fanV { display: none; }
-  .fanH { display: block; }
-  .fans { grid-template-columns: 1fr; gap: var(--space-3); }
-  .fan { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: var(--space-3); min-height: 52px; padding: 0 var(--space-3); }
-  .sCap { align-self: start; }
+/* 설명 구역 — 시안 fan-send-page-20261127 「A · 단계 그림」(2026-12-05 사용자 승인). 바깥 판 없이(50절) 그림·누가·단계 이름·설명이 한 묶음.
+   칸 폭 720 이상은 세 단계씩 두 줄(1~3 · 4~6 묶음마다 제목 줄과 아래 1px 선), 좁으면 한 열에 단계 사이 1px 선. */
+.explain { display: grid; gap: var(--space-12); container-type: inline-size; }
+.privacy { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--sub); font-size: var(--fs-small); }
+.privacy svg { flex: none; width: 16px; height: 16px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.egroup { min-width: 0; }
+.ehead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--gray-200); }
+.ehead > span { flex: none; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
+.eh { min-width: 0; font-family: var(--font-round); font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 1.5; letter-spacing: 0; word-break: keep-all; }
+.esteps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+.estep { min-width: 0; padding-bottom: var(--space-6); border-bottom: 1px solid var(--gray-200); }
+.estep:last-child { padding-bottom: 0; border-bottom: 0; }
+.eart { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 320px; height: 176px; margin: 0 auto; }
+.eart img { display: block; max-width: 100%; height: 100%; object-fit: contain; }
+.eshot { height: auto; max-width: none; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.eshot img { width: 100%; height: auto; aspect-ratio: 640 / 536; }
+.eshot:hover { outline: 1px solid var(--tint-line); outline-offset: 4px; }
+.eshot:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ecap { margin-top: var(--space-3); }
+.ewho { display: flex; align-items: center; gap: var(--space-2); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; }
+.num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--primary-50); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1; }
+.stH { margin-top: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.5; word-break: keep-all; }
+.stP { margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.ezoom { display: block; width: 100%; height: auto; }
+@container (min-width: 720px) {
+  .eh { font-size: var(--fs-card); line-height: 1.4; }
+  .esteps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+  .estep { padding-bottom: 0; border-bottom: 0; }
+  .ecap { margin-top: var(--space-4); }
 }
 
-/* 단계 글 목록 + 비용 — 흰 카드 한 장 */
-.detail { display: grid; gap: var(--space-8); padding: var(--card-pad); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); container-type: inline-size; }
-/* 2026-12-05 3열 격자(1·2·3 / 4·5·6 이 위아래로 붙어 순서가 안 읽힘, 사용자) → 한 단계 한 줄 목록. 줄 사이 1px 선.
-   좁은 칸 = 번호 | (누가·단계 이름 / 설명), 640 이상 = 번호 | 누가·단계 이름 280 | 설명 */
-.dsteps { display: grid; margin: 0; padding: 0; list-style: none; }
-.dstep { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: var(--space-4); align-items: start; padding: var(--space-4) 0; }
-.dstep + .dstep { border-top: 1px solid var(--line-on-white); }
-.dstep:first-child { padding-top: 0; }
-.dstep:last-child { padding-bottom: 0; }
-.dstep > .stP { grid-column: 2; }
-@container (min-width: 640px) {
-  .dstep { grid-template-columns: 24px minmax(0, 280px) minmax(0, 1fr); column-gap: var(--space-6); }
-  .dstep > .stP { grid-column: 3; margin-top: 0; padding-top: 30px; } /* 설명 첫 줄을 단계 이름 줄에 맞춘다 — 누가 줄 21 + 이름 위 8 + (이름 줄 24 − 설명 줄 21)/2 ≈ 30 */
-}
-.stHead { min-width: 0; }
-.who { color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; }
-.num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--primary-50); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1; }
-.stH { margin-top: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.5; }
-.stP { margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
-.cost { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; padding-top: var(--space-8); border-top: 1px solid var(--gray-200); }
+/* 비용 참고 안내사항 — 위 1px 선, 사실 3줄 + 상자 크기별 택배비 표 */
+.cost { display: grid; gap: var(--space-6); padding-top: var(--space-8); border-top: 1px solid var(--gray-200); container-type: inline-size; }
+.costBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 @container (min-width: 820px) {
-  .cost { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--space-8); }
+  .costBody { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--space-8); }
 }
 .costL { display: grid; gap: var(--space-4); margin: 0; }
 .costL dt { font-weight: var(--fw-bold); }
@@ -176,6 +152,3 @@
 @media (prefers-reduced-motion: reduce) {
   .bBody { transition: none; }
 }
-
-/* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
-.story, .detail { border: 0; border-bottom: 1px solid var(--gray-200); border-radius: 0; background: none; box-shadow: none; }
