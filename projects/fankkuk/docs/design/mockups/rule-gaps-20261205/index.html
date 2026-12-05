@@ -9,8 +9,13 @@
      공용 버튼은 실제 base.css 클래스(.btn·.btn--line·.btn--text·.btn--sm)를 그대로 불러 그렸다 — 「지금」의 글자 버튼은 운영 화면과 같은 모양이다.
      (확인 필요) 표시 문구는 사이트 동작으로 아직 확인하지 않은 사실이다(5-5). 서버는 projects/fankkuk 를 루트로 띄운다 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
-<link rel="stylesheet" href="/src/shared/ui/tokens.css">
-<link rel="stylesheet" href="/src/shared/ui/base.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/tokens.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/base.css">
+<!-- base.css 의 글꼴 주소(/fonts/…)는 사이트 기준이라 파일로 열면 못 찾는다 — 시안에서만 상대 경로로 다시 선언 -->
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("../../../../public/fonts/TmoneyRoundWindRegular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Tmoney Round Wind"; src: url("../../../../public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+</style>
 <style>
 @font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
 body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }

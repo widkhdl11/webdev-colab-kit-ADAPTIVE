@@ -319,17 +319,17 @@ describe("알림 링크 (INV-N9)", () => {
     for (const word of ["별빛", "블루투스", "RF", "추적", "전자"]) expect([word, b.text.includes(word) || b.subject.includes(word)]).toEqual([word, false]);
   });
 
-  it("INV-N21 (S12): 코드 없이 온 상자 알림 — 「팬꾹 주소 없이 보낸 상자가 있습니다」(용어집)와 「상자 확인하기」 링크(선물 상세)뿐, 꼭 가는 알림", () => {
+  it("INV-N21 (S12): 코드 없이 온 상자 알림 — 「6자리 코드가 입력되지 않은 건 … 배송이 일시 보류」 두 줄(2026-12-05 사용자 문구)과 「상자 확인하기」 링크(선물 상세)뿐, 꼭 가는 알림", () => {
     const b = buildNotificationBody(inputFor("box_no_code"));
-    expect(b.subject).toBe("[팬꾹] 팬꾹 주소 누락 안내");
+    expect(b.subject).toBe("[팬꾹] 배송 지연 안내 (주소 내 6자리 코드 누락)");
     expect(b.buttonLabel).toBe("상자 확인하기");
     expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
     // 선물 상세의 「지금 할 일」 칸(송장번호 입력 — action-center INV-J13)
     expect(new URL(b.link).hash).toBe("#todo");
     const lines = b.text.split("\n");
-    // 인사 · 문구 한 줄 · (빈 줄) · 링크 · (빈 줄) · 공통 꼬리말 · 꺼도 간다는 안내 — 주문번호 줄·도착일·기한 문장은 없다
-    expect(lines.slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "팬꾹 주소 없이 보낸 상자가 있습니다."]);
-    expect(lines[5]).toBe(b.link);
+    // 인사 · 문구 두 줄 · (빈 줄) · 링크 · (빈 줄) · 공통 꼬리말 · 꺼도 간다는 안내 — 주문번호 줄·도착일·기한 문장은 없다
+    expect(lines.slice(0, 4)).toEqual(["안녕하세요, 하루님.", "", "팬꾹으로 발송된 상자 중 받는 사람 주소에 6자리 코드가 입력되지 않은 건이 확인되어 배송이 일시 보류되었습니다.", "신속한 처리를 위해 발송 정보를 확인해 주세요."]);
+    expect(lines[6]).toBe(b.link);
     expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
     expect(b.text).not.toContain("주문번호");
     for (const word of ["송장", "택배", "CJ", "도착한", "크리에이터"]) expect([word, b.text.includes(word)]).toEqual([word, false]);
@@ -487,11 +487,11 @@ describe("역조공 받기 알림 (INV-N20 · reverse-gift INV-R12)", () => {
 });
 
 describe("팬꾹 주소 없이 보낸 상자 알림 — 크리에이터 (INV-N21 · 카드 d96 ③)", () => {
-  it("INV-N21: 몫 번호(RG-)를 가리키는 줄은 보낸 역조공 화면의 「내 상자 찾기」로 잇고, 본문은 같은 한 줄뿐", () => {
+  it("INV-N21: 몫 번호(RG-)를 가리키는 줄은 보낸 역조공 화면의 「내 상자 찾기」로 잇고, 본문은 같은 두 줄뿐", () => {
     const b = buildNotificationBody({ ...inputFor("box_no_code"), orderNo: "RG-7K3M90" });
     expect(new URL(b.link).pathname).toBe("/creator/revgifts");
     expect(b.buttonLabel).toBe("내 상자 찾기");
-    expect(b.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "팬꾹 주소 없이 보낸 상자가 있습니다."]);
+    expect(b.text.split("\n").slice(0, 4)).toEqual(["안녕하세요, 하루님.", "", "팬꾹으로 발송된 상자 중 받는 사람 주소에 6자리 코드가 입력되지 않은 건이 확인되어 배송이 일시 보류되었습니다.", "신속한 처리를 위해 발송 정보를 확인해 주세요."]);
     expect(b.text).not.toContain("RG-7K3M90");
     expect(b.text).not.toContain("수신 설정과 관계없이"); // 꼭 가는 알림이어도 메일 끝 줄은 같다(2026-12-03)
   });
