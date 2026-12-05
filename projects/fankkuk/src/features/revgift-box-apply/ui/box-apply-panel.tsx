@@ -336,14 +336,15 @@ export function BoxApplyPanel({
 
   if (box.myState === "preparing") {
     if (box.delivery) return <BoxDeliveryCard box={box} delivery={box.delivery} now={now} deliverySource={deliverySource} here={here} />;
-    return <p className={s.card}>선물이 준비되고 있어요.</p>;
+    return <p className={`${s.card} ${s.center}`}>선물이 준비되고 있어요.</p>;
   }
-  if (box.myState === "cancelled") return <p className={s.card}>선물함이 취소됐어요.</p>;
-  if (box.myState === "closed" || (!box.open && box.myState === "none")) return <p className={s.card}>이번 선물함은 마감됐어요.</p>;
+  // 결과 하나(와 버튼)만 있는 상태 카드는 글자·버튼 가운데(design-prompt 2-17 결과 카드) — 배송 단계 카드는 진행 상태라 그대로
+  if (box.myState === "cancelled") return <p className={`${s.card} ${s.center}`}>선물함이 취소됐어요.</p>;
+  if (box.myState === "closed" || (!box.open && box.myState === "none")) return <p className={`${s.card} ${s.center}`}>이번 선물함은 마감됐어요.</p>;
 
   if (box.viewer === "not_follower" && box.myState === "none") {
     return (
-      <div className={s.card}>
+      <div className={`${s.card} ${s.center}`}>
         <p>팔로우한 팬만 신청할 수 있습니다.</p>
         {followSlot}
       </div>
@@ -372,7 +373,7 @@ export function BoxApplyPanel({
   if (box.myState === "applied" || box.myState === "waitlisted") {
     return (
       <>
-        <div className={s.card}>
+        <div className={`${s.card} ${s.center}`}>
           <p className={s.done}>{box.myState === "waitlisted" && box.waitlistNo ? `대기 ${box.waitlistNo}번입니다.` : "신청했습니다."}</p>
           <div role="alert">{error ? <p className="err">{error}</p> : null}</div>
           <div>
@@ -380,7 +381,7 @@ export function BoxApplyPanel({
               신청 취소
             </button>
           </div>
-          <BottomSheet open={sheet} title="신청을 취소할까요?" busy={busy} onClose={() => setSheet(false)}>
+          <BottomSheet open={sheet} centered title="신청을 취소할까요?" busy={busy} onClose={() => setSheet(false)}>
             <div className={d.stack}>
               <p className={d.note}>이 신청에 입력한 받을 주소는 바로 삭제됩니다.</p>
               <div className={`${d.btns} ${d.two}`}>

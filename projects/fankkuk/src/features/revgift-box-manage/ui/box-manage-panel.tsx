@@ -334,6 +334,7 @@ export function BoxManageDialog({
       </StepDialog>
       <ConfirmDialog
         open={cancelAsk}
+        centered
         title="선물함을 취소할까요?"
         description="신청한 팬의 주소는 바로 삭제되고, 이 선물함으로는 선물을 보낼 수 없습니다."
         onCancel={() => setCancelAsk(false)}
@@ -419,6 +420,7 @@ export function BoxManagePanel({ box }: { box: MyBox }) {
 
       <BottomSheet
         open={sheet !== null}
+        centered
         title="선물함을 취소할까요?"
         busy={busy}
         onClose={() => {

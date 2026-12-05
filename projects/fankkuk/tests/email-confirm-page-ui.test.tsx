@@ -59,12 +59,12 @@ describe("이메일 확인 — 화면마다 제목 h1 하나", () => {
     expect(host.querySelector("button")?.textContent?.trim()).toBe("이메일 주소 확인");
   });
 
-  it("팬·크리에이터 모두 다른 설정 화면과 같은 880 틀(목록형 본문 틀)에 들어간다", async () => {
-    for (const role of ["fan", "creator"] as const) {
-      await renderAs({ role, userId: "u" });
+  it("팬·크리에이터·로그인 전 모두 없는 페이지 화면과 같은 단일 안내형 틀에 들어간다(design-prompt 6-4) — 설정 화면 880 틀이 아니다", async () => {
+    for (const viewer of [{ role: "fan", userId: "u" }, { role: "creator", userId: "u" }, null] as const) {
+      await renderAs(viewer);
       const main = host.querySelector("main") as HTMLElement;
-      expect(main.classList.contains("page-pane")).toBe(true);
-      expect(main.classList.contains("pane-form")).toBe(false);
+      expect(main.hasAttribute("data-status-page")).toBe(true);
+      expect(main.classList.contains("page-pane")).toBe(false);
     }
   });
 

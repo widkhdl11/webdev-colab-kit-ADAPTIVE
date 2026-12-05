@@ -70,9 +70,10 @@ function CheckIcon() {
 }
 
 /** kakao_done 카드 — 완료 상자 · 「다음」 하나(이전 없음, 계정이 생겼다). 로그인된 가입 라우트(/signup/creator?step=3)가 그린다 */
+// 입력칸이 사라지고 결과 하나만 남은 카드이고 정보 줄(라벨+값)이 없어 글을 가운데, 체크 아이콘은 글 위(design-prompt 2-17, 2026-12-05). 「다음」은 이미 카드 폭 전체
 export function KakaoDoneCard({ doneHref }: { doneHref: string }) {
   return (
-    <div className="card">
+    <div className={`card ${s.result}`}>
       <section className={s.step} aria-labelledby="kakao-done-h">
         <h2 className={`t-card ${s.focusable}`} id="kakao-done-h" tabIndex={-1}>
           카카오톡 인증 알림 연결

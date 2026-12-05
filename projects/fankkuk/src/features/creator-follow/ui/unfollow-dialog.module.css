@@ -6,4 +6,4 @@
 .desc { margin: 0; color: var(--gray-600); }
 .actions { display: flex; gap: var(--space-2); width: 100%; padding-top: var(--space-2); }
 .actions > :global(.btn) { flex: 1 1 0; }
-@media (max-width: 480px) { .actions { flex-direction: column-reverse; } }
+/* 휴대폰에서도 반씩 가로로 둔다 — primary(계속 팔로우) 오른쪽(design-prompt 2-21 의 6, 2026-12-05) */

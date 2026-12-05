@@ -147,6 +147,9 @@
 .text-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .connected { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--r-btn); background: var(--success-soft); color: var(--success); font-weight: var(--fw-btn); }
 .connected svg { flex-shrink: 0; }
+/* 연결 완료 카드(kakao_done) — 결과 하나만 남은 카드라 글 가운데, 체크 아이콘은 글 위(design-prompt 2-17) */
+.result .step { text-align: center; }
+.result .connected { flex-direction: column; gap: var(--space-2); }
 .bubble { width: 24px; height: 24px; color: var(--kakao-ink); }
 .step-actions :global(.btn--kakao) { gap: 8px; }
 .down-box { margin-bottom: 24px; } /* 장애 대비 길(kakao_down) 안내 상자 — 설명 아래, 휴대폰 번호 칸 위 */

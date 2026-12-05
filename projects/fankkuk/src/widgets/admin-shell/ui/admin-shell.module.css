@@ -41,6 +41,8 @@
 }
 @media (max-width: 1023px) {
   .side, .main { display: none; }
-  .pcOnly { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 100vh; padding: 32px; text-align: center; }
-  .pcOnly h1 { font-size: 22px; font-weight: 800; }
+  /* 단일 안내형 — 없는 페이지 화면(widgets/status-page)과 같은 값: 폭 --col-auth, 가로·세로 가운데, 글자 가운데, 제목 --fs-page(design-prompt 6-4 · 검토 59) */
+  .pcOnly { display: grid; justify-items: center; align-content: center; gap: var(--space-4); max-width: var(--col-auth); min-height: 100vh; margin: 0 auto; padding: var(--space-16) var(--gutter); font-size: var(--fs-body); text-align: center; }
+  .pcOnly h1 { margin: var(--space-2) 0 0; font-size: var(--fs-page); line-height: 1.3; letter-spacing: var(--ls-title); }
+  .pcOnly p { margin: 0; }
 }

@@ -19,6 +19,9 @@
 /* 연결 완료 */
 .connected { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--r-btn); background: var(--success-soft); color: var(--success); font-weight: var(--fw-btn); }
 .connected svg { flex-shrink: 0; }
+/* 연결됨 카드 — 결과 하나만 남은 카드라 글 가운데, 체크 아이콘은 글 위(design-prompt 2-17) */
+.result .step { text-align: center; }
+.result .connected { flex-direction: column; gap: var(--space-2); }
 
 /* 아래 버튼 줄 — 넓은 폭: 이전 · 나중에 하기(남은 폭) · 요청. 좁은 폭: 요청이 맨 위, 나머지는 아래로 한 줄씩. 연결 완료는 버튼 하나가 줄을 꽉 채운다 */
 .actions { display: grid; gap: 12px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--gray-200); }

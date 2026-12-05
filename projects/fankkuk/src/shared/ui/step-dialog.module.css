@@ -43,6 +43,10 @@
 .small[open] { display: grid; gap: var(--space-4); }
 .desc { color: var(--sub); }
 .smallFoot { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+/* 짧은 확인 창(design-prompt 2-17 · 2-21 의 6) — 글자 가운데, 버튼은 폭 전체를 같은 폭으로 나눠 가로로(primary 는 부르는 쪽이 마지막에 둔다 = 오른쪽) */
+.centered { text-align: center; }
+.centered .smallFoot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.centered .smallFoot > :global(.btn) { width: 100%; justify-content: center; }
 
 /* 휴대폰: 화면 전체를 덮는 시트, 주요 버튼 폭 전체(8-1), 안전 영역(8-13) */
 @media (max-width: 768px) {

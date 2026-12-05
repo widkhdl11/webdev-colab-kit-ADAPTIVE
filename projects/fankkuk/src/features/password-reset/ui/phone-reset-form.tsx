@@ -181,9 +181,11 @@ export function PhoneResetForm({ onDone }: { onDone?: () => void }) {
       </p>
     ) : null;
 
+  // 입력칸이 모두 사라지고 결과 하나만 남은 세 상태(완료·이용 불가·확인 시간 지남)는 묶음 전체를 가운데 축에 두고 「!」 원은 글 위에(design-prompt 2-17 · 6-4 좁은 폼형).
+  // 입력 단계에서 칸과 함께 뜨는 오류 상자는 그 카드 정렬(왼쪽) 그대로다
   if (stage === "done") {
     return (
-      <div className="form">
+      <div className={`form ${s.result}`}>
         <div className={`okmsg ${s.done}`} role="status">
           <p className={s.strong}>비밀번호를 바꿨습니다.</p>
           <p>
@@ -199,7 +201,7 @@ export function PhoneResetForm({ onDone }: { onDone?: () => void }) {
 
   if (stage === "closed") {
     return (
-      <div className="form">
+      <div className={`form ${s.result}`}>
         {box}
         <p className={s.sub}>
           <a ref={mailRef} className={`nw ${s.link} ${s.alone}`} href={`mailto:${SITE_INFO.supportEmail}`}>
@@ -212,7 +214,7 @@ export function PhoneResetForm({ onDone }: { onDone?: () => void }) {
 
   if (stage === "expired") {
     return (
-      <div className="form">
+      <div className={`form ${s.result}`}>
         {box}
         <button className="btn btn--block" type="button" ref={restartRef} onClick={restart}>
           처음부터

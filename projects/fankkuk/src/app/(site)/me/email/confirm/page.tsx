@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { ConfirmEmailPanel, ConfirmEmailSignInNotice } from "@/features/email-confirm/ui/confirm-email-panel";
-import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+import { StatusFrame } from "@/widgets/status-page/ui/status-page";
 
 export const dynamic = "force-dynamic";
 
@@ -20,21 +20,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <>
       <SiteHeader {...header} />
-      {viewer ? (
-        // 로그인한 계정은 역할과 상관없이 다른 설정 화면과 같은 880 틀(왼쪽 시작선). 제목 h1 은 패널이 하나만 그린다.
-        // 링크의 계정과 맞는지는 서버가 가린다
-        <MyShell width="list">
-          <ConfirmEmailPanel token={token} />
-        </MyShell>
-      ) : (
-        <main id="main" className="page-centered">
-          <div>
-            <div className="col">
-              <ConfirmEmailSignInNotice loginHref="/login" />
-            </div>
-          </div>
-        </main>
-      )}
+      {/* 단일 안내형(design-prompt 6-4) — 없는 페이지 화면과 같은 틀(폭 480, 가로·세로 가운데, 글자 가운데). 로그인한 화면은 사이드바를 뺀 본문 영역 가운데.
+          제목 h1 은 패널이 하나만 그린다. 링크의 계정과 맞는지는 서버가 가린다 */}
+      <StatusFrame>{viewer ? <ConfirmEmailPanel token={token} /> : <ConfirmEmailSignInNotice loginHref="/login" />}</StatusFrame>
       <SiteFooter />
     </>
   );

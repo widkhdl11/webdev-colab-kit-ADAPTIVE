@@ -22,3 +22,7 @@
 .strong { font-weight: var(--fw-bold); }
 /* 「이용할 수 없음」의 문장 밖 혼자 놓인 메일 링크 — 누를 칸 44(문장 속 링크만 예외) */
 .alone { display: inline-flex; align-items: center; min-height: 44px; }
+/* 결과만 남은 상태(완료·이용 불가·확인 시간 지남) — 글·메일 줄·버튼을 한 가운데 축에, 「!」 원은 글 위(design-prompt 2-17, 2026-12-05) */
+.result { text-align: center; }
+.result .alert { flex-direction: column; align-items: center; gap: var(--space-2); }
+.result .done { justify-items: center; }

@@ -103,7 +103,7 @@ export function WithdrawSelfPanel({ role, onLoginExpired, flat = false }: { role
           탈퇴
         </button>
       </div>
-      <ConfirmDialog open={asking} title="탈퇴할까요?" description="탈퇴하면 되돌릴 수 없습니다." onCancel={() => !busy && setAsking(false)}>
+      <ConfirmDialog open={asking} centered title="탈퇴할까요?" description="탈퇴하면 되돌릴 수 없습니다." onCancel={() => !busy && setAsking(false)}>
         <button className="btn btn--line" type="button" disabled={busy} onClick={() => setAsking(false)}>
           닫기
         </button>

@@ -5,6 +5,8 @@
    버튼은 btn--wide(PC 최소 240, 휴대폰 폭 전체 — design-prompt 8-1). 버튼만 줄이고 카드를 720 으로 두면 빈 카드가 남고(2026-11-10),
    카드·버튼을 내용 폭까지 줄이면 너무 작다(같은 날 사용자) */
 .notice { width: 100%; max-width: 480px; margin-inline: auto; padding: var(--space-12) var(--space-10); gap: var(--space-6); justify-items: center; text-align: center; }
+/* 결과 하나(와 버튼)만 남은 상태 카드(준비 중·취소·마감·팔로우 필요·신청했습니다) — 폭은 그대로, 글·버튼을 가운데 축에(design-prompt 2-17 결과 카드 · 2-21 의 8) */
+.center { justify-items: center; text-align: center; }
 .secH { font-family: var(--font); font-size: var(--fs-card); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.4; }
 .done { font-size: var(--fs-card); font-weight: var(--fw-bold); line-height: 1.4; }
 /* 「도착했어요(예상)」 — 받았어요 없이 날짜로 짐작한 도착은 흐린 글(delivery-status INV-DS2) */

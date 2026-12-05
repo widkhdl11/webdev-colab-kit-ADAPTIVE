@@ -383,7 +383,7 @@ export function ApprovalWindow({
         ) : null}
 
         {done ? (
-          <div className={d.stack} role="status">
+          <div className={`${d.stack} ${d.result}`} role="status">
             <p className={d.done}>
               <CheckIcon />
               {step === "approved" ? "승인됨" : "거절 완료"}

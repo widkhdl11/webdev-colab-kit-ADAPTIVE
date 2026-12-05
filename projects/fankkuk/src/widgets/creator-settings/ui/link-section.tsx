@@ -129,7 +129,7 @@ export function LinkSection({
         {/* 사진 안내 줄은 두지 않는다 — 배경 사진은 꾸미기 탭(2026-12-03 채널 탭에서 옮김), 프로필 사진은 프로필 탭. 2026-11-13 리뷰: 명세에 없는 설명 줄 */}
       </div>
 
-      <BottomSheet open={confirming} title={`${linkText(normalizeHandle(draft) || "…")} 로 정할까요?`} onClose={() => setConfirming(false)}>
+      <BottomSheet open={confirming} centered title={`${linkText(normalizeHandle(draft) || "…")} 로 정할까요?`} onClose={() => setConfirming(false)}>
         <p>설정 후 {HANDLE_LOCK_DAYS}일 동안 변경할 수 없습니다.</p>
         <p className={`t-meta ${s.sheetSub}`}>
           {handle ? `기존 주소(${linkText(handle)})로 접속하면 ${HANDLE_RETIRE_DAYS}일 동안 새 주소로 자동 연결됩니다.` : "공유하기 전 주소의 철자를 확인해 주세요."}

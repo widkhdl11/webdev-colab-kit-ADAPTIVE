@@ -198,9 +198,10 @@ export function SignatureLinkPanel({ creatorId, sealingKeyPem, initialPhone = ""
       </p>
     ) : null;
 
+  // 연결됨 — 입력칸이 사라지고 결과 하나만 남은 카드, 정보 줄(라벨+값)이 없어 글 가운데·체크 아이콘은 글 위(design-prompt 2-17, 2026-12-05). 버튼은 이미 카드 폭 전체
   if (phase === "done") {
     return (
-      <div className="card">
+      <div className={`card ${s.result}`}>
         <section className={s.step} aria-labelledby={f("h")}>
           <h2 className="t-card" id={f("h")}>
             카카오톡 인증 알림 연결

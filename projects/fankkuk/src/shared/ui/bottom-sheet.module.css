@@ -8,6 +8,9 @@
 .meta { margin-top: var(--space-1); }
 .close { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); cursor: pointer; } /* 시안 .dlg-x — 면 없음, 눌렀을 때만 옅은 면 */
 .close:hover { background: var(--gray-50); }
+/* 가운데 창(design-prompt 2-17) — 글자 가운데. 제목 칸 왼쪽에 닫기 버튼(44)과 사이 간격(12)만큼 비워 제목이 창 가운데 축에 오게 한다 */
+.centered .body { text-align: center; }
+.centered .head > div { flex: 1 1 auto; min-width: 0; padding-left: calc(44px + var(--space-3)); }
 
 @media (min-width: 768px) {
   .sheet { inset: 0; margin: auto; max-width: 480px; height: fit-content; border-radius: var(--r-panel); }

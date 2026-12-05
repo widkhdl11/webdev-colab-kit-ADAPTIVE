@@ -192,17 +192,22 @@ export function StepDialog({
   );
 }
 
-/** 작은 확인 창 — 제목 → 본문 → 버튼(8-7). 「입력한 내용을 지울까요?」·「선물함을 취소할까요?」 */
+/** 작은 확인 창 — 제목 → 본문 → 버튼(8-7). 「입력한 내용을 지울까요?」·「선물함을 취소할까요?」
+ *  centered: 2-17 조건(입력칸·체크박스·정보 줄 없음, 390 폭 본문 3줄 이하)을 만족하는 팬·크리에이터 창 — 글자 가운데, 버튼은 폭 전체를 반씩(primary 오른쪽, design-prompt 2-21 의 6).
+ *  조건을 넘는 창(정보 줄이 붙은 「입력한 내용을 지울까요?」)은 기본값 그대로 버튼 오른쪽(2-21 의 5) */
 export function ConfirmDialog({
   open,
   title,
   description,
+  centered = false,
   children,
   onCancel,
 }: {
   open: boolean;
   title: ReactNode;
   description?: ReactNode;
+  /** 글자 가운데 · 버튼 폭 전체(2-17 조건을 만족하는 짧은 확인 창) */
+  centered?: boolean;
   /** 버튼 줄(왼쪽부터) */
   children: ReactNode;
   /** Esc·바깥 누름 — 창을 그대로 두는 쪽(「계속 …」) */
@@ -221,7 +226,7 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       role="alertdialog"
-      className={m.small}
+      className={centered ? `${m.small} ${m.centered}` : m.small}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onCancel={(e) => {

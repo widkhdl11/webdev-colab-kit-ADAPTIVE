@@ -257,7 +257,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
   );
 
   const withdrawSheet = (
-    <BottomSheet open={withdrawing} title="인증 요청을 취소할까요?" onClose={() => setWithdrawing(false)}>
+    <BottomSheet open={withdrawing} centered title="인증 요청을 취소할까요?" onClose={() => setWithdrawing(false)}>
       <p>취소한 요청은 복구할 수 없습니다. 취소 후에는 다른 사람도 이 채널로 채널 인증을 요청할 수 있습니다.</p>
       <div role="status" className={s.status}>{withdrawing ? <NoteLine note={note} /> : null}</div>
       <div className={s["sheet-btns"]}>
@@ -632,7 +632,7 @@ function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: str
         로그인 아이디와 다르게 정해 주세요. 만든 뒤 {HANDLE_LOCK_DAYS}일 동안은 변경할 수 없습니다.
       </p>
 
-      <BottomSheet open={confirming} title={`${linkText(value || "…")}로 정할까요?`} onClose={() => setConfirming(false)}>
+      <BottomSheet open={confirming} centered title={`${linkText(value || "…")}로 정할까요?`} onClose={() => setConfirming(false)}>
         <p>설정 후 {HANDLE_LOCK_DAYS}일 동안 변경할 수 없습니다.</p>
         <p className={s.hint}>공유하기 전 주소의 철자를 확인해 주세요.</p>
         <div className={s["sheet-btns"]}>

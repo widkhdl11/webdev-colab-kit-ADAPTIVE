@@ -31,6 +31,9 @@ const SCRIPT = `(function () {
   });
 })();`;
 
+// 안내 묶음은 없는 페이지 화면(widgets/status-page)과 같은 폭·정렬이다: 폭 480(--col-auth), 좌우 여백 24·휴대폰 16(--gutter), 가로·세로 가운데, 글자 가운데
+// (design-prompt 6-4 단일 안내형 · 검토 59). 토큰 파일을 부르면 바깥 리소스가 되므로 값을 그대로 적고, 글꼴은 시스템 글꼴 그대로 둔다(INV-K5).
+
 /** 링크 페이지 한 장. 토큰은 본문에 넣지 않는다 — 스크립트가 주소에서 읽는다. */
 export function linkLoginPageHtml(): string {
   return `<!doctype html>
@@ -41,7 +44,7 @@ export function linkLoginPageHtml(): string {
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>팬꾹 로그인</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:16px;color:#1f1f1f;background:#fff}</style>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:16px;color:#1f1f1f;background:#fff}main{box-sizing:border-box;width:100%;max-width:480px;padding:0 24px;text-align:center}@media (max-width:767px){main{padding:0 16px}}</style>
 </head>
 <body>
 <main><p role="status">${TEXT}</p></main>

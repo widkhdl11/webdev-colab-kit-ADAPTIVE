@@ -90,7 +90,7 @@ export function FindSentBox({
 
   if (result?.kind === "ok") {
     return (
-      <div ref={resultRef} tabIndex={-1} className={d.stack} role="status">
+      <div ref={resultRef} tabIndex={-1} className={`${d.stack} ${d.result}`} role="status">
         <p className={d.done}>
           <svg data-icon="line" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle data-duo="" cx="12" cy="12" r="10" />

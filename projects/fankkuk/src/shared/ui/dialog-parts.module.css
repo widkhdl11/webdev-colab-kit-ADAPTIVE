@@ -14,6 +14,9 @@
 .q { font-size: var(--fs-card); line-height: 1.4; font-weight: var(--fw-bold); }
 .note { color: var(--gray-600); }
 .done { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-card); line-height: 1.4; font-weight: var(--fw-bold); }
+/* 결과 카드(결과 하나와 버튼, design-prompt 2-17 · 2-21 의 8) — 글자 가운데, 아이콘 줄도 가운데 축. 버튼 줄(.btns)은 이미 폭 전체 */
+.result { text-align: center; }
+.result .done { justify-content: center; }
 .done svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .help { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--gray-200); }
 .help p { color: var(--gray-600); }

@@ -217,7 +217,9 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
       </section>
 
       {stage !== "waiting" ? (
-        <section className={stage === "accepted" ? `part part--soft ${s.result}` : `part ${s.result}`} aria-labelledby="rv-result-title">
+        // 수락 완료는 다음에 일어날 일(단계 줄)이 붙은 완료·결과형이라 왼쪽. 나머지 결과(거절·만료·배송 시작·반송·처분·취소)는 결과 하나와 버튼뿐인 결과 카드라
+        // 글자·버튼을 한 가운데 축에 두고, 버튼 둘은 primary 를 오른쪽(휴대폰은 위)에 둔다(design-prompt 2-16 · 2-17 · 2-21 의 8)
+        <section className={stage === "accepted" ? `part part--soft ${s.result}` : `part ${s.result} ${s.centered}`} aria-labelledby="rv-result-title">
           {stage === "accepted" ? (
             <>
               <h2 className={`t-title ${s.focusable}`} id="rv-result-title" ref={resultTitle} tabIndex={-1}>
@@ -248,14 +250,25 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
               {resultBody(stage, creatorName) !== null && <p className={`t-lead t-desc ${s.desc}`}>{resultBody(stage, creatorName)}</p>}
             </>
           )}
-          <div className={`btnrow ${s.links}`}>
-            <Link className="btn" href="/me/revgifts">
-              받은 선물 보기
-            </Link>
-            <Link className="btn btn--line" href={FAN_HOME}>
-              메인으로
-            </Link>
-          </div>
+          {stage === "accepted" ? (
+            <div className={`btnrow ${s.links}`}>
+              <Link className="btn" href="/me/revgifts">
+                받은 선물 보기
+              </Link>
+              <Link className="btn btn--line" href={FAN_HOME}>
+                메인으로
+              </Link>
+            </div>
+          ) : (
+            <div className={`btnrow ${s.links}`}>
+              <Link className="btn btn--line" href={FAN_HOME}>
+                메인으로
+              </Link>
+              <Link className="btn" href="/me/revgifts">
+                받은 선물 보기
+              </Link>
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -301,7 +314,7 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
         {props.children}
       </div>
 
-      <BottomSheet open={sheetOpen} title={`${creatorName}님의 선물을 거절할까요?`} onClose={() => setSheetOpen(false)}>
+      <BottomSheet open={sheetOpen} centered title={`${creatorName}님의 선물을 거절할까요?`} onClose={() => setSheetOpen(false)}>
         <p className="t-desc">거절 사유는 {creatorName}님에게 공개되지 않습니다. 거절 후에는 다시 수락할 수 없습니다.</p>
         <div className={s["sheet-btns"]}>
           <button className="btn btn--line" type="button" onClick={() => setSheetOpen(false)}>
