@@ -527,6 +527,8 @@ function RequestForm({
               }}
               onChange={(e) => {
                 setUrl(e.target.value);
+                // 칸을 비우면 처음처럼 — 새 주소를 치는 중간에는 오류를 숨긴다(다음에 칸을 떠날 때 다시 판별)
+                if (e.target.value.trim() === "") setTouched(false);
                 onClearNote();
               }}
             />
@@ -589,7 +591,9 @@ function RequestForm({
         </div>
       </div>
       <BottomSheet open={zoom} wide title="링크 등록 예시" onClose={() => setZoom(false)}>
-        <img className={s.zoomImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} />
+        <div className={s.zoomScroll} tabIndex={0} role="region" aria-label="확대한 예시 그림">
+          <img className={s.zoomImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} />
+        </div>
         <p className={s.capSub}>한 곳에만 올리셔도 됩니다. 이해를 돕기 위한 가상 채널 예시입니다.</p>
       </BottomSheet>
     </>

@@ -212,6 +212,14 @@ describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", ()
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(host.textContent).not.toContain(FANKKUK);
     expect(errText()).toContain("지원하지 않는 플랫폼입니다.");
+
+    // 칸을 비우면 처음처럼 — 새 주소를 치는 중간에는 다시 숨기고, 칸을 떠나면 다시 판별한다
+    setValue("");
+    setValue("https://fankkuk.com/x");
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect(host.textContent).not.toContain(FANKKUK);
+    blur();
+    expect(errText()).toContain(FANKKUK);
   });
 
   it("INV-V22: 채널 인증 전·확인 중이면 안내에 「선물을 받을 수 있는」 조건이 있다 — 인증 완료면 없다(2026-12-04 사용자 「인증을 해야 선물을 받을 수 있다는 문구도 빠졌는데」)", () => {
