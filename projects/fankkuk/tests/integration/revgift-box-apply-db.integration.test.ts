@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { BOX_CAPACITY_MAX, BOX_DESCRIPTION_MAX, BOX_NAME_MAX } from "@/entities/revgift-box/model/box-rules";
+import { BOX_CAPACITY_MAX, BOX_DESCRIPTION_MAX, BOX_NAME_MAX, BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { adminClient, anonClient, deleteTestFollows, followForTest, holdRowLock, psql, signedInClient } from "./helpers";
 import { PROFILE, sampleEnvelope } from "./revgift-helpers";
 
@@ -14,7 +14,7 @@ import { PROFILE, sampleEnvelope } from "./revgift-helpers";
 const HARU_CREATOR = "00000000-0000-4000-b000-000000000001";
 const MOMO_CREATOR = "00000000-0000-4000-b000-000000000002";
 
-type Rules = { capacity_max: number; name_max: number; description_max: number };
+type Rules = { capacity_max: number; name_max: number; description_max: number; pay_due_hours: number; unpaid_return_hours: number };
 let rules: Rules;
 let haru: SupabaseClient;
 let momo: SupabaseClient;
@@ -107,6 +107,11 @@ describe("INV-GB3: 선물함은 크리에이터만 자기 이름으로 — 이�
     expect(Number(psql(`select count(*) from public.revgift_boxes where creator_id = '${HARU_CREATOR}'`))).toBe(1);
     // 화면 입력 칸의 한도는 DB 규칙 함수와 같다
     expect([BOX_NAME_MAX, BOX_CAPACITY_MAX, BOX_DESCRIPTION_MAX]).toEqual([rules.name_max, rules.capacity_max, rules.description_max]);
+  });
+
+  it("INV-GB18·GB19: 소개 문구의 결제 기한(일)은 규칙 함수의 결제 기한·착불 반송 시각과 같다", () => {
+    expect(BOX_PAY_DUE_DAYS * 24).toBe(rules.pay_due_hours);
+    expect(BOX_PAY_DUE_DAYS * 24).toBe(rules.unpaid_return_hours);
   });
 
   it("간단한 설명(선택): 앞뒤 공백을 빼고 저장, 빈 값·안 보냄은 null. 한도+1·줄바꿈·보이지 않는 글자는 22023, 팬덤 이름과 같은 필터는 P0087~89", async () => {

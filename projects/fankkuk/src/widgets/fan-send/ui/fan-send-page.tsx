@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowButton } from "@/shared/ui/arrow-button";
+import { SURCHARGE_REGION_NAME } from "@/entities/address/model/surcharge-region";
+import { BOX_CAPACITY_MAX, BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { ScreenApply, ScreenBoxList, ScreenTiers } from "./fan-send-screens";
 import s from "./fan-send.module.css";
@@ -10,7 +12,8 @@ import s from "./fan-send.module.css";
 //  - 결제 기한: 시안 「72시간 안에 · 168시간까지 없으면 반송」 → 「명세서를 받은 뒤 7일 안에 · 지나면 착불 반송」(revgift-box INV-GB18, 2026-12-05 운영 반영)
 //  - FAQ 「닉네임이 맞지 않으면 발송 전에 확인을 요청합니다」는 스펙에 없는 처리라 뺐다(화면 문구 규칙 9)
 //  - 시안의 자체 헤더·하단 대신 사이트 공통 헤더·하단을 쓴다(page.tsx). 시안 하단의 「이전 시안과 비교」·검토용 안내 줄은 옮기지 않았다
-// 크기 구간 표는 box-tiers 상수에서 그린다 — 구간 경계를 바꾸면 이 표도 같이 바뀐다.
+// 크기 구간 표는 box-tiers 상수에서, 받을 인원 한도·결제 기한 일수는 box-rules 상수에서 그린다 — 규칙 값을 바꾸면 문구도 같이 바뀐다.
+// 구역 주소(#process·#packing·#delivery·#cost·#faq)는 고객센터 답변·다른 글에서 링크할 자리다(UX 명세 fan-send 「적용한 규칙」).
 
 const CREATE_PATH = "/creator/revgift-boxes/new";
 
@@ -32,11 +35,15 @@ function Arrow({ shape = "diagonal" }: { shape?: keyof typeof ARROW_PATH }) {
 
 const FAQ: readonly { q: string; a: string }[] = [
   { q: "누가 선물함을 만들 수 있나요?", a: "크리에이터 계정으로 만들 수 있습니다. 팬은 해당 크리에이터를 팔로우한 뒤 신청합니다." },
-  { q: "팬의 주소를 따로 받아야 하나요?", a: "팬이 신청하면서 받을 주소를 직접 입력합니다. 크리에이터에게 팬의 주소·실명·전화번호는 보이지 않습니다." },
+  {
+    q: "팬의 주소를 따로 받아야 하나요?",
+    // 크리에이터에게 보이는 예외는 명세서 팬 줄의 할증 구분 하나다(revgift-box INV-GB9·GB17).
+    a: `팬이 신청하면서 받을 주소를 직접 입력합니다. 크리에이터에게 팬의 주소·실명·전화번호는 보이지 않습니다. 제주·도서 지역은 추가 요금이 있어 명세서에 「${SURCHARGE_REGION_NAME.jeju}」 또는 「${SURCHARGE_REGION_NAME.island}」만 표시됩니다.`,
+  },
   { q: "공개 범위는 어떻게 정하나요?", a: "공개 선물함은 크리에이터 페이지에서, 비공개 선물함은 크리에이터가 보낸 링크로만 신청할 수 있습니다." },
   {
     q: "선물을 보내기 전에 결제하나요?",
-    a: "상자를 고를 때는 예상 금액만 확인합니다. 팬꾹에 도착한 선물을 실측한 뒤 명세서가 발행되면 결제합니다. 명세서를 받은 뒤 7일 안에 결제해 주세요. 7일이 지나도 결제하지 않으면 선물을 착불로 돌려보냅니다.",
+    a: `상자를 고를 때는 예상 금액만 확인합니다. 팬꾹에 도착한 선물을 실측한 뒤 명세서가 발행되면 결제합니다. 명세서를 받은 뒤 ${BOX_PAY_DUE_DAYS}일 안에 결제해 주세요. ${BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 선물을 착불로 돌려보냅니다.`,
   },
   {
     q: "번호 라벨 대신 닉네임을 적어도 되나요?",
@@ -97,7 +104,7 @@ export function FanSendPage() {
               <ScreenBoxList />
               <figcaption>
                 <strong>크리에이터 · 선물함 만들기</strong>
-                <span>받을 인원은 1~100명으로 정합니다.</span>
+                <span>받을 인원은 1~{BOX_CAPACITY_MAX}명으로 정합니다.</span>
               </figcaption>
             </figure>
             <Arrow />
@@ -112,7 +119,7 @@ export function FanSendPage() {
           <p className={s.note}>팬이 입력한 주소·실명·전화번호는 크리에이터에게 보이지 않습니다.</p>
         </section>
 
-        <section className={s.packing} aria-labelledby="pack-title">
+        <section className={s.packing} id="packing" aria-labelledby="pack-title">
           <div className={s.intro}>
             <h2 id="pack-title">
               누구에게 보낼지 표시하고,
@@ -146,7 +153,7 @@ export function FanSendPage() {
           </p>
         </section>
 
-        <section className={s.delivery} aria-labelledby="delivery-title">
+        <section className={s.delivery} id="delivery" aria-labelledby="delivery-title">
           <div className={s.intro}>
             <h2 id="delivery-title">
               팬꾹에 도착한 뒤에는,
@@ -210,9 +217,9 @@ export function FanSendPage() {
           <div className={s.deadline}>
             <span className={s.deadlineLabel}>결제 기한 안내</span>
             <p>
-              <strong>명세서를 받은 뒤 7일 안에 결제해 주세요.</strong>
+              <strong>명세서를 받은 뒤 {BOX_PAY_DUE_DAYS}일 안에 결제해 주세요.</strong>
             </p>
-            <p>7일이 지나도 결제하지 않으면 선물을 착불로 돌려보냅니다.</p>
+            <p>{BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 선물을 착불로 돌려보냅니다.</p>
           </div>
         </section>
 
