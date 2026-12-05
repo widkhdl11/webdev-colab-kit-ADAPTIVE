@@ -114,16 +114,16 @@ export function BoxDetail({ price }: { price: PriceTable | null }) {
       <div className={s.cost}>
         <dl className={s.costL}>
           <div>
-            <dt>팬마다</dt>
-            <dd>상자 크기별 택배비 + 서비스료</dd>
+            <dt>크리에이터 → 팬꾹</dt>
+            <dd>큰 상자 택배비는 크리에이터가 냅니다. 착불로 보내면 그 금액을 명세서에 더합니다.</dd>
           </div>
           <div>
-            <dt>큰 상자를 팬꾹으로 보낼 때</dt>
-            <dd>택배비는 크리에이터가 부담합니다(착불 가능).</dd>
+            <dt>팬꾹 → 팬</dt>
+            <dd>팬 한 명마다 상자 크기별 택배비와 서비스료가 듭니다. 팬꾹이 잰 크기로 명세서를 만들고, 크리에이터가 결제합니다.</dd>
           </div>
           <div>
-            <dt>대형을 넘는 선물</dt>
-            <dd>우체국 실비로 개인접수합니다.</dd>
+            <dt>대형보다 큰 선물</dt>
+            <dd>우체국으로 따로 보내고, 우체국 실비와 서비스료를 명세서에 더합니다.</dd>
           </div>
         </dl>
         {price ? (

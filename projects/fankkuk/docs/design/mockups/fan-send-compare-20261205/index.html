@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>팬에게 보내기 설명 — 현재 화면과 시안 비교 (2026-12-05)</title>
+<style>
+  body { margin: 0; font-family: "Pretendard", system-ui, sans-serif; color: #1a1f2b; background: #f6f8fb; line-height: 1.6; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lead { margin: 0 0 12px; color: #4b5563; font-size: 14px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar button { font: inherit; font-size: 14px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1a1f2b; cursor: pointer; }
+  .bar button[aria-pressed="true"] { border-color: #2b7bb9; background: #eaf4fb; color: #0f4c75; font-weight: 600; }
+  .sep { width: 1px; height: 24px; background: #e2e8f0; margin: 0 8px; }
+  main { padding: 24px; }
+  .info { max-width: 1440px; margin: 0 auto 16px; font-size: 15px; color: #374151; }
+  .info strong { color: #1a1f2b; }
+  .stage { display: flex; justify-content: center; }
+  .frame { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+  iframe { display: block; border: 0; width: 1440px; height: 2400px; }
+  .shot img { display: block; width: 1440px; height: auto; }
+  .w390 iframe, .w390 .shot img { width: 390px; }
+  .w390 iframe { height: 3200px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>팬에게 보내기 설명 — 현재 화면과 시안 비교</h1>
+  <p class="lead">크리에이터가 「팬에게 보내기」를 누르면 나오는 설명 구역입니다(선물함 목록·만들기 화면이 같이 씁니다). 안을 고르고 폭을 바꿔 보세요.</p>
+  <div class="bar" role="group" aria-label="안 고르기">
+    <button data-v="now" aria-pressed="true">지금 화면</button>
+    <button data-v="a" aria-pressed="false">A · 11-27 단계 그림 (추천)</button>
+    <button data-v="b" aria-pressed="false">B · 11-27 화면 예시</button>
+    <button data-v="c" aria-pressed="false">C · 12-04 소개 페이지형</button>
+    <span class="sep"></span>
+    <button data-w="1440" aria-pressed="true">PC 1440</button>
+    <button data-w="390" aria-pressed="false">휴대폰 390</button>
+  </div>
+</header>
+<main>
+  <p class="info" id="info"></p>
+  <div class="stage"><div class="frame" id="frame"></div></div>
+</main>
+<script>
+  const V = {
+    now: { info: "<strong>지금 화면</strong> — 로컬 개발 서버에서 12-05 에 찍은 그림입니다(계정 모모). 큰 흐름 그림 셋 아래에 6단계 글 목록, 그 아래 비용 표.", shot: { 1440: "current-1440.png", 390: "current-390.png" } },
+    a: { info: "<strong>A · 11-27 단계 그림</strong> — 확인받은 세 장면 그림(선물함 만들기·팬 신청·상자 고르기)에 4~6단계 그림을 이어, 단계마다 그림과 설명을 붙였습니다. 사이트 글자 크기·서체 기준을 따릅니다. 이 설명 구역용으로 만든 마지막 시안입니다.", src: "../fan-send-page-20261127/index.html" },
+    b: { info: "<strong>B · 11-27 화면 예시</strong> — A 의 앞 버전입니다. 1~3단계를 실제 창(만들기 3/3·신청 주소·상자 선택)을 본뜬 화면 예시로 그렸습니다.", src: "../fan-send-guide-20261127/index.html" },
+    c: { info: "<strong>C · 12-04 소개 페이지형</strong> — 검색으로 들어오는 공개 소개 페이지(/fan-send)용으로 만든 시안입니다. 일반 산세리프 제목·사진·긴 세로 흐름이라 로그인 화면 안에 넣으면 주변과 서체가 달라집니다. 비교용으로만 넣었습니다.", src: "../fan-send-editorial-20261204/index.html" },
+  };
+  let v = "now", w = 1440;
+  const frame = document.getElementById("frame"), info = document.getElementById("info");
+  function render() {
+    const item = V[v];
+    info.innerHTML = item.info;
+    frame.parentElement.className = "stage" + (w === 390 ? " w390" : "");
+    frame.className = "frame" + (w === 390 ? " w390" : "");
+    frame.innerHTML = item.shot
+      ? `<div class="shot"><img src="${item.shot[w]}" alt="지금 화면 ${w} 폭"></div>`
+      : `<iframe src="${item.src}" title="${v} 시안 ${w} 폭"></iframe>`;
+    document.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+    document.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.w) === w));
+  }
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { v = b.dataset.v; render(); });
+  document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { w = Number(b.dataset.w); render(); });
+  render();
+</script>
+</body>
+</html>
