@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 350" fill="none">
+<g stroke="#7896A7" stroke-width="2" stroke-linejoin="round"><path d="m100 120 85-58 204 6-86 61Z" fill="#F5FAFD"/><path d="m100 120 203 9v150l-203-10Z" fill="#FFF"/><path d="m303 129 86-61v145l-86 66Z" fill="#DDEEF6"/><path d="m187 124 86-60 31 1-86 61v31l-7-4-8 4-8-5-8 4Z" fill="#B5DEF0" stroke="none"/><path d="m121 233 47 2v23l-47-2Z" fill="#F5F9FC" stroke="#CBDFE9"/><path d="m130 242 27 1m-27 7 18 1" stroke="#B9CFDA"/></g>
+<g stroke="#69ACCE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M76 125v138m-6-131 6-7 6 7m-12 123 6 8 6-7 M106 295l192 10m-184-16-8 6 8 7m176-3 8 6-9 6 M324 293l79-58m-78 48-1 10 10 1m58-59h11v11"/></g>
+<g fill="#466578" font-family="sans-serif" font-size="17" text-anchor="middle"><text x="46" y="202">높이</text><text x="202" y="332">가로</text><text x="390" y="286">세로</text></g>
+</svg>

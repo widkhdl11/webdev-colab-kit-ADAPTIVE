@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { FanSendHeader } from "@/widgets/fan-send/ui/fan-send-header";
 import { FanSendPage } from "@/widgets/fan-send/ui/fan-send-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
+import { PublicHeader } from "@/widgets/public-header/ui/public-header";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 
 // 팬에게 보내기 공개 소개 — 검색·공유 링크로 들어오는 페이지. 사이트 메뉴·화면에서는 링크를 두지 않는다(DECISIONS 2026-12-03).
@@ -19,7 +19,7 @@ export default async function Page() {
   const { viewer } = await loadSession();
   return (
     <>
-      <FanSendHeader homeHref={signedInHome(viewer)} />
+      <PublicHeader homeHref={signedInHome(viewer)} />
       <FanSendPage />
       <SiteFooter />
     </>

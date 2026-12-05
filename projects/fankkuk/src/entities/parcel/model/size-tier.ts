@@ -26,6 +26,13 @@ export const PARCEL_TIER_GUIDE: Readonly<Record<Exclude<ParcelTier, "oversize">,
   large: { name: "대형", rule: `세 변의 합 ${LARGE_MAX_SUM_CM}cm 이하·무게 ${LARGE_MAX_WEIGHT_KG}kg 이하` },
 };
 
+/** 구간 경계 숫자(요금 안내 페이지가 크기·무게를 따로 적는다) — 판정 상수 그대로 */
+export const PARCEL_TIER_LIMIT: Readonly<Record<Exclude<ParcelTier, "oversize">, { sizeCm: number; weightKg: number }>> = {
+  small: { sizeCm: SMALL_MAX_SUM_CM, weightKg: SMALL_MAX_WEIGHT_KG },
+  medium: { sizeCm: MEDIUM_MAX_SUM_CM, weightKg: MEDIUM_MAX_WEIGHT_KG },
+  large: { sizeCm: LARGE_MAX_SUM_CM, weightKg: LARGE_MAX_WEIGHT_KG },
+};
+
 /** 받지 않는 상자 안내. */
 /** 상자 크기 이름(소형·중형·대형) — 모르는 값(대형 초과 등)은 그대로 */
 export function tierName(t: string): string {
