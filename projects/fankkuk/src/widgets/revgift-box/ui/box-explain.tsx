@@ -98,14 +98,15 @@ export function BoxDetail({ price }: { price: PriceTable | null }) {
     <section className={s.detail} aria-label="진행 단계와 비용">
       <ol className={s.dsteps}>
         {STEPS.map((st, i) => (
-          <li key={st.title}>
-            <p className={s.who}>
-              <span className={s.num} aria-hidden="true">
-                {i + 1}
-              </span>
-              {st.who}
-            </p>
-            <h3 className={s.stH}>{st.title}</h3>
+          // 한 단계가 한 줄(번호 | 누가·단계 이름 | 설명) — 3열 격자로 두면 1·2·3 아래 4·5·6 이 붙어 순서가 안 읽혔다(2026-12-05 사용자)
+          <li key={st.title} className={s.dstep}>
+            <span className={s.num} aria-hidden="true">
+              {i + 1}
+            </span>
+            <div className={s.stHead}>
+              <p className={s.who}>{st.who}</p>
+              <h3 className={s.stH}>{st.title}</h3>
+            </div>
             <p className={s.stP}>{st.text}</p>
           </li>
         ))}

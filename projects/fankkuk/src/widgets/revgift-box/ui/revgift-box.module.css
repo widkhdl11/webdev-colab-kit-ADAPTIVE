@@ -93,11 +93,20 @@
 
 /* 단계 글 목록 + 비용 — 흰 카드 한 장 */
 .detail { display: grid; gap: var(--space-8); padding: var(--card-pad); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); container-type: inline-size; }
-.dsteps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+/* 2026-12-05 3열 격자(1·2·3 / 4·5·6 이 위아래로 붙어 순서가 안 읽힘, 사용자) → 한 단계 한 줄 목록. 줄 사이 1px 선.
+   좁은 칸 = 번호 | (누가·단계 이름 / 설명), 640 이상 = 번호 | 누가·단계 이름 280 | 설명 */
+.dsteps { display: grid; margin: 0; padding: 0; list-style: none; }
+.dstep { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: var(--space-4); align-items: start; padding: var(--space-4) 0; }
+.dstep + .dstep { border-top: 1px solid var(--line-on-white); }
+.dstep:first-child { padding-top: 0; }
+.dstep:last-child { padding-bottom: 0; }
+.dstep > .stP { grid-column: 2; }
 @container (min-width: 640px) {
-  .dsteps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-8); }
+  .dstep { grid-template-columns: 24px minmax(0, 280px) minmax(0, 1fr); column-gap: var(--space-6); }
+  .dstep > .stP { grid-column: 3; margin-top: 0; padding-top: 30px; } /* 설명 첫 줄을 단계 이름 줄에 맞춘다 — 누가 줄 21 + 이름 위 8 + (이름 줄 24 − 설명 줄 21)/2 ≈ 30 */
 }
-.who { display: flex; align-items: center; gap: var(--space-2); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; }
+.stHead { min-width: 0; }
+.who { color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; }
 .num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--primary-50); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1; }
 .stH { margin-top: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.5; }
 .stP { margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
