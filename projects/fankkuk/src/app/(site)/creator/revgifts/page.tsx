@@ -31,7 +31,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   return (
     <>
       <SiteHeader {...header} />
-      <MyShell width="broad">
+      {/* 목록형 880 — 탭으로 잇는 /gifts 와 같은 기둥(design-rules 25절 「보낸 내역 880 한 단」). 2026-12-05 까지 1200 으로 남아 탭을 바꾸면 폭이 달라졌다 */}
+      <MyShell width="list">
         <RevgiftSentPage tabs={<SentTabs current="fans" />} rows={rows} boxes={boxes} paid={paid === "1"} officeAddress={officeAddress} senderName={viewer.nickname || undefined} />
       </MyShell>
       <SiteFooter />

@@ -6,6 +6,7 @@
 
 /* 두 탭(프로필 · 채널)이 같은 두 열 — 왼쪽 기둥 --col-form(720), 오른쪽 미리보기 열은 남는 폭(따라옴). 탭 줄 아래 32 */
 .grid { display: grid; grid-template-columns: minmax(0, var(--col-form)) minmax(0, 1fr); column-gap: var(--grid-gap); align-items: start; margin-top: var(--space-2); }
+.grid[data-pe-tab="channel"] { grid-template-columns: minmax(0, 1fr); } /* 채널 탭은 미리보기 열이 없다 — 틀(720)을 한 열로 채운다 */
 .main { display: grid; gap: var(--space-6); min-width: 0; }
 
 /* 칸 폭은 값 길이에 맞춘다 — 닉네임 12자 240 · 태그 직접 입력 20자 360(41절). 휴대폰은 칸이 폭을 채운다 */

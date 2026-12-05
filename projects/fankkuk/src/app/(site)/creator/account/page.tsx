@@ -25,8 +25,8 @@ export default async function Page() {
   return (
     <>
       <SiteHeader {...header} />
-      {/* 틀 1200 안 왼쪽 720(--col-form) — 계정 설정·프로필 수정과 같은 왼쪽 시작선(2026-11-14 재디자인 시안 settings-account-20261113) */}
-      <MyShell width="broad">
+      {/* 입력·설정형 720 틀, 가운데(design-rules 00절 「본문 틀」). 2026-12-05 까지는 1200 틀 안 왼쪽 720 이었다 */}
+      <MyShell width="form">
         <CreatorAccountPage notify={settings.notify} />
       </MyShell>
       <SiteFooter />

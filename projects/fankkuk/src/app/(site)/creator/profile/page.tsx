@@ -116,7 +116,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   return (
     <>
       <SiteHeader {...header} />
-      <MyShell width="broad">
+      {/* 프로필·꾸미기 = 입력 720 + 미리보기라 1200. 채널 = 미리보기가 없어 입력·설정형 720 가운데(2026-12-05 — 1200 안 왼쪽에 붙어 오른쪽이 비었다) */}
+      <MyShell width={tab === "channel" ? "form" : "broad"}>
         <FandomDraftProvider key={tab} fanName={settings.fanName} colors={settings.colors} symbolUrl={creatorSymbolUrl(photoBase, myLook.symbolPath)}>
         <CreatorProfileEditPage
           // 탭마다 입력 상태를 새로 — 다른 탭에서 저장한 값을 서버에서 다시 받는다

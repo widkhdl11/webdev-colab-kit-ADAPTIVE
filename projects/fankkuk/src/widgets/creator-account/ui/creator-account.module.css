@@ -1,9 +1,9 @@
 /* 크리에이터 계정 설정 — 시안 docs/design/mockups/site/pilot-2026-10-22/creator-account.html, 값의 정본은 같은 폴더 pilot.css 「계정 설정(팬)」(.me-*)·「계정 설정(크리에이터)」(.ca-*).
    계정 설정(팬)과 같은 언어라 묶음·줄·스위치·끌 수 없는 알림·탈퇴 값은 src/widgets/my-info/ui/my-info.module.css 에서 옮겨 왔다(공용 모듈이 아직 없다 — 두 곳을 같이 고친다).
-   폭은 틀(MyShell list 880)이 정하고, 안에서 카드 없이 12열 4 + 8 묶음(--grid-gap). 줄·묶음 사이는 낮은 대비 1px 실선(--line-on-white). */
+   폭은 틀(MyShell form 720, 가운데)이 정하고, 안에서 카드 없이 12열 4 + 8 묶음(--grid-gap). 줄·묶음 사이는 낮은 대비 1px 실선(--line-on-white). */
 .wrap { min-width: 0; }
 
-/* 알림 설정 화면(2026-11-14 재디자인, 시안 settings-account-20261113 #notify) — 폭 --col-form 720(틀 1200 안 왼쪽), 묶음 사이 32.
+/* 알림 설정 화면(2026-11-14 재디자인, 시안 settings-account-20261113 #notify) — 폭 --col-form 720(틀 form 720 가운데 — 2026-12-05 까지 틀 1200 안 왼쪽), 묶음 사이 32.
    제목 「알림」 20 → 흰 카드 한 장 안 스위치 줄 80 + 저장 결과 → 하늘 상자(끌 수 없는 알림) */
 .notifyPage > * { max-width: var(--col-form); }
 .notifyStack { display: grid; gap: var(--space-4); min-width: 0; }
