@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { BoxCard, MyBox } from "@/entities/revgift-box/api/box-reads";
+import { BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { BoxAddressCode } from "@/features/box-waybill/ui/box-address-code";
 import { BoxCards } from "@/features/revgift-box-manage/ui/box-cards";
 import { BoxCartonCount } from "@/features/revgift-box-manage/ui/box-carton-count";
@@ -35,7 +36,9 @@ export function BoxSendSection({ box, cards, officeAddress, senderName }: { box:
           </li>
           <li>닉네임이 맞지 않는 선물은 보류하고 확인을 요청드려요.</li>
           <li>팬꾹에서 실측 후 명세서와 함께 결제 요청을 드립니다. 결제 후 바로 발송됩니다.</li>
-          <li>명세서를 받은 뒤 7일 안에 결제해 주세요. 7일이 지나도 결제하지 않으면 착불로 돌려보냅니다.</li>
+          <li>
+            명세서를 받은 뒤 {BOX_PAY_DUE_DAYS}일 안에 결제해 주세요. {BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 착불로 돌려보냅니다.
+          </li>
         </ul>
       </section>
 

@@ -1,9 +1,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SURCHARGE_REGION_NAME } from "@/entities/address/model/surcharge-region";
 import { BOX_CAPACITY_MAX, BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
-import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
+import { CHOSEN_TIERS, REGION_NAME, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { FanSendPage } from "./fan-send-page";
 
 // 팬에게 보내기 공개 소개(/fan-send) — 사실 값이 운영 규칙과 같은지, 나갈 길이 있는지를 본다.
@@ -43,7 +42,7 @@ describe("팬에게 보내기 소개", () => {
   it("INV-GB9: 주소를 묻는 답에 크리에이터에게 보이는 예외(명세서의 「제주」「도서」)를 함께 적는다", () => {
     const faq = [...host.querySelectorAll("#faq details")].find((d) => d.querySelector("summary")?.textContent === "팬의 주소를 따로 받아야 하나요?");
     expect(faq?.textContent).toContain("크리에이터에게 팬의 주소·실명·전화번호는 보이지 않습니다.");
-    expect(faq?.textContent).toContain(`명세서에 「${SURCHARGE_REGION_NAME.jeju}」 또는 「${SURCHARGE_REGION_NAME.island}」만 표시됩니다.`);
+    expect(faq?.textContent).toContain(`명세서에 「${REGION_NAME.jeju}」 또는 「${REGION_NAME.island}」만 표시됩니다.`);
   });
 
   it("구역마다 주소(id)가 있다 — 신청·포장·배송·비용·질문", () => {

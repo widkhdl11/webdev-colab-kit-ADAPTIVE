@@ -5,7 +5,9 @@ import { classifyParcel, PARCEL_TIER_GUIDE, PARCEL_TIER_LIMIT, OVERSIZE_CONDITIO
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
 import type { PublicSendPrices } from "@/entities/revgift-box/api/read-public-send-prices";
-import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
+import { BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
+import { CHOSEN_TIERS, estimateKrw, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
+import { formatWon } from "@/shared/lib/format/won";
 import { MAIL_INQUIRY_PATH } from "@/shared/config/mail-footer";
 import { SERVICE_PERIOD } from "@/shared/config/site-copy";
 import { PricingFold } from "./pricing-fold";
@@ -14,10 +16,9 @@ import s from "./pricing.module.css";
 // 요금 안내(/pricing) — 시안 docs/design/mockups/pricing-editorial-20261205/ 를 옮겼다(2026-12-05 사용자 「요금 안내 페이지 시안을 참고하여 만들어봐라」).
 // 기본 화면은 크리에이터에게 보내는 팬 요금, 「크리에이터 요금 안내」를 누른 사람에게만 팬에게 보내기 요금을 펼친다(시안 사용자 지시).
 // 금액은 모두 page 가 DB 에서 읽어 넘긴 값이다 — 시안의 숫자를 옮겨 적지 않는다(payment INV-M1 · admin-console INV-K4 · revgift-box INV-GB13~GB17).
-// 시안과 다른 곳: 버튼은 사이트 알약 버튼(시안의 새 네모 버튼은 다른 페이지와 맞춘 뒤에), 글자는 토큰 단계(최소 14),
+// 시안과 다른 곳: 주요 버튼은 시안의 새 하늘색 버튼(ArrowButton — 공개 소개 두 페이지만), 보조 버튼은 사이트 알약, 글자는 토큰 단계(최소 14),
 // 상단바·하단은 공개 소개 페이지 공통(page.tsx), 시안 하단의 「공개 요금 기준일」·검토용 안내 줄은 옮기지 않았다(금액이 DB 에서 바로 온다).
 
-const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 const CREATE_PATH = "/creator/revgift-boxes/new";
 const CREATOR_GUIDE = "/guide/creator#revgift";
 
@@ -81,7 +82,7 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
       <div className={s.formula}>
         <span>팬 1명마다</span>
         <p>
-          상자별 택배비 <span className={s.plus}>+</span> 서비스료 <strong>{won(send.serviceFeeKrw)}</strong>
+          상자별 택배비 <span className={s.plus}>+</span> 서비스료 <strong>{formatWon(send.serviceFeeKrw)}</strong>
         </p>
       </div>
       <div className={s.tableWrap}>
@@ -102,8 +103,9 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
                 <td>
                   {TIER_RULE[t].sizeCm}cm 이하<span>{TIER_RULE[t].weightKg}kg 이하</span>
                 </td>
-                <td>{won(send.fees[t])}</td>
-                <td>{won(send.fees[t] + send.serviceFeeKrw)}</td>
+                <td>{formatWon(send.fees[t])}</td>
+                {/* 팬 1명 기준 — 초기 혜택 없이 기본 서비스료(표 제목 그대로) */}
+                <td>{formatWon(estimateKrw([t], { ...send, earlyLeft: 0 }))}</td>
               </tr>
             ))}
           </tbody>
@@ -111,19 +113,22 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
       </div>
       <p className={s.tableNote}>크기는 세 변의 합입니다. 위 합계에는 지역 할증과 팬꾹까지 보내는 택배비가 포함되지 않습니다.</p>
 
-      <div className={s.early}>
-        <div>
-          <span className={s.label}>초기 크리에이터 혜택</span>
-          <h3>
-            서비스료 <s>{won(send.serviceFeeKrw)}</s> <strong>{won(send.earlyFeeKrw)}</strong>
-          </h3>
+      {/* 초기 서비스료는 정가와 같게도 설정할 수 있다(revgift-box INV-GB15 — 「같은 값은 받는다」). 같으면 혜택이 없으니 블록을 보이지 않는다 */}
+      {send.earlyFeeKrw < send.serviceFeeKrw && (
+        <div className={s.early}>
+          <div>
+            <span className={s.label}>초기 크리에이터 혜택</span>
+            <h3>
+              서비스료 <s>{formatWon(send.serviceFeeKrw)}</s> <strong>{formatWon(send.earlyFeeKrw)}</strong>
+            </h3>
+          </div>
+          <p>
+            채널 인증을 마친 순서로 {send.earlyMaxRank}명,
+            <br />한 달 {send.earlyMonthlyLines}건까지 적용됩니다.
+            <small>혜택 금액은 바뀔 수 있으며 정가보다 높아지지 않습니다.</small>
+          </p>
         </div>
-        <p>
-          채널 인증을 마친 순서로 {send.earlyMaxRank}명,
-          <br />한 달 {send.earlyMonthlyLines}건까지 적용됩니다.
-          <small>혜택 금액은 바뀔 수 있으며 정가보다 낮게 유지합니다.</small>
-        </p>
-      </div>
+      )}
 
       <div className={s.notes}>
         <div>
@@ -131,11 +136,11 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
           <dl>
             <div>
               <dt>제주 배송</dt>
-              <dd>+{won(send.surcharge.jeju)}</dd>
+              <dd>+{formatWon(send.surcharge.jeju)}</dd>
             </div>
             <div>
               <dt>도서 지역 배송</dt>
-              <dd>+{won(send.surcharge.island)}</dd>
+              <dd>+{formatWon(send.surcharge.island)}</dd>
             </div>
           </dl>
           <p>큰 상자를 팬꾹으로 보내는 택배비는 크리에이터가 냅니다. 착불로 보내면 그 금액을 명세서에 더합니다.</p>
@@ -145,7 +150,7 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
           <h3>실측 후, 한 번에 결제</h3>
           <p>상자 크기를 고를 때는 예상 금액만 확인합니다. 팬꾹이 선물을 하나씩 잰 뒤 명세서를 발행합니다.</p>
           <p>
-            명세서를 받은 뒤 <strong>7일 안에 결제</strong>해 주세요. 7일이 지나도 결제하지 않으면 착불로 돌려보냅니다.
+            명세서를 받은 뒤 <strong>{BOX_PAY_DUE_DAYS}일 안에 결제</strong>해 주세요. {BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 착불로 돌려보냅니다.
           </p>
           <p>금액은 명세서를 만들 때의 요금으로 계산합니다. 결제 후 출고 전에 보낼 수 없게 된 선물은 그 금액을 환불합니다.</p>
         </div>
@@ -236,7 +241,7 @@ export function PricingPage({ prices, send }: { prices: PublicPriceTable; send: 
                   무게 <b>{EXAMPLE.weightKg}kg</b>
                 </span>
                 <span className={s.exampleResult}>
-                  {tierName(exampleTier)} <b>{won(examplePrice)}</b>
+                  {tierName(exampleTier)} <b>{formatWon(examplePrice)}</b>
                 </span>
               </div>
             </div>
@@ -253,7 +258,7 @@ export function PricingPage({ prices, send }: { prices: PublicPriceTable; send: 
         </div>
       </section>
 
-      <section className={s.questionsSection} aria-labelledby="questions-title">
+      <section className={s.questionsSection} id="questions" aria-labelledby="questions-title">
         <div className={s.questionsLayout}>
           <div>
             <p className={s.eyebrow}>요금과 결제</p>

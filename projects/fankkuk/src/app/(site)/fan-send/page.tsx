@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// 상단바는 이 페이지 전용(로그인 여부와 관계없이 같은 모양) — 로그인한 사람에게는 오른쪽 버튼만 「내 홈」으로 바뀐다(2026-12-05 사용자).
+// 상단바는 공개 소개 페이지 공용(/pricing 과 같이, 로그인 여부와 관계없이 같은 모양) — 로그인한 사람에게는 오른쪽 버튼만 「내 홈」으로 바뀐다(2026-12-05 사용자).
 export default async function Page() {
   const { viewer } = await loadSession();
   return (

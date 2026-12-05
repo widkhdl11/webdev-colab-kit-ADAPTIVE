@@ -7,6 +7,7 @@ import { MAX_DECRYPTS_PER_BOX } from "@/entities/address/model/access-log";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import type { PublicSendPrices } from "@/entities/revgift-box/api/read-public-send-prices";
+import { BOX_CAPACITY_MAX, BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { NO_ADDRESS_ASK, OPERATOR_NAME, PROMISE } from "@/shared/config/site-copy";
 import { type LegalDoc } from "./legal-doc";
@@ -336,11 +337,11 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
           {
             kind: "steps",
             items: [
-              "사이드바 「보내기」의 「팬에게 보내기」에서 「선물함 만들기」를 눌러 이름, 받을 인원(1~100명), 공개 범위를 정해 주세요.",
+              `사이드바 「보내기」의 「팬에게 보내기」에서 「선물함 만들기」를 눌러 이름, 받을 인원(1~${BOX_CAPACITY_MAX}명), 공개 범위를 정해 주세요.`,
               "나를 팔로우한 팬이 받을 주소를 입력해 신청합니다. 크리에이터에게는 닉네임만 보입니다.",
               "선물함을 마감하고 팬마다 상자 크기를 고르면 예상 금액을 볼 수 있습니다.",
               "선물마다 번호 라벨을 붙이거나 닉네임을 적어 큰 상자에 함께 담고, 안내된 팬꾹 주소(선물함 번호 6자리 포함)로 보내 주세요.",
-              "팬꾹이 선물을 하나씩 재서 명세서를 만들면 7일 안에 결제해 주세요. 미리 결제하지 않습니다. 7일이 지나도 결제가 없으면 착불로 돌려보냅니다.",
+              `팬꾹이 선물을 하나씩 재서 명세서를 만들면 ${BOX_PAY_DUE_DAYS}일 안에 결제해 주세요. 미리 결제하지 않습니다. ${BOX_PAY_DUE_DAYS}일이 지나도 결제가 없으면 착불로 돌려보냅니다.`,
               "결제가 끝나면 팬꾹이 팬마다 따로 발송합니다.",
             ],
           },

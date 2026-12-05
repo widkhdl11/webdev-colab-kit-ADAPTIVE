@@ -5,6 +5,7 @@ import {
   TIER_NAME,
   TIER_RULE,
 } from "@/entities/revgift-box/model/box-tiers";
+import { BOX_CAPACITY_MAX, BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { StepDialog } from "@/shared/ui/step-dialog";
 import s from "./revgift-box.module.css";
 
@@ -27,7 +28,7 @@ const PREPARE: readonly Step[] = [
   {
     who: "크리에이터",
     title: "선물함 만들기",
-    text: "크리에이터가 선물함 이름, 받을 팬 수(1~100명), 공개 여부를 정합니다. 공개 선물함은 크리에이터 페이지에서, 비공개 선물함은 크리에이터가 보낸 링크로만 신청할 수 있습니다.",
+    text: `크리에이터가 선물함 이름, 받을 팬 수(1~${BOX_CAPACITY_MAX}명), 공개 여부를 정합니다. 공개 선물함은 크리에이터 페이지에서, 비공개 선물함은 크리에이터가 보낸 링크로만 신청할 수 있습니다.`,
     img: "/images/fan-send/step-1.webp",
     alt: "팬에게 보내기 페이지 오른쪽 위의 선물함 만들기 버튼",
     zoom: true,
@@ -67,7 +68,7 @@ const SHIPPING: readonly Step[] = [
     title: "명세서 · 결제",
     text: (
       <>
-        팬꾹이 선물을 하나씩 재서 명세서를 보냅니다. 명세서를 받은 뒤 <strong>7일 안에 결제</strong>해 주세요. 7일이 지나도 결제하지 않으면 팬꾹이 선물을 크리에이터에게 착불로 돌려보냅니다.
+        팬꾹이 선물을 하나씩 재서 명세서를 보냅니다. 명세서를 받은 뒤 <strong>{BOX_PAY_DUE_DAYS}일 안에 결제</strong>해 주세요. {BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 팬꾹이 선물을 크리에이터에게 착불로 돌려보냅니다.
       </>
     ),
     img: "/images/fan-send/step-5.webp",

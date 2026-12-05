@@ -1,7 +1,11 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import { PARCEL_TIER_LIMIT } from "@/entities/parcel/model/size-tier";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
+import { PRICED_TIERS } from "@/entities/payment/model/price-table";
+import { BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
+import { CHOSEN_TIERS, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { SERVICE_PERIOD } from "@/shared/config/site-copy";
 import { PricingPage } from "./pricing-page";
 
@@ -27,14 +31,15 @@ const send = {
 
 let root: Root | null = null;
 let host: HTMLDivElement;
-function draw() {
+function draw(sendPrices: typeof send | (Omit<typeof send, "earlyFeeKrw"> & { earlyFeeKrw: number }) = send) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<PricingPage prices={prices} send={send} />));
+  act(() => root!.render(<PricingPage prices={prices} send={sendPrices} />));
   return host;
 }
 afterEach(() => {
+  history.replaceState(null, "", location.pathname);
   act(() => root?.unmount());
   host.remove();
   root = null;
@@ -101,6 +106,61 @@ describe("요금 안내", () => {
     ]);
     const t = panel().textContent ?? "";
     for (const v of ["711원", "311원", "51명", "31건", "+4,011원", "+5,011원"]) expect([v, t.includes(v)]).toEqual([v, true]);
+  });
+
+  it("구간 경계 숫자는 판정 상수 그대로 — 팬 요금 카드(세 변의 합·무게)와 크리에이터 표의 기준 칸", () => {
+    draw();
+    const cards = [...host.querySelectorAll("article")];
+    expect(cards).toHaveLength(PRICED_TIERS.length);
+    PRICED_TIERS.forEach((t, i) => {
+      expect(cards[i].textContent).toContain(`세 변의 합 ${PARCEL_TIER_LIMIT[t].sizeCm}cm 이하`);
+      expect(cards[i].textContent).toContain(`무게 ${PARCEL_TIER_LIMIT[t].weightKg}kg 이하`);
+    });
+    const rule = [...panel().querySelectorAll("tbody tr")].map((tr) => tr.children[1]?.textContent);
+    expect(rule).toEqual(CHOSEN_TIERS.map((t) => `${TIER_RULE[t].sizeCm}cm 이하${TIER_RULE[t].weightKg}kg 이하`));
+  });
+
+  it("INV-GB18·GB19: 결제 기한은 선물함 규칙 상수의 일수, 지나면 착불 반송", () => {
+    draw();
+    expect(panel().textContent).toContain(
+      `명세서를 받은 뒤 ${BOX_PAY_DUE_DAYS}일 안에 결제해 주세요. ${BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 착불로 돌려보냅니다.`,
+    );
+  });
+
+  it("INV-GB15: 초기 서비스료가 정가보다 낮을 때만 혜택을 보이고, 정가보다 높아지지 않는다고만 적는다", () => {
+    draw();
+    expect(panel().textContent).toContain("초기 크리에이터 혜택");
+    expect(panel().querySelector("s")?.textContent).toBe("711원");
+    expect(panel().textContent).toContain("정가보다 높아지지 않습니다.");
+    expect(panel().textContent).not.toContain("정가보다 낮게 유지");
+    act(() => root?.unmount());
+    host.remove();
+    draw({ ...send, earlyFeeKrw: send.serviceFeeKrw });
+    expect(panel().textContent).not.toContain("초기 크리에이터 혜택");
+    expect(panel().querySelector("s")).toBeNull();
+  });
+
+  it("구역마다 주소(id)가 있다 — 팬 요금·크리에이터 요금·크기 재기·질문", () => {
+    draw();
+    expect([...host.querySelectorAll("section[id]")].map((el) => el.id)).toEqual(["fan-pricing", "creator-pricing", "measure", "questions"]);
+  });
+
+  it("크리에이터 요금 주소(#creator-pricing)로 열면 판이 펼쳐진 채 열린다 — 페이지 안에서 주소가 바뀔 때도", async () => {
+    history.replaceState(null, "", "#creator-pricing");
+    draw();
+    expect(panel().hidden).toBe(false);
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    act(() => root?.unmount());
+    host.remove();
+    history.replaceState(null, "", location.pathname);
+    draw();
+    expect(panel().hidden).toBe(true);
+    await act(async () => {
+      history.replaceState(null, "", "#creator-pricing");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    expect(panel().hidden).toBe(false);
   });
 
   it("크기·무게 예시는 판정 함수의 구간 요금, 차액 기한은 기한 상수", () => {

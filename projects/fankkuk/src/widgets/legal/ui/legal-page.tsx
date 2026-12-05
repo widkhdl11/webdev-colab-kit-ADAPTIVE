@@ -3,9 +3,9 @@ import type { LegalDoc } from "../model/legal-doc";
 import { DocPage } from "./doc-page";
 import s from "./legal.module.css";
 
-// 안내 글 화면(이용 안내 팬·크리에이터 · 검수 기준 · 보안 안내 · 분쟁 처리 안내 · 요금 안내). design-rules 28절.
+// 안내 글 화면(이용 안내 팬·크리에이터 · 검수 기준 · 보안 안내 · 분쟁 처리 안내). design-rules 28절.
 // 공통 틀(doc-page)에 안내 글 다섯 탭과 보안 안내의 흐름 그림을 끼운다. 버전 기록은 없고, 최종 수정일은 글 데이터(updated)가 있으면 머리 아래 한 줄.
-// 요금 안내(/pricing)는 같은 틀을 쓰지만 안내 글 다섯이 아니라 탭 줄을 그리지 않는다(tab 을 넘기지 않는다).
+// 요금 안내(/pricing)는 2026-12-05 부터 이 틀을 쓰지 않는다(widgets/pricing — 요금 안내 시안 구조).
 
 export type GuideTab = "guide-fan" | "guide-creator" | "inspection" | "security" | "dispute";
 
