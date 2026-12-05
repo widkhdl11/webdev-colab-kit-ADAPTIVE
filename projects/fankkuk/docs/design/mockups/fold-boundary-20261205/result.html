@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>펼친 설정 칸의 경계 — 적용 전후 실제 화면 (2026-12-05)</title>
+<!-- 로컬 개발 서버(localhost:3000, 로컬 DB 시험 크리에이터)에서 찍은 실제 화면. 시안은 index.html -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<style>
+body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1500px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-12); }
+h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+h2 { margin: 0 0 var(--space-4); font-size: var(--fs-card); }
+.lead { margin: 0; color: var(--sub); line-height: 1.6; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: start; }
+.pairM { display: grid; grid-template-columns: repeat(auto-fill, 330px); gap: var(--space-6); align-items: start; }
+figure { margin: 0; }
+figcaption { margin-bottom: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--sub); }
+img { display: block; width: 100%; border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--border); outline: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>펼친 설정 칸의 경계 — 적용 전후</h1>
+    <p class="lead">로컬 개발 서버에서 찍은 실제 계정 설정 화면입니다. 전: 펼친 내용이 카드 테두리 밖으로 빠져 보임 → 후: 제목부터 마지막 버튼까지 옅은 회색 한 장 + 위아래 선.</p>
+  </header>
+  <section><h2>주소 설정 펼침 · PC 1440</h2><div class="pair"><figure><figcaption>전</figcaption><img src="shots/before-addr-pc.png" alt=""></figure><figure><figcaption>후</figcaption><img src="shots/after-addr-pc.png" alt=""></figure></div></section>
+  <section><h2>여러 칸 펼침(주소 · 받기 · 차단한 팬) · PC 1440</h2><div class="pair"><figure><figcaption>전</figcaption><img src="shots/before-multi-pc.png" alt=""></figure><figure><figcaption>후</figcaption><img src="shots/after-multi-pc.png" alt=""></figure></div></section>
+  <section><h2>보안 · 회원 탈퇴 펼침 · PC 1440</h2><div class="pair"><figure><figcaption>전</figcaption><img src="shots/before-secleave-pc.png" alt=""></figure><figure><figcaption>후</figcaption><img src="shots/after-secleave-pc.png" alt=""></figure></div></section>
+  <section><h2>휴대폰 390</h2><div class="pairM">
+    <figure><figcaption>전 · 주소</figcaption><img src="shots/before-addr-m.png" alt=""></figure>
+    <figure><figcaption>후 · 주소</figcaption><img src="shots/after-addr-m.png" alt=""></figure>
+    <figure><figcaption>전 · 보안 + 탈퇴</figcaption><img src="shots/before-secleave-m.png" alt=""></figure>
+    <figure><figcaption>후 · 보안 + 탈퇴</figcaption><img src="shots/after-secleave-m.png" alt=""></figure>
+    <figure><figcaption>후 · 받기 설정(저장 결과 상자 표시)</figcaption><img src="shots/msg-recv-m.png" alt=""></figure>
+    <figure><figcaption>후 · 키보드 초점(PC)</figcaption><img src="shots/kbd-focus-pc.png" alt=""></figure>
+  </div></section>
+</div>
+</body>
+</html>

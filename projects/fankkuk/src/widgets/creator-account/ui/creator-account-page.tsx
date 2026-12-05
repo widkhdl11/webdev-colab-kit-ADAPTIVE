@@ -194,7 +194,7 @@ export function CreatorLeaveBody() {
   const toLogin = () => router.push(`/login?next=${encodeURIComponent(`${CREATOR_SETTINGS}#leave`)}`);
   return (
     <div className={s.wrap} data-ca-group="leave">
-      <WithdrawSelfPanel role="creator" onLoginExpired={toLogin} />
+      <WithdrawSelfPanel role="creator" onLoginExpired={toLogin} flat />
     </div>
   );
 }

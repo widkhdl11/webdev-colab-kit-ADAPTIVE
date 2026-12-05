@@ -19,7 +19,8 @@ const ERASED: Record<"fan" | "creator", string> = {
   creator: "이름·닉네임·연락처·주소·채널 정보와 프로필(사진·배경 사진·소개)은 바로 삭제됩니다.",
 };
 
-export function WithdrawSelfPanel({ role, onLoginExpired }: { role: "fan" | "creator"; onLoginExpired: () => void }) {
+/** flat: 이미 테두리가 있는 칸(계정 설정의 펼친 「회원 탈퇴」) 안에 놓일 때 판(면·테두리·안쪽 여백)을 뺀다 — 상자 속 상자가 되지 않게(design-rules 50절) */
+export function WithdrawSelfPanel({ role, onLoginExpired, flat = false }: { role: "fan" | "creator"; onLoginExpired: () => void; flat?: boolean }) {
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;
   const [password, setPassword] = useState("");
@@ -59,7 +60,7 @@ export function WithdrawSelfPanel({ role, onLoginExpired }: { role: "fan" | "cre
 
   const invalid = failure?.field === true;
   return (
-    <form className={s.panel} id={f("panel")} onSubmit={onSubmit} aria-label="회원 탈퇴" noValidate>
+    <form className={flat ? `${s.panel} ${s.flat}` : s.panel} id={f("panel")} onSubmit={onSubmit} aria-label="회원 탈퇴" noValidate>
       <ul className={s.facts}>
         <li>{ERASED[role]}</li>
         <li>선물·결제 기록은 주문번호만 남겨 정해진 기간 동안 보관합니다.</li>
