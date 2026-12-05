@@ -27,7 +27,8 @@ export class InvalidRegistrationError extends Error {
  * 앱 서버 판정이 먼저 막으므로 정상 흐름에서는 나오지 않는다. 나오면 서버 판정이 빠진 것이다(INV-L3·L8·L9 두 번째 장치).
  * 받는 크리에이터의 상태로 막히는 것은 DB 가 판정하는 정상 경로다 — 채널 인증 전(unverified — creator-verification INV-V22, 화면을 연 뒤 승인이 취소되면 INV-V24)·
  * 채널 이사 중(moving — INV-V12)·쉬는 중(resting — creator-receiving INV-B2)·이번 달 한도(limit — INV-B4)·
- * 받기 어려운 품목 등록 막기(hard_item — hard-items INV-H7)·승인 서명 연결 전(unsigned — approval-signature INV-S16). */
+ * 받기 어려운 품목 등록 막기(hard_item — hard-items INV-H7)·승인 서명 연결 전(unsigned — approval-signature INV-S16).
+ * 결제 확정 시작(claim)도 「unverified」로 던진다 — 받는 크리에이터의 채널 인증이 등록 뒤에 취소된 결제 전 주문(creator-verification INV-V10, 2026-12-05). */
 export class SenderRefusedError extends Error {
   constructor(readonly reason: "role" | "self" | "no_follow" | "unknown_creator" | "moving" | "resting" | "limit" | "hard_item" | "unsigned" | "unverified") {
     super(`DB 가 보내는 사람을 받지 않았다: ${reason}`);

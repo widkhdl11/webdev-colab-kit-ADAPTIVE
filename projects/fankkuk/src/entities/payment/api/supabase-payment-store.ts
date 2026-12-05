@@ -110,6 +110,8 @@ export function createSupabasePaymentStore(admin: SupabaseClient): PaymentStore 
     find,
     async claim(orderId) {
       const { data, error } = await admin.rpc("claim_payment", { p_toss_order_id: orderId });
+      // creator-verification INV-V10 (2026-12-05): 받는 크리에이터의 채널 인증이 취소돼 결제 확정을 시작하지 않았다
+      if (error?.code === "FKV22") throw new SenderRefusedError("unverified");
       if (error) throw new Error(`결제 승인 권리를 얻지 못했다: ${error.code}`);
       return data === true;
     },

@@ -18,6 +18,8 @@ const MESSAGE = {
   // 남의 주문·없는 주문·닫힌 주문·결제가 끝난 주문은 같은 문구(INV-M22 ⑤) — 어느 쪽인지 드러나지 않는다
   notFound: "결제할 선물을 찾을 수 없습니다.",
   busy: "결제 처리 중입니다. 잠시 후 새로고침해 주세요.",
+  // creator-verification INV-V10 (2026-12-05): 자기 주문에만 오는 답이다(DB 가 보낸 사람을 먼저 확인) — 인증 표시는 공개 정보라 알려도 된다
+  revoked: "크리에이터의 채널 인증이 취소되어 지금은 결제할 수 없습니다.",
   failed: "결제를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 } as const;
 
@@ -28,6 +30,7 @@ export async function prepareResume(client: Pick<SupabaseClient, "rpc">, body: u
   if (error) {
     if (error.code === "P0002" || error.code === "42501") return { status: 404, body: { message: MESSAGE.notFound } };
     if (error.code === "P0024") return { status: 409, body: { message: MESSAGE.busy } };
+    if (error.code === "FKV22") return { status: 409, body: { message: MESSAGE.revoked } };
     return { status: 500, body: { message: MESSAGE.failed } };
   }
   const parsed = prepared.safeParse(data);

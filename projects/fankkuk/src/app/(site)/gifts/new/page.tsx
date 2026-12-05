@@ -20,12 +20,16 @@ import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-h
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 
+import type { failNoticeKey } from "@/features/checkout/model/checkout";
+
 export const dynamic = "force-dynamic";
 
-const PAYMENT_NOTICE: Record<string, string> = {
+const PAYMENT_NOTICE = {
   failed: "결제가 완료되지 않아 선물이 등록되지 않았습니다. 다시 시도해 주세요.",
   in_progress: "결제 처리 중입니다. 잠시 후 ‘보낸 선물’에서 결과를 확인해 주세요.",
-};
+  // creator-verification INV-V10 (2026-12-05): 결제 전에 받는 크리에이터의 채널 인증이 취소됐다 — 승인 API 를 부르지 않았으므로 결제되지 않았다
+  unverified: "크리에이터의 채널 인증이 취소되어 결제되지 않았습니다. 채널 인증이 다시 완료되면 선물을 보낼 수 있습니다.",
+} satisfies Record<ReturnType<typeof failNoticeKey>, string>;
 
 // 크리에이터 목록은 DB(채널이 있는 공개 크리에이터 — 확인 전 포함, creator-verification INV-V22)에서 읽는다. 평균 승인 시간은 승인 기록으로 계산한 값,
 // 기록이 없으면 소개 칸 값(approvalTimeOf — 다른 화면과 같은 값).
@@ -80,7 +84,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const outside = pickedOutsideList(pickedCard);
   const followFirst = outside.followFirst ? { id: outside.followFirst.id, name: outside.followFirst.name, platform: outside.followFirst.platform } : null;
   const unverifiedPick = outside.unverifiedPick ? { id: outside.unverifiedPick.id, name: outside.unverifiedPick.name, handle: outside.unverifiedPick.handle } : null;
-  const notice = typeof payment === "string" ? PAYMENT_NOTICE[payment] : undefined;
+  // 객체에 직접 적은 열쇠만 — ?payment=constructor 같은 값이 원형의 함수를 꺼내 화면을 깨지 않게(2026-12-05 보안 리뷰 낮음)
+  const notice = typeof payment === "string" && Object.hasOwn(PAYMENT_NOTICE, payment) ? PAYMENT_NOTICE[payment as keyof typeof PAYMENT_NOTICE] : undefined;
   const resumeHref = payment === "failed" && signedIn && typeof order === "string" ? unpaidResumeHref(await readActionItemsOrNull(supabase), order) : null;
   const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";
   if (!clientKey) console.warn("NEXT_PUBLIC_TOSS_CLIENT_KEY 가 없어 결제창을 열 수 없다");

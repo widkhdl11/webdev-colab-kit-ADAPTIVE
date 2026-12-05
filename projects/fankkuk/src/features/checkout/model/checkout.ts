@@ -1,5 +1,5 @@
 import { buildSigningPayload } from "@/entities/order/model/signing-payload";
-import type { ApprovalRequestDraft, PaymentStore, StoredPayment } from "@/entities/payment/api/payment-store";
+import { SenderRefusedError, type ApprovalRequestDraft, type PaymentStore, type StoredPayment } from "@/entities/payment/api/payment-store";
 import type { SuccessReturn } from "@/entities/payment/model/confirm";
 import { runConfirmFlow, type ConfirmFailure } from "@/entities/payment/model/confirm-flow";
 import type { TossPaymentsClient } from "@/shared/api/toss-payments/client";
@@ -8,7 +8,9 @@ import type { TossPaymentsClient } from "@/shared/api/toss-payments/client";
 
 export type CheckoutDeps = { store: PaymentStore; toss: TossPaymentsClient };
 
-export type ConfirmOutcome = { ok: true; orderId: string; orderNo: string } | { ok: false; reason: ConfirmFailure };
+/** creator_unverified: 받는 크리에이터의 채널 인증이 취소돼 결제 확정을 시작하지 않았다(creator-verification INV-V10, 2026-12-05) */
+export type CheckoutFailure = ConfirmFailure | "creator_unverified";
+export type ConfirmOutcome = { ok: true; orderId: string; orderNo: string } | { ok: false; reason: CheckoutFailure };
 
 const ID_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -49,16 +51,29 @@ export async function settleGiftDone(store: PaymentStore, record: StoredPayment,
  * 완료로 기록할 때 같은 처리 안에서 승인 요청을 만든다(INV-M6).
  */
 export async function confirmPayment(deps: CheckoutDeps, requesterId: string | null, ret: SuccessReturn): Promise<ConfirmOutcome> {
-  const r = await runConfirmFlow<StoredPayment>(
-    {
-      find: (id) => deps.store.find(id),
-      claim: (id) => deps.store.claim(id),
-      settleFailed: (id) => deps.store.settle(id, { status: "failed" }),
-      settleDone: (record, paymentKey) => settleGiftDone(deps.store, record, paymentKey),
-      toss: deps.toss,
-    },
-    (record) => requesterId !== null && record.fanId === requesterId,
-    ret,
-  );
+  let r: Awaited<ReturnType<typeof runConfirmFlow<StoredPayment>>>;
+  try {
+    r = await runConfirmFlow<StoredPayment>(
+      {
+        find: (id) => deps.store.find(id),
+        claim: (id) => deps.store.claim(id),
+        settleFailed: (id) => deps.store.settle(id, { status: "failed" }),
+        settleDone: (record, paymentKey) => settleGiftDone(deps.store, record, paymentKey),
+        toss: deps.toss,
+      },
+      (record) => requesterId !== null && record.fanId === requesterId,
+      ret,
+    );
+  } catch (e) {
+    // creator-verification INV-V10 (2026-12-05): 결제 확정 시작을 DB 가 「인증 전」으로 거부했다 — 승인 API 는 부르지 않았고 결제는 대기 그대로다
+    if (e instanceof SenderRefusedError && e.reason === "unverified") return { ok: false, reason: "creator_unverified" };
+    throw e;
+  }
   return r.ok ? { ok: true, orderId: r.record.orderId, orderNo: r.record.orderNo } : r;
+}
+
+/** 결제창에서 돌아온 실패를 선물 보내기 화면의 안내로 가른다(/gifts/new?payment=…). 인증 취소는 다시 시도해도 풀리지 않으므로 따로 알린다. */
+export function failNoticeKey(reason: CheckoutFailure): "unverified" | "in_progress" | "failed" {
+  if (reason === "creator_unverified") return "unverified";
+  return reason === "in_progress" ? "in_progress" : "failed";
 }

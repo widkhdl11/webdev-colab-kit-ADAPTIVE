@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createTossPaymentsClient } from "@/shared/api/toss-payments/client";
 import { createMemoryPaymentStore } from "@/entities/payment/api/memory-payment-store";
-import type { PaymentStore } from "@/entities/payment/api/payment-store";
+import { SenderRefusedError, type PaymentStore } from "@/entities/payment/api/payment-store";
 import { computeCharge } from "@/entities/payment/model/charge";
 import type { PriceTable } from "@/entities/payment/model/price-table";
 import { parseSigningPayload } from "@/entities/order/model/signing-payload";
-import { confirmPayment } from "./checkout";
+import { confirmPayment, failNoticeKey } from "./checkout";
 
 // 첫 요금표(시험용 고정값). 운영 값은 DB 요금표에서만 온다.
 const PRICES: PriceTable = {
@@ -142,6 +142,30 @@ describe("결제 흐름", () => {
     const res = await confirmPayment(deps, "fan-byeolbit", { orderId: "pay_nope00", amount: "6900", paymentKey: "tgen_1" });
     expect(res).toEqual({ ok: false, reason: "no_pending_payment" });
     expect(toss.calls).toHaveLength(0);
+  });
+
+  it("creator-verification INV-V10 (S10k, 실패경로): 결제 확정 시작이 「인증 전」으로 거부되면 승인 API 를 부르지 않고 creator_unverified 로 끝난다", async () => {
+    const { store, toss } = setup();
+    const p = await pendingFor(store, ["small"]);
+    const refusing: PaymentStore = { ...store, claim: async () => { throw new SenderRefusedError("unverified"); } };
+    const res = await confirmPayment({ store: refusing, toss: toss.client }, "fan-byeolbit", { orderId: p.orderId, amount: "6900", paymentKey: "tgen_1" });
+    expect(res).toEqual({ ok: false, reason: "creator_unverified" });
+    expect(toss.calls).toHaveLength(0);
+    expect((await store.find(p.orderId))?.status).toBe("pending");
+  });
+
+  it("creator-verification INV-V10 (실패경로): 결제 확정 시작의 다른 오류는 삼키지 않는다", async () => {
+    const { store, toss } = setup();
+    const p = await pendingFor(store, ["small"]);
+    const broken: PaymentStore = { ...store, claim: async () => { throw new Error("연결 끊김"); } };
+    await expect(confirmPayment({ store: broken, toss: toss.client }, "fan-byeolbit", { orderId: p.orderId, amount: "6900", paymentKey: "tgen_1" })).rejects.toThrow("연결 끊김");
+  });
+
+  it("creator-verification INV-V10 (S10k): 실패 안내는 셋으로 갈린다 — 인증 취소 · 처리 중 · 그 밖", () => {
+    expect(failNoticeKey("creator_unverified")).toBe("unverified");
+    expect(failNoticeKey("in_progress")).toBe("in_progress");
+    expect(failNoticeKey("not_approved")).toBe("failed");
+    expect(failNoticeKey("amount_mismatch")).toBe("failed");
   });
 });
 

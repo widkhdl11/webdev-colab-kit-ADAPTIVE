@@ -44,6 +44,14 @@ describe("결제 이어 하기 준비 (payment INV-M22)", () => {
     expect((await reply("XX000")).status).toBe(500);
   });
 
+  it("creator-verification INV-V10 (S10l, 실패경로) · INV-M22 ⑥: 받는 크리에이터의 채널 인증이 취소됐으면 409 와 그 이유 — 「찾을 수 없음」과 다른 문구", async () => {
+    const reply = async (code: string) => prepareResume(fakeClient({ error: { code } }).client, { orderNo: ORDER_NO });
+    const revoked = await reply("FKV22");
+    expect(revoked.status).toBe(409);
+    expect((revoked.body as { message: string }).message).toContain("채널 인증이 취소");
+    expect(revoked).not.toEqual(await reply("P0024"));
+  });
+
   it("(실패경로): DB 답의 꼴이 다르면 500 — 금액 0 이나 결제 번호 없는 줄을 결제창에 넘기지 않는다", async () => {
     for (const data of [[], [{ toss_order_id: "pay_abc123", amount_krw: 0, order_no: ORDER_NO }], [{ amount_krw: 6900, order_no: ORDER_NO }]]) {
       expect((await prepareResume(fakeClient({ data, error: null }).client, { orderNo: ORDER_NO })).status).toBe(500);
