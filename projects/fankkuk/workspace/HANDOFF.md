@@ -11,7 +11,7 @@
   },
   "spec": {
     "status": "clean",
-    "hash": "00756904841a"
+    "hash": "7fab12daa1b8"
   },
   "design": {
     "status": "clean",
@@ -19,19 +19,19 @@
   },
   "design/page-designer": {
     "status": "clean",
-    "hash": "2056520ca5e6"
+    "hash": "59bde3237695"
   },
   "design/schema-designer": {
     "status": "clean",
-    "hash": "a114d69868b9"
+    "hash": "c262c72593c2"
   },
   "implement": {
     "status": "clean",
-    "hash": "dff16b84dd33"
+    "hash": "2c49bc473885"
   },
   "qa": {
     "status": "clean",
-    "hash": "472e593c9f19"
+    "hash": "85f4a0759d5d"
   },
   "review": {
     "status": "dirty",
