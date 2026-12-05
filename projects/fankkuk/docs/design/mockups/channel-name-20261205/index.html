@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채널 인증 칸 이름 — 유지 / 바꿈 (2026-12-05)</title>
+<!-- 값은 사이트 토큰만 쓴다(design-prompt 「토큰」 절). 글꼴·색을 따로 짓지 않는다 -->
+<link rel="stylesheet" href="../../../../src/shared/ui/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--surface); font-size: var(--fs-body); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+  .wrap { max-width: var(--col-wide); margin: 0 auto; padding: var(--space-12) var(--space-6); }
+  h1 { margin: 0 0 var(--space-2); font-size: var(--fs-title); line-height: 1.25; letter-spacing: -0.025em; }
+  .q { margin: 0 0 var(--space-8); color: var(--sub); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
+  .col h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); font-size: var(--fs-card); line-height: 1.4; }
+  .rec { padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--primary-50); color: var(--tag-state-ink); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+  .where { margin: var(--space-6) 0 var(--space-2); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+  .where:first-of-type { margin-top: 0; }
+  .card { padding: var(--space-6); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .head b { font-size: var(--fs-card); line-height: 1.4; }
+  .tag { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--primary-50); color: var(--tag-state-ink); font-size: var(--fs-badge); font-weight: var(--fw-btn); white-space: nowrap; }
+  .tag.ok { background: var(--success-soft); color: var(--success); }
+  .lead { margin: var(--space-2) 0 var(--space-4); color: var(--sub); }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: var(--btn-h); border-radius: var(--r-pill); background: var(--primary); color: var(--on-brand); font-weight: var(--fw-btn); }
+  .row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-card); background: var(--success-soft); }
+  .row p { margin: 0; }
+  .row .t { font-weight: var(--fw-bold); }
+  .row .n { color: var(--sub); font-size: var(--fs-small); }
+  .line { margin: 0; }
+  .same { color: var(--sub); font-size: var(--fs-small); }
+  mark { background: var(--primary-50); color: inherit; padding: 0 2px; border-radius: 4px; }
+  .tag mark { padding: 0; background: none; text-decoration: underline; text-underline-offset: 3px; } /* 뱃지 면 위에서는 칠하지 않고 밑줄 — 초록 글자 대비 4.5 유지 */
+  .cost { margin: var(--space-4) 0 0; padding: var(--space-4) var(--space-6); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair); font-size: var(--fs-small); }
+  .cost ul { margin: var(--space-1) 0 0; padding-left: 1.2em; }
+  .fix { margin: var(--space-8) 0 0; padding: var(--space-4) var(--space-6); border-radius: var(--r-card); background: var(--warn-soft); color: var(--warn-ink); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+  @media (max-width: 767px) { .wrap { padding: var(--space-8) var(--space-4); } .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>채널 인증 칸 이름</h1>
+  <p class="q">전달 문서는 「채널 소유자 확인」, 사이트는 지금 「본인 채널 인증」입니다. 바뀌는 낱말은 <mark>하늘색</mark>으로 칠했습니다.</p>
+
+  <div class="cols">
+    <section class="col" aria-labelledby="a-h">
+      <h2 id="a-h">A. 지금 이름 유지 <span class="rec">추천</span></h2>
+
+      <p class="where">프로필 수정 「채널」 탭 — 칸 머리</p>
+      <div class="card">
+        <div class="head"><b>본인 채널 인증</b><span class="tag">채널 인증 전</span></div>
+        <p class="lead">주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.<br>링크를 올린 채널 주소를 보내 주시면 운영자가 확인합니다.<br>인증을 마쳐야 선물을 받을 수 있습니다.</p>
+        <div class="btn">채널 인증 요청</div>
+      </div>
+
+      <p class="where">지금 할 일 — 맨 위 줄</p>
+      <div class="row"><div><p class="t">사칭 방지를 위해 채널 인증을 해 주세요</p><p class="n">인증을 마치면 팬의 선물을 받을 수 있어요.</p></div></div>
+
+      <p class="where">팬이 보는 곳 — 크리에이터 페이지·선물 보내기</p>
+      <div class="card"><p class="line"><span class="tag ok">채널 인증 완료</span></p><p class="line same">채널 인증을 마친 크리에이터에게만 선물을 보낼 수 있습니다.</p></div>
+
+      <p class="where">이용약관</p>
+      <div class="card"><p class="line">제6조 본인 채널 인증</p></div>
+
+      <div class="cost"><b>바꾸는 곳 없음</b><ul><li>이번 구현 그대로입니다.</li></ul></div>
+    </section>
+
+    <section class="col" aria-labelledby="b-h">
+      <h2 id="b-h">B. 「채널 소유자 확인」으로 바꿈</h2>
+
+      <p class="where">프로필 수정 「채널」 탭 — 칸 머리</p>
+      <div class="card">
+        <div class="head"><b><mark>채널 소유자 확인</mark></b><span class="tag"><mark>확인 전</mark></span></div>
+        <p class="lead">주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.<br>링크를 올린 채널 주소를 보내 주시면 운영자가 확인합니다.<br><mark>확인을</mark> 마쳐야 선물을 받을 수 있습니다.</p>
+        <div class="btn"><mark>채널 확인 요청</mark></div>
+      </div>
+
+      <p class="where">지금 할 일 — 맨 위 줄</p>
+      <div class="row"><div><p class="t">사칭 방지를 위해 <mark>채널 소유자 확인을</mark> 해 주세요</p><p class="n"><mark>확인을</mark> 마치면 팬의 선물을 받을 수 있어요.</p></div></div>
+
+      <p class="where">팬이 보는 곳 — 크리에이터 페이지·선물 보내기</p>
+      <div class="card"><p class="line"><span class="tag ok"><mark>채널 확인 완료</mark></span></p><p class="line same"><mark>채널 확인을</mark> 마친 크리에이터에게만 선물을 보낼 수 있습니다.</p></div>
+
+      <p class="where">이용약관</p>
+      <div class="card"><p class="line">제6조 <mark>채널 소유자 확인</mark></p></div>
+
+      <div class="cost"><b>같이 바꿔야 하는 곳</b>
+        <ul>
+          <li>화면 코드 66개 파일 — 뱃지·안내·버튼·오류 문구, 운영자 화면 포함</li>
+          <li>이용약관 제6조 제목 — 약관을 고치면 개정 공지를 먼저 내야 합니다</li>
+          <li>자주 묻는 질문·크리에이터 안내·메일 문구·용어집</li>
+          <li>알림톡 11번 「채널 인증 안내」 — 아직 검수 전 초안이라 다시 검수받는 비용은 없습니다</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <p class="fix">바로잡음: 앞서 「바꾸면 알림톡을 다시 검수받아야 한다」고 했는데 틀렸습니다. 「채널 인증」이 들어간 알림톡은 아직 검수 전 초안입니다. B의 비용은 알림톡이 아니라 화면 66개 파일과 약관 개정 공지입니다.</p>
+</main>
+</body>
+</html>
