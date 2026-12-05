@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/fan-send — 지금과 토큰대로 비교</title>
+<style>
+  @font-face { font-family: "Pretendard Variable"; src: local("Pretendard Variable"), local("Pretendard"); }
+  body { margin: 0; font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; color: #111827; background: #F3F4F6; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #E5E7EB; padding: 16px 24px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  .tabs { display: flex; gap: 8px; }
+  .tabs button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 9999px; border: 1px solid #D1D5DB; background: #fff; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #111827; color: #fff; border-color: #111827; }
+  .changes { margin: 24px; background: #fff; border-radius: 16px; padding: 16px 24px; font-size: 14px; line-height: 1.7; }
+  .changes h2 { font-size: 16px; margin: 0 0 8px; }
+  .changes ol { margin: 0; padding-left: 20px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 24px 48px; align-items: start; }
+  .col { min-width: 0; }
+  .col h2 { font-size: 16px; margin: 0 0 8px; }
+  .frameBox { overflow: hidden; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
+  iframe { border: 0; display: block; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>/fan-send — 지금 / 토큰대로</h1>
+  <div class="tabs" role="group" aria-label="화면 폭">
+    <button type="button" data-w="1440" aria-pressed="true">PC 1440</button>
+    <button type="button" data-w="390" aria-pressed="false">휴대폰 390</button>
+  </div>
+</header>
+
+
+
+<p style="margin:16px 24px 0;font-size:14px;color:#4B5563">한쪽을 스크롤하면 다른 쪽도 같이 움직입니다. 바뀐 것 목록은 맨 아래에 있습니다.</p>
+<div class="cols">
+  <div class="col"><h2>지금 (운영과 같음)</h2><div class="frameBox"><iframe src="now.html" title="지금"></iframe></div></div>
+  <div class="col"><h2>토큰대로</h2><div class="frameBox"><iframe src="tokens.html" title="토큰대로"></iframe></div></div>
+</div>
+
+<section class="changes" id="changes">
+  <h2>토큰대로에서 바뀐 것 (리뷰 지적 순서)</h2>
+  <ol>
+    <li><b>제목 글꼴</b> — 본문 글꼴(Pretendard)·자간 −0.045em → 둥근 제목 글꼴(Tmoney)·굵기 800·자간 −0.02em. 지금 화면은 이 페이지에 한해 제목 규칙을 걷어 낸 시안을 따른 것이다.</li>
+    <li><b>첫 화면 설명</b> 18 → 16 · <b>비용 공식</b> 18 → 20 굵게(강조 값 단계)</li>
+    <li><b>화면 그림 속 어두운 막</b> — 따로 지은 색 → 사이트 막 색(--scrim)에서 같은 진하기로</li>
+    <li><b>결제 기한 본문 · 자주 묻는 질문 답</b> 14 → 16 · 크기 표 머리 12 → 14</li>
+    <li><b>모서리</b> — 하늘 배송 판·마지막 안내 판 16/12 → 24(큰 판) · 화면 그림 액자 8 → 12</li>
+    <li><b>간격</b> — 80·88·72·44·30·28·26·22·20·18·14 → 가까운 단계(96·64·48·32·24·16)</li>
+    <li><b>제목 두 줄 맞춤</b> — 둥근 글꼴이 넓어 세 줄로 떨어지던 두 곳: PC 「선물함 하나로 팬들의 신청을 받습니다.」 설명 칸 320 → 360 · 휴대폰 마지막 제목 24 → 20</li>
+  </ol>
+</section>
+<script>
+  // 두 안을 실제 화면 크기(PC 1440×900, 휴대폰 390×844)로 그리고 줄여 보여 준다. 한쪽을 스크롤하면 다른 쪽도 같은 비율로 따라간다.
+  const frames = [...document.querySelectorAll("iframe")];
+  const SIZES = { 1440: 900, 390: 844 };
+  let width = 1440;
+  function fit() {
+    const avail = innerHeight - document.querySelector("header").offsetHeight - 80;
+    frames.forEach((f) => {
+      const box = f.parentElement;
+      const scale = Math.min(1, f.closest(".col").clientWidth / width, avail / SIZES[width]);
+      f.style.width = width + "px";
+      f.style.height = SIZES[width] + "px";
+      f.style.transform = `scale(${scale})`;
+      box.style.width = width * scale + "px";
+      box.style.height = SIZES[width] * scale + "px";
+    });
+  }
+  let syncing = false;
+  frames.forEach((f, i) => f.addEventListener("load", () => {
+    fit();
+    f.contentWindow.addEventListener("scroll", () => {
+      if (syncing) return;
+      syncing = true;
+      const d = f.contentDocument.documentElement;
+      const ratio = f.contentWindow.scrollY / Math.max(1, d.scrollHeight - f.contentWindow.innerHeight);
+      const o = frames[1 - i];
+      const od = o.contentDocument.documentElement;
+      o.contentWindow.scrollTo(0, ratio * (od.scrollHeight - o.contentWindow.innerHeight));
+      requestAnimationFrame(() => (syncing = false));
+    });
+  }));
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    width = Number(b.dataset.w);
+    document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    fit();
+  }));
+  addEventListener("resize", fit);
+</script>
+</body>
+</html>
