@@ -13,20 +13,20 @@
 @font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
 
 body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
-.wrap { max-width: 1280px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-8); }
+.wrap { max-width: 1392px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-8); }
 .head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
 .head p { margin: 0 0 var(--space-2); color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 760px; }
-.cols { display: grid; gap: var(--space-6); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 420px); justify-content: center; } }
+.cols { display: grid; gap: var(--space-6); grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1280px) { .cols { grid-template-columns: minmax(0, 420px); justify-content: center; } }
 
 .col { margin: 0; }
 .col > h2 { margin: 0 0 var(--space-2); font-size: var(--fs-card); display: flex; gap: var(--space-2); align-items: center; }
-.col > p.what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 68px; }
+.col > p.what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 112px; }
 .tag { display: inline-flex; align-items: center; height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--white); box-shadow: var(--hair); font-size: var(--fs-badge); font-weight: 600; color: var(--sub); }
 .tag.rec { background: var(--primary-50); color: var(--ink); box-shadow: none; }
 
 /* 화면 예시 — 크리에이터 홈 일부 */
-.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); padding: var(--space-6); display: grid; gap: var(--space-6); }
+.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-6); }
 .screen h3 { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: var(--fs-page); letter-spacing: -0.02em; line-height: 1.35; }
 .mark { padding: 0 2px; }
 .v-a .mark { background: linear-gradient(transparent 58%, #A5E1FA 58%); }
@@ -40,7 +40,7 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
 .banner span { font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
 
 .chips { display: flex; gap: var(--space-2); }
-.chip { height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); background: var(--white); box-shadow: var(--hair); color: var(--ink); }
+.chip { height: var(--btn-h-sm); padding: 0 var(--space-3); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); background: var(--white); box-shadow: var(--hair); color: var(--ink); }
 .chip.on { font-weight: 700; box-shadow: none; }
 
 .steps { display: grid; gap: var(--space-2); }
@@ -49,7 +49,7 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
 .dot { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--gray-200); }
 
 .btns { display: flex; gap: var(--space-2); }
-.btn { height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); font-weight: 700; border: 0; font-family: inherit; }
+.btn { height: var(--btn-h); padding: 0 var(--space-4); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); font-weight: 700; border: 0; font-family: inherit; }
 .btn.main { background: var(--primary); color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
 .btn.sub { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1px var(--gray-500); }
 
@@ -77,14 +77,26 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
 .v-c .banner { background: var(--surface); box-shadow: var(--hair); }
 .v-c .chip.on { background: var(--primary); }
 .v-c .dot.done { background: var(--primary); }
+
+/* D 같은 하늘의 진한 단계 — 보조색 = 기존 토큰 --emph-ink #0369A1 */
+.v-d .count { background: var(--emph-ink); color: var(--white); }
+.v-d .banner { background: var(--surface); box-shadow: var(--hair); }
+.v-d .chip.on { background: var(--primary-50); color: var(--emph-ink); box-shadow: inset 0 0 0 1.5px var(--emph-ink); }
+.v-d .dot.done { background: var(--emph-ink); }
+
+/* E 다른 색 하나 — 보조색 = 기존 토큰 --accent-peach #FFD6A5 (지금은 긍정 알림 전용) */
+.v-e .count { background: var(--accent-peach); color: var(--ink); }
+.v-e .banner { background: var(--surface); box-shadow: var(--hair); }
+.v-e .chip.on { background: var(--accent-peach); }
+.v-e .dot.done { background: var(--accent-peach); }
 </style>
 </head>
 <body>
 <main class="wrap">
   <header class="head">
-    <h1>포인트 색(진한 하늘 #89CFF0)을 어디에 쓸까</h1>
-    <p>같은 화면 예시를 세 가지로 칠했습니다. 빨간 번호가 붙은 곳이 하늘색을 쓴 곳입니다.</p>
-    <p>새 규칙 원문(B2)은 「포인트 색은 그 화면의 가장 중요한 버튼에만 쓰고, 뱃지·배너에는 쓰지 않는다」입니다. 지금 사이트는 개수 뱃지·고른 칩·진행 막대에도 하늘색을 쓰도록 승인돼 있어서, 원문대로 넣으면 그것들이 전부 규칙 위반이 됩니다.</p>
+    <h1>포인트 색(밝은 하늘 #89CFF0)과 보조색</h1>
+    <p>같은 화면 예시를 네 가지로 칠했습니다. 빨간 번호가 붙은 곳이 색을 칠한 곳입니다.</p>
+    <p>D·E는 보조색을 따로 두는 안입니다. 밝은 하늘은 가장 중요한 버튼에만 쓰고, 「지금 어디인지」를 알리는 작은 표시는 보조색이 맡습니다. 새 규칙 원문(B2)은 「포인트 색은 그 화면의 가장 중요한 버튼에만 쓰고, 뱃지·배너에는 쓰지 않는다」입니다. 지금 사이트는 개수 뱃지·고른 칩·진행 막대에도 하늘색을 쓰도록 승인돼 있어서, 원문대로 넣으면 그것들이 전부 규칙 위반이 됩니다.</p>
   </header>
 
   <div class="cols">
@@ -93,7 +105,7 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
       <h2>A. 지금 사이트</h2>
       <p class="what">버튼·개수 뱃지·고른 칩·진행 막대가 모두 하늘색입니다. 안내 상자와 제목 강조 띠도 옅은 하늘입니다.</p>
       <div class="screen v-a">
-        <h3>선물함을 열고 <span class="mark pin" data-n="1">선물을 받아요</span></h3>
+        <h3 class="pin" data-n="1">선물함을 열고 <span class="mark">선물을 받아요</span></h3>
         <div class="row"><b>지금 할 일<span class="count pin" data-n="2">3</span></b></div>
         <div class="banner pin" data-n="3"><strong>채널 인증이 남았어요</strong><span>인증을 마치면 팬에게 선물을 받을 수 있어요.</span></div>
         <div class="chips"><span class="chip on pin" data-n="4">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
@@ -104,25 +116,9 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
       <p class="total">하늘색 쓴 곳 6곳</p>
     </div>
 
-    <!-- B -->
-    <div class="col">
-      <h2>B. 원문 그대로</h2>
-      <p class="what">하늘색은 주 버튼 한 곳뿐입니다. 뱃지·칩·막대는 진한 회색, 안내 상자는 회색 면, 제목 강조 띠는 없습니다. 눈이 바로 버튼으로 가지만 화면이 무채색에 가까워집니다.</p>
-      <div class="screen v-b">
-        <h3>선물함을 열고 <span class="mark">선물을 받아요</span></h3>
-        <div class="row"><b>지금 할 일<span class="count">3</span></b></div>
-        <div class="banner"><strong>채널 인증이 남았어요</strong><span>인증을 마치면 팬에게 선물을 받을 수 있어요.</span></div>
-        <div class="chips"><span class="chip on">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
-        <div class="steps"><small>선물함 만들기 2/4 · 다음: 상자 크기 고르기</small><div class="dots"><span class="dot done"></span><span class="dot done"></span><span class="dot"></span><span class="dot"></span></div></div>
-        <div class="btns"><button class="btn main pin" data-n="1">선물함 만들기</button><button class="btn sub">미리보기</button></div>
-      </div>
-      <ol class="list"><li>주 버튼</li></ol>
-      <p class="total">하늘색 쓴 곳 1곳 · design-rules 000·51절을 고쳐야 함</p>
-    </div>
-
     <!-- C -->
     <div class="col">
-      <h2>C. 좁힌 안 <span class="tag rec">추천</span></h2>
+      <h2>C. 좁힌 안</h2>
       <p class="what">작은 상태 표시(개수 뱃지·고른 칩·진행 막대)는 지금처럼 하늘색입니다. 넓은 면과 문구 강조(안내 상자·제목 강조 띠)에서만 하늘색을 뺍니다.</p>
       <div class="screen v-c">
         <h3>선물함을 열고 <span class="mark">선물을 받아요</span></h3>
@@ -134,6 +130,37 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
       </div>
       <ol class="list"><li>개수 뱃지</li><li>고른 칩</li><li>진행 막대</li><li>주 버튼</li></ol>
       <p class="total">하늘색 쓴 곳 4곳 · 승인된 규칙은 그대로, 넓은 강조만 줄임</p>
+    </div>
+    <!-- D -->
+    <div class="col">
+      <h2>D. 진한 하늘 보조색 <span class="tag rec">추천</span></h2>
+      <p class="what">밝은 하늘은 주 버튼에만 씁니다. 개수 뱃지·고른 칩·진행 막대는 같은 하늘 계열의 진한 단계(#0369A1, 지금 강조 글자색)로 칠합니다. 새 색을 만들지 않습니다.</p>
+      <div class="screen v-d">
+        <h3>선물함을 열고 <span class="mark">선물을 받아요</span></h3>
+        <div class="row"><b>지금 할 일<span class="count pin" data-n="1">3</span></b></div>
+        <div class="banner"><strong>채널 인증이 남았어요</strong><span>인증을 마치면 팬에게 선물을 받을 수 있어요.</span></div>
+        <div class="chips"><span class="chip on pin" data-n="2">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
+        <div class="steps"><small>선물함 만들기 2/4 · 다음: 상자 크기 고르기</small><div class="dots pin" data-n="3"><span class="dot done"></span><span class="dot done"></span><span class="dot"></span><span class="dot"></span></div></div>
+        <div class="btns"><button class="btn main pin" data-n="4">선물함 만들기</button><button class="btn sub">미리보기</button></div>
+      </div>
+      <ol class="list"><li>개수 뱃지: 진한 하늘</li><li>고른 칩: 옅은 하늘 면 + 진한 하늘 글자·테두리</li><li>진행 막대: 진한 하늘</li><li>주 버튼: 밝은 하늘(포인트 색)</li></ol>
+      <p class="total">포인트 색 1곳 + 보조색 3곳</p>
+    </div>
+
+    <!-- E -->
+    <div class="col">
+      <h2>E. 피치 보조색</h2>
+      <p class="what">밝은 하늘은 주 버튼에만 씁니다. 개수 뱃지·고른 칩·진행 막대는 다른 색인 피치(#FFD6A5)로 칠합니다. 지금 피치는 「긍정 알림에만, 화면의 5% 이하」로 묶여 있어 그 규칙을 풀어야 합니다.</p>
+      <div class="screen v-e">
+        <h3>선물함을 열고 <span class="mark">선물을 받아요</span></h3>
+        <div class="row"><b>지금 할 일<span class="count pin" data-n="1">3</span></b></div>
+        <div class="banner"><strong>채널 인증이 남았어요</strong><span>인증을 마치면 팬에게 선물을 받을 수 있어요.</span></div>
+        <div class="chips"><span class="chip on pin" data-n="2">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
+        <div class="steps"><small>선물함 만들기 2/4 · 다음: 상자 크기 고르기</small><div class="dots pin" data-n="3"><span class="dot done"></span><span class="dot done"></span><span class="dot"></span><span class="dot"></span></div></div>
+        <div class="btns"><button class="btn main pin" data-n="4">선물함 만들기</button><button class="btn sub">미리보기</button></div>
+      </div>
+      <ol class="list"><li>개수 뱃지: 피치</li><li>고른 칩: 피치</li><li>진행 막대: 피치</li><li>주 버튼: 밝은 하늘(포인트 색)</li></ol>
+      <p class="total">포인트 색 1곳 + 보조색 3곳</p>
     </div>
   </div>
 </main>
