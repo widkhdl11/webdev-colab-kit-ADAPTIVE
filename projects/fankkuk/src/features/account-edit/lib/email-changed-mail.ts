@@ -1,4 +1,4 @@
-import { mailHtml, mailText, type MailLine } from "@/shared/api/mail/compose";
+import { renderMailHtml, renderMailText, type MailContent } from "@/shared/api/mail/layout";
 import type { OutgoingMail } from "@/shared/api/mail/send";
 import { mailFooterLines } from "@/shared/config/mail-footer";
 
@@ -10,14 +10,14 @@ import { mailFooterLines } from "@/shared/config/mail-footer";
 export type EmailChangedMailInput = { to: string; nickname: string; appOrigin: string };
 
 export function buildEmailChangedMail({ to, nickname, appOrigin }: EmailChangedMailInput): OutgoingMail {
-  const lines: MailLine[] = [
-    `안녕하세요, ${nickname}님.`,
-    "계정에 등록된 이메일 주소가 변경되었습니다.",
-    "앞으로 팬꾹에서 보내는 메일은 새 이메일 주소로 발송됩니다.",
-    "",
-    "본인이 변경하지 않았다면 이 메일에 회신해 주세요.",
-    "",
-    ...mailFooterLines(appOrigin, "fan", { settings: false }),
-  ];
-  return { to, subject: "[팬꾹] 계정 이메일 변경 안내", text: mailText(lines), html: mailHtml(lines) };
+  // 공통 양식(shared/api/mail/layout — 2026-12-05 사용자 「메일도 해」). 누를 곳이 없는 안내라 버튼이 없다 — 회신하라는 작은 안내뿐
+  const mail: MailContent = {
+    preheader: "본인이 변경하지 않았다면 이 메일에 회신해 주세요.",
+    greeting: `안녕하세요, ${nickname}님.`,
+    heading: "계정에 등록된 이메일 주소가 변경되었습니다",
+    body: ["앞으로 팬꾹에서 보내는 메일은 새 이메일 주소로 발송됩니다."],
+    notes: ["본인이 변경하지 않았다면 이 메일에 회신해 주세요."],
+    footer: mailFooterLines(appOrigin, "fan", { settings: false }),
+  };
+  return { to, subject: "[팬꾹] 계정 이메일 변경 안내", text: renderMailText(mail), html: renderMailHtml(mail, { assetOrigin: appOrigin }) };
 }

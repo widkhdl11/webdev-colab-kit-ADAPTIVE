@@ -1,7 +1,8 @@
 import { mailText, type MailLine, type MailLink } from "./compose";
 
-// 메일 공통 양식(2026-12-03 시안 — 대표 셋 확인 전이라 아직 어느 메일도 이 양식으로 보내지 않는다).
-// 모든 메일이 같은 순서로 그려진다: 작은 로고 · 제목 · 짧은 설명 · 필요한 정보(있으면) · 행동 버튼 · 작은 안내 · 끝 줄(계정 설정·1:1 문의).
+// 메일 공통 양식(2026-12-03 시안 · 2026-12-05 사용자 「메일도 해」로 대표 셋 승인 — 회원에게 가는 메일은 모두 이 양식으로 보낸다:
+// 가입 환영 · 이메일 변경 안내 · 알림 메일 전부. 운영자에게 가는 메일(채널 인증 요청·1:1 문의 접수)은 짧은 사실 문장 그대로 compose 로 보낸다).
+// 모든 메일이 같은 순서로 그려진다: 작은 로고 · 제목 · 짧은 설명 · 필요한 정보(있으면) · 행동 버튼(있으면) · 작은 안내 · 끝 줄(계정 설정·1:1 문의).
 // 메일마다 다른 것은 MailContent 의 칸뿐이다 — 양식(색·간격·구조)은 이 파일 한 곳에서만 고친다.
 //
 // 정렬 기준(2026-12-03 사용자 「이메일은 중앙 정렬로 해줘라. 좌측정렬 이상하다」 — design-rules 52절):
@@ -33,8 +34,8 @@ export type MailContent = {
   body: readonly string[];
   /** 주문번호·건수·기한처럼 이 메일에 필요한 값만 */
   facts?: readonly MailFact[];
-  /** 주요 행동 버튼 하나 */
-  action: MailLink;
+  /** 주요 행동 버튼 하나 — 누를 곳이 없는 메일(이메일 변경 안내처럼 알아채라는 안내)은 없다 */
+  action?: MailLink;
   /** 버튼 아래 작은 안내(본인 확인·자세한 내용은 로그인 후 등) */
   notes?: readonly string[];
   /** 가입 환영 메일에만 — 사이트의 고양이 그림을 작게 */
@@ -128,10 +129,10 @@ const STYLE = `<style>
   }
 </style>`;
 
-/** HTML판 — 공통 양식에 메일별 칸을 채운다. 글자는 모두 이스케이프한다 */
 /** 메일 맨 위 작은 로고 — 사이트 로고(public/images/logo-mark.png)를 80px 로 줄인 것 */
 export const MAIL_LOGO_PATH = "/images/email/logo-80.png";
 
+/** HTML판 — 공통 양식에 메일별 칸을 채운다. 글자는 모두 이스케이프한다 */
 export function renderMailHtml(m: MailContent, opts: { assetOrigin: string; logoPath?: string }): string {
   const logo = assetUrl(opts.assetOrigin, opts.logoPath ?? MAIL_LOGO_PATH);
   const illu = m.illustration
@@ -164,14 +165,10 @@ ${STYLE}
 <tr><td class="fk-card fk-pad" align="center" style="text-align:center;background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:40px">
   ${illu}
   <p class="fk-sub" style="margin:0 0 8px;font-size:15px;line-height:1.6;color:${C.sub};${WRAP}">${esc(m.greeting)}</p>
-  <h1 class="fk-h1 fk-ink" style="margin:0 0 16px;font-size:24px;line-height:1.4;font-weight:700;color:${C.ink};letter-spacing:-0.02em;${WRAP}">${esc(m.heading)}</h1>
-  <p class="fk-ink" style="margin:0 0 32px;font-size:16px;line-height:1.7;color:${C.ink};text-align:${bodyAlign};${WRAP}">${body}</p>
+  <h1 class="fk-h1 fk-ink" style="margin:0 0 ${body ? 16 : 32}px;font-size:24px;line-height:1.4;font-weight:700;color:${C.ink};letter-spacing:-0.02em;${WRAP}">${esc(m.heading)}</h1>
+  ${body ? `<p class="fk-ink" style="margin:0 0 32px;font-size:16px;line-height:1.7;color:${C.ink};text-align:${bodyAlign};${WRAP}">${body}</p>` : ""}
   ${m.facts && m.facts.length ? factsHtml(m.facts) : ""}
-  <table role="presentation" class="fk-btn" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 24px"><tr>
-    <td align="center" bgcolor="${C.sky}" style="background:${C.sky};border-radius:12px">
-      <a href="${safeHref(m.action.href)}" style="display:inline-block;padding:14px 28px;font-size:16px;line-height:20px;font-weight:700;color:${C.ink};text-decoration:none;border-radius:12px;mso-padding-alt:0">${esc(m.action.text)}</a>
-    </td>
-  </tr></table>
+  ${m.action ? buttonHtml(m.action) : ""}
   ${notes ? `<p class="fk-sub" style="margin:0;font-size:14px;line-height:1.6;color:${C.sub};${WRAP}">${notes}</p>` : ""}
 </td></tr>
 <tr><td class="fk-pad" style="padding:24px 8px 0">
@@ -184,19 +181,27 @@ ${footerHtml(m.footer)}
 </html>`;
 }
 
-/** 텍스트판 — HTML 을 못 보는 메일 앱·스팸 필터용. 같은 내용을 같은 순서로, 링크는 이름 아래 주소 */
+function buttonHtml(action: MailLink): string {
+  return `<table role="presentation" class="fk-btn" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 24px"><tr>
+    <td align="center" bgcolor="${C.sky}" style="background:${C.sky};border-radius:12px">
+      <a href="${safeHref(action.href)}" style="display:inline-block;padding:14px 28px;font-size:16px;line-height:20px;font-weight:700;color:${C.ink};text-decoration:none;border-radius:12px;mso-padding-alt:0">${esc(action.text)}</a>
+    </td>
+  </tr></table>`;
+}
+
+/** 텍스트판 — HTML 을 못 보는 메일 앱·스팸 필터용. 같은 내용을 같은 순서로, 링크는 이름 아래 주소.
+ *  칸 사이는 빈 줄 하나 — 큰 제목이 설명 첫 줄에 붙어 한 문단으로 읽히지 않게. 빈 칸(설명 없음 등)은 빈 줄도 없다 */
 export function renderMailText(m: MailContent): string {
+  const part = (ls: readonly MailLine[]): MailLine[] => (ls.length ? [...ls, ""] : []);
   const lines: MailLine[] = [
     m.greeting,
     "",
     m.heading,
-    ...m.body,
-    ...(m.facts ?? []).map((f) => `${f.label}: ${f.value}`),
     "",
-    m.action,
-    "",
-    ...(m.notes ?? []),
-    ...(m.notes?.length ? [""] : []),
+    ...part(m.body),
+    ...part((m.facts ?? []).map((f) => `${f.label}: ${f.value}`)),
+    ...part(m.action ? [m.action] : []),
+    ...part(m.notes ?? []),
     ...m.footer,
   ];
   return mailText(lines);

@@ -15,14 +15,14 @@ export const EMAIL_TEMPLATES_DOC_PATH = "docs/copy/email-templates.md";
 const ORIGIN = "https://fankkuk.com";
 const SAMPLE_TO = "member@example.com";
 
-function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBodyInput> = {}): NotificationBodyInput {
+function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBodyInput> = {}, nickname = "하루", appOrigin = ORIGIN): NotificationBodyInput {
   const approval = kind === "approval_request" || kind === "approval_reminder";
   return {
     kind,
     round: 1,
-    nickname: "하루",
+    nickname,
     orderNo: "FC-7K3M9",
-    appOrigin: ORIGIN,
+    appOrigin,
     waitingCount: approval ? 3 : null,
     daysLeft: kind === "approval_reminder" ? 2 : null,
     itemCount: kind === "status_digest" ? 4 : null,
@@ -36,13 +36,59 @@ function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBo
   };
 }
 
-/** 같은 종류에서 문구가 갈리는 경우 — [제목 뒤에 붙일 말, 바꿀 값] */
-function variantsOf(kind: NotificationBodyInput["kind"]): [string, Partial<NotificationBodyInput>][] {
-  if (kind === "approval_request") return [["", {}], [" — 보낸 팬 여럿", { senderCount: 3 }]];
-  if (kind === "approval_reminder") return [[" — 3일째", {}], [" — 6일째", { round: 2 }]];
-  if (kind === "gift_undelivered") return [["", {}], [" — 7일 반려", { undeliveredReason: "expired" }]];
-  if (kind === "status_digest") return [["", {}], [" — 받는 사람이 크리에이터", { recipientIsCreator: true }]];
-  return [["", {}]];
+/** 같은 종류에서 문구가 갈리는 경우 — [제목 뒤에 붙일 말, 이름 뒤에 붙일 말, 바꿀 값] */
+function variantsOf(kind: NotificationBodyInput["kind"]): [string, string, Partial<NotificationBodyInput>][] {
+  if (kind === "approval_request") return [["", "", {}], [" — 보낸 팬 여럿", "-many", { senderCount: 3 }]];
+  if (kind === "approval_reminder") return [[" — 3일째", "", {}], [" — 6일째", "-day6", { round: 2 }]];
+  if (kind === "gift_undelivered") return [["", "", {}], [" — 7일 반려", "-expired", { undeliveredReason: "expired" }]];
+  if (kind === "status_digest") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
+  return [["", "", {}]];
+}
+
+/** 메일 한 통의 보기 — 문서(이 파일)·미리보기(scripts/email-preview.mjs)·시험 발송(scripts/email-layout-send-test.mjs)이 같은 목록을 쓴다 */
+export type EmailSample = { key: string; group: "account" | "operator" | "notification"; title: string; subject: string; text: string; html: string };
+
+/** 보기에 담을 칸만 — 메일 함수는 HTML판이 없어도 되는 공용 메일 타입을 돌려주지만, 지금 메일은 모두 HTML판이 있다(없으면 여기서 멈춘다) */
+function view(m: { subject: string; text: string; html?: string }): Pick<EmailSample, "subject" | "text" | "html"> {
+  if (!m.html) throw new Error(`HTML판이 없는 메일: ${m.subject}`);
+  return { subject: m.subject, text: m.text, html: m.html };
+}
+
+/** 지금 코드가 보내는 메일을 예시 값으로 전부 만든다. 닉네임·사이트 주소만 바꿀 수 있다(시험 발송은 받는 사람이 알아볼 닉네임으로) */
+export function emailSamples(opts: { nickname?: string; appOrigin?: string } = {}): EmailSample[] {
+  const nickname = opts.nickname ?? "하루";
+  const appOrigin = opts.appOrigin ?? ORIGIN;
+  const out: EmailSample[] = [
+    { key: "welcome", group: "account", title: "가입 환영 메일 — 팬", ...view(buildSignupMail({ to: SAMPLE_TO, nickname, role: "fan", appOrigin })) },
+    {
+      key: "welcome-creator",
+      group: "account",
+      title: "가입 환영 메일 — 크리에이터(채널 만들기 전이라 닉네임 없음)",
+      ...view(buildSignupMail({ to: SAMPLE_TO, nickname: null, role: "creator", appOrigin })),
+    },
+    { key: "email-changed", group: "account", title: "이메일 변경 안내 — 예전 주소로", ...view(buildEmailChangedMail({ to: SAMPLE_TO, nickname, appOrigin })) },
+    {
+      key: "verification-request",
+      group: "operator",
+      title: "채널 인증 요청 알림 — 운영자에게",
+      ...view(buildVerificationRequestMail({ nickname, appOrigin, applicationId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" })),
+    },
+    {
+      key: "inquiry-received",
+      group: "operator",
+      title: "1:1 문의 접수 알림 — 운영자에게",
+      ...view(buildInquiryReceivedMail({ nickname: "별빛", appOrigin, inquiryId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" })),
+    },
+  ];
+  for (const kind of NOTIFICATION_KINDS) {
+    if (kind === "in_transit" || kind === "delivered") continue;
+    for (const [suffix, keySuffix, over] of variantsOf(kind)) {
+      const m = buildNotificationBody(input(kind, over, nickname, appOrigin));
+      const title = `${kindLabel(kind, 1).replace(/ \(.*\)$/, "")} \`${kind}\`${suffix}${isMustDeliver(kind) ? " (꼭 가는 알림)" : ""}`;
+      out.push({ key: `${kind}${keySuffix}`, group: "notification", title, subject: m.subject, text: m.text, html: m.html });
+    }
+  }
+  return out;
 }
 
 const block = (title: string, m: { subject: string; text: string }) => `### ${title}\n\n- 제목: ${m.subject}\n\n\`\`\`\n${m.text}\n\`\`\`\n`;
@@ -59,7 +105,7 @@ const HEAD = `# 이메일 문구 모음
 > - 1:1 문의 접수 알림(운영자에게): \`src/features/inquiry-submit/lib/inquiry-received-mail.ts\` (admin-console INV-K20 — 닉네임·관리자 화면 주소만, 문의 내용은 넣지 않는다)
 > - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
 >
-> 메일은 텍스트판과 HTML판을 함께 보낸다(\`src/shared/api/mail/compose.ts\`). 이 문서는 텍스트판이고, HTML판은 같은 내용에서 링크 이름(「선물 보기」「계정 설정」「1:1 문의」 등)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
+> 메일은 텍스트판과 HTML판을 함께 보낸다. 회원에게 가는 메일(계정 메일·알림 메일)은 공통 양식(\`src/shared/api/mail/layout.ts\`, design-rules 52절)이다 — 인사 · 큰 제목 · 설명 · 정보 줄(주문번호·승인 대기 건수) · 버튼 · 작은 안내 · 끝 줄 순서이고, HTML판에서는 버튼과 링크 이름(「계정 설정」「1:1 문의」)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 받은편지함 미리보기 한 줄은 HTML판에만 있다(\`node scripts/email-preview.mjs\` 로 만드는 미리보기 화면에 나온다). 운영자 메일은 짧은 사실 문장 그대로다(\`src/shared/api/mail/compose.ts\`). 이 문서는 텍스트판이다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
 > 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
 > 배송 중(\`in_transit\`)·수령(\`delivered\`) 알림은 아직 보내는 경로가 없어 본문이 없다.
 
@@ -68,25 +114,8 @@ const HEAD = `# 이메일 문구 모음
 `;
 
 export function renderEmailTemplatesDoc(): string {
-  const account = [
-    block("가입 환영 메일 — 팬", buildSignupMail({ to: SAMPLE_TO, nickname: "하루", role: "fan", appOrigin: ORIGIN })),
-    block("가입 환영 메일 — 크리에이터(채널 만들기 전이라 닉네임 없음)", buildSignupMail({ to: SAMPLE_TO, nickname: null, role: "creator", appOrigin: ORIGIN })),
-    block("이메일 변경 안내 — 예전 주소로", buildEmailChangedMail({ to: SAMPLE_TO, nickname: "하루", appOrigin: ORIGIN })),
-  ];
-  const operator = [
-    block(
-      "채널 인증 요청 알림 — 운영자에게",
-      buildVerificationRequestMail({ nickname: "하루", appOrigin: ORIGIN, applicationId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" }),
-    ),
-    block("1:1 문의 접수 알림 — 운영자에게", buildInquiryReceivedMail({ nickname: "별빛", appOrigin: ORIGIN, inquiryId: "3f1c2b7a-9d4e-4c1a-8b2f-0a1b2c3d4e5f" })),
-  ];
-  const notifications: string[] = [];
-  for (const kind of NOTIFICATION_KINDS) {
-    if (kind === "in_transit" || kind === "delivered") continue;
-    for (const [suffix, over] of variantsOf(kind)) {
-      const m = buildNotificationBody(input(kind, over));
-      notifications.push(block(`${kindLabel(kind, 1).replace(/ \(.*\)$/, "")} \`${kind}\`${suffix}${isMustDeliver(kind) ? " (꼭 가는 알림)" : ""}`, m));
-    }
-  }
+  const samples = emailSamples();
+  const of = (group: EmailSample["group"]) => samples.filter((m) => m.group === group).map((m) => block(m.title, m));
+  const [account, operator, notifications] = [of("account"), of("operator"), of("notification")];
   return `${HEAD}${account.join("\n")}\n## 운영자 메일\n\n${operator.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 메일 문구는 같다.\n\n${notifications.join("\n")}`;
 }

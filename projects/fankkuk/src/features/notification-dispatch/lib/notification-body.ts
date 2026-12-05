@@ -6,7 +6,7 @@ import { approvalSenderLabel } from "@/entities/notification/model/sender-label"
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { mailFooterLines } from "@/shared/config/mail-footer";
-import { mailHtml, mailText, type MailLine } from "@/shared/api/mail/compose";
+import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type MailFact } from "@/shared/api/mail/layout";
 
 // 알림 본문 틀 (notifications INV-N1·N9). 카카오 알림톡과 이메일이 같은 틀을 쓴다(INV-N7) — 카카오 템플릿도 이 문구로 심사받는다.
 // 본문은 잠금 화면·메일함·대행사 서버처럼 우리가 지킬 수 없는 곳에 남는다. 그래서 받는 칸을 정해 두어
@@ -100,7 +100,8 @@ export function positiveCount(n: number | null): number | null {
 /** text·html 은 메일 두 판(같은 내용), buttonLabel·link 는 알림톡 버튼과 메일의 링크 이름·주소 */
 export type NotificationBody = { subject: string; text: string; html: string; buttonLabel: string; link: string };
 
-const ORDER_NO = /^[A-Z0-9][A-Z0-9-]{0,39}$/;
+/** 경로에 넣을 수 있는 주문번호 꼴. 길이는 메일 정보 줄 한도와 같다 — 이 검사를 지난 번호가 정보 줄에서 던지는 일이 없게(던지면 그 알림은 알림톡까지 빠진다). 실제 번호는 FC- 최대 16자 · RG- 최대 15자 */
+const ORDER_NO = new RegExp(`^[A-Z0-9][A-Z0-9-]{0,${FACT_VALUE_MAX - 1}}$`);
 
 /** 메일 끝 — 선물 내용을 적지 않는다는 안내(INV-N1). 링크가 그 선물을 가리키지 않는 종류(결제 취소 → 새로 등록)는 둘째 줄을 뺀다. 그 뒤에 알림 설정·1:1 문의 링크(shared/config/mail-footer). */
 const NO_DETAIL = "선물의 자세한 내용은 메일에 포함하지 않습니다.";
@@ -108,8 +109,6 @@ const SEE_LINK = "로그인 후 위 링크에서 확인해 주세요.";
 
 /** 역조공 주문번호(RG-…)인가 — 역조공 상자 도착 알림은 보낸 크리에이터의 「보낸 역조공」 화면으로 잇는다 */
 const REVGIFT_ORDER_NO = /^RG-/;
-
-type Draft = { subject: string; lines: string[]; buttonLabel: string; path: string };
 
 /** 알림 링크에 쓸 사이트 주소 — 경로 없는 http(s) 주소만(INV-N9). 아니면 던진다. */
 export function siteOrigin(appOrigin: string): string {
@@ -125,14 +124,23 @@ export function siteOrigin(appOrigin: string): string {
   return url.origin;
 }
 
+/**
+ * 메일 한 통의 칸 — 공통 양식(shared/api/mail/layout, design-rules 52절)의 큰 제목 · 미리보기 · 설명 · 정보 줄.
+ * 인사(「안녕하세요, 닉네임님.」)·버튼·작은 안내·끝 줄은 buildNotificationBody 가 붙인다.
+ * 큰 제목·미리보기(2026-12-05 사용자 「메일도 해」로 대표 셋 승인 뒤 종류마다 새로 씀)에도 본문과 같은 칸만 쓴다(INV-N1) — 품목·주소·연락처·운송장 번호 자리가 없다.
+ * 큰 제목은 설명을 되풀이하지 않는다(화면 문구 규칙 5) — 설명 한 줄을 거의 그대로 옮긴 제목이 되면 그 소식 문장을 제목으로 올리고 설명에는 나머지만 둔다.
+ * 설명 문장은 2026-12-03 다듬은 문장 그대로다(제목으로 올린 문장은 마침표만 뺐다).
+ * 미리보기는 받은편지함에서 제목 다음에 보이는 한 줄이라 사람 이름을 넣지 않는다(보낸 팬·크리에이터 이름은 본문에만).
+ */
+type Draft = { subject: string; heading: string; preheader: string; body: string[]; facts?: MailFact[]; buttonLabel: string; path: string };
+
 function draftOf(
   { kind, round, nickname, waitingCount, daysLeft, itemCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt }: NotificationBodyInput,
   orderNo: string,
 ): Draft {
   // 2026-12-03 문구 다듬기(사용자가 GPT 로 다듬은 안을 반영) — 사실(기한·조건·환불 범위)은 그대로, 메일 문장만. 알림톡 문장(검수본)은 따로 그대로다.
-  // 첫 줄(greet)은 메일 틀이 「안녕하세요, 닉네임님.」으로 바꾼다(buildNotificationBody).
-  const greet = `${nickname}님,`;
-  const order = `주문번호 ${orderNo}`;
+  // 주문번호는 설명이 아니라 정보 줄(라벨 왼쪽 · 값 오른쪽)로 — 묶음 알림 셋에는 없다(INV-NB3).
+  const orderFact: MailFact[] = [{ label: "주문번호", value: orderNo }];
   switch (kind) {
     case "approval_request": {
       const waiting = positiveCount(waitingCount);
@@ -140,13 +148,14 @@ function draftOf(
       const sender = approvalSenderLabel(senderName, senderCount);
       return {
         subject: "[팬꾹] 선물 승인 요청 안내",
-        lines: [
-          greet,
+        heading: "승인을 기다리는 선물이 있습니다",
+        preheader: `승인 대기 총 ${waiting}건 · ${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않으면 자동으로 반려됩니다.`,
+        body: [
           sender ? `${sender}이 선물을 보내기 위해 승인을 요청했습니다.` : "팬이 선물을 보내기 위해 승인을 요청했습니다.",
-          `승인 대기: 총 ${waiting}건`,
           "선물 내용을 확인한 뒤 승인하거나 거절해 주세요.",
           `${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.`,
         ],
+        facts: [{ label: "승인 대기", value: `총 ${waiting}건` }],
         buttonLabel: "승인 화면 열기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
@@ -158,13 +167,14 @@ function draftOf(
       const sender = approvalSenderLabel(senderName, senderCount);
       return {
         subject: "[팬꾹] 선물 승인 기한 안내",
-        lines: [
-          greet,
+        heading: "승인 기한이 다가오고 있습니다",
+        preheader: `승인 대기 총 ${waiting}건 · ${days}일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.`,
+        body: [
           sender ? `${sender}의 선물 요청이 아직 승인 대기 중입니다.` : "팬의 선물 요청이 아직 승인 대기 중입니다.",
-          `승인 대기: 총 ${waiting}건`,
           `${days}일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.`,
           "선물 내용을 확인한 뒤 승인하거나 거절해 주세요.",
         ],
+        facts: [{ label: "승인 대기", value: `총 ${waiting}건` }],
         buttonLabel: "승인 화면 열기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
@@ -174,46 +184,70 @@ function draftOf(
       if (items === null) throw new Error("하루 묶음에 소식 건수가 없다");
       return {
         subject: "[팬꾹] 선물 진행 상황 안내",
-        lines: [greet, `새로 확인할 선물 소식이 ${items}건 있습니다.`, "로그인 후 선물별 진행 상황을 확인해 주세요."],
+        heading: `새로 확인할 선물 소식이 ${items}건 있습니다`,
+        preheader: "로그인 후 선물별 진행 상황을 확인해 주세요.",
+        body: ["로그인 후 선물별 진행 상황을 확인해 주세요."],
         buttonLabel: "선물 보기",
         path: recipientIsCreator ? CREATOR_ACTION_CENTER_HREF : "/gifts",
       };
     }
     case "arrived":
-      return { subject: "[팬꾹] 선물 입고 안내", lines: [greet, "보내신 선물이 팬꾹에 도착했습니다.", order], buttonLabel: "선물 보기", path: `/gifts/${orderNo}` };
+      return {
+        subject: "[팬꾹] 선물 입고 안내",
+        heading: "보내신 선물이 팬꾹에 도착했습니다",
+        preheader: "보내신 선물이 팬꾹에 도착했습니다.",
+        body: [],
+        facts: orderFact,
+        buttonLabel: "선물 보기",
+        path: `/gifts/${orderNo}`,
+      };
     case "inspected":
-      return { subject: "[팬꾹] 선물 검수 결과 안내", lines: [greet, "보내신 선물의 검수를 마쳤습니다.", order], buttonLabel: "검수 결과 확인하기", path: `/gifts/${orderNo}` };
+      return {
+        subject: "[팬꾹] 선물 검수 결과 안내",
+        heading: "보내신 선물의 검수를 마쳤습니다",
+        preheader: "보내신 선물의 검수를 마쳤습니다.",
+        body: [],
+        facts: orderFact,
+        buttonLabel: "검수 결과 확인하기",
+        path: `/gifts/${orderNo}`,
+      };
     case "shipped":
       return {
         subject: "[팬꾹] 선물 출고 안내",
-        lines: [greet, "보내신 선물의 출고 처리가 완료되었습니다.", "택배사에 인계한 뒤 배송이 시작됩니다.", order],
+        heading: "보내신 선물의 출고 처리가 완료되었습니다",
+        preheader: "택배사에 인계한 뒤 배송이 시작됩니다.",
+        body: ["택배사에 인계한 뒤 배송이 시작됩니다."],
+        facts: orderFact,
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
     case "box_arrived":
       return {
         subject: "[팬꾹] 상자 입고 안내",
-        lines: [greet, "보내신 상자 하나가 팬꾹에 도착했습니다.", order],
+        heading: "보내신 상자 하나가 팬꾹에 도착했습니다",
+        preheader: "보내신 상자 하나가 팬꾹에 도착했습니다.",
+        body: [],
+        facts: orderFact,
         buttonLabel: "상자 확인하기",
         path: REVGIFT_ORDER_NO.test(orderNo) ? "/creator/revgifts" : `/gifts/${orderNo}`,
       };
     case "hold":
       return {
         subject: "[팬꾹] 추적 장치 발견 및 신고 여부 확인",
-        lines: [
-          greet,
-          "검수 중 추적 장치가 발견되었습니다.",
-          "신고 여부를 선택해 주세요.",
-          `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
-          order,
-        ],
+        heading: "검수 중 추적 장치가 발견되었습니다",
+        preheader: `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
+        body: ["신고 여부를 선택해 주세요.", `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`],
+        facts: orderFact,
         buttonLabel: "신고 여부 선택하기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     case "hold_fan":
       return {
         subject: "[팬꾹] 검수 미통과 상자 반송 안내",
-        lines: [greet, "검수를 통과하지 못한 상자가 있습니다.", "상자를 돌려받을 주소를 확인해 주세요.", order],
+        heading: "검수를 통과하지 못한 상자가 있습니다",
+        preheader: "상자를 돌려받을 주소를 확인해 주세요.",
+        body: ["상자를 돌려받을 주소를 확인해 주세요."],
+        facts: orderFact,
         buttonLabel: "반송 주소 확인하기",
         path: `/gifts/${orderNo}`,
       };
@@ -222,13 +256,14 @@ function draftOf(
       const first = kind === "payment_canceled";
       return {
         subject: first ? "[팬꾹] 결제 취소 및 선물 재등록 안내" : "[팬꾹] 추가 결제 취소 및 재결제 안내",
-        lines: [
-          greet,
+        heading: first ? "결제가 취소되었습니다" : "추가 결제가 취소되었습니다",
+        preheader: "카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.",
+        body: [
           "결제 금액을 확인하지 못해 결제를 전액 취소했습니다.",
           "카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.",
           first ? "선물을 보내려면 다시 등록해 주세요." : "추가 결제를 다시 진행해 주세요.",
-          order,
         ],
+        facts: orderFact,
         buttonLabel: first ? "선물 다시 등록하기" : "추가 결제하기",
         path: first ? "/gifts/new" : `/gifts/${orderNo}`,
       };
@@ -238,15 +273,15 @@ function draftOf(
       const last = round === 3;
       return {
         subject: last ? "[팬꾹] 미도착 선물 자동 취소 예정 안내" : "[팬꾹] 미도착 상자 처리 안내",
-        lines: [
-          greet,
-          last ? "5일 뒤 선물이 자동으로 취소되고 환불됩니다." : "아직 선물이 팬꾹에 도착하지 않았습니다.",
+        heading: last ? "5일 뒤 선물이 자동으로 취소되고 환불됩니다" : "아직 선물이 팬꾹에 도착하지 않았습니다",
+        preheader: "결제 후 30일이 지나도 도착하지 않은 상자는 접수가 종료됩니다.",
+        body: [
           "결제 후 30일이 지나도 도착하지 않은 상자는 접수가 종료됩니다.",
           "해당 상자의 결제 금액은 환불됩니다.",
           "상자가 하나도 도착하지 않았다면 선물이 취소됩니다.",
           "이 경우 결제 금액 전액이 환불됩니다.",
-          order,
         ],
+        facts: orderFact,
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
@@ -254,24 +289,28 @@ function draftOf(
     case "gift_pending_box":
       return {
         subject: "[팬꾹] 미도착 상자의 환불·반송 안내",
-        lines: [
-          greet,
-          "아직 팬꾹에 도착하지 않은 상자가 있습니다.",
+        heading: "아직 팬꾹에 도착하지 않은 상자가 있습니다",
+        preheader: "택배비를 제외한 금액을 먼저 환불해 드립니다.",
+        body: [
           "택배비를 제외한 금액을 먼저 환불해 드립니다.",
           "이미 보내신 상자는 도착하는 대로 반송해 드립니다.",
           "결제 후 30일 안에 도착하지 않으면 택배비도 환불해 드립니다.",
-          order,
         ],
+        facts: orderFact,
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
     case "gift_undelivered": {
       // 거절·차단과 7일 반려 두 갈래뿐 — 차단은 드러내지 않는다(INV-N2). 화면 문구 상수(fan-stage-copy)는 화면 쪽 그대로 둔다
+      // 큰 제목은 두 갈래가 같다 — 어느 갈래인지는 설명 첫 문장이 말한다
       if (!undeliveredReason) throw new Error("거절 알림에 문구 갈래가 없다");
       const expired = undeliveredReason === "expired";
       return {
         subject: expired ? "[팬꾹] 선물 승인 기한 만료 안내" : "[팬꾹] 선물 수령 거절 안내",
-        lines: [greet, expired ? "승인 기한이 지나 보내신 선물이 자동으로 반려되었습니다." : "크리에이터가 선물 수령을 거절했습니다.", "결제 금액은 환불해 드립니다.", order],
+        heading: "선물이 전달되지 않았습니다",
+        preheader: "결제 금액은 환불해 드립니다.",
+        body: [expired ? "승인 기한이 지나 보내신 선물이 자동으로 반려되었습니다." : "크리에이터가 선물 수령을 거절했습니다.", "결제 금액은 환불해 드립니다."],
+        facts: orderFact,
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
@@ -279,23 +318,25 @@ function draftOf(
     case "creator_check":
       return {
         subject: "[팬꾹] 상자 수령 여부 선택 안내",
-        lines: [
-          greet,
-          "받을지 선택해야 하는 상자가 있습니다.",
+        heading: "받을지 선택해야 하는 상자가 있습니다",
+        preheader: `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
+        body: [
           "상자 내용을 확인한 뒤 수령 여부를 선택해 주세요.",
           `검수 완료 후 ${CREATOR_CHECK_DAYS}일 이내에 선택하지 않으면 반송됩니다.`,
-          order,
         ],
+        facts: orderFact,
         buttonLabel: "수령 여부 선택하기",
         path: CREATOR_ACTION_CENTER_HREF,
       };
     case "revgift_offer": {
       const name = senderName?.trim();
       if (!name) throw new Error("팬에게 보내기 받기 알림에 보낸 크리에이터 이름이 없다");
-      // 2차는 받을지 정해 달라는 재알림
+      // 2차는 받을지 정해 달라는 재알림. 보낸 크리에이터 이름은 제목·본문에만(INV-N20) — 미리보기에는 넣지 않는다
       return {
         subject: round === 1 ? `[팬꾹] ${name}님이 보낸 선물 안내` : `[팬꾹] ${name}님이 보낸 선물 수령 여부 확인`,
-        lines: [greet, round === 1 ? `${name}님이 선물을 보냈습니다.` : `${name}님이 보낸 선물을 받을지 선택해 주세요.`],
+        heading: round === 1 ? `${name}님이 선물을 보냈습니다` : `${name}님이 보낸 선물을 받을지 선택해 주세요`,
+        preheader: "선물을 받을지 선택해 주세요.",
+        body: [],
         buttonLabel: "선물 받기",
         path: giftDetailHref(orderNo, true),
       };
@@ -303,9 +344,11 @@ function draftOf(
     case "box_no_code":
       return {
         // 2026-12-05 사용자 문구(「받는 분」만 INV-N1 표기 「받는 사람」으로) — 끝 6자리만 빠진 것을 「주소 누락」으로 오해하지 않게(용어집 no_code), 배송이 멈춘 것을 먼저
+        // 송장번호·택배사·도착일·크리에이터 이름·주문번호 줄은 없다(INV-N21) — 그래서 정보 줄도 없다
         subject: "[팬꾹] 배송 지연 안내 (주소 내 6자리 코드 누락)",
-        lines: [
-          greet,
+        heading: "배송이 일시 보류되었습니다",
+        preheader: "신속한 처리를 위해 발송 정보를 확인해 주세요.",
+        body: [
           "팬꾹으로 발송된 상자 중 받는 사람 주소에 6자리 코드가 입력되지 않은 건이 확인되어 배송이 일시 보류되었습니다.",
           "신속한 처리를 위해 발송 정보를 확인해 주세요.",
         ],
@@ -315,13 +358,10 @@ function draftOf(
     case "difference_due":
       return {
         subject: "[팬꾹] 상자 크기에 따른 추가 결제 안내",
-        lines: [
-          greet,
-          "보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.",
-          "추가 결제를 완료하면 크리에이터에게 발송합니다.",
-          "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.",
-          order,
-        ],
+        heading: "추가 결제를 진행해 주세요",
+        preheader: "추가 결제를 완료하면 크리에이터에게 발송합니다.",
+        body: ["보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.", "추가 결제를 완료하면 크리에이터에게 발송합니다.", "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다."],
+        facts: orderFact,
         buttonLabel: "추가 결제하기",
         path: `/gifts/${orderNo}`,
       };
@@ -329,7 +369,10 @@ function draftOf(
       const creator = senderName?.trim();
       return {
         subject: "[팬꾹] 선물 답장 안내",
-        lines: [greet, creator ? `${creator}님이 ${nickname}님의 선물에 답장을 보냈습니다.` : "보내신 선물에 답장이 도착했습니다.", order],
+        heading: creator ? `${creator}님이 ${nickname}님의 선물에 답장을 보냈습니다` : "보내신 선물에 답장이 도착했습니다",
+        preheader: "답장은 로그인 후 확인할 수 있습니다.",
+        body: [],
+        facts: orderFact,
         buttonLabel: "답장 보기",
         path: `/gifts/${orderNo}`,
       };
@@ -337,7 +380,10 @@ function draftOf(
     case "gift_received":
       return {
         subject: "[팬꾹] 선물 수령 확인 안내",
-        lines: [greet, "크리에이터가 선물을 받았다고 확인했습니다.", order],
+        heading: "크리에이터가 선물을 받았다고 확인했습니다",
+        preheader: "크리에이터가 선물을 받았다고 확인했습니다.",
+        body: [],
+        facts: orderFact,
         buttonLabel: "선물 보기",
         path: `/gifts/${orderNo}`,
       };
@@ -347,22 +393,23 @@ function draftOf(
       if (kind === "return_address") {
         return {
           subject: "[팬꾹] 반송 주소 확인 요청",
-          lines: [greet, "반송할 상자가 있습니다.", "상자를 돌려받을 주소를 확인해 주세요.", "30일 안에 확인하지 않으면 상자가 처분됩니다.", order],
+          heading: "반송할 상자가 있습니다",
+          preheader: "30일 안에 확인하지 않으면 상자가 처분됩니다.",
+          body: ["상자를 돌려받을 주소를 확인해 주세요.", "30일 안에 확인하지 않으면 상자가 처분됩니다."],
+          facts: orderFact,
           buttonLabel: "반송 주소 확인하기",
           path,
         };
       }
       if (!disposeDueAt) throw new Error("반송 주소 재알림에 처분 예정 시각이 없다");
       const last = round === 3;
+      const due = `${formatMonthDayKo(disposeDueAt)}까지 확인하지 않으면 상자가 처분됩니다.`;
       return {
         subject: last ? "[팬꾹] 상자 처분 예정 안내" : "[팬꾹] 반송 주소 확인 기한 안내",
-        lines: [
-          greet,
-          last ? "5일 뒤 상자가 처분됩니다." : "상자를 돌려받을 주소가 아직 확인되지 않았습니다.",
-          "반송 주소를 확인해 주세요.",
-          `${formatMonthDayKo(disposeDueAt)}까지 확인하지 않으면 상자가 처분됩니다.`,
-          order,
-        ],
+        heading: last ? "5일 뒤 상자가 처분됩니다" : "상자를 돌려받을 주소가 아직 확인되지 않았습니다",
+        preheader: due,
+        body: ["반송 주소를 확인해 주세요.", due],
+        facts: orderFact,
         buttonLabel: "반송 주소 확인하기",
         path,
       };
@@ -388,25 +435,23 @@ export function buildNotificationBody(input: NotificationBodyInput): Notificatio
   const origin = siteOrigin(input.appOrigin);
   const d = draftOf(input, orderNo);
   const link = `${origin}${d.path}`;
-  // 메일만의 틀(2026-12-03): 인사 · 빈 줄 · 본문(알림톡과 같은 문장, INV-N7) · 버튼 이름 링크 · 끝 안내.
+  // 메일은 공통 양식(shared/api/mail/layout — design-rules 52절, 2026-12-05 사용자 「메일도 해」): 인사 · 큰 제목 · 설명 · 정보 줄 · 버튼 · 작은 안내 · 끝 줄.
   // 꼭 가는 알림이라는 안내는 두지 않는다 — 이메일을 끈 사람에게는 꼭 가는 알림도 메일로 가지 않는다(INV-N6, 2026-12-03)
-  // 텍스트판은 링크 이름 아래 주소, HTML판은 링크 이름이 눌리는 링크(shared/api/mail/compose)
-  const mail: MailLine[] = [
-    `안녕하세요, ${input.nickname}님.`,
-    "",
-    ...d.lines.slice(1),
-    "",
-    { text: d.buttonLabel, href: link },
-    "",
-    NO_DETAIL,
-    ...(input.kind === "payment_canceled" ? [] : [SEE_LINK]),
-    "",
-    ...mailFooterLines(origin, audienceOf(input, orderNo)),
-  ];
+  // 텍스트판은 링크 이름 아래 주소, HTML판은 버튼·링크 이름이 눌리는 링크다
+  const mail: MailContent = {
+    preheader: d.preheader,
+    greeting: `안녕하세요, ${input.nickname}님.`,
+    heading: d.heading,
+    body: d.body,
+    ...(d.facts ? { facts: d.facts } : {}),
+    action: { text: d.buttonLabel, href: link },
+    notes: input.kind === "payment_canceled" ? [NO_DETAIL] : [NO_DETAIL, SEE_LINK],
+    footer: mailFooterLines(origin, audienceOf(input, orderNo)),
+  };
   return {
     subject: d.subject,
-    text: mailText(mail),
-    html: mailHtml(mail),
+    text: renderMailText(mail),
+    html: renderMailHtml(mail, { assetOrigin: origin }),
     buttonLabel: d.buttonLabel,
     link,
   };

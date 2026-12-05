@@ -10,7 +10,7 @@
 > - 1:1 문의 접수 알림(운영자에게): `src/features/inquiry-submit/lib/inquiry-received-mail.ts` (admin-console INV-K20 — 닉네임·관리자 화면 주소만, 문의 내용은 넣지 않는다)
 > - 알림 메일 전부: `src/features/notification-dispatch/lib/notification-body.ts` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 `alimtalk-templates.md`)
 >
-> 메일은 텍스트판과 HTML판을 함께 보낸다(`src/shared/api/mail/compose.ts`). 이 문서는 텍스트판이고, HTML판은 같은 내용에서 링크 이름(「선물 보기」「계정 설정」「1:1 문의」 등)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 보내는 사람·답장 주소는 `src/shared/api/mail/config.ts`.
+> 메일은 텍스트판과 HTML판을 함께 보낸다. 회원에게 가는 메일(계정 메일·알림 메일)은 공통 양식(`src/shared/api/mail/layout.ts`, design-rules 52절)이다 — 인사 · 큰 제목 · 설명 · 정보 줄(주문번호·승인 대기 건수) · 버튼 · 작은 안내 · 끝 줄 순서이고, HTML판에서는 버튼과 링크 이름(「계정 설정」「1:1 문의」)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 받은편지함 미리보기 한 줄은 HTML판에만 있다(`node scripts/email-preview.mjs` 로 만드는 미리보기 화면에 나온다). 운영자 메일은 짧은 사실 문장 그대로다(`src/shared/api/mail/compose.ts`). 이 문서는 텍스트판이다. 보내는 사람·답장 주소는 `src/shared/api/mail/config.ts`.
 > 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
 > 배송 중(`in_transit`)·수령(`delivered`) 알림은 아직 보내는 경로가 없어 본문이 없다.
 
@@ -22,8 +22,10 @@
 
 ```
 안녕하세요, 하루님.
-팬꾹에 가입해 주셔서 감사합니다.
 
+팬꾹에 오신 것을 환영해요
+
+팬꾹에 가입해 주셔서 감사합니다.
 선물 소식은 카카오톡과 이메일로 안내해 드립니다.
 
 팬꾹 바로가기
@@ -44,8 +46,10 @@ https://fankkuk.com/support#inquiry-title
 
 ```
 안녕하세요.
-팬꾹에 가입해 주셔서 감사합니다.
 
+팬꾹에 오신 것을 환영해요
+
+팬꾹에 가입해 주셔서 감사합니다.
 선물 소식은 카카오톡과 이메일로 안내해 드립니다.
 
 팬꾹 바로가기
@@ -66,7 +70,9 @@ https://fankkuk.com/support#inquiry-title
 
 ```
 안녕하세요, 하루님.
-계정에 등록된 이메일 주소가 변경되었습니다.
+
+계정에 등록된 이메일 주소가 변경되었습니다
+
 앞으로 팬꾹에서 보내는 메일은 새 이메일 주소로 발송됩니다.
 
 본인이 변경하지 않았다면 이 메일에 회신해 주세요.
@@ -114,10 +120,13 @@ https://fankkuk.com/admin/inquiries
 ```
 안녕하세요, 하루님.
 
+승인을 기다리는 선물이 있습니다
+
 별빛님이 선물을 보내기 위해 승인을 요청했습니다.
-승인 대기: 총 3건
 선물 내용을 확인한 뒤 승인하거나 거절해 주세요.
 7일 안에 승인하지 않은 요청은 자동으로 반려됩니다.
+
+승인 대기: 총 3건
 
 승인 화면 열기
 https://fankkuk.com/creator/actions
@@ -139,10 +148,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+승인을 기다리는 선물이 있습니다
+
 별빛님 외 2명이 선물을 보내기 위해 승인을 요청했습니다.
-승인 대기: 총 3건
 선물 내용을 확인한 뒤 승인하거나 거절해 주세요.
 7일 안에 승인하지 않은 요청은 자동으로 반려됩니다.
+
+승인 대기: 총 3건
 
 승인 화면 열기
 https://fankkuk.com/creator/actions
@@ -164,10 +176,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+승인 기한이 다가오고 있습니다
+
 별빛님의 선물 요청이 아직 승인 대기 중입니다.
-승인 대기: 총 3건
 2일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.
 선물 내용을 확인한 뒤 승인하거나 거절해 주세요.
+
+승인 대기: 총 3건
 
 승인 화면 열기
 https://fankkuk.com/creator/actions
@@ -189,10 +204,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+승인 기한이 다가오고 있습니다
+
 별빛님의 선물 요청이 아직 승인 대기 중입니다.
-승인 대기: 총 3건
 2일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다.
 선물 내용을 확인한 뒤 승인하거나 거절해 주세요.
+
+승인 대기: 총 3건
 
 승인 화면 열기
 https://fankkuk.com/creator/actions
@@ -214,8 +232,9 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-보내신 선물이 팬꾹에 도착했습니다.
-주문번호 FC-7K3M9
+보내신 선물이 팬꾹에 도착했습니다
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -237,8 +256,9 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-보내신 선물의 검수를 마쳤습니다.
-주문번호 FC-7K3M9
+보내신 선물의 검수를 마쳤습니다
+
+주문번호: FC-7K3M9
 
 검수 결과 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -260,9 +280,11 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-보내신 선물의 출고 처리가 완료되었습니다.
+보내신 선물의 출고 처리가 완료되었습니다
+
 택배사에 인계한 뒤 배송이 시작됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -284,10 +306,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-검수 중 추적 장치가 발견되었습니다.
+검수 중 추적 장치가 발견되었습니다
+
 신고 여부를 선택해 주세요.
 검수 완료 후 7일 이내에 선택하지 않으면 반송됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 신고 여부 선택하기
 https://fankkuk.com/creator/actions
@@ -309,8 +333,9 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-보내신 상자 하나가 팬꾹에 도착했습니다.
-주문번호 FC-7K3M9
+보내신 상자 하나가 팬꾹에 도착했습니다
+
+주문번호: FC-7K3M9
 
 상자 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -332,9 +357,11 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-검수를 통과하지 못한 상자가 있습니다.
+검수를 통과하지 못한 상자가 있습니다
+
 상자를 돌려받을 주소를 확인해 주세요.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 반송 주소 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -356,12 +383,14 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-아직 선물이 팬꾹에 도착하지 않았습니다.
+아직 선물이 팬꾹에 도착하지 않았습니다
+
 결제 후 30일이 지나도 도착하지 않은 상자는 접수가 종료됩니다.
 해당 상자의 결제 금액은 환불됩니다.
 상자가 하나도 도착하지 않았다면 선물이 취소됩니다.
 이 경우 결제 금액 전액이 환불됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -383,11 +412,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-아직 팬꾹에 도착하지 않은 상자가 있습니다.
+아직 팬꾹에 도착하지 않은 상자가 있습니다
+
 택배비를 제외한 금액을 먼저 환불해 드립니다.
 이미 보내신 상자는 도착하는 대로 반송해 드립니다.
 결제 후 30일 안에 도착하지 않으면 택배비도 환불해 드립니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -409,9 +440,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+선물이 전달되지 않았습니다
+
 크리에이터가 선물 수령을 거절했습니다.
 결제 금액은 환불해 드립니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -433,9 +467,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+선물이 전달되지 않았습니다
+
 승인 기한이 지나 보내신 선물이 자동으로 반려되었습니다.
 결제 금액은 환불해 드립니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -457,10 +494,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+추가 결제를 진행해 주세요
+
 보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.
 추가 결제를 완료하면 크리에이터에게 발송합니다.
 7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 추가 결제하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -482,10 +522,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+결제가 취소되었습니다
+
 결제 금액을 확인하지 못해 결제를 전액 취소했습니다.
 카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.
 선물을 보내려면 다시 등록해 주세요.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 선물 다시 등록하기
 https://fankkuk.com/gifts/new
@@ -506,10 +549,13 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+추가 결제가 취소되었습니다
+
 결제 금액을 확인하지 못해 결제를 전액 취소했습니다.
 카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.
 추가 결제를 다시 진행해 주세요.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 추가 결제하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -531,8 +577,9 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-모모님이 하루님의 선물에 답장을 보냈습니다.
-주문번호 FC-7K3M9
+모모님이 하루님의 선물에 답장을 보냈습니다
+
+주문번호: FC-7K3M9
 
 답장 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -554,8 +601,9 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-크리에이터가 선물을 받았다고 확인했습니다.
-주문번호 FC-7K3M9
+크리에이터가 선물을 받았다고 확인했습니다
+
+주문번호: FC-7K3M9
 
 선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -577,10 +625,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-받을지 선택해야 하는 상자가 있습니다.
+받을지 선택해야 하는 상자가 있습니다
+
 상자 내용을 확인한 뒤 수령 여부를 선택해 주세요.
 검수 완료 후 7일 이내에 선택하지 않으면 반송됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 수령 여부 선택하기
 https://fankkuk.com/creator/actions
@@ -601,6 +651,8 @@ https://fankkuk.com/support#inquiry-title
 
 ```
 안녕하세요, 하루님.
+
+배송이 일시 보류되었습니다
 
 팬꾹으로 발송된 상자 중 받는 사람 주소에 6자리 코드가 입력되지 않은 건이 확인되어 배송이 일시 보류되었습니다.
 신속한 처리를 위해 발송 정보를 확인해 주세요.
@@ -625,7 +677,7 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-모모님이 선물을 보냈습니다.
+모모님이 선물을 보냈습니다
 
 선물 받기
 https://fankkuk.com/gifts/FC-7K3M9#todo
@@ -647,10 +699,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-반송할 상자가 있습니다.
+반송할 상자가 있습니다
+
 상자를 돌려받을 주소를 확인해 주세요.
 30일 안에 확인하지 않으면 상자가 처분됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 반송 주소 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -672,10 +726,12 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-상자를 돌려받을 주소가 아직 확인되지 않았습니다.
+상자를 돌려받을 주소가 아직 확인되지 않았습니다
+
 반송 주소를 확인해 주세요.
 11월 16일까지 확인하지 않으면 상자가 처분됩니다.
-주문번호 FC-7K3M9
+
+주문번호: FC-7K3M9
 
 반송 주소 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
@@ -697,7 +753,8 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-새로 확인할 선물 소식이 4건 있습니다.
+새로 확인할 선물 소식이 4건 있습니다
+
 로그인 후 선물별 진행 상황을 확인해 주세요.
 
 선물 보기
@@ -720,7 +777,8 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
-새로 확인할 선물 소식이 4건 있습니다.
+새로 확인할 선물 소식이 4건 있습니다
+
 로그인 후 선물별 진행 상황을 확인해 주세요.
 
 선물 보기
