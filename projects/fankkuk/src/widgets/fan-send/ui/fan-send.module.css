@@ -191,3 +191,16 @@
   .applyFlow { padding: 18px; }
   .delivery { padding: 28px 20px; }
 }
+
+/* 전용 상단바(fan-send-header.tsx) — 시안 .header 값: 폭 1160, 위아래 24, 로고·메뉴·버튼 한 줄. 휴대폰은 메뉴를 둘째 줄로 */
+.header { --wrap: 1120px; width: 100%; box-sizing: border-box; max-width: calc(var(--wrap) + var(--space-10)); margin: auto; display: flex; align-items: center; gap: var(--space-12); padding: var(--space-6) 20px; }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font-family: var(--font-round); font-weight: var(--fw-title); font-size: var(--fs-page); color: var(--ink); text-decoration: none; }
+.headerNav { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-left: auto; }
+.headerNav a { display: flex; align-items: center; min-height: 44px; font-size: var(--fs-small); color: var(--sub); text-decoration: none; }
+@media (hover: hover) { .headerNav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; } }
+.headerAction { flex-shrink: 0; }
+@media (max-width: 768px) {
+  .header { flex-wrap: wrap; gap: var(--space-2) 20px; padding: var(--space-4) 20px; }
+  .headerAction { margin-left: auto; }
+  .headerNav { order: 3; width: 100%; justify-content: center; gap: var(--space-2) var(--space-6); margin-left: 0; }
+}

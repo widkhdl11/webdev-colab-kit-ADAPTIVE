@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { FanSendHeader } from "@/widgets/fan-send/ui/fan-send-header";
 import { FanSendPage } from "@/widgets/fan-send/ui/fan-send-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
-import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
-import { SiteHeader } from "@/widgets/site-header/ui/site-header";
+import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 
 // 팬에게 보내기 공개 소개 — 검색·공유 링크로 들어오는 페이지. 사이트 메뉴·화면에서는 링크를 두지 않는다(DECISIONS 2026-12-03).
 // 검색 결과 설명은 시안(fan-send-editorial-20261204) 의 description 그대로.
@@ -14,13 +14,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// 누구나 보는 화면이지만 헤더는 로그인한 사람에 맞춘다(/about 과 같다).
+// 상단바는 이 페이지 전용(로그인 여부와 관계없이 같은 모양) — 로그인한 사람에게는 오른쪽 버튼만 「내 홈」으로 바뀐다(2026-12-05 사용자).
 export default async function Page() {
-  const { supabase, viewer } = await loadSession();
-  const header = await readSiteHeader(supabase, viewer, "/fan-send");
+  const { viewer } = await loadSession();
   return (
     <>
-      <SiteHeader {...header} />
+      <FanSendHeader homeHref={signedInHome(viewer)} />
       <FanSendPage />
       <SiteFooter />
     </>
