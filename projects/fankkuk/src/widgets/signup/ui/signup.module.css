@@ -35,9 +35,6 @@
 .st[aria-current="step"] { background: var(--primary-50); color: var(--brand-ink); font-weight: var(--fw-btn); }
 .st[aria-current="step"] .dot { background: var(--gray-900); color: var(--white); }
 .st[disabled] { opacity: 1; }
-/* 4단계의 1~3단계 — 계정이 이미 있어 돌아가지 않는다(누를 수 없는 표시) */
-.st.st-static { cursor: default; }
-.st.st-static:hover .lbl { text-decoration: none; }
 .st:is(a) { text-decoration: none; }
 @media (max-width: 767px) {
   .st { gap: 6px; font-size: var(--fs-small); }
@@ -66,18 +63,27 @@
   .step-actions .next { margin-left: 0; }
   .step-actions :global(.btn) { min-width: 0; }
 }
-/* 휴대폰 폭: 단계 줄은 지금 단계만 이름을 보이고 나머지는 번호만(시안 v43 — 크리에이터 다섯 칸이 한 줄에 들어가게) */
+/* 휴대폰 폭: 팬 세 단계 알약 줄은 지금 단계만 이름을 보이고 나머지는 번호만(시안 v43). 크리에이터 다섯 단계는 아래 위치 줄 + 막대 */
 @media (max-width: 480px) {
   .st:not([aria-current]) .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* 화면에서만 숨김 — 지난 단계로 가는 버튼·링크의 이름이라 낭독기는 읽어야 한다 */
   .st:not([aria-current]) { padding: 0 8px; }
   .steps li:not(:has([aria-current])) { flex: 0 0 auto; }
   .steps li:has([aria-current]) { flex: 1 1 0; }
 }
-/* 크리에이터 네 단계 — 480 에 이름 넷이 안 들어가(2026-11-10 UX 명세) PC 도 휴대폰 모양(지금 단계만 이름, 나머지는 48 원 칸, 37절) */
-.steps.many li:not(:has([aria-current])) { flex: 0 0 auto; }
-.steps.many li:has([aria-current]) { flex: 1 1 0; }
-.steps.many .st:not([aria-current]) { width: 48px; padding: 0; }
-.steps.many .st:not([aria-current]) .lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* 화면에서만 숨김 — 지난 단계로 가는 버튼·링크의 이름이라 낭독기는 읽어야 한다 */
+/* 크리에이터 다섯 단계 — 위치 한 줄 + 단계마다 한 칸 막대(step-position.tsx, 2026-12-05 사용자 「가 로」 · 시안 rule-gaps-20261205 2번 가 · design-prompt 8-10).
+   다섯 이름 알약은 480 에 안 들어가(684) 모든 폭 같은 모양. 막대는 사이트 진행 막대 값(design-rules 51절·23-2): 높이 4(47절 선물 상세 단계 줄) · 채운 칸 --bar-fill-fx · 남은 칸 --gray-200 ·
+   채운 칸이 왼쪽부터 칸마다 0.05초 늦게 0.5초 동안 차오른다(움직임 줄이기 설정이면 base.css 가 끈다). 글자 줄과 막대 사이 16(시안 가 · 12 는 칩·캡션 전용 — 12-05 ui 리뷰) */
+.pos-wrap { display: flex; flex-direction: column; justify-content: flex-end; min-height: 48px; } /* 팬 알약 줄 높이와 같게 — 역할을 바꿔도 카드가 안 움직인다 */
+.pos { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); color: var(--gray-600); font-size: var(--fs-small); line-height: 1.5; }
+.pos b { color: var(--brand-ink); font-size: var(--fs-body); font-weight: var(--fw-btn); }
+.bar { display: flex; gap: var(--space-1); }
+.bar li { flex: 1 1 0; height: 4px; border-radius: var(--r-pill); background: var(--gray-200); }
+.bar li[data-on] { background: var(--bar-fill-fx); transform-origin: left center; animation: bar-fill 0.5s var(--ease-micro) both; }
+.bar li[data-on]:nth-child(2) { animation-delay: 0.05s; }
+.bar li[data-on]:nth-child(3) { animation-delay: 0.1s; }
+.bar li[data-on]:nth-child(4) { animation-delay: 0.15s; }
+.bar li[data-on]:nth-child(5) { animation-delay: 0.2s; }
+@keyframes bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* 1단계 — 유형 선택 */
 .choices { display: grid; gap: var(--space-4); }

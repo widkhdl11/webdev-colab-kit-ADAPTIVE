@@ -8,6 +8,7 @@ import { sendSignupStop } from "@/features/creator-signup-stop/api/send-signup-s
 import { ChannelCreateForm, ChannelMadeSummary } from "./channel-create-form";
 import { SignupAddressStep } from "./signup-address-step";
 import { KakaoDoneCard } from "./signup-kakao-step";
+import { StepPosition } from "./step-position";
 import s from "./signup.module.css";
 
 // 크리에이터 가입 3단계 완료 화면 · 4단계 배송지 등록 · 5단계 채널 만들기(UX 명세 signup.md 「2026-11-10」·「2026-11-11」·「2026-11-17」 절).
@@ -21,36 +22,9 @@ import s from "./signup.module.css";
 const STEPS = ["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"] as const;
 const STEP_PATH = CREATOR_CHANNEL_CREATE_PATH;
 
-function CheckIcon() {
-  return (
-    <svg data-icon="line" width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** step = 지금 단계, doneThrough = 이 번호까지 완료 표시(kakao_done 은 지금 단계 3 도 완료) */
 function StepNav({ step, doneThrough }: { step: 3 | 4 | 5; doneThrough: number }) {
-  return (
-    <nav className={s["steps-wrap"]} aria-label="가입 단계">
-      <ol className={`${s.steps} ${s.many}`}>
-        {STEPS.map((label, i) => {
-          const k = i + 1;
-          const done = k <= doneThrough;
-          return (
-            <li key={label}>
-              <span className={done ? `${s.st} ${s["is-done"]} ${s["st-static"]}` : s.st} aria-current={k === step ? "step" : undefined}>
-                <span className={s.dot} aria-hidden="true">
-                  {done ? <CheckIcon /> : k}
-                </span>
-                <span className={s.lbl}>{label}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
+  return <StepPosition steps={STEPS} current={step} done={STEPS.map((_, i) => i + 1 <= doneThrough)} />;
 }
 
 /** 채널 — none: 아직 없음(만들기 칸, 태그 선택지 필요) · made: 만든 뒤(요약 줄에 닉네임 · 팬덤 이름) */

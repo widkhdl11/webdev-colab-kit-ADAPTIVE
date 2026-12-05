@@ -29,6 +29,7 @@ import { useCountdown } from "@/shared/lib/time/use-countdown";
 import { Sentences } from "@/shared/ui/sentences";
 import { phoneStepHead, stepDone } from "../model/signup-steps";
 import { SignupKakaoStep, type KakaoSignupOutcome } from "./signup-kakao-step";
+import { StepPosition } from "./step-position";
 import s from "./signup.module.css";
 
 // 회원가입 단계 화면. 시안: docs/design/mockups/site/v43-signup/signup-1-role·2-info·3-phone (UX 명세 signup.md 「2026-10-29 단계 화면」) · 스펙: docs/specs/signup.md
@@ -157,7 +158,7 @@ export function SignupPage({ sealingKeyPem = null }: { sealingKeyPem?: string | 
   const [touched, setTouched] = useState<Partial<Record<LiveField, boolean>>>({});
   // 오류를 띄울 때마다 오르는 번호 — 같은 문구가 연달아 나와도 새로 붙여 다시 읽히게 한다.
   const [errorSeq, setErrorSeq] = useState(0);
-  const navRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLDivElement>(null); // 단계를 옮길 때 올리는 자리 — 크리에이터는 묶음(div), 팬은 nav 가 같이 쓴다(scrollIntoView 만)
   const codeRef = useRef<HTMLInputElement>(null);
   const headingRefs = useRef<Array<HTMLHeadingElement | null>>([]);
 
@@ -481,9 +482,13 @@ export function SignupPage({ sealingKeyPem = null }: { sealingKeyPem?: string | 
   const codeLine: LiveMessage | null = expired && !locked ? { tone: "bad", message: EXPIRED_MESSAGE } : codeNote;
   const codeClosed = busy || phase !== "sent" || locked || expired;
 
-  const stepNav = (
+  // 크리에이터 다섯 단계는 위치 한 줄 + 막대(step-position — 2026-12-05 사용자 「가 로」, 다섯 이름 알약은 480 에 안 들어간다). 팬 세 단계는 알약 줄
+  const stepNav =
+    role === "creator" ? (
+      <StepPosition steps={steps} current={step} done={steps.map((_, i) => stepDone({ k: i + 1, step, reached, accountMade }))} navRef={navRef} />
+    ) : (
     <nav className={s["steps-wrap"]} aria-label="가입 단계" ref={navRef}>
-      <ol className={steps.length > FORM_STEPS.length ? `${s.steps} ${s.many}` : s.steps}>
+      <ol className={s.steps}>
         {steps.map((label, i) => {
           const k = i + 1;
           // 지나온 단계만 완료 — 아직 넘지 않은 마지막 단계는 숫자 그대로(선물 보내기와 같은 기준). 크리에이터 3단계에서 계정이 생기면 3단계도 완료(kakao_done 1~3 체크)
@@ -515,7 +520,7 @@ export function SignupPage({ sealingKeyPem = null }: { sealingKeyPem?: string | 
         })}
       </ol>
     </nav>
-  );
+    );
 
   return (
     <main id="main">

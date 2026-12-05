@@ -23,12 +23,14 @@ afterEach(() => {
 });
 
 describe("kakao_done (signup INV-U19)", () => {
-  it("INV-U19 ①·INV-U22: 완료 상자 · 단계 줄 다섯 칸 중 1~3 체크(3 이 지금 단계) · 「다음」 하나가 4단계로 — 「이전」 없음", () => {
+  it("INV-U19 ①·INV-U22: 완료 상자 · 단계 막대 다섯 칸 중 1~3 완료(3 이 지금 단계, 「3/5 · 카카오톡 연결」) · 「다음」 하나가 4단계로 — 「이전」 없음", () => {
     act(() => root.render(<SignupCreatorSteps view="kakao-done" />));
     expect(host.textContent).toContain("카카오톡 인증 알림 연결이 완료되었습니다.");
-    const steps = [...host.querySelectorAll("nav li")];
-    expect(steps.map((li) => (li.querySelector("svg") ? "체크" : li.textContent?.slice(0, 1)))).toEqual(["체크", "체크", "체크", "4", "5"]);
-    expect(steps[2]?.querySelector("[aria-current=step]")).not.toBeNull();
+    const steps = [...host.querySelectorAll("[aria-label='가입 단계'] li")];
+    expect(steps.map((li) => li.textContent?.endsWith(" 완료"))).toEqual([true, true, true, false, false]);
+    expect(steps[2]?.getAttribute("aria-current")).toBe("step");
+    expect(host.querySelector("[aria-label='가입 단계'] p [aria-hidden=true]")?.textContent).toBe("3/5");
+    expect(host.querySelector("[aria-label='가입 단계'] p b")?.textContent).toContain(" · 카카오톡 연결");
     const actions = [...host.querySelectorAll(".card a, .card button")].map((a) => [a.textContent, a.getAttribute("href")]);
     expect(actions).toEqual([["다음", "/signup/creator"]]);
   });
@@ -52,7 +54,8 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     expect(labels.slice(0, 2)).toEqual(["닉네임", "팬덤 이름 (선택)"]);
     expect([...host.querySelectorAll(".card button")].map((b) => b.textContent)).toEqual(expect.arrayContaining(["유튜브", "게임", "내 팬꾹 만들기", "가입 완료"]));
     expect(host.textContent).not.toContain(PANEL_TITLE);
-    expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("내 팬꾹 만들기");
+    expect(host.querySelector("[aria-label='가입 단계'] [aria-current=step]")?.textContent).toContain("내 팬꾹 만들기");
+    expect(host.querySelector("[aria-label='가입 단계'] p")?.textContent).toContain("마지막 단계");
     // 아래 버튼 줄은 그대로 — 「나중에 하기」 링크 + 꺼진 「가입 완료」
     expect(host.querySelector(".card a")?.textContent).toBe("나중에 하기");
   });
@@ -122,9 +125,10 @@ describe("address_new (signup INV-U22)", () => {
   it("INV-U22 (S22): 주소가 없으면 4단계 「배송지 등록」 — 주소 입력 칸과 저장 버튼, 「다음」·「나중에 하기」·「이전」 없음, 단계 줄 다섯 칸", () => {
     act(() => root.render(<SignupCreatorSteps view="address" creatorId={CREATOR_ID} sealingKeyPem={PEM} />));
     expect(host.querySelector(".card h2")?.textContent).toBe("배송지 등록");
-    const steps = [...host.querySelectorAll("nav li")];
-    expect(steps.map((li) => li.textContent?.replace(/^\d/, ""))).toEqual(["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"]);
-    expect(host.querySelector("nav [aria-current=step]")?.textContent).toContain("배송지 등록");
+    const steps = [...host.querySelectorAll("[aria-label='가입 단계'] li")];
+    expect(steps.map((li) => li.textContent?.replace(/ 완료$/, ""))).toEqual(["유형 선택", "정보 입력", "카카오톡 연결", "배송지 등록", "내 팬꾹 만들기"]);
+    expect(host.querySelector("[aria-label='가입 단계'] [aria-current=step]")?.textContent).toContain("배송지 등록");
+    expect(host.querySelector("[aria-label='가입 단계'] p")?.textContent).toContain("다음: 내 팬꾹 만들기");
     const texts = [...host.querySelectorAll(".card a, .card button")].map((b) => b.textContent ?? "");
     // 2026-11-30 사용자 지시: 가입 직후엔 카카오톡 없이 바로 저장되므로(INV-P22 ④) 노란 「카카오톡 서명」이 아니라 일반 「배송지 등록」
     expect(texts).toContain("배송지 등록");
