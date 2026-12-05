@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>밑줄 글자 버튼 전·후 · 2026-12-05</title>
+<style>
+/* 값은 src/shared/ui/tokens.css 의 토큰 값 그대로(커밋 4229437f 전·후). 새 색·글꼴 없음 */
+@font-face{font-family:Pretendard;font-weight:500;src:url(../profile-edit-20261205-v3/assets/Pretendard-Medium.woff)}
+@font-face{font-family:Pretendard;font-weight:600 800;src:url(../profile-edit-20261205-v3/assets/Pretendard-Bold.woff)}
+:root{--gray-900:#1f2937;--gray-600:#4b5563;--gray-400:#9ca3af;--gray-200:#e5e7eb;--gray-100:#f3f4f6;--gray-50:#f9fafb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--gray-50);color:var(--gray-900);font:400 16px/1.6 Pretendard,sans-serif;letter-spacing:-.02em}
+main{max-width:1080px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.3;margin:0}
+.lead{color:var(--gray-600);font-size:14px;margin:8px 0 0}
+.rule{display:flex;gap:24px;flex-wrap:wrap;margin:24px 0 32px;padding:16px 20px;background:#fff;border:1px solid var(--gray-200);border-radius:12px;font-size:14px}
+.rule b{font-weight:600}
+.head,.row{display:grid;grid-template-columns:200px 1fr 1fr;gap:16px;align-items:center}
+.head{font-size:13px;color:var(--gray-600);padding:0 20px 8px}
+.row{background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:16px 20px;margin-bottom:8px}
+.where{font-size:14px;font-weight:600}
+.where small{display:block;font-size:13px;font-weight:500;color:var(--gray-600)}
+.ctx{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14px;color:var(--gray-600)}
+.ctx.solo{justify-content:flex-start}
+.tb{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font-family:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;white-space:nowrap;border-radius:8px}
+/* 후 = 토큰 --text-btn-* (13 · 500 · --sub, 올림·키보드 선택 때 --gray-900) */
+.after .tb{font-size:13px;font-weight:500;color:var(--gray-600)}
+.after .tb:hover,.after .tb:focus-visible{color:var(--gray-900);background:var(--gray-100)}
+.tb:focus-visible{outline:2px solid var(--gray-900);outline-offset:2px}
+.mute{color:var(--gray-400);text-decoration-color:var(--gray-400)}
+.note{font-size:13px;color:var(--gray-600);margin-top:32px}
+.note li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;background:var(--gray-100);color:var(--gray-600);margin-left:6px;font-weight:500}
+@media(max-width:760px){.head{display:none}.row{grid-template-columns:1fr}.row>div:nth-child(2)::before{content:"전";font-size:12px;color:var(--gray-600);margin-right:8px}.row>div:nth-child(3)::before{content:"후";font-size:12px;color:var(--gray-600);margin-right:8px}}
+</style>
+</head>
+<body>
+<main>
+<h1>밑줄 글자 버튼 — 전 · 후</h1>
+<p class="lead">「굵기나 색상을 옅게 · 좀 작게」 → 「다른 페이지도, 기본 토큰을 저렇게」. 실제 사이트에 들어간 값 그대로입니다(아직 운영 반영 전). 「후」 버튼에 마우스를 올리면 짙어집니다.</p>
+<div class="rule">
+  <span><b>전</b> 화면마다 16·14px · 굵기 400~700 · 진한 글자 또는 회색</span>
+  <span><b>후</b> 13px · 굵기 500 · 보조 글 색 #4B5563 · 올리면 #1F2937</span>
+  <span>밑줄 1px · 간격 4px · 누르는 칸 44px 는 그대로</span>
+</div>
+
+<div class="head"><span>화면</span><span>전</span><span>후</span></div>
+
+<script>
+// 전 값: [글자 크기, 굵기, 색(ink|sub), 밑줄 옅게 여부]
+const rows = [
+  ["선물 사진", "선물 상세 · 사진 칸", "사진 1장 · 2026.12.05 올림", ["사진 변경","사진 삭제"], [16,600,"ink"]],
+  ["비밀번호 찾기", "휴대폰 인증 단계", "인증번호가 오지 않았나요?", ["인증번호 다시 받기"], [16,600,"ink"]],
+  ["휴대폰 번호 변경", "계정 설정", "010-1234-5678 로 보냈습니다.", ["번호 다시 입력"], [16,600,"ink"]],
+  ["설정 저장 줄 (휴대폰)", "계정·알림·프로필 설정", "저장 버튼 아래 한 줄", ["취소"], [16,600,"ink"], true],
+  ["주소 변경 · 가입 · 대표 링크", "메일 확인 단계 세 곳", "메일이 오지 않았나요?", ["다시 보내기"], [16,600,"ink"]],
+  ["승인 내역 · 선택 취소", "크리에이터 확인 목록", "니샤님 선물 2개 선택", ["선택 취소"], [16,600,"ink"]],
+  ["선물 등록 · 마지막 확인", "입력 내용 줄마다", "상자 크기 · 중형", ["수정"], [14,600,"ink"]],
+  ["받은 선물 · 답장", "내가 쓴 답장 아래", "잘 받았어요, 고마워요", ["답장 삭제"], [14,600,"ink"]],
+  ["보낸 선물 · 취소", "결제 전 선물", "결제 전에는 취소할 수 있습니다.", ["취소하기"], [14,400,"sub"]],
+  ["지금 할 일 · 선물 현황", "화면 아래 도움 줄", "해결되지 않으면", ["1:1 문의하기"], [14,400,"sub"]],
+  ["팬에게 보내기 (안내)", "첫 구간 버튼 옆", "선물함 만들기 버튼 옆", ["어떻게 보내나요?"], [14,700,"ink","mute"]],
+  ["요금 안내", "첫 구간 버튼 옆", "요금 표 위", ["상자 크기 재는 방법 ↓"], [14,400,"ink","mute"]],
+  ["받은 선물 카드", "카드 오른쪽 아래", "니샤 · 선물 3개", ["함께한 시간 ›"], [14,600,"ink"]],
+];
+const ink = {ink:"#1f2937", sub:"#4b5563"};
+const html = rows.map(([where, sub, ctx, labels, [fs,fw,c,mute], solo]) => {
+  const before = labels.map(l => `<button class="tb${mute?" mute":""}" style="font-size:${fs}px;font-weight:${fw};color:${ink[c]};${mute?"text-decoration-color:#9ca3af;text-underline-offset:5px":""}">${l}</button>`).join("");
+  const after = labels.map(l => `<button class="tb">${l}</button>`).join("");
+  const ctxHtml = solo ? "" : `<span>${ctx}</span>`;
+  return `<div class="row"><div class="where">${where}<small>${sub} · 전 ${fs}px ${fw}</small></div>`+
+    `<div class="ctx${solo?" solo":""}">${ctxHtml}<span>${before}</span></div>`+
+    `<div class="ctx after${solo?" solo":""}">${ctxHtml}<span>${after}</span></div></div>`;
+}).join("");
+document.currentScript.insertAdjacentHTML("afterend", html);
+</script>
+
+<ul class="note">
+  <li>그대로 둔 곳: 약관·동의 문장 속 링크(본문 글자 안이라 작게 하면 문장이 끊겨 보입니다), 마우스를 올릴 때만 밑줄이 생기는 링크, 운영자 화면.</li>
+  <li>채널 인증 「예시 크게 보기」는 다른 세션이 같은 토큰으로 이미 맞췄습니다(90f18ee4).</li>
+  <li>프로필 수정 시안(v3)도 같은 값입니다: <a class="tb after" href="../profile-edit-20261205-v3/index.html#look" style="font-size:13px;font-weight:500;color:#4b5563">프로필 수정 시안 v3 열기</a></li>
+</ul>
+</main>
+</body>
+</html>
