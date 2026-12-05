@@ -40,7 +40,7 @@ export function FindSentBoxButton({
         내 상자 찾기
       </button>
       {open ? (
-        <BottomSheet open busy={busy} title="내 상자 찾기" meta={meta} onClose={close}>
+        <BottomSheet open centered={found} busy={busy} title="내 상자 찾기" meta={meta} onClose={close}>
           <FindSentBox candidates={candidates} initialShareId={shareId} onBusyChange={setBusy} onFound={() => setFound(true)} />
         </BottomSheet>
       ) : null}

@@ -251,12 +251,13 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
             </>
           )}
           {stage === "accepted" ? (
+            // 수락 완료는 왼쪽 정렬 판이라 버튼 줄도 글과 같은 왼쪽 선(2-21 의 10), 순서는 보조 → primary(2-22)
             <div className={`btnrow ${s.links}`}>
-              <Link className="btn" href="/me/revgifts">
-                받은 선물 보기
-              </Link>
               <Link className="btn btn--line" href={FAN_HOME}>
                 메인으로
+              </Link>
+              <Link className="btn" href="/me/revgifts">
+                받은 선물 보기
               </Link>
             </div>
           ) : (

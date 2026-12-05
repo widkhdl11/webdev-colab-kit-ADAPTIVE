@@ -131,7 +131,7 @@ function MyInquiries({ inquiries }: { inquiries: readonly MyInquiry[] }) {
     <section className={s.mine} aria-labelledby="mine-title">
       <h3 id="mine-title">내 문의</h3>
       {inquiries.length === 0 ? (
-        <p className="t-meta">등록한 문의가 없습니다.</p>
+        <p className="t-meta center">등록한 문의가 없습니다.</p>
       ) : (
         <div className="acc">
           {inquiries.map((q) => (

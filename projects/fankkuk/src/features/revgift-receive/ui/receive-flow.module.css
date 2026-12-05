@@ -37,9 +37,10 @@
 .result :global(.t-title) { font-size: var(--fs-card); line-height: 1.4; }
 .next { --steps: 3; margin-top: var(--space-8); }
 .next :global(.t-strong) + p { margin-top: 4px; }
-.links { justify-content: center; margin-top: var(--space-8); }
+.links { margin-top: var(--space-8); }
 /* 결과 카드(수락 완료 밖의 결과) — 글자도 버튼과 같은 가운데 축(2-16 · 2-17). 휴대폰은 primary 를 위로 쌓는다(2-21 의 8) */
 .centered { text-align: center; }
+.centered .links { justify-content: center; }
 @media (max-width: 767px) { .centered .links { flex-direction: column-reverse; align-items: stretch; } }
 
 /* 접은 칸 — 선물 정보 · 내 주소 열람 기록 (시안 .rv-folds · v33.css .fold) */

@@ -196,7 +196,7 @@ function ReturnsCard() {
         착불 반송
       </h2>
       {boxes === null ? null : boxes.length === 0 ? (
-        <p className={a.sub}>반송할 선물함이 없어요.</p>
+        <p className={`${a.sub} center`}>반송할 선물함이 없어요.</p>
       ) : (
         <div className={a.tblWrap}>
           <table className={a.tbl}>
