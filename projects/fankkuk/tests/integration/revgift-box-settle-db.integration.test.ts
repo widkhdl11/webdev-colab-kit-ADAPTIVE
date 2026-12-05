@@ -203,10 +203,10 @@ describe("INV-GB18: 명세서 결제 — 주인만, 결제 요청·결제 기한
     expect((await claim(extra)).data).toBe(false);
   });
 
-  it("INV-GB18 S18b: 명세서 발행 + 100시간(결제 기한 지남) — 결제된다. 결제 대기 25시간이 지나 닫혀도 명세서는 남아 다시 결제한다", async () => {
-    const b = invoicedBox([PROFILE.byeolbit], { hoursAgo: rules.pay_due_hours + 28 });
-    expect(tick().overdue).toBeGreaterThanOrEqual(1);
-    expect(boxStatus(b.boxId)).toBe("overdue");
+  it("INV-GB18 S18b: 명세서 발행 + 100시간(결제 요청 그대로) — 결제된다. 결제 대기 25시간이 지나 닫혀도 명세서는 남아 다시 결제한다", async () => {
+    const b = invoicedBox([PROFILE.byeolbit], { hoursAgo: rules.unpaid_return_hours - 68 });
+    tick();
+    expect(boxStatus(b.boxId)).toBe("invoiced");
     const old = await startedOrder(b.boxId);
     psql(`update public.revgift_box_payments set created_at = now() - make_interval(hours => ${rules.pending_payment_hours + 1}) where toss_order_id = '${old}'`);
     tick();
@@ -217,13 +217,11 @@ describe("INV-GB18: 명세서 결제 — 주인만, 결제 요청·결제 기한
     expect(boxStatus(b.boxId)).toBe("paid");
   });
 
-  it("INV-GB18 (실패경로): 명세서 발행 + 72시간 1분 전에는 결제 요청 그대로, 지나면 결제 기한 지남", () => {
-    const b = invoicedBox([PROFILE.byeolbit], { hoursAgo: rules.pay_due_hours - 0.02 });
-    tick();
+  it("INV-GB18 (실패경로): 결제 기한은 반송 시각과 같은 하나 — 기한 1분 전까지 결제 요청 그대로, 결제 기한 지남으로 먼저 바뀌지 않는다(2026-12-05)", () => {
+    expect(rules.pay_due_hours).toBe(rules.unpaid_return_hours);
+    const b = invoicedBox([PROFILE.byeolbit], { hoursAgo: rules.unpaid_return_hours - 0.02 });
+    expect(tick().overdue).toBe(0);
     expect(boxStatus(b.boxId)).toBe("invoiced");
-    psql(`update public.revgift_boxes set invoiced_at = invoiced_at - interval '2 minutes' where id = '${b.boxId}'`);
-    tick();
-    expect(boxStatus(b.boxId)).toBe("overdue");
   });
 });
 
@@ -240,10 +238,10 @@ describe("INV-GB19: 명세서 발행 + 168시간 미결제 → 착불 반송, �
     expect(psql(`select count(*) from public.revgift_box_address_events where application_id in ('${b.apps.join("','")}') and reason = 'unpaid_return'`)).toBe("2");
   });
 
-  it("INV-GB19 (실패경로): 167시간 57분이면 그대로 결제 기한 지남, 결제도 시작된다", async () => {
+  it("INV-GB19 (실패경로): 167시간 57분이면 결제 요청 그대로, 결제도 시작된다", async () => {
     const b = invoicedBox([PROFILE.byeolbit], { hoursAgo: rules.unpaid_return_hours - 0.05 });
     tick();
-    expect(boxStatus(b.boxId)).toBe("overdue");
+    expect(boxStatus(b.boxId)).toBe("invoiced");
     expect((await startPay(b.boxId)).error).toBeNull();
   });
 

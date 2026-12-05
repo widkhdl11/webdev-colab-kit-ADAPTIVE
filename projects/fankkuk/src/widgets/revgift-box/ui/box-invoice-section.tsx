@@ -67,7 +67,9 @@ export function BoxInvoiceSection({
   /** DB 의 단계 설정값(delivery-status INV-DS11) */
   deliverySource: DeliveryStatusSource;
 }) {
-  const payable = status === "invoiced" || status === "overdue";
+  // INV-GB18 2026-12-05: 결제 기한은 반송 시각과 같은 하나다. 「결제 기한 지남」은 기한이 지났지만 결제 승인 중이라 반송을 미룬 선물함뿐이고, 이때 새 결제는 DB 가 거부한다 — 버튼을 두지 않는다
+  const payable = status === "invoiced";
+  const waiting = status === "overdue";
   const paid = status === "paid" || status === "done";
   const returned = status === "returning" || status === "returned";
   return (
@@ -127,8 +129,7 @@ export function BoxInvoiceSection({
       </div>
       {payable ? (
         <>
-          <p className={s.note}>결제 기한: {formatDateTime(invoice.payDueAt)}</p>
-          {status === "overdue" ? <p className={s.note}>{formatDateTime(invoice.returnAt)}까지 결제가 없으면 착불로 돌려보냅니다.</p> : null}
+          <p className={s.note}>결제 기한: {formatDateTime(invoice.payDueAt)}. 기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다.</p>
           {notice === "failed" ? (
             <p className="err" role="alert">
               결제가 완료되지 않았습니다. 다시 결제해 주세요.
@@ -141,6 +142,7 @@ export function BoxInvoiceSection({
           )}
         </>
       ) : null}
+      {waiting ? <p role="status">결제 기한이 지났습니다. 진행 중인 결제를 확인하고 있으며, 결제가 완료되지 않으면 선물을 착불로 돌려보냅니다.</p> : null}
       {paid ? <p role="status">결제했어요. 바로 발송합니다.</p> : null}
       {returned ? <p>결제가 없어 착불로 돌려보냈어요.</p> : null}
     </section>
