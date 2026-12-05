@@ -37,13 +37,13 @@
   --badge-ink: #111827; /* 테마 색 팬덤 뱃지 글자(creator-link INV-E14 — 8색 모두 12:1 이상, design-rules 17절) */
   --shadow: 0 1px 3px rgb(0 0 0 / 0.06);
   --shadow-float: 0 1px 3px rgb(0 0 0 / 0.15); /* 사진 위에 뜬 작은 버튼(크리에이터 카드 배너 모서리 「팔로우」, 시안 v25-card-align C안) */
-  /* 글꼴: 본문·버튼·메뉴 Pretendard, 제목(h1·h2·h3·페이지 머리 제목)만 티머니 둥근바람(400·800 두 굵기뿐) */
+  /* 글꼴: 본문·버튼·메뉴·제목 모두 Pretendard. 2026-12-05 사용자 「2안」 — 제목 티머니 둥근바람 800 이 두껍고 옛날 느낌이라 Pretendard 700 으로(시안 title-type-20261205) */
   --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif;
-  --font-round: "Tmoney Round Wind", var(--font);
+  --font-round: var(--font); /* 옛 이름 — 제목 글꼴. 2026-12-05 부터 본문과 같은 Pretendard */
   --fw-bold: 700; /* 본문 쪽 굵은 글자(라벨·강조·태그) */
   --fw-h3: 600; /* 작은 제목(판 머리 — 시안 v20 tokens --fw-h3) */
   --fw-btn: 600; /* 버튼·메뉴 */
-  --fw-title: 800; /* 티머니 둥근바람 제목 — 이 글꼴에는 400·800 만 있다 */
+  --fw-title: 700; /* 제목 굵기(2026-12-05 800 → 700, Pretendard) */
 
   /* 로고 원색 — 로고 그림 안에서만(2026-10-15 사용자 제공 로고). 남색은 로고 밖에 쓰지 않는다 */
   --logo-sky: #62b9fc;
@@ -217,7 +217,7 @@
   --nav-gap: 32px;
   /* 로고 글자 「팬꾹」 전용 — 티머니 둥근바람은 라이선스상 로고(BI/CI)에 쓸 수 없다 */
   --font-logo: "Pretendard Variable", Pretendard, sans-serif;
-  --ls-title: -0.02em; /* 음수 자간은 제목(첫 화면·구간·페이지 제목)에만, 이 값 하나 */
+  --ls-title: -0.025em; /* 음수 자간은 제목(첫 화면·구간·페이지 제목)에만, 이 값 하나(2026-12-05 -0.02 → -0.025, Pretendard 700) */
   /* v18 구간 사이 96(휴대폰 64) — 시안 tokens.css --section-gap. 옛 이름 --sec-pad 도 이 값을 가리킨다(v11 의 88~144 를 대신한다) */
   --section-gap: 96px;
   --sec-pad: var(--section-gap);

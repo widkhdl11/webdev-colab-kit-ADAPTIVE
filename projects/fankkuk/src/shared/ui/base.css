@@ -3,9 +3,7 @@
    클래스 구성은 v11 시안(docs/design/mockups/site/v11/v11.css) 기준이다. 전역 클래스의 v18 모양은 맨 아래 16절이 같은 이름으로 덮는다(운영자 화면 제외) — 2~15절은 운영자 화면이 쓰는 v11 모양이다.
    운영자 화면(.admin-area 안)에는 14·15절의 자동 간격을 걸지 않는다 — 운영자 화면은 재디자인 대상이 아니다. */
 
-/* ---------- 글꼴: 티머니 둥근바람 400·800 (파일은 public/fonts) — 제목에만. 로고 글자는 Pretendard — 티머니는 로고(BI/CI)에 쓸 수 없다 ---------- */
-@font-face { font-family: "Tmoney Round Wind"; src: url("/fonts/TmoneyRoundWindRegular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Tmoney Round Wind"; src: url("/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+/* ---------- 글꼴: 2026-12-05 부터 제목도 Pretendard(사용자 「2안」). 티머니 둥근바람 @font-face 는 뺐다 — 파일은 public/fonts 에 남겨 둔다 ---------- */
 
 /* ---------- 2. 바탕 ---------- */
 * { box-sizing: border-box; }
@@ -37,7 +35,7 @@ b, strong, th, dt { font-weight: var(--fw-bold); }
    .t-body  본문·버튼·네비·보조 16     400  줄간격 1.6   (.t-meta = 같은 크기, 색만 --sub)
    제목 요소의 기본 크기(2026-11-12 정리): h1 32(휴대폰 24) · h2 24(휴대폰 20) · h3 16 — 화면들이 가장 많이 쓰는 값.
    이보다 큰 제목(첫 화면 48·구간 32)은 그 화면 CSS 나 .t-hero·.t-title 로 직접 정한다. 줄간격·자간은 예전 묶음 그대로. */
-.t-hero, h1 { line-height: 1.2; letter-spacing: var(--ls-title); }
+.t-hero, h1 { line-height: 1.3; letter-spacing: var(--ls-title); }
 .t-title, h2 { line-height: 1.3; letter-spacing: var(--ls-title); }
 .t-card, h3 { line-height: 1.4; letter-spacing: 0; }
 .t-hero { font-size: var(--fs-hero); }
@@ -47,7 +45,7 @@ h1 { font-size: var(--fs-title); }
 h2 { font-size: var(--fs-page); }
 h3 { font-size: var(--fs-body); }
 @media (max-width: 767px) { h2 { font-size: var(--fs-card); } }
-/* 제목만 티머니 둥근바람(400·800 두 굵기 — 없는 굵기를 가짜로 만들지 않는다) */
+/* 제목 글꼴·굵기(Pretendard 700 — 2026-12-05 전에는 티머니 둥근바람 800) */
 :is(h1, h2, h3, .t-hero, .t-title, .t-card, .hero-title):where(:not(.admin-area *)) { font-family: var(--font-round); font-weight: var(--fw-title); font-synthesis: none; }
 .t-lead { font-size: var(--fs-lead); line-height: 1.6; font-weight: 400; }
 .t-body { font-size: var(--fs-body); line-height: 1.6; font-weight: 400; }

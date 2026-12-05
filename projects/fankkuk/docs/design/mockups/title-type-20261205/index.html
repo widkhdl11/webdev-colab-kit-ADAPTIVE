@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제목 글꼴 비교 — 지금 · 1안 · 2안 (2026-12-05)</title>
+<!-- 로컬 개발 서버의 실제 메인 화면(손님 / · 팬 /home)에 제목 값만 바꿔 입혀 찍었다. 코드는 바꾸지 않았다. 원칙: design-prompt 2-2(글자 위계)·0절 글꼴 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<style>
+body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1680px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-12); }
+h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+h2 { margin: 0 0 var(--space-4); font-size: var(--fs-card); }
+.lead { margin: 0; color: var(--sub); line-height: 1.6; }
+.keys { margin: var(--space-4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
+.keys b { color: var(--ink); }
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); align-items: start; }
+.triM { display: grid; grid-template-columns: repeat(3, 330px); gap: var(--space-6); align-items: start; }
+figure { margin: 0; }
+figcaption { margin-bottom: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--sub); }
+img { display: block; width: 100%; border-radius: var(--r-btn); outline: 1px solid var(--border); }
+.crop { overflow: hidden; border-radius: var(--r-btn); outline: 1px solid var(--border); }
+.crop img { outline: none; border-radius: 0; width: 225%; max-width: none; }
+.hero img { margin: -9% 0 0 -38%; }
+.hero { aspect-ratio: 16 / 7; }
+.band img { margin: -104% 0 0 -44%; }
+.band { aspect-ratio: 16 / 6; }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>제목 글꼴 비교 — 지금 · 1안 · 2안</h1>
+    <p class="lead">로컬 개발 서버의 실제 메인 화면에 제목 값만 바꿔 입혀 찍었습니다. 본문·버튼은 그대로입니다. 사진을 누르면 원본 크기로 열립니다.</p>
+    <ul class="keys">
+      <li><b>지금</b> — 티머니 둥근바람 800 · 자간 -0.02em · 큰 제목 행간 1.25~1.3</li>
+      <li><b>1안</b> — 티머니 둥근바람 800 그대로 · 자간 0 · 큰 제목 행간 1.38 (토큰 두 개만 바뀜)</li>
+      <li><b>2안</b> — Pretendard 700 · 자간 -0.025em(24px 이상) · 큰 제목 행간 1.32 (제목 글꼴 결정을 바꿈)</li>
+    </ul>
+  </header>
+
+  <section><h2>가까이 — 첫 화면 큰 제목 (PC)</h2><div class="tri">
+    <figure><figcaption>지금</figcaption><div class="crop hero"><img src="shots/guest-pc-now.png" alt=""></div></figure>
+    <figure><figcaption>1안</figcaption><div class="crop hero"><img src="shots/guest-pc-a.png" alt=""></div></figure>
+    <figure><figcaption>2안</figcaption><div class="crop hero"><img src="shots/guest-pc-b.png" alt=""></div></figure>
+  </div></section>
+
+  <section><h2>가까이 — 배너 제목 (PC) · 배너 그림 안에 그려진 글자라 세 안이 같습니다</h2><div class="tri">
+    <figure><figcaption>지금</figcaption><div class="crop band"><img src="shots/guest-pc-now.png" alt=""></div></figure>
+    <figure><figcaption>1안</figcaption><div class="crop band"><img src="shots/guest-pc-a.png" alt=""></div></figure>
+    <figure><figcaption>2안</figcaption><div class="crop band"><img src="shots/guest-pc-b.png" alt=""></div></figure>
+  </div></section>
+
+  <section><h2>손님 첫 화면 / · PC 1440</h2><div class="tri">
+    <figure><figcaption>지금</figcaption><a href="shots/guest-pc-now.png"><img src="shots/guest-pc-now.png" alt=""></a></figure>
+    <figure><figcaption>1안</figcaption><a href="shots/guest-pc-a.png"><img src="shots/guest-pc-a.png" alt=""></a></figure>
+    <figure><figcaption>2안</figcaption><a href="shots/guest-pc-b.png"><img src="shots/guest-pc-b.png" alt=""></a></figure>
+  </div></section>
+
+  <section><h2>팬 메인 /home · PC 1440</h2><div class="tri">
+    <figure><figcaption>지금</figcaption><a href="shots/fan-pc-now.png"><img src="shots/fan-pc-now.png" alt=""></a></figure>
+    <figure><figcaption>1안</figcaption><a href="shots/fan-pc-a.png"><img src="shots/fan-pc-a.png" alt=""></a></figure>
+    <figure><figcaption>2안</figcaption><a href="shots/fan-pc-b.png"><img src="shots/fan-pc-b.png" alt=""></a></figure>
+  </div></section>
+
+  <section><h2>손님 첫 화면 · 휴대폰 390</h2><div class="triM">
+    <figure><figcaption>지금</figcaption><img src="shots/guest-m-now.png" alt=""></figure>
+    <figure><figcaption>1안</figcaption><img src="shots/guest-m-a.png" alt=""></figure>
+    <figure><figcaption>2안</figcaption><img src="shots/guest-m-b.png" alt=""></figure>
+  </div></section>
+
+  <section><h2>팬 메인 · 휴대폰 390</h2><div class="triM">
+    <figure><figcaption>지금</figcaption><img src="shots/fan-m-now.png" alt=""></figure>
+    <figure><figcaption>1안</figcaption><img src="shots/fan-m-a.png" alt=""></figure>
+    <figure><figcaption>2안</figcaption><img src="shots/fan-m-b.png" alt=""></figure>
+  </div></section>
+</div>
+</body>
+</html>
