@@ -34,7 +34,8 @@
 .quote span { color: var(--sub); }
 /* 카드 아래 줄 — 모든 카드 「글자 → 버튼」 두 줄(카드 폭에 따라 버튼 자리가 달라지지 않게, 40절) */
 .bfoot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin-top: auto; font-size: var(--fs-small); color: var(--sub); }
-.linkbtn { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.linkbtn { flex: none; min-height: 44px; padding: 0; border: 0; background: none; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.linkbtn:hover { color: var(--text-btn-ink-hover); }
 
 /* 지난 달 — 촘촘한 줄, 답장 칸은 줄 아래로 */
 .drows { margin-top: var(--space-3); border-top: 1px solid var(--gray-200); }

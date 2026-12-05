@@ -18,7 +18,8 @@
 .lab { font-size: var(--fs-small); color: var(--sub); }
 .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 28px; }
 .line :global(.tag) { white-space: nowrap; }
-.more { margin-top: auto; font-size: var(--fs-small); font-weight: var(--fw-btn); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.more { margin-top: auto; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.more:hover { color: var(--text-btn-ink-hover); }
 
 /* 선물 격자 — 카드 줄 아래 48 에 탭 */
 .giftTabs { margin-top: var(--space-12); }

@@ -1,3 +1,4 @@
 /* 블루투스 발견 줄의 「취소」 링크(시안 cre-action-center-d.html .lnk-btn) — 눌리는 높이 44 */
-.lnk { min-height: 44px; padding: 0 var(--space-2); border: 0; background: none; font: inherit; font-weight: var(--fw-btn); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lnk { min-height: 44px; padding: 0 var(--space-2); border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.lnk:hover { color: var(--text-btn-ink-hover); }
 .lnk:disabled { cursor: progress; }

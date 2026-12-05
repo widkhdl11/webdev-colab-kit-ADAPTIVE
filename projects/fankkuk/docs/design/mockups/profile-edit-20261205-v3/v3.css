@@ -1,0 +1,118 @@
+/* v3: 탭마다 바탕 하나(.pane), 묶음은 구분선+제목(.grp), 접힌 항목은 요약 줄(.sum)+펼침(.fold-body/.pop).
+   값은 v2 style.css 의 토큰(--ink --sub --line --blue --pale --surface --accent --field)만 쓴다. */
+.pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 24px}
+.grp{display:block;padding:24px 0;border-top:1px solid var(--line);margin:0}
+.grp:first-child{border-top:0}
+.grp>h2{font-size:16px;line-height:1.5;margin-bottom:8px}
+.frm{margin:0}
+.vr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.vr.center{align-items:center}
+.vr>label,.vr-label{font-size:14px;font-weight:600;margin:0;padding-top:12px;line-height:1.5;display:block}
+.vr.center>label,.vr.center>.vr-label{padding-top:0}
+.vr .optional{display:block;margin:0}
+.pane .input-count{max-width:none}
+.pane .txt{border:1px solid var(--field);border-radius:12px;background:#fff;width:100%;min-height:48px;padding:12px 16px;font-size:16px;margin-top:8px}
+.pane .under-field{margin-top:4px}
+.pane .upload-help{font-size:12px;margin-top:0}
+.pane .photo-row{gap:16px}
+.pane .avatar-edit{width:64px;height:64px}
+.pane .upload-link{min-height:32px}
+.pane .cover-upload{margin:0;gap:16px;align-items:center}
+#look .pane .cover-edit{width:128px;max-width:128px;aspect-ratio:2/1}
+.pane .help{font-size:13px;margin-top:8px}
+.pane .actions{margin:24px 0 0 112px;gap:16px}
+.pane .actions .form-status{margin-top:0}
+.pane .actions[hidden]{display:none}
+
+/* 요약 줄과 펼침 */
+.fold{position:relative;margin-top:8px}
+.vr+.fold,.frm>.fold:first-of-type{margin-top:8px}
+.sum{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:48px}
+.sum.nolabel{grid-template-columns:minmax(0,1fr) auto}
+.sum-name{font-size:14px;font-weight:600}
+.sum-val{font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.act{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:40px;padding:0 0 0 8px;white-space:nowrap;cursor:pointer}
+.act:hover{color:var(--accent)}
+.fold-body{margin:0 0 8px 112px;padding:16px;background:var(--surface);border-radius:12px}
+.fold-body .help:first-child,.fold-body .label-row .help{margin-top:0}
+.fold-body .date-fields .help{display:none}
+.fold-body.field .empty-note{background:#fff}
+.verification-panel .fold-body{margin-left:0;background:none;padding:8px 0 0}
+.verification-panel .verify-step:first-child{margin-top:8px}
+.pane .verify-step h3{font-size:14px}
+.chip-dot{width:20px;height:20px;border-radius:50%;border:1px solid #8895a3;background:#fff;flex-shrink:0}
+.chip{display:inline-block;padding:2px 10px;background:var(--pale);border:1px solid var(--line);border-radius:99px;font-size:14px}
+.pop{position:absolute;z-index:6;left:112px;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.08)}
+.pop .help{font-size:12px;margin-top:8px}
+.pop .custom-theme{margin-top:16px}
+.pop-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.pop-head strong{font-size:14px}.pop-head .help{margin:0}
+.pop label[for=custom-tag]{margin-top:16px;margin-bottom:0}
+.pop .txt{margin-top:8px}
+#look .pane .toggle-row{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.toggle-row small{font-size:13px}
+
+/* 공지 이미지 */
+.size-fold{margin:0;position:relative;max-width:320px}
+.select-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--field);border-radius:12px;background:#fff;font-size:16px;text-align:left}
+.select-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.listbox{left:0;right:0;list-style:none;margin:0;padding:8px}
+.listbox li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:40px;padding:8px 12px;border-radius:8px;cursor:pointer;align-items:center}
+.listbox li:hover,.listbox li:focus-visible{background:var(--surface)}
+.listbox li[aria-selected=true]{background:var(--pale);font-weight:700}
+.listbox strong{font-size:14px}.listbox small{font-size:12px;color:var(--sub)}
+.notice-row{display:flex;gap:24px;align-items:flex-end;margin:16px 0 0 112px}
+.stage{width:176px;height:176px;background:var(--surface);border-radius:12px;display:grid;place-items:center;flex-shrink:0}
+.stage .notice-thumb.square{width:144px;height:144px}
+.stage .notice-thumb.portrait{width:90px;height:160px}
+.stage .notice-thumb.landscape{width:160px;height:90px}
+.stage .notice-name{font-size:12px;top:58%}
+.stage .notice-line{height:3px}
+.notice-side{min-width:0}
+.notice-side .help{margin:0 0 12px}
+.btn-pair{display:flex;gap:8px;flex-wrap:wrap}
+.btn-pair .primary,.btn-pair .secondary{gap:6px}
+.btn-pair svg{width:16px;height:16px}
+.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:var(--button-h);border:1px solid var(--field);border-radius:var(--r);padding:8px 16px;background:#fff;font-size:14px;font-weight:600}
+.secondary:hover{background:var(--surface)}
+#channel .pane .link-setting{margin-top:16px}
+
+.preview-heading{margin-bottom:16px}.preview-link{margin-top:16px}
+
+@media(max-width:1200px) and (min-width:761px){.vr{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px}.sum{grid-template-columns:80px minmax(0,1fr) auto;gap:12px}.fold-body,.pane .actions,.notice-row{margin-left:92px}.pop{left:92px}.vr>label,.vr-label{display:block;padding:12px 0 0;margin:0}.vr.center>label,.vr.center>.vr-label{padding:0}#look .settings-row>label{padding:0}#look .pane .cover-upload{flex-wrap:nowrap}#look .pane .actions{margin-left:92px}#look .pane .toggle-row{margin-left:0}.notice-row{flex-wrap:wrap}.verification-panel .actions{margin-left:36px}#channel .verification-panel .actions{margin-left:36px}}
+@media(max-width:760px){.pane .actions,#look .pane .actions{margin-left:112px}}
+@media(max-width:520px){
+.pane{padding:0 16px}
+.vr{display:block;margin-top:16px}
+.vr>label,.vr-label,.vr.center>label,.vr.center>.vr-label{padding:0;margin-bottom:8px}
+.vr .optional{display:inline;margin-left:4px}
+.sum{grid-template-columns:64px minmax(0,1fr) auto;gap:8px}
+.sum.nolabel{grid-template-columns:minmax(0,1fr) auto}
+.fold-body{margin-left:0;padding:12px}
+.pop{left:0;padding:12px}
+.pane .actions,#look .pane .actions,#look [data-form=tags] .actions{margin-left:0}
+#look .pane .cover-upload{flex-direction:row;align-items:center;gap:12px}
+#look .pane .cover-edit{width:96px;max-width:96px;aspect-ratio:2/1}
+.notice-row{margin-left:0;flex-direction:column;align-items:stretch;gap:16px}
+.stage{width:100%;max-width:none}
+.size-fold{max-width:none}
+.btn-pair .primary,.btn-pair .secondary{flex:1}
+.verification-panel .actions,#channel .verification-panel .actions{margin-left:0}
+#look .pane .toggle-row{margin-left:0}
+.sum-val{font-size:14px}
+}
+/* 태그 패널은 아래 내용을 밀어내며 열린다(묶음 밖으로 넘치지 않게) */
+.pop.inline{position:static;margin:4px 0 8px 112px;box-shadow:none;background:var(--surface);border-color:var(--line)}
+@media(max-width:1200px) and (min-width:761px){.pop.inline{margin-left:92px}}
+@media(max-width:520px){.pop.inline{margin-left:0}}
+
+/* 팬덤 이름은 최대 10자 — 입력 칸을 글자 수에 맞춰 좁힌다(사용자 12-05 「팬덤 이름 입력 칸 폭만 줄이자」). 휴대폰에서는 줄 폭을 넘지 않게. */
+.input-count.input-short { width: 240px; max-width: 100%; }
+
+/* 밑줄 글자 버튼을 한 단계 낮춘다(사용자 12-05 「굵기나 색상을 옅게 · 좀 작게」).
+   한 역할 한 모양 — 배경 사진 변경·사진 변경·변경·업로드·태그 편집·인증하기·되돌리기·취소·펼침 글자 모두 같이.
+   밑줄 1px·간격 4px 은 design-rules 「밑줄 글자(btn--text)」 값. 색은 도움말과 같은 --sub(흰 바탕 대비 약 6.4:1),
+   마우스 올림·키보드 선택 때 글자색으로 돌아와 누를 수 있음이 보인다(design-prompt 12-1). 누르는 칸 높이는 그대로. */
+.act,.upload-link,.text-button,summary{font-size:13px;font-weight:500;color:var(--sub);text-decoration-thickness:1px;text-underline-offset:4px}
+.act:hover,.upload-link:hover,.text-button:hover,summary:hover,
+.act:focus-visible,.upload-link:focus-visible,.text-button:focus-visible{color:var(--ink)}

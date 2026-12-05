@@ -32,8 +32,8 @@
 .heroPhoto img { display: block; width: 100%; height: var(--hero-img); object-fit: cover; object-position: 48% center; border-radius: var(--r-btn); }
 .heroPhoto figcaption { font-size: var(--fs-small); color: var(--sub); padding-top: var(--space-3); }
 
-.textLink { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--gray-400); }
-@media (hover: hover) { .textLink:hover { text-decoration-color: var(--ink); } }
+.textLink { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+@media (hover: hover) { .textLink:hover { color: var(--text-btn-ink-hover); } }
 
 .content { width: min(var(--wrap), calc(100% - var(--space-10))); margin: auto; }
 .journey { border-top: 1px solid var(--border); padding: var(--space-6) 0 var(--space-10); display: flex; justify-content: space-between; gap: var(--space-6); font-size: var(--fs-small); }

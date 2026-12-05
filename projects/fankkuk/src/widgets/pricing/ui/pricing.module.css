@@ -23,8 +23,8 @@
 
 .eyebrow { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--info); }
 .label { font-size: var(--fs-small); color: var(--sub); }
-.textLink { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; font-size: var(--fs-small); color: var(--ink); text-decoration: underline; text-decoration-color: var(--gray-400); text-underline-offset: 5px; }
-@media (hover: hover) { .textLink:hover { text-decoration-color: var(--ink); } }
+.textLink { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+@media (hover: hover) { .textLink:hover { color: var(--text-btn-ink-hover); } }
 
 /* 첫 안내 + 팬 요금 */
 .fan { padding-bottom: var(--space-16); }

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>프로필 수정 · 시안 v3</title><link href="style.css" rel="stylesheet"/><link href="structure.css" rel="stylesheet"/><link rel="stylesheet" href="remaining-tabs.css"/><link rel="stylesheet" href="v3.css"/></head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-home" viewbox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3Z M9 20v-7h6v7"></path></symbol>
+<symbol id="i-user" viewbox="0 0 24 24"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2"></path></symbol>
+<symbol id="i-gift" viewbox="0 0 24 24"><path d="M4 11h16v10H4z M3 7h18v4H3z M12 7v14 M12 7C3 8 5 0 9 3l3 4Zm0 0c9 1 7-7 3-4l-3 4Z"></path></symbol>
+<symbol id="i-link" viewbox="0 0 24 24"><path d="m10 14 4-4 M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0 M16 8l1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(0 0) scale(.92)"></path></symbol>
+<symbol id="i-list" viewbox="0 0 24 24"><path d="M8 3h8v4H8z M8 5H5v16h14V5h-3 M8 12h8 M8 16h8"></path></symbol>
+<symbol id="i-heart" viewbox="0 0 24 24"><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z"></path></symbol>
+<symbol id="i-search" viewbox="0 0 24 24"><circle cx="10" cy="10" r="7"></circle><path d="m15 15 6 6"></path></symbol>
+<symbol id="i-box" viewbox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5 M12 12v10 M7 4l10 5"></path></symbol>
+<symbol id="i-eye" viewbox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></symbol>
+<symbol id="i-clock" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 6v6l4 2"></path></symbol>
+<symbol id="i-settings" viewbox="0 0 24 24"><path d="m10 2-1 3-3 1-3 4v4l3 4 3 1 1 3h4l1-3 3-1 3-4v-4l-3-4-3-1-1-3Z"></path><circle cx="12" cy="12" r="3"></circle></symbol>
+<symbol id="i-copy" viewbox="0 0 24 24"><rect height="13" rx="2" width="12" x="8" y="8"></rect><path d="M15 8V3H3v13h5"></path></symbol>
+<symbol id="i-check" viewbox="0 0 24 24"><path d="m5 12 4 4L19 6"></path></symbol>
+<symbol id="i-arrow" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></symbol>
+<symbol id="i-download" viewbox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5"></path></symbol>
+<symbol id="i-plus" viewbox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+<symbol id="i-chev" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol>
+</defs></svg>
+<a class="skip" href="#main">본문으로 이동</a>
+<aside class="sidebar">
+<a class="brand" href="#profile"><img alt="" src="assets/logo.png"/><span>팬꾹</span></a>
+<button class="nav-item my-page" data-demo="공개 페이지로 이동하는 자리입니다."><svg><use href="#i-link"></use></svg>내 팬꾹<svg class="end"><use href="#i-arrow"></use></svg></button>
+<nav aria-label="주 메뉴">
+<p class="nav-label">기본</p>
+<button class="nav-item" data-demo=""><svg><use href="#i-home"></use></svg>홈</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-box"></use></svg>선물 현황</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-list"></use></svg>지금 할 일<span class="count">3</span></button>
+<button class="nav-item" data-demo=""><svg><use href="#i-search"></use></svg>크리에이터 찾기</button>
+<p class="nav-label">받기</p>
+<button class="nav-item" data-demo=""><svg><use href="#i-list"></use></svg>승인 내역</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-gift"></use></svg>받은 선물</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-eye"></use></svg>열람 기록</button>
+<p class="nav-label">보내기</p>
+<button class="nav-item" data-demo=""><svg><use href="#i-box"></use></svg>팬에게 보내기</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-heart"></use></svg>팔로우한 크리에이터</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-clock"></use></svg>보낸 내역</button>
+<p class="nav-label">설정</p>
+<button aria-current="page" class="nav-item active"><svg><use href="#i-user"></use></svg>프로필 수정</button>
+<button class="nav-item" data-demo=""><svg><use href="#i-settings"></use></svg>계정 설정</button>
+</nav>
+<div class="account"><img alt="" src="assets/avatar.webp"/><span>니샤님</span><span class="muted">⌄</span></div>
+</aside>
+<div class="mobile-brand"><a class="brand" href="#profile"><img alt="" src="assets/logo.png"/><span>팬꾹</span></a><span>프로필 수정</span></div>
+<main id="main">
+<header class="page-head"><div><h1>프로필 수정</h1><p>팬에게 보여 줄 나의 모습과 채널을 관리합니다.</p></div><span class="draft-label">디자인 시안</span></header>
+<div class="workspace">
+<div class="editor"> <nav aria-label="프로필 수정 메뉴" class="tabs"><a aria-current="page" data-tab="profile" href="#profile">프로필</a><a data-tab="look" href="#look">꾸미기</a><a data-tab="channel" href="#channel">채널</a></nav>
+
+<div class="tab-panel" id="profile"><div class="pane">
+<section aria-labelledby="g-basic" class="grp">
+<h2 id="g-basic">기본 프로필</h2>
+<div class="vr center"><span class="vr-label">프로필 사진</span><div class="photo-row"><img alt="현재 프로필 사진" class="avatar avatar-edit" src="assets/avatar.webp"/><div><label class="upload-link" for="avatar-upload">사진 변경</label><input accept="image/jpeg,image/png,image/webp" class="file-input" data-upload="avatar" id="avatar-upload" type="file"/><p class="upload-help">변경 즉시 적용</p></div></div></div>
+<form class="frm" data-form="profile">
+<div class="vr"><label for="nickname">닉네임</label><div class="input-count"><input autocomplete="off" id="nickname" maxlength="12" name="nickname" required="" value="니샤"/><span id="nickname-count">2/12</span></div></div>
+<div class="vr"><label for="intro">한 줄 소개 <span class="optional">선택</span></label><div><textarea id="intro" maxlength="40" name="intro" placeholder="팬에게 나를 소개해 주세요." rows="2"></textarea><div class="under-field"><span></span><span id="intro-count">0/40</span></div></div></div>
+<div class="actions"><button class="primary" disabled="" type="submit">소개 저장</button><button class="text-button" data-demo="실제 화면에서는 취소하면 홈으로 돌아갑니다." type="button">취소</button><span class="form-status" role="status"></span></div>
+</form>
+</section>
+<form class="grp frm" data-form="days" aria-labelledby="g-days">
+<h2 id="g-days">생일과 기념일</h2>
+<div class="fold">
+<div class="sum"><span class="sum-name">생일</span><span class="sum-val" id="birth-val">등록 안 함</span><button aria-controls="birth-body" aria-expanded="false" class="act" data-closed="변경" data-toggle="" type="button">변경</button></div>
+<div class="fold-body" hidden="" id="birth-body"><div class="date-fields"><select aria-label="생일 월" id="birth-month" name="month"><option value="">월 선택</option></select><select aria-label="생일 일" disabled="" id="birth-day" name="day"><option value="">일 선택</option></select></div><p class="help">월·일만 입력합니다.</p></div>
+</div>
+<div class="fold">
+<div class="sum"><span class="sum-name">기념일</span><span class="sum-val" id="anniv-val">0개</span><button aria-controls="anniv-body" aria-expanded="false" class="act" data-closed="추가" data-toggle="" id="anniv-toggle" type="button">추가</button></div>
+<div class="fold-body field" hidden="" id="anniv-body"><div class="label-row"><span class="help">최대 3개 · 기념일 7일 전부터 팬이 ‘기념일 선물’ 표시를 선택할 수 있습니다.</span></div><div id="anniversaries"><p class="empty-note">아직 등록한 기념일이 없습니다.</p></div><button class="text-button add-day" type="button"><svg><use href="#i-plus"></use></svg>기념일 추가</button></div>
+</div>
+<div class="actions" data-lazy="" hidden=""><button class="primary" disabled="" type="submit">생일·기념일 저장</button><span class="form-status" role="status"></span></div>
+</form>
+</div></div>
+
+<div class="tab-panel" hidden="" id="look"><div class="pane">
+<section aria-labelledby="g-card" class="grp">
+<h2 id="g-card">카드 꾸미기</h2>
+<div class="vr center"><span class="vr-label">배경 사진</span><div class="cover-upload"><img alt="현재 배경 사진" class="cover-edit" src="assets/cover.png"/><div><label class="upload-link" for="cover-upload">배경 사진 변경</label><input accept="image/jpeg,image/png,image/webp" class="file-input" data-upload="cover" id="cover-upload" type="file"/><p class="upload-help">변경 즉시 적용 · 사진이 없으면 테마 색이 표시됩니다.</p></div></div></div>
+<form class="frm" data-form="fandom">
+<div class="vr"><label for="fan-name">팬덤 이름</label><div><div class="input-count input-short"><input autocomplete="off" id="fan-name" maxlength="10" name="fanName" value="아리단"/><span id="fan-count">3/10</span></div><div class="under-field"><span>사용할 수 없는 표현은 저장되지 않습니다.</span><span></span></div></div></div>
+<div class="fold">
+<div class="sum"><span class="sum-name">팬마크</span><span class="sum-val" id="fanmark-val">없음</span><button aria-controls="fanmark-body" aria-expanded="false" class="act" data-closed="업로드" data-toggle="" id="fanmark-toggle" type="button">업로드</button></div>
+<div class="fold-body" hidden="" id="fanmark-body"><div class="photo-row"><div class="fanmark-box"><svg><use href="#i-plus"></use></svg><img alt="팬마크" hidden="" id="fanmark-image"/></div><div><label class="upload-link" for="fanmark-upload">파일 선택</label><input accept="image/jpeg,image/png,image/webp" class="file-input" data-upload="fanmark" id="fanmark-upload" type="file"/><p class="upload-help">512 × 512px 권장 · 최대 10MB · JPG, PNG, WebP</p></div></div><p class="help">사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</p></div>
+</div>
+<div class="fold">
+<div class="sum"><span class="sum-name">테마 색</span><span class="sum-val"><span class="chip-dot" id="theme-dot"></span><span id="theme-name">기본 색상</span></span><button aria-controls="theme-pop" aria-expanded="false" class="act" data-closed="변경" data-toggle="" type="button">변경</button></div>
+<div class="pop" hidden="" id="theme-pop"><div class="swatches" id="swatches"></div><details class="custom-theme"><summary>색상 직접 설정</summary><div class="custom-color-fields"><label for="custom-color">색상 선택<input id="custom-color" name="customColor" type="color" value="#ddebf7"/></label><label for="color-code">색상 코드<input autocomplete="off" id="color-code" maxlength="7" spellcheck="false" value="#DDEBF7"/></label></div><label class="fit-check"><input checked="" id="fit-color" type="checkbox"/>옅게 맞추기</label><p class="help" id="color-result" role="status">선택한 색이 진하면 밝게 조정합니다.</p></details><p class="help">배경 사진이 없을 때 카드 배경과 팬덤 배지에 적용됩니다.</p></div>
+</div>
+<div class="actions"><button class="primary" disabled="" type="submit">팬덤 저장</button><button class="text-button" type="reset">되돌리기</button><span class="form-status" role="status"></span></div>
+</form>
+</section>
+<form aria-labelledby="g-tags" class="grp frm" data-form="tags">
+<h2 id="g-tags">태그와 공개 설정</h2>
+<div class="fold">
+<div class="sum"><span class="sum-name">태그</span><span class="sum-val" id="tag-chips"></span><button aria-controls="tag-pop" aria-expanded="false" class="act" data-closed="태그 편집" data-toggle="" type="button">태그 편집</button></div>
+<div class="pop inline" hidden="" id="tag-pop"><div class="pop-head"><strong>활동 플랫폼·방송 분야</strong><span class="help" id="tag-count">1/5 선택</span></div><div class="tags" id="tag-options"></div><label for="custom-tag">직접 입력 <span class="optional">선택 · 최대 1개</span></label><input class="txt" id="custom-tag" maxlength="20" name="custom" placeholder="예: 팝콘TV"/><p class="help">1~5개 선택 · 직접 입력은 최대 20자 · 욕설·연락처·주소는 입력할 수 없습니다.</p></div>
+</div>
+<label class="toggle-row"><span><strong>크리에이터 찾기에 보이기</strong><small>팬이 검색해서 내 팬꾹을 찾을 수 있습니다.</small></span><input checked="" id="searchable" name="searchable" role="switch" type="checkbox"/><span aria-hidden="true" class="switch"></span></label>
+<div class="actions" data-lazy="" hidden=""><button class="primary" disabled="" type="submit">태그·공개 설정 저장</button><button class="text-button" data-demo="실제 화면에서는 취소하면 홈으로 돌아갑니다." type="button">취소</button><span class="form-status" role="status"></span></div>
+</form>
+</div></div>
+
+<div class="tab-panel" hidden="" id="channel"><div class="pane">
+<section aria-labelledby="g-link" class="grp">
+<h2 id="g-link">내 팬꾹 링크</h2>
+<div class="vr center"><label for="public-link">링크 주소</label><div><div class="copy-field"><input id="public-link" readonly="" value="fankkuk.com/2323"/><button class="copy-button" data-copy="https://fankkuk.com/2323" type="button"><svg><use href="#i-copy"></use></svg>복사</button></div><p class="help">링크 주소는 6일 후 변경할 수 있습니다.</p></div></div>
+</section>
+<form aria-labelledby="g-verify" class="grp frm verification-panel" data-form="verify">
+<h2 id="g-verify">본인 채널 인증</h2>
+<div class="fold">
+<div class="sum nolabel"><span class="sum-val"><span class="status-badge">인증 전</span><span>인증을 마쳐야 선물을 받을 수 있습니다.</span></span><button aria-controls="verify-body" aria-expanded="false" class="act" data-closed="인증하기" data-toggle="" type="button">인증하기</button></div>
+<div class="fold-body" hidden="" id="verify-body"><div class="verify-step"><span class="step-number">1</span><div><h3>활동 중인 채널에 팬꾹 링크 올리기</h3><p class="help">채널 소개나 공개 게시물에 아래 링크를 올려 주세요.</p><div class="link-strip"><strong>fankkuk.com/2323</strong><button class="text-button" data-copy="https://fankkuk.com/2323" type="button">복사</button></div><details><summary>소개 문구 예시 보기</summary><p>니샤입니다. 선물은 여기로 보내 주세요.<br/>https://fankkuk.com/2323</p></details></div></div><div class="verify-step"><span class="step-number">2</span><div><h3>링크를 올린 채널 주소 입력하기</h3><label class="sr-only" for="channel-url">활동 중인 채널 주소</label><input id="channel-url" name="url" placeholder="https://www.youtube.com/@핸들" required="" type="url"/><details><summary>플랫폼별 주소 예시</summary><p class="url-examples">유튜브 · youtube.com/@핸들<br/>치지직 · chzzk.naver.com/채널ID<br/>SOOP · sooplive.co.kr/station/아이디<br/>인스타그램 · instagram.com/사용자이름</p></details></div></div><div class="actions"><button class="primary" disabled="" type="submit">채널 인증 요청</button><span class="form-status" role="status"></span></div></div>
+</div>
+</form>
+<section aria-labelledby="g-notice" class="grp">
+<h2 id="g-notice">공지 이미지 다운로드</h2>
+<div class="vr center"><span class="vr-label" id="size-label-title">크기</span><div class="fold size-fold"><button aria-controls="size-list" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="size-label-title size-btn" class="select-btn" data-keep="" data-toggle="" id="size-btn" type="button"><span id="size-text">정사각 · 1080 × 1080</span><svg><use href="#i-chev"></use></svg></button><ul aria-labelledby="size-label-title" class="pop listbox" hidden="" id="size-list" role="listbox"><li aria-selected="true" data-size="square" role="option" tabindex="-1"><strong>정사각</strong><small>1080 × 1080</small></li><li aria-selected="false" data-size="portrait" role="option" tabindex="-1"><strong>세로 · 스토리용</strong><small>1080 × 1920</small></li><li aria-selected="false" data-size="landscape" role="option" tabindex="-1"><strong>가로</strong><small>1200 × 675</small></li></ul></div></div>
+<div class="notice-row"><div aria-hidden="true" class="stage"><div class="notice-thumb square" id="notice-thumb"><img alt="" class="notice-cover" src="assets/cover.png"/><img alt="" class="notice-avatar" src="assets/avatar.webp"/><span class="notice-name">니샤</span><span class="notice-line"></span></div></div><div class="notice-side"><p class="help" id="story-help" hidden="">스토리에 올릴 때는 링크 스티커도 함께 추가해 주세요.</p><div class="btn-pair"><button class="primary" id="download-btn" type="button"><svg><use href="#i-download"></use></svg>다운로드</button><button class="secondary" data-demo="공지 이미지의 링크를 복사하는 자리입니다." type="button"><svg><use href="#i-copy"></use></svg>링크 복사</button></div></div></div>
+</section>
+</div></div>
+</div>
+<aside class="preview-column"><div class="preview-sticky"><div class="preview-heading"><h2>팬에게 보이는 모습</h2><span>미리보기</span></div><div class="creator-card"><img alt="" class="preview-cover" src="assets/cover.png"/><div class="creator-body"><img alt="프로필 사진 미리보기" class="avatar preview-avatar" src="assets/avatar.webp"/><h3 class="preview-name">니샤</h3><span class="fandom-badge">아리단</span><p class="preview-intro empty-intro">한 줄 소개가 여기에 표시됩니다.</p><div class="preview-tags"><span>유튜브</span></div><button class="follow-button" data-demo="팬이 보는 팔로우 버튼의 미리보기입니다."><svg><use href="#i-heart"></use></svg>팔로우</button></div></div><div class="preview-link"><svg><use href="#i-link"></use></svg><span>fankkuk.com/2323</span><button aria-label="내 팬꾹 링크 복사" data-copy="https://fankkuk.com/2323"><svg><use href="#i-copy"></use></svg></button></div></div></aside>
+</div>
+<footer>© 팬꾹<span>프로필 수정 시안 v3 · 2026.12.05</span></footer>
+</main>
+<div class="toast" hidden="" role="status"></div>
+<dialog id="download-dialog"><button aria-label="닫기" class="dialog-close">×</button><h2>공지 이미지 미리보기</h2><p>시안용 이미지입니다.</p><canvas id="notice-canvas"></canvas><a class="primary" download="fankkuk-notice-demo.png" id="download-link">시안 이미지 다운로드</a></dialog>
+<script src="notice-assets.js"></script><script src="page.js"></script>
+</body></html>

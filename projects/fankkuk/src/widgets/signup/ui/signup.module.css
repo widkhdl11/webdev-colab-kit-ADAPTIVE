@@ -149,7 +149,8 @@
 .kakao-list li::before { content: counter(k); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-50); color: var(--brand-ink); font-weight: var(--fw-btn); }
 .kakao-list strong { font-weight: var(--fw-btn); }
 .again { margin-top: 16px; }
-.text-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--brand-ink); font: inherit; font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.text-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.text-btn:hover { color: var(--text-btn-ink-hover); }
 .text-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .connected { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--r-btn); background: var(--success-soft); color: var(--success); font-weight: var(--fw-btn); }
 .connected svg { flex-shrink: 0; }

@@ -1,0 +1,55 @@
+/* 프로필에서 승인한 항목명/입력 시작선을 꾸미기와 채널에도 적용합니다. */
+#look .look-identity>.group-heading{border-bottom:0;padding-bottom:0}
+#look .cover-section{margin-top:0;padding-bottom:24px}
+#look .cover-section>.row-label{padding-top:0}
+#look .setting-control{min-width:0}
+#look .settings-row>label{padding-top:12px}
+#look .cover-upload{align-items:flex-start;flex-wrap:nowrap;gap:16px}
+#look .cover-edit{width:128px;max-width:128px}
+#look .upload-link{min-height:32px}
+#look .upload-help{font-size:13px}
+#look .cover-section .help{font-size:13px}
+#look .fandom-form .field:has(.swatches){border-top:0;padding-top:0}
+#look .fandom-form .field+.field{margin-top:24px}
+#look .fandom-form .photo-row{align-items:flex-start;gap:12px}
+#look .fanmark-box{width:48px;height:48px}
+#look .swatch{width:32px;height:32px}
+#look .swatch-none{width:auto;min-width:80px}
+#look .swatches{gap:8px}
+#look .selection-count{text-align:right;margin-bottom:8px;font-size:12px;color:var(--sub)}
+#look .selection-count .help{margin:0;font-size:12px}
+#look .tag-option{padding:6px 10px}
+#look .settings-row .optional{font-size:12px}
+#look .fandom-form .actions,#look [data-form=tags] .actions{margin-left:112px}
+#look .toggle-row{margin-left:112px}
+.custom-theme{margin-top:16px;font-size:13px}
+.custom-theme summary{min-height:32px}
+.custom-color-fields{display:flex;align-items:flex-end;gap:16px;margin-top:12px;max-width:100%}
+.custom-color-fields label{font-size:12px;margin:0;min-width:0}
+.custom-color-fields label:first-child{flex-shrink:0}
+.custom-color-fields input[type=color]{display:block;width:48px;height:40px;padding:4px;margin-top:8px;border:1px solid var(--field);border-radius:8px;background:white}
+.custom-color-fields #color-code{display:block;width:144px;max-width:100%;min-height:40px;padding:8px 12px;margin-top:8px;font-size:14px;border:1px solid var(--field);border-radius:8px}
+.fit-check{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;font-weight:400}
+.fit-check input{width:16px;height:16px;accent-color:var(--accent)}
+#color-result{font-size:12px}
+#channel .link-setting{margin-top:0}
+#channel .link-setting .copy-field{margin-top:0}
+#channel .link-setting .help{font-size:13px}
+#channel .verify-step{padding-bottom:24px;margin-top:24px;border-bottom:1px solid var(--line)}
+#channel .verify-step:last-of-type{padding-bottom:0;border-bottom:0}
+#channel .verify-step h3{font-size:16px}
+#channel .verification-panel .actions{margin-left:36px}
+#channel .verification-panel .form-status{margin-top:-8px}
+#channel .download-list>div{grid-template-columns:64px minmax(0,1fr) auto auto;gap:16px;padding:16px 0}
+#channel .download-list>div>div{grid-row:auto}
+#channel .download-list>div>button:last-child{grid-column:auto;margin-top:0}
+.notice-thumb{position:relative;overflow:hidden;border:1px solid var(--line);background:#fff;border-radius:4px;margin:0 auto;color:var(--ink)}
+.notice-thumb.square{width:48px;height:48px}
+.notice-thumb.portrait{width:36px;height:64px}
+.notice-thumb.landscape{width:64px;height:36px}
+.notice-thumb .notice-cover{position:absolute;inset:0 0 auto;width:100%;height:45%;object-fit:cover}
+.notice-thumb .notice-avatar{position:absolute;left:8%;top:34%;width:24%;aspect-ratio:1;border:1px solid white;border-radius:50%}
+.notice-name{position:absolute;left:8%;top:59%;font-size:6px;line-height:1;font-weight:700}
+.notice-line{position:absolute;left:8%;top:80%;height:2px;width:65%;background:#b7c8d4;border-radius:2px}
+@media(max-width:1200px) and (min-width:761px){#look .settings-row,#channel .link-setting{display:block}#look .settings-row>label,#look .row-label,#channel .link-setting>label{padding:0;margin-bottom:8px;display:block}#look .settings-row .optional{display:inline;margin-left:4px}#look .cover-edit{width:120px;max-width:120px}#look .cover-upload{flex-wrap:wrap}#look .fandom-form .actions,#look [data-form=tags] .actions,#look .toggle-row{margin-left:0}#channel .download-list>div{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}#channel .download-list>div>button:last-child{grid-column:3;margin-top:-8px}#channel .download-list>div>div{grid-row:span 2}}
+@media(max-width:520px){#look .settings-row>label{padding:0}#look .cover-upload{flex-direction:column;gap:8px}#look .cover-edit{width:100%;max-width:none;aspect-ratio:2/1}#look .cover-section>.row-label{margin-bottom:12px}#look .fandom-form .actions,#look [data-form=tags] .actions,#look .toggle-row{margin-left:0}#channel .verify-step h3{font-size:14px}#channel .download-list>div{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}#channel .download-list>div>button:last-child{grid-column:3;margin-top:-8px}#channel .download-list>div>div{grid-row:span 2}.notice-thumb.landscape{width:48px;height:27px}.notice-thumb.square{width:40px;height:40px}.notice-thumb.portrait{width:28px;height:48px}}

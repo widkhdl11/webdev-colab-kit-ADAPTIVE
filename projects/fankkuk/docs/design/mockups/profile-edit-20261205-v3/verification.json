@@ -1,0 +1,189 @@
+{
+ "overflow": [
+  {
+   "w": 1440,
+   "tab": "profile",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "look",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "channel",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "profile+open",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "look+open",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "look+tagpop",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 1440,
+   "tab": "channel+open",
+   "sw": 1440,
+   "cw": 1440,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "profile",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "look",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "channel",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "profile+open",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "look+open",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "look+tagpop",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 390,
+   "tab": "channel+open",
+   "sw": 390,
+   "cw": 390,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "profile",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "look",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "channel",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "profile+open",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "look+open",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "look+tagpop",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  },
+  {
+   "w": 320,
+   "tab": "channel+open",
+   "sw": 320,
+   "cw": 320,
+   "ok": true
+  }
+ ],
+ "contrast": [],
+ "contrastDisabledSkipped": 6,
+ "consoleErrors": [],
+ "behavior": {
+  "profileCollapsedBodiesHidden": true,
+  "daysSaveHiddenWhenPristine": true,
+  "birthSummaryAfter": "2월 29일",
+  "daysSaveEnabledAfterChange": true,
+  "daysSaveDisabledAfterSave": true,
+  "profileSaveDisabledPristine": true,
+  "profileSaveEnabledAfterEdit": true,
+  "previewIntro": "안녕하세요",
+  "annivLabelOpen": "닫기",
+  "annivSummary": "1개 · 데뷔일",
+  "shareSectionGone": true,
+  "fandomSaveDisabledPristine": true,
+  "themeName": "민트",
+  "fandomSaveEnabledAfterTheme": true,
+  "themePopClosedByEsc": true,
+  "tagCount": "2/5 선택",
+  "tagChips": [
+   "유튜브",
+   "SOOP"
+  ],
+  "themePopClosedWhenTagOpens": true,
+  "tagPopClosedByOutsideClick": true,
+  "fanmarkSummary": "등록됨 / 닫기",
+  "fandomRevert": "아리단",
+  "sizeText": "세로 · 스토리용 · 1080 × 1920",
+  "thumbClass": "notice-thumb portrait",
+  "storyHelpVisible": true,
+  "canvasSize": "1080x1920",
+  "verifyBodyHiddenByDefault": true,
+  "verifySubmitEnabled": true
+ },
+ "checkedTextNodes": 372,
+ "contrastFailures": 0,
+ "overflowFailures": 0
+}

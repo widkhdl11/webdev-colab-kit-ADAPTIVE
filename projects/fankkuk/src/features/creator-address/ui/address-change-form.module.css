@@ -12,5 +12,6 @@
 .time { margin: 0; }
 .time [role="timer"] { font-weight: var(--fw-btn); font-variant-numeric: tabular-nums; }
 .again { margin: 0; }
-.textBtn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--brand-ink); font: inherit; font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.textBtn { min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.textBtn:hover { color: var(--text-btn-ink-hover); }
 .textBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

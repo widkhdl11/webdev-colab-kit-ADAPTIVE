@@ -17,7 +17,8 @@
 .foot { display: flex; justify-content: center; margin-top: var(--space-6); }
 
 /* 크리에이터 홈 「계정 설정」 같은 글자 링크 — 시안 v21-addendum3 .pf-link */
-.pfLink { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-btn); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.pfLink { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.pfLink:hover { color: var(--text-btn-ink-hover); }
 
 /* 한 줄 목록 — 시안 v21-addendum3/fan-21.css .sec-t · .rows · .row · .row-av · .sec-foot-l. 팬 홈(front-slots)·크리에이터 홈이 같이 쓴다 */
 .secT { margin: 0; font-size: var(--fs-card); line-height: 1.4; }

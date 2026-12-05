@@ -167,7 +167,8 @@ fieldset.step { margin: 0; padding: 0; border: 0; min-width: 0; }
 .who { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; min-width: 0; }
 .who-face.who-face { width: 32px; height: 32px; flex: none; }
 .who > span { min-width: 0; overflow-wrap: anywhere; }
-.fix { min-width: 44px; min-height: 44px; padding: 0 var(--space-1); border: 0; background: none; color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.fix { min-width: 44px; min-height: 44px; padding: 0 var(--space-1); border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.fix:hover { color: var(--text-btn-ink-hover); }
 .fix:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* 결제 칸 — 줄마다 금액, 합계 32 (시안 .paybox · .lines2). 2026-11-18 사용자 승인으로 하늘 면 → 흰 면(시안 gifts-new-r2-20261112 #s4w):

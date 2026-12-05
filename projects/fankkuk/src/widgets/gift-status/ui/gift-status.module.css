@@ -173,8 +173,8 @@
 
 /* 맨 아래 「1:1 문의하기」 글자 링크(UX 시범 B-7) — 누름 칸 44, 회색 밑줄 */
 .bottomlink { margin-top: var(--space-6); }
-.textlink { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--sub); text-decoration: underline; text-underline-offset: 4px; }
-.textlink:hover { color: var(--ink); }
+.textlink { display: inline-flex; align-items: center; min-height: var(--hit); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.textlink:hover { color: var(--text-btn-ink-hover); }
 .textlink:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* 나만 보는 메모(together INV-F7) — 주 칸의 카드: 선물 이름 위, 내용은 연한 면 + 자물쇠 */
