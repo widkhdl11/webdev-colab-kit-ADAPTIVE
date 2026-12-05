@@ -58,6 +58,12 @@ export function removeTestAccounts(): void {
       `do $$ begin if to_regclass('public.phone_change_events') is not null then
          delete from public.phone_change_events where account_id in (select id from auth.users where email like '${prefix}%@login.fankkuk.invalid');
        end if; end $$;`,
+      // 운영자 잇기 기록(추가만, 계정을 가리킨다 · 지우면 연쇄 삭제가 없다) — 회원 탈퇴 시험(officeTrail)이 시험 계정으로 만든다.
+      // 그 시험이 끝 정리 전에 끊기면 남아서 아래 계정 삭제를 외래 키로 막고, 정리 전체가 멈춘다(2026-12-06 실행 둘이 겹친 뒤 시험 계정 97개가 남았다)
+      `do $$ begin if to_regclass('public.office_held_links') is not null then
+         delete from public.office_held_links where account_id in (select id from auth.users where email like '${prefix}%@login.fankkuk.invalid')
+            or linked_by in (select id from auth.users where email like '${prefix}%@login.fankkuk.invalid');
+       end if; end $$;`,
       "set local session_replication_role = origin;",
       "commit;",
     ].join(" "),

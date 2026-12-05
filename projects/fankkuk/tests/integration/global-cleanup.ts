@@ -1,5 +1,7 @@
 // 시험 정리도 가입 번호 키가 있어야 한다(시험 번호의 확인 기록을 번호 해시로 지운다) — globalSetup 은 setupFiles 보다 먼저, 따로 돌아서 직접 불러온다
 import "./setup-env";
+import { fileURLToPath } from "node:url";
+import { acquireRunLock } from "../setup/integration-run-lock";
 import { removeTestAccounts } from "./account-fixtures";
 import { countTestOrders, deleteTestBlocks, deleteTestOrders, DUMMY_ADDRESS_IV, MANUAL_CHECK_PROFILES_SQL, psql, SEED } from "./helpers";
 import { removeTestCreator } from "./test-creator";
@@ -28,12 +30,27 @@ function haruAddressFingerprint(): string {
   );
 }
 
+/** 실행 잠금 파일 — 레포를 같이 쓰는 세션·Codex 가 모두 보는 자리(git 이 무시하는 node_modules 아래) */
+const RUN_LOCK_PATH = fileURLToPath(new URL("../../node_modules/.cache/fankkuk-integration-run.lock", import.meta.url));
+
 export default function setup(): () => void {
-  cleanup();
-  const haruBefore = haruAddressFingerprint();
-  return () => {
+  // 정리보다 먼저 잡는다 — 다른 실행이 돌고 있으면 그 실행의 시험 데이터를 지우기 전에 여기서 멈춘다
+  const release = acquireRunLock(RUN_LOCK_PATH);
+  let haruBefore: string;
+  try {
     cleanup();
-    const haruAfter = haruAddressFingerprint();
-    if (haruAfter !== haruBefore) throw new Error(`시험이 하루의 주소 칸을 바꿨다: ${haruBefore} → ${haruAfter}`);
+    haruBefore = haruAddressFingerprint();
+  } catch (e) {
+    release();
+    throw e;
+  }
+  return () => {
+    try {
+      cleanup();
+      const haruAfter = haruAddressFingerprint();
+      if (haruAfter !== haruBefore) throw new Error(`시험이 하루의 주소 칸을 바꿨다: ${haruBefore} → ${haruAfter}`);
+    } finally {
+      release();
+    }
   };
 }
