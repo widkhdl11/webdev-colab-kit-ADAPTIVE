@@ -79,7 +79,7 @@ describe("sitemap.xml", () => {
     readCards.mockRejectedValue(new Error("크리에이터 목록을 읽지 못했다: 500"));
     const paths = await sitemapPaths();
     expect(paths).toContain("/creators");
-    expect(paths).toHaveLength(17);
+    expect(paths).toHaveLength(18);
   });
 
   it("싣는 주소가 robots 에서 막히지 않는다", async () => {

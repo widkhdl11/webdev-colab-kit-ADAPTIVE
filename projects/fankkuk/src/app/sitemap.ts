@@ -15,6 +15,7 @@ export const revalidate = 3600;
 const PUBLIC_PATHS = [
   "/",
   "/about",
+  "/fan-send", // 팬에게 보내기 공개 소개 — 사이트 안 링크 없이 검색으로만 들어온다(DECISIONS 2026-12-03)
   "/creators",
   "/guide/fan",
   "/guide/creator",

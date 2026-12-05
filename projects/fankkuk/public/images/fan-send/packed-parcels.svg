@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" fill="none">
+  <g stroke="#829BAA" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 뒤쪽 덮개와 상자 안쪽. 모든 면은 같은 두 방향으로 기울어진다. -->
+    <path d="M54 123 184 78 164 43 34 88Z" fill="#F4F9FC"/>
+    <path d="M184 78 310 120 331 85 205 43Z" fill="#EDF5F9"/>
+    <path d="M54 123 184 78 310 120 180 166Z" fill="#DDEBF2"/>
+    <path d="M184 78V148" stroke="#B6CBD7"/>
+    <!-- 가운데 선물: 윗면, 앞면, 옆면과 포장 테이프. -->
+    <path d="M145 85 184 72 224 85 185 99Z" fill="#FFF"/>
+    <path d="M145 85 185 99V162L145 148Z" fill="#F7FBFD"/>
+    <path d="M185 99 224 85V148L185 162Z" fill="#E9F3F8"/>
+    <path d="m158 81 40 14 12-4-40-14Z" fill="#BBDCEB" stroke="none"/>
+    <path d="m198 95 12-4v20l-12 4Z" fill="#A9CFDF" stroke="none"/>
+    <path d="M153 105 176 113V137L153 129Z" fill="#FFF" stroke="#CFDFE7"/>
+    <!-- 왼쪽 선물. -->
+    <g transform="translate(0 -27)">
+    <path d="m76 121 36-13 40 14-36 13Z" fill="#FFF"/>
+    <path d="m76 121 40 14v50l-40-14Z" fill="#F9FCFD"/>
+    <path d="m116 135 36-13v50l-36 13Z" fill="#E6F1F7"/>
+    <path d="m89 116 40 14 11-4-40-14Z" fill="#C7E3EF" stroke="none"/>
+    <path d="m129 130 11-4v17l-11 4Z" fill="#AFCFDF" stroke="none"/>
+    <path d="m84 139 23 8v22l-23-8Z" fill="#FFF" stroke="#CFDFE7"/>
+    </g>
+    <!-- 오른쪽 선물. -->
+    <g transform="translate(0 -25)">
+    <path d="m218 117 35-12 38 13-35 13Z" fill="#FFF"/>
+    <path d="m218 117 38 14v49l-38-13Z" fill="#F9FCFD"/>
+    <path d="m256 131 35-13v49l-35 13Z" fill="#E6F1F7"/>
+    <path d="m230 113 38 14 11-4-38-14Z" fill="#C7E3EF" stroke="none"/>
+    <path d="m268 127 11-4v17l-11 4Z" fill="#AFCFDF" stroke="none"/>
+    <path d="m226 135 22 8v22l-22-8Z" fill="#FFF" stroke="#CFDFE7"/>
+    </g>
+    <!-- 큰 상자의 앞면·옆면과 접힌 덮개. -->
+    <path d="M54 123 180 166V256L54 212Z" fill="#F8FBFD"/>
+    <path d="m180 166 130-46v90l-130 46Z" fill="#DFEDF5"/>
+    <path d="m54 123 126 43-27 29L27 152Z" fill="#FFF"/>
+    <path d="m180 166 130-46 26 29-130 46Z" fill="#EFF7FB"/>
+    <path d="m180 170 1 80" stroke="#A4BCCB"/>
+    <path d="m66 202 101 35M194 238l101-35" stroke="#D1E1EA"/>
+  </g>
+  <!-- 라벨 숫자는 그림 안에서도 작은 크기로 읽히도록 선으로 표현한다. -->
+  <g stroke="#526E80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m158 112 4 1.4v12l-4-1.4Zm8 3c6-2 8 6 1 8l6 2"/>
+    <path transform="translate(0 -27)" d="m88 146 4 1.4v11l-4-1.4Zm9 3 2-1v12"/>
+    <path transform="translate(0 -25)" d="m230 142 4 1.4v11l-4-1.4Zm9 3c7-1 7 5 2 5 6 1 6 7-1 5"/>
+  </g>
+</svg>
