@@ -12,7 +12,9 @@ import { photoSpecLines, SQUARE_SIZE_LABEL, WIDE_PHOTO_LABEL } from "@/shared/li
 import { PHOTO_ACCEPT } from "@/shared/lib/image/photo-limits";
 import { photoPickProblem } from "@/shared/lib/image/photo-pick";
 import { charCount } from "@/shared/lib/validation/char-count";
+import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { HelpList } from "@/shared/ui/help-list";
+import { PhotoCropDialog, type CropFrame } from "@/shared/ui/photo-crop-dialog";
 import s from "./fan-profile-edit.module.css";
 
 // 팬 프로필 수정 (design-rules 27절 「4파트 나머지 다섯 화면」, 카드 d115 · 시안 docs/design/mockups/site/pilot-2026-10-22/me-profile.html, 값은 pilot.css .me-*·.pf-*).
@@ -40,6 +42,9 @@ const LOGIN = "/login?next=/me/profile";
 
 type Msg = { ok: boolean; text: string } | null;
 
+/** 고른 뒤 자르는 틀 — 프로필 사진은 둥근 얼굴 칸 그대로 1:1, 배경 사진은 화면의 띠(1280×427)와 같은 3:1 (2026-12-06 사용자 지시 「구역을 선택해서 크롭」) */
+const CROP_FRAME: Record<FanImageKind, CropFrame> = { photo: { aspect: 1, shape: "round" }, background: { aspect: 3 } };
+
 function PhotoField({
   kind,
   title,
@@ -62,6 +67,7 @@ function PhotoField({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   // 삭제 뒤 초점을 업로드 버튼으로 — 「삭제」 버튼이 사라져 초점이 맨 앞으로 빠지지 않게. 파일 칸이 다시 켜진 뒤에 옮긴다
   const [focusPick, setFocusPick] = useState(false);
   useEffect(() => {
@@ -87,9 +93,21 @@ function PhotoField({
       if (fileRef.current) fileRef.current.value = "";
       return setMsg({ ok: false, text: problem });
     }
-    setBusy(true);
     setMsg(null);
+    setCropping(file); // 고른 사진은 자르기 창을 거쳐 보낸다 — 「취소」면 보내지 않는다
+  };
+
+  const cropped = async (file: File | null) => {
+    setCropping(null);
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return setMsg({ ok: false, text: PHOTO_PROBLEM_MESSAGE.unreadable });
+    setBusy(true);
     finish(await sendFanImage(kind, file), `${title} 변경 완료`);
+  };
+
+  const cropCancelled = () => {
+    setCropping(null);
+    if (fileRef.current) fileRef.current.value = ""; // 같은 사진을 다시 골라도 창이 다시 뜨게
   };
 
   const removeNow = async () => {
@@ -100,6 +118,8 @@ function PhotoField({
   };
 
   const bad = msg !== null && !msg.ok;
+  // 창은 사진을 고른 동안만 그린다 — 닫힌 창의 제목·버튼이 칸 안에 남지 않게
+  const cropDialog = cropping ? <PhotoCropDialog file={cropping} title={`${title} 자르기`} frame={CROP_FRAME[kind]} onDone={(f) => void cropped(f)} onCancel={cropCancelled} /> : null;
 
   // 버튼 묶음 — 프로필 사진은 줄 오른쪽, 배경 사진은 이름 줄 오른쪽(시안 pilot .me-act)
   const actions = (
@@ -156,6 +176,7 @@ function PhotoField({
       {/* 안내 목록은 줄 아래 전체 폭 — 이름 칸 안에 두면 390 폭에서 「권장 크기:」 뒤가 끊긴다(2026-12-05) */}
       {helpLine}
       {notes}
+      {cropDialog}
     </div>
   ) : (
     <div className={`${s.item} ${s.colRow}`} data-pf-row={kind}>
@@ -166,6 +187,7 @@ function PhotoField({
       {view}
       {helpLine}
       {notes}
+      {cropDialog}
     </div>
   );
 }

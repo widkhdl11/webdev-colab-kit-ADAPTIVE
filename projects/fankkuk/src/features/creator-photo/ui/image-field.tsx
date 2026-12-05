@@ -3,11 +3,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { PHOTO_ACCEPT } from "@/shared/lib/image/photo-limits";
 import { photoPickProblem } from "@/shared/lib/image/photo-pick";
+import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { HelpList } from "@/shared/ui/help-list";
+import { PhotoCropDialog, type CropFrame } from "@/shared/ui/photo-crop-dialog";
 import s from "./image-field.module.css";
 
 // 사진 한 칸(프로필 사진·배경사진·팬덤 심볼) — 크리에이터 「프로필 수정」·「상세 설정」(팬마크)이 같이 쓴다 — 고르면 바로 서버로 보낸다. 서버가 열어 보고 사진 정보를 지운 뒤 다시 굽는다(creator-link INV-E9).
 // 파일 칸은 sr-only 로 숨기고 라벨을 버튼 모양으로 보인다(키보드·화면 읽기는 그대로). 결과 문구는 파일 칸의 설명으로 이어 읽힌다.
+// crop 을 넘긴 칸은 고른 뒤 자르기 창을 먼저 띄우고, 「저장」을 누르면 자른 사진을 보낸다 — 「취소」면 아무것도 보내지 않는다(2026-12-06 사용자 지시).
 // 보내기 전 검사(종류·크기)는 안내일 뿐이다 — 판단은 서버가 다시 한다. 버튼 아래 안내는 점 목록(크기·용량·형식 등, 2026-12-05)이고 파일 칸의 설명으로 이어 읽힌다.
 
 export type ImageSendResult = { kind: "ok"; path: string | null } | { kind: "login" } | { kind: "failed"; message: string };
@@ -25,6 +28,7 @@ export function ImageField({
   removeLabel,
   help,
   layout = "row",
+  crop,
   upload,
   remove,
   onSaved,
@@ -44,6 +48,8 @@ export function ImageField({
   help: readonly string[];
   /** 배치 — row: 사진 옆 버튼(가운데 맞춤) · top: 사진 옆 버튼(사진 윗선에 맞춤) · side: 왼쪽 사진, 오른쪽에 버튼·안내(배경 사진) */
   layout?: "row" | "top" | "side";
+  /** 고른 뒤 자르기 — 창 제목과 틀 비율·모양. 없으면 고른 사진을 그대로 보낸다(서버가 가운데를 맞춘다) */
+  crop?: { title: string } & CropFrame;
   upload: (file: File) => Promise<ImageSendResult>;
   remove?: () => Promise<ImageSendResult>;
   /** 저장된 새 경로(지웠으면 null) */
@@ -55,6 +61,7 @@ export function ImageField({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
 
   const finish = (r: ImageSendResult, okText: string) => {
     setBusy(false);
@@ -73,9 +80,27 @@ export function ImageField({
       if (fileRef.current) fileRef.current.value = "";
       return;
     }
+    setMsg(null);
+    if (crop) return setCropping(file);
+    await send(file);
+  };
+
+  const send = async (file: File) => {
     setBusy(true);
     setMsg(null);
     finish(await upload(file), savedText);
+  };
+
+  const cropped = (file: File | null) => {
+    setCropping(null);
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return setMsg({ ok: false, text: PHOTO_PROBLEM_MESSAGE.unreadable });
+    void send(file);
+  };
+
+  const cropCancelled = () => {
+    setCropping(null);
+    if (fileRef.current) fileRef.current.value = ""; // 같은 사진을 다시 골라도 창이 다시 뜨게
   };
 
   const removeNow = async () => {
@@ -116,6 +141,8 @@ export function ImageField({
       </p>
     </>
   );
+  // 창은 사진을 고른 동안만 그린다 — 닫힌 창의 제목·버튼이 칸 안에 남지 않게
+  const cropDialog = crop && cropping ? <PhotoCropDialog file={cropping} title={crop.title} frame={crop} onDone={cropped} onCancel={cropCancelled} /> : null;
   return (
     <div className={`${s.fld} ${layout === "side" ? s.side : ""}`} role="group" aria-labelledby={labelledBy ?? `${id}-t`}>
       {labelledBy ? null : (
@@ -130,6 +157,7 @@ export function ImageField({
             {buttons}
             {notes}
           </div>
+          {cropDialog}
         </>
       ) : (
         <>
@@ -141,6 +169,7 @@ export function ImageField({
               {notes}
             </div>
           </div>
+          {cropDialog}
         </>
       )}
     </div>

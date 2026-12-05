@@ -1,0 +1,13 @@
+/* 사진 자르기 창 — 창 틀은 step-dialog(design-rules 43절). 여기는 자르기 칸과 확대 막대만.
+   자르기 칸: 높이 360(휴대폰 등 낮은 화면은 보이는 높이의 절반까지), 반경은 카드 안 요소 12, 바탕은 진한 글자 색 — 사진이 칸보다 좁을 때 남는 자리.
+   틀 밖 덮개는 모달 덮개와 같은 --scrim(라이브러리는 덮개를 글자색으로 칠한다). 선택자를 두 겹으로 둬 나중에 붙는 라이브러리 기본 스타일보다 앞선다. */
+
+.stage { position: relative; height: min(360px, 50dvh); border-radius: var(--r-btn); overflow: hidden; background: var(--gray-900); }
+.stage .box { border-radius: var(--r-btn); }
+.stage .frame { color: var(--scrim); }
+.stage .box:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; } /* 진한 바탕 위라 초점 테두리는 흰색 */
+
+/* 확대 — 이름 · 막대 한 줄, 누르는 높이 44(design-prompt 8-12) */
+.zoom { display: flex; align-items: center; gap: var(--space-4); min-height: var(--hit); }
+.zoom label { flex: none; font-weight: var(--fw-btn); }
+.zoom input { flex: 1 1 auto; min-width: 0; height: var(--hit); margin: 0; accent-color: var(--gray-900); cursor: pointer; }
