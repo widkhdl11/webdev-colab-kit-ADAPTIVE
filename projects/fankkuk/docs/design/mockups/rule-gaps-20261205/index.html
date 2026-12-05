@@ -482,21 +482,35 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
       </div>
     </div>
     <div class="side">
-      <h3><span class="tag fix">섞은 안</span><small>저장된 것을 바꾸면 버튼 · 이동하거나 입력 중 다시 하기면 밑줄</small></h3>
+      <h3><span class="tag fix">다) 붙은 자리로 나눔</span><small>내 칸 안의 가벼운 동작은 밑줄 · 다른 사람에게 영향이 가면 버튼</small></h3>
       <div class="screen">
         <div class="lrow"><div><b>별빛님 선물</b><span>12월 3일 승인</span></div><button class="btn btn--line btn--sm" type="button">↺ 승인 취소</button></div>
-        <div class="lrow"><div><b>내 선물 사진</b><span>나에게만 공개</span></div><span style="display:flex;gap:8px"><button class="btn btn--line btn--sm" type="button">사진 변경</button><button class="btn btn--line btn--sm" type="button">사진 삭제</button></span></div>
+        <div class="lrow"><div><b>내 선물 사진</b><span>나에게만 공개</span></div><span><button class="btn btn--text btn--sm u" type="button">사진 변경</button><button class="btn btn--text btn--sm u" type="button">사진 삭제</button></span></div>
         <div class="acts"><button class="btn btn--line" type="button">선물함 취소</button><button class="btn" type="button">마감하기</button></div>
         <div class="lrow"><div><b>인증번호</b><span>문자로 받은 6자리</span></div><button class="btn btn--text btn--sm u" type="button">인증번호 다시 받기</button></div>
         <div class="lrow"><div><b>[필수] 이용약관 동의</b></div><a class="btn btn--text btn--sm u" href="#c10">보기</a></div>
       </div>
     </div>
   </div>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>설정 화면 휴대폰 하단 바 · 390</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div style="display:grid;gap:4px"><button class="btn" type="button">저장</button><button class="btn btn--text" type="button">되돌리기</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">다)</span><small>설정 화면 휴대폰 하단 바 · 390</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div style="display:grid;gap:4px"><button class="btn" type="button">저장</button><button class="btn btn--text u" type="button">되돌리기</button></div>
+      </div>
+    </div>
+  </div>
   <div class="changes">
-    <p><b>나누는 기준</b> 업계 표준(「다른 곳으로 가면 링크, 그 자리에서 무언가를 바꾸면 버튼」 — 웹 접근성 지침과 GOV.UK·Material 디자인 시스템 공통)에, 입력하는 도중 가볍게 다시 하는 동작만 밑줄로 더했습니다. 이 한 가지는 판단입니다 — GOV.UK 의 「문자를 받지 못하셨나요?」 다시 받기 링크와 같은 관례를 따랐습니다.</p>
-    <p><b>테두리 버튼 — 저장된 것이 바뀜 (5곳)</b> 승인 취소 · 사진 변경 · 사진 삭제(두 화면) · 선물함 취소 · 링크 다시 만들기</p>
-    <p><b>밑줄 — 이동하거나 입력 중 다시 하기 (5곳)</b> 약관 「보기」(가입) · 인증번호 다시 받기(비밀번호 찾기) · 번호 다시 입력(휴대폰 번호 변경) · 설정 화면 휴대폰 하단 바의 「취소」·「되돌리기」</p>
-    <p>공용 글자 버튼 모양에 밑줄을 넣고, 버튼으로 갈 5곳만 테두리 버튼으로 바꿉니다. 그러면 앞으로 글자 버튼을 새로 쓰는 곳에도 밑줄이 저절로 붙습니다. 기준은 승인받으면 디자인 프롬프트 1-3 에 한 줄로 넣습니다.</p>
+    <p><b>나누는 기준</b> 정보 줄이나 내 칸 안에 붙은 가벼운 변경·삭제·다시 하기·취소·되돌리기는 밑줄, 누르면 팬이나 다른 사람에게 영향이 가는 동작은 테두리 버튼입니다. 영국 정부 GOV.UK 의 정보 줄 「변경」·「삭제」 링크와 IBM Carbon 의 「취소·되돌리기는 링크」를 따랐습니다.</p>
+    <p><b>테두리 버튼 — 다른 사람에게 영향 (3곳)</b> 승인 취소(팬의 선물) · 선물함 취소(신청한 팬들) · 링크 다시 만들기(팬이 쓰던 링크)</p>
+    <p><b>밑줄 — 내 칸 안의 가벼운 동작 (6곳)</b> 사진 변경 · 사진 삭제(나에게만 공개인 내 사진) · 인증번호 다시 받기 · 번호 다시 입력 · 약관 「보기」 · 설정 하단 바의 「취소」·「되돌리기」</p>
+    <p>공용 글자 버튼 모양에 밑줄을 넣고, 버튼으로 갈 3곳만 테두리 버튼으로 바꿉니다. 앞으로 새로 쓰는 글자 버튼에도 밑줄이 저절로 붙습니다. 사진 삭제는 확인 없이 바로 지워지는데 가벼운 모양이 됩니다 — 확인을 붙일지는 따로 정할 일이라 백로그에 적었습니다.</p>
   </div>
 </section>
 
