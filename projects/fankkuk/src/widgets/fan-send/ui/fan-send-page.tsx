@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowButton } from "@/shared/ui/arrow-button";
 import { CHOSEN_TIERS, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { ScreenApply, ScreenBoxList, ScreenTiers } from "./fan-send-screens";
 import s from "./fan-send.module.css";
@@ -60,9 +61,7 @@ export function FanSendPage() {
             팬꾹이 각 팬의 주소로 나눠 발송합니다.
           </p>
           <div className={s.actions}>
-            <Link className="btn" href={CREATE_PATH}>
-              선물함 만들기
-            </Link>
+            <ArrowButton href={CREATE_PATH}>선물함 만들기</ArrowButton>
             <a className={s.textLink} href="#process">
               어떻게 보내나요?
             </a>
@@ -296,9 +295,7 @@ export function FanSendPage() {
             이제 선물함부터 만들어 볼까요?
           </h2>
           <p>이름과 받을 인원, 공개 범위부터 정하면 됩니다.</p>
-          <Link className="btn" href={CREATE_PATH}>
-            선물함 만들기
-          </Link>
+          <ArrowButton href={CREATE_PATH}>선물함 만들기</ArrowButton>
         </section>
       </div>
     </div>

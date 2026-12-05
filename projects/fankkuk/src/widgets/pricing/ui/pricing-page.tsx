@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowButton } from "@/shared/ui/arrow-button";
 import type { ReactNode } from "react";
 import { classifyParcel, PARCEL_TIER_GUIDE, PARCEL_TIER_LIMIT, OVERSIZE_CONDITION_TEXT, tierName } from "@/entities/parcel/model/size-tier";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
@@ -151,9 +152,7 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
       </div>
 
       <div className={s.creatorActions}>
-        <Link className="btn" href={CREATE_PATH}>
-          선물함 만들기
-        </Link>
+        <ArrowButton href={CREATE_PATH}>선물함 만들기</ArrowButton>
         <Link className={s.textLink} href={CREATOR_GUIDE}>
           크리에이터 이용 안내
         </Link>
@@ -288,9 +287,7 @@ export function PricingPage({ prices, send }: { prices: PublicPriceTable; send: 
         <div className={s.closing}>
           <h2>보낼 선물을 준비하셨나요?</h2>
           <p>마음을 전할 크리에이터를 찾아보세요.</p>
-          <Link className="btn" href="/creators">
-            크리에이터 찾기
-          </Link>
+          <ArrowButton href="/creators">크리에이터 찾기</ArrowButton>
         </div>
       </section>
     </div>

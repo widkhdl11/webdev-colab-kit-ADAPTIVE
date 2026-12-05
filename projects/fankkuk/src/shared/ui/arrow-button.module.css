@@ -1,0 +1,25 @@
+/* 공개 소개 페이지 주요 버튼(arrow-button.tsx) — 시안 pricing-editorial-20261205 style.css 아래쪽 「하늘색 주요 버튼」 값.
+   높이 48 · 모서리 12 · 가는 화살표. 올리면 한 단계 진해지고 화살표가 2px 나가며, 누르면 1px 내려간다. 동작 줄이기에서는 움직이지 않는다 */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 22px;
+  min-height: var(--field-h); /* 시안 48 — 사이트 버튼(--btn-h 40)보다 큰 공개 소개 페이지 버튼, 같은 값인 입력창 높이 토큰 */ padding: 12px 20px 12px 22px; box-sizing: border-box;
+  border: 1px solid var(--action-border); border-radius: var(--r-btn);
+  background: var(--action-fill); color: var(--action-ink);
+  font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.4; letter-spacing: -0.02em; white-space: nowrap; text-decoration: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(24 62 82 / 0.045);
+  transition: background-color 0.16s, border-color 0.16s, box-shadow 0.16s, transform 0.12s;
+}
+.button > svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.16s; }
+.button:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 4px; }
+@media (hover: hover) {
+  .button:hover { background: var(--action-hover); border-color: var(--action-border-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 3px 6px rgb(24 62 82 / 0.07); }
+  .button:hover > svg { transform: translateX(2px); }
+}
+.button:active { background: var(--action-pressed); border-color: var(--action-border-pressed); box-shadow: none; transform: translateY(1px); }
+@media (max-width: 768px) {
+  .button { padding: 10px 18px 10px 20px; gap: 18px; font-size: var(--fs-small); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .button > svg { transition: none; }
+  .button:active, .button:hover > svg { transform: none; }
+}
