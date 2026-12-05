@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { PriceTable } from "@/entities/revgift-box/api/box-reads";
 import {
   CHOSEN_TIERS,
@@ -17,7 +17,7 @@ import s from "./revgift-box.module.css";
 type Step = {
   who: string;
   title: string;
-  text: string;
+  text: ReactNode;
   img: string;
   alt: string;
   zoom?: boolean;
@@ -43,7 +43,11 @@ const PREPARE: readonly Step[] = [
   {
     who: "크리에이터",
     title: "신청 마감 · 상자 크기 고르기",
-    text: "크리에이터가 신청을 마감하고, 신청한 팬마다 선물 상자 크기를 고릅니다. 고른 크기로 예상 금액이 나오고, 실제 금액은 5단계에서 정해집니다.",
+    text: (
+      <>
+        크리에이터가 신청을 마감하고, 신청한 팬마다 선물 상자 크기를 고릅니다. 고른 크기로 <strong>예상 금액</strong>이 나오고, 실제 금액은 5단계에서 정해집니다.
+      </>
+    ),
     img: "/images/fan-send/step-3.webp",
     alt: "마감한 선물함의 상자 선택 화면에서 팬마다 크기를 고르는 모습",
     zoom: true,
@@ -61,7 +65,11 @@ const SHIPPING: readonly Step[] = [
   {
     who: "팬꾹 → 크리에이터",
     title: "명세서 · 결제",
-    text: "팬꾹이 선물을 하나씩 재서 명세서를 보냅니다. 명세서를 받은 뒤 7일 안에 결제해 주세요. 7일이 지나도 결제하지 않으면 팬꾹이 선물을 크리에이터에게 착불로 돌려보냅니다.",
+    text: (
+      <>
+        팬꾹이 선물을 하나씩 재서 명세서를 보냅니다. 명세서를 받은 뒤 <strong>7일 안에 결제</strong>해 주세요. 7일이 지나도 결제하지 않으면 팬꾹이 선물을 크리에이터에게 착불로 돌려보냅니다.
+      </>
+    ),
     img: "/images/fan-send/step-5.webp",
     alt: "상자와 실측 금액을 계산하는 계산기",
   },

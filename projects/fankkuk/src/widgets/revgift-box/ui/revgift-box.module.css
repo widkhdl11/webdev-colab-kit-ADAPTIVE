@@ -57,7 +57,7 @@
    칸 폭 720 이상은 세 단계씩 두 줄(1~3 · 4~6 묶음마다 제목 줄과 아래 1px 선), 좁으면 한 열에 단계 사이 1px 선. */
 .explain { display: grid; gap: var(--space-12); container-type: inline-size; }
 .privacy { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--sub); font-size: var(--fs-small); }
-.privacy svg { flex: none; width: 16px; height: 16px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.privacy svg { flex: none; width: 16px; height: 16px; margin-top: var(--space-1); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .egroup { min-width: 0; }
 .ehead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--gray-200); }
 .ehead > span { flex: none; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
@@ -76,8 +76,10 @@
 .num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--primary-50); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1; }
 .stH { margin-top: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.5; word-break: keep-all; }
 .stP { margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.stP strong { color: var(--ink); }
 .ezoom { display: block; width: 100%; height: auto; }
 @container (min-width: 720px) {
+  .ehead { align-items: center; }
   .eh { font-size: var(--fs-card); line-height: 1.4; }
   .esteps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
   .estep { padding-bottom: 0; border-bottom: 0; }
@@ -87,6 +89,8 @@
 /* 비용 참고 안내사항 — 위 1px 선, 사실 3줄 + 상자 크기별 택배비 표 */
 .cost { display: grid; gap: var(--space-6); padding-top: var(--space-8); border-top: 1px solid var(--gray-200); container-type: inline-size; }
 .costBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.costBody .costL dt, .costBody .costL dd { font-size: var(--fs-small); }
+.costBody .costL dd { margin-top: var(--space-2); }
 @container (min-width: 820px) {
   .costBody { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--space-8); }
 }
