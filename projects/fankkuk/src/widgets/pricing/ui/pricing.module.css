@@ -2,28 +2,31 @@
    값은 토큰대로(/fan-send 와 같은 기준): 제목은 둥근 글꼴·자간 --ls-title(design-prompt 3-1·3-4), 글자는 3-2 단계(최소 14 · 본문 16 · 강조 값 20),
    모서리는 큰 판 24 · 카드 16 · 버튼 12, 간격은 --space-* 단계, 색은 tokens.css 이름. 화면 폭 전환은 사이트와 같은 768(시안 760). */
 .root {
-  --wrap: 1120px;
-  width: min(var(--wrap), calc(100% - var(--space-10)));
+  /* 글 폭 --col-intro, 양옆은 사이트 가장자리 여백 --gutter(PC 24 · 휴대폰 16, design-prompt 2-3) — 상단바 로고와 같은 왼쪽 선 */
+  width: min(var(--col-intro), calc(100% - 2 * var(--gutter)));
   margin: auto;
   line-height: 1.75;
   word-break: keep-all;
   color: var(--ink);
 }
-.root h1, .root h2, .root h3 { margin: 0; font-weight: var(--fw-bold); letter-spacing: var(--ls-title); color: var(--ink); line-height: 1.4; }
-.root h1, .root h2 { font-family: var(--font-round); font-weight: var(--fw-title); }
-.root h1 { font-size: var(--fs-hero); line-height: 1.25; }
+/* 제목 행간은 base.css(h1·h2 1.3 · h3 1.4, design-rules 12-05)를 따른다. 음수 자간은 h1·h2 만 — h3(카드 제목 20 포함)는 0(design-rules 13) */
+.root h1, .root h2, .root h3 { margin: 0; font-weight: var(--fw-bold); color: var(--ink); }
+.root h1, .root h2 { font-family: var(--font-round); font-weight: var(--fw-title); letter-spacing: var(--ls-title); }
+.root h1 { font-size: var(--fs-hero); }
 .root h2 { font-size: var(--fs-title); }
 .root h3 { font-size: var(--fs-body); }
 .root p, .root figure, .root dl, .root dd { margin: 0; }
 .root p { color: var(--sub); }
 .root :global(.btn) { border-radius: var(--r-button); }
-.root svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.root svg { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .root img { display: block; max-width: 100%; }
 .mobileBreak { display: none; }
 
-.eyebrow { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--info); }
+/* 작은 머리 글자·강조 글자는 --brand-ink — 정보 파랑(--info)은 뜻이 있는 색이라 장식에 쓰지 않는다(design-rules 120·130·131) */
+.eyebrow { font-size: var(--fs-small); font-weight: var(--fw-bold); }
+.root .eyebrow { color: var(--sub); } /* 작은 머리 글자는 회색 — /fan-send 의 같은 역할 글자(결제 기한 안내)와 같다. 정보 파랑(--info)은 뜻이 있는 색이라 쓰지 않는다(design-rules 120) */
 .label { font-size: var(--fs-small); color: var(--sub); }
-.textLink { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.textLink { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--hit); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
 @media (hover: hover) { .textLink:hover { color: var(--text-btn-ink-hover); } }
 
 /* 첫 안내 + 팬 요금 */
@@ -48,13 +51,13 @@
 .parcelMedium { width: 154px; height: 120px; }
 .parcelLarge { width: 174px; height: 134px; }
 .priceItem h3 { font-size: var(--fs-card); }
-.price { font-size: 38px; /* token-exempt: 시안 요금 숫자 — 한 페이지의 대표 값 셋, 제목 단계(32)보다 크게 */ letter-spacing: var(--ls-title); font-weight: var(--fw-bold); line-height: 1.4; margin: var(--space-2) 0 var(--space-3); font-variant-numeric: tabular-nums; }
+.price { font-size: 38px; /* token-exempt: 시안 요금 숫자 — 한 페이지의 대표 값 셋, 제목 단계(32)보다 크게 */ letter-spacing: 0; font-weight: var(--fw-bold); line-height: 1.4; margin: var(--space-2) 0 var(--space-3); font-variant-numeric: tabular-nums; }
 .root .price { color: var(--ink); }
 .price > span { font-size: var(--fs-card); margin-left: 4px; font-weight: var(--fw-sub); }
 .limits { font-size: var(--fs-small); line-height: 1.9; }
 .limits strong { font-weight: var(--fw-sub); color: var(--ink); }
 .included { display: flex; justify-content: center; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-6); background: var(--tint); border-radius: var(--r-btn); }
-.included svg { color: var(--info); flex-shrink: 0; }
+.included svg { color: var(--brand-ink); flex-shrink: 0; }
 .root .included p { color: var(--ink); font-size: var(--fs-body); }
 .footnotes { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-6); margin-top: var(--space-4); }
 .footnotes p { font-size: var(--fs-small); }
@@ -69,14 +72,14 @@
 .creatorHead h2:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .creatorHead p:not(.eyebrow) { font-size: var(--fs-body); }
 .creatorHead > img { width: 180px; height: 140px; object-fit: contain; margin-right: var(--space-6); }
-.close { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-btn); color: var(--ink); cursor: pointer; }
+.close { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 10px; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-btn); color: var(--ink); cursor: pointer; }
 .close svg { width: 20px; height: 20px; }
 @media (hover: hover) { .close:hover { background: var(--gray-50); } }
 
 .formula { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-6); background: var(--white); border: 1px solid var(--tint-line); border-radius: var(--r-btn); margin-top: var(--space-8); }
 .formula > span { font-size: var(--fs-small); color: var(--sub); flex-shrink: 0; }
 .root .formula p { font-size: var(--fs-card); color: var(--ink); }
-.formula strong { color: var(--info); }
+.formula strong { color: var(--brand-ink); }
 .plus { margin: 0 var(--space-2); color: var(--sub); }
 
 .tableWrap { margin-top: var(--space-8); }
@@ -95,7 +98,7 @@
 .early h3 { margin-top: var(--space-2); }
 .root .early h3 { font-size: var(--fs-card); }
 .early s { font-size: var(--fs-small); font-weight: 400; color: var(--sub); margin-inline: var(--space-2); }
-.early strong { color: var(--info); }
+.early strong { color: var(--brand-ink); }
 .early > p { font-size: var(--fs-small); }
 .early small { display: block; font-size: var(--fs-small); margin-top: var(--space-2); color: var(--sub); }
 
@@ -103,6 +106,7 @@
 .notes h3 { margin-bottom: var(--space-3); }
 .notes p { font-size: var(--fs-small); line-height: 1.8; margin-top: var(--space-3); }
 .notes p strong { color: var(--ink); }
+.root .notes .payDue { font-size: var(--fs-body); } /* 결제 기한은 핵심 조건이라 설명 14 로 내리지 않는다(design-rules 56절) */
 .notes dl { font-size: var(--fs-small); }
 .notes dl > div { display: flex; justify-content: space-between; padding: 4px 0; max-width: 250px; }
 .notes dd { font-weight: var(--fw-bold); }
@@ -122,7 +126,7 @@
 .example > div > span { font-size: var(--fs-small); color: var(--sub); }
 .example b { display: block; font-size: var(--fs-card); color: var(--ink); margin-top: 2px; line-height: 1.4; }
 .exampleResult { border-left: 1px solid var(--border); padding-left: var(--space-6); }
-.root .exampleResult, .exampleResult b { color: var(--info); }
+.root .exampleResult, .exampleResult b { color: var(--brand-ink); }
 .measureCopy .textLink { margin-top: var(--space-4); }
 
 /* 자주 묻는 질문 + 마지막 시작 안내 */
@@ -132,11 +136,11 @@
 .questionsLayout > div > p:not(.eyebrow) { font-size: var(--fs-small); }
 .questions details { border-bottom: 1px solid var(--border); padding: var(--space-4) 0; }
 .questions details:first-child { padding-top: 0; }
-.questions summary { cursor: pointer; list-style: none; position: relative; padding: var(--space-2) var(--space-8) var(--space-2) 0; min-height: 44px; font-size: var(--fs-body); font-weight: var(--fw-sub); line-height: 1.6; color: var(--ink); }
+.questions summary { cursor: pointer; list-style: none; position: relative; padding: var(--space-2) var(--space-8) var(--space-2) 0; min-height: var(--hit); font-size: var(--fs-body); font-weight: var(--fw-sub); line-height: 1.6; color: var(--ink); }
 .questions summary::-webkit-details-marker { display: none; }
 .questions summary::after { content: "+"; position: absolute; right: 0; top: 6px; font-size: var(--fs-card); color: var(--sub); }
 .questions details[open] summary::after { content: "−"; }
-@media (hover: hover) { .questions summary:hover { color: var(--info); } }
+@media (hover: hover) { .questions summary:hover { text-decoration: underline; text-underline-offset: 5px; } } /* 상단 메뉴와 같은 올림 표시 — 정보 파랑 글자색 대신 */
 .questions details p { font-size: var(--fs-body); line-height: 1.8; margin: 4px var(--space-6) var(--space-2) 0; }
 .questions details p a { text-decoration: underline; text-underline-offset: 4px; }
 .helpLinks { display: flex; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-4); }
@@ -146,8 +150,11 @@
 .closing p { font-size: var(--fs-small); grid-column: 1; }
 .closing > a { grid-column: 2; grid-row: 1 / 3; }
 
-@media (max-width: 1050px) {
+/* 첫 화면 제목: PC 48 → 768~1050 에서 32 → 767 이하 --fs-hero(휴대폰 32) → 380 이하 24. 휴대폰에서 구역 제목(24)과 같아지지 않게(/fan-send 와 같은 방식) */
+@media (min-width: 768px) and (max-width: 1050px) {
   .root h1 { font-size: var(--fs-title); }
+}
+@media (max-width: 1050px) {
   .measure { gap: var(--space-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .creator { padding: var(--space-8); }
   .creatorTable th, .creatorTable td { padding-inline: var(--space-3); }
@@ -156,10 +163,8 @@
 }
 
 @media (max-width: 768px) {
-  .root { width: calc(100% - var(--space-10)); }
   .mobileBreak { display: block; }
   .opening { padding: var(--space-8) 0; }
-  .opening h1 { line-height: 1.35; }
   .sectionHead { align-items: flex-start; gap: var(--space-4); padding-bottom: var(--space-4); flex-wrap: wrap; }
   .sectionHead > div { display: block; }
   .sectionHead p { margin-top: 4px; }

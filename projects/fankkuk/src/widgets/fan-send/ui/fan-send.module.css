@@ -3,7 +3,6 @@
    글자는 3-2 단계(본문 16 · 설명 14 · 강조 값 20), 모서리는 큰 판 24 · 카드 16 · 버튼 12, 간격은 --space-* 단계.
    화면 폭 전환은 사이트 토큰과 같은 768 에서 한다(시안 760). 761~1100 사이에서 신청 그림을 설명 아래로 내리는 구간은 시안대로 1100. */
 .root {
-  --wrap: 1120px;
   --hero-img: 520px;
   --apply-intro: 360px; /* 둥근 제목 「선물함 하나로 / 팬들의 신청을 받습니다.」가 두 줄에 들어가는 폭(3-9) */
   --deadline-label: 160px;
@@ -15,27 +14,29 @@
   background: var(--white);
   color: var(--ink);
 }
-.root h1, .root h2, .root h3 { margin: 0; font-family: var(--font); font-weight: var(--fw-bold); letter-spacing: var(--ls-title); color: var(--ink); }
-.root h1, .root h2 { font-family: var(--font-round); font-weight: var(--fw-title); }
-.root h1 { font-size: var(--fs-hero); line-height: 1.25; }
-.root h2 { font-size: var(--fs-title); line-height: 1.4; }
+/* 제목 행간은 base.css(h1·h2 1.3, design-rules 12-05)를 따른다. 음수 자간은 h1·h2 만 — h3 는 0(design-rules 13) */
+.root h1, .root h2, .root h3 { margin: 0; font-family: var(--font); font-weight: var(--fw-bold); color: var(--ink); }
+.root h1, .root h2 { font-family: var(--font-round); font-weight: var(--fw-title); letter-spacing: var(--ls-title); }
+.root h1 { font-size: var(--fs-hero); }
+.root h2 { font-size: var(--fs-title); }
 .root h3 { font-size: var(--fs-body); line-height: 1.5; }
 .root p, .root figure { margin: 0; }
 .root p { color: var(--sub); }
 .root :global(.btn) { border-radius: var(--r-button); }
 
 /* 첫 화면 */
-.hero { max-width: calc(var(--wrap) + var(--space-10)); margin: var(--space-8) auto var(--space-16); padding: 0 var(--space-6); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); align-items: center; }
+/* 양옆은 사이트 가장자리 여백 --gutter(PC 24 · 휴대폰 16, design-prompt 2-3) — 상단바 로고·아래 구역 글과 같은 왼쪽 선 */
+.hero { max-width: calc(var(--col-intro) + 2 * var(--gutter)); margin: var(--space-8) auto var(--space-16); padding: 0 var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); align-items: center; }
 .heroCopy { padding-bottom: var(--space-8); }
 .heroCopy > p { font-size: var(--fs-body); line-height: 1.85; margin-top: var(--space-6); }
 .actions { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-8); }
 .heroPhoto img { display: block; width: 100%; height: var(--hero-img); object-fit: cover; object-position: 48% center; border-radius: var(--r-btn); }
 .heroPhoto figcaption { font-size: var(--fs-small); color: var(--sub); padding-top: var(--space-3); }
 
-.textLink { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
+.textLink { display: inline-flex; align-items: center; min-height: var(--hit); text-decoration: underline; text-underline-offset: 4px; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration-thickness: 1px; }
 @media (hover: hover) { .textLink:hover { color: var(--text-btn-ink-hover); } }
 
-.content { width: min(var(--wrap), calc(100% - var(--space-10))); margin: auto; }
+.content { width: min(var(--col-intro), calc(100% - 2 * var(--gutter))); margin: auto; }
 .journey { border-top: 1px solid var(--border); padding: var(--space-6) 0 var(--space-10); display: flex; justify-content: space-between; gap: var(--space-6); font-size: var(--fs-small); }
 .journey p:first-child { color: var(--ink); font-weight: var(--fw-bold); }
 
@@ -47,7 +48,7 @@
 
 .shot, .parcel { min-width: 0; }
 .shot figcaption, .parcel figcaption, .deliveryFlow figcaption { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
-.shot figcaption > strong, .parcel figcaption > strong, .deliveryFlow figcaption > strong { font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.5; letter-spacing: -0.02em; color: var(--ink); }
+.shot figcaption > strong, .parcel figcaption > strong, .deliveryFlow figcaption > strong { font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.5; letter-spacing: 0; color: var(--ink); }
 .shot figcaption > span, .parcel figcaption > span, .deliveryFlow figcaption > span { font-size: var(--fs-small); line-height: 1.65; color: var(--sub); }
 
 /* 신청 — 설명 왼쪽, 두 화면이 조금 어긋나게 이어지는 하늘 판 */
@@ -112,14 +113,15 @@
 .faq > .intro p { font-size: var(--fs-small); }
 .questions details { border-bottom: 1px solid var(--border); padding: var(--space-4) 0; }
 .questions details:first-child { padding-top: 0; }
-.questions summary { cursor: pointer; list-style: none; position: relative; padding: var(--space-3) var(--space-8) var(--space-3) 0; min-height: 44px; font-size: var(--fs-body); font-weight: var(--fw-sub); color: var(--ink); }
+.questions summary { cursor: pointer; list-style: none; position: relative; padding: var(--space-3) var(--space-8) var(--space-3) 0; min-height: var(--hit); font-size: var(--fs-body); font-weight: var(--fw-sub); color: var(--ink); }
 .questions summary::-webkit-details-marker { display: none; }
 .questions summary::after { content: "+"; position: absolute; right: 0; top: 8px; font-size: var(--fs-card); color: var(--sub); }
 .questions details[open] summary::after { content: "−"; }
 .questions details p { margin: var(--space-1) var(--space-8) var(--space-2) 0; font-size: var(--fs-body); line-height: 1.8; }
 
 /* 마지막 시작 안내 — 오른쪽 아래 옅은 선물 그림 배경 */
-.closing { margin: var(--space-6) 0 var(--space-16); padding: var(--space-12) var(--space-16); border-radius: var(--r-panel); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-10); align-items: center; background: var(--tint) url("/images/fan-send/closing-gifts.webp") center / cover no-repeat; overflow: hidden; }
+/* 위 32 + 질문 구역 아래 64 = 구역 사이 96(PC, design-rules 56절) */
+.closing { margin: var(--space-8) 0 var(--space-16); padding: var(--space-12) var(--space-16); border-radius: var(--r-panel); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-10); align-items: center; background: var(--tint) url("/images/fan-send/closing-gifts.webp") center / cover no-repeat; overflow: hidden; }
 .closing p { font-size: var(--fs-small); grid-column: 1; }
 .closing > a { grid-column: 2; grid-row: 1 / 3; }
 
@@ -141,18 +143,17 @@
   .hero { gap: var(--space-8); }
   .packing { gap: var(--space-8); }
   .delivery { padding: var(--space-12); }
+  .closing { padding-inline: var(--space-12); } /* 글 폭 양옆 --gutter(24) 뒤 769~776 에서 끝 판 제목이 세 줄로 떨어져(3-9) 배송 판과 같은 48 로 */
   .costCols { gap: var(--space-12); }
 }
 
 @media (max-width: 768px) {
   .root { --hero-img: 320px; }
-  .hero { margin: var(--space-6) auto var(--space-10); grid-template-columns: minmax(0, 1fr); gap: var(--space-8); padding: 0 var(--space-6); }
+  .hero { margin: var(--space-6) auto var(--space-10); grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
   .heroCopy { padding: 0; }
-  .root h1 { line-height: 1.3; }
   .heroCopy > p { margin-top: var(--space-4); }
   .heroPhoto img { border-radius: var(--r-btn); }
   .actions { margin-top: var(--space-6); }
-  .content { width: calc(100% - var(--space-10)); }
   .journey { display: block; padding: var(--space-6) 0; }
   .journey p + p { margin-top: 4px; }
   .intro p { margin-top: var(--space-4); }

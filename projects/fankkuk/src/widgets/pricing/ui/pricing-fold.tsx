@@ -76,7 +76,7 @@ export function PricingFold({ opening, fanBody, creatorBody }: Props) {
             onClick={() => (open ? hide() : show())}
           >
             크리에이터 요금 안내
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <svg data-icon="line" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
               <path d="m5 8 5 5 5-5" />
             </svg>
           </button>
@@ -99,7 +99,7 @@ export function PricingFold({ opening, fanBody, creatorBody }: Props) {
           </div>
           <img src="/images/fan-send/packed-parcels.svg" width={360} height={280} alt="작은 선물 여러 개를 큰 상자에 모아 담은 모습" />
           <button type="button" className={s.close} aria-label="크리에이터 요금 안내 닫기" onClick={hide}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg data-icon="line" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m6 6 12 12M18 6 6 18" />
             </svg>
           </button>

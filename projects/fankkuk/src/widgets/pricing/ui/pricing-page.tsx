@@ -50,7 +50,7 @@ function FanPrices({ prices }: { prices: PublicPriceTable }) {
         ))}
       </div>
       <div className={s.included}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <svg data-icon="line" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path d="m5 12 4 4 10-10" />
         </svg>
         <p>
@@ -149,7 +149,7 @@ function CreatorPrices({ send }: { send: PublicSendPrices }) {
         <div>
           <h3>실측 후, 한 번에 결제</h3>
           <p>상자 크기를 고를 때는 예상 금액만 확인합니다. 팬꾹이 선물을 하나씩 잰 뒤 명세서를 발행합니다.</p>
-          <p>
+          <p className={s.payDue}>
             명세서를 받은 뒤 <strong>{BOX_PAY_DUE_DAYS}일 안에 결제</strong>해 주세요. {BOX_PAY_DUE_DAYS}일이 지나도 결제하지 않으면 착불로 돌려보냅니다.
           </p>
           <p>금액은 명세서를 만들 때의 요금으로 계산합니다. 결제 후 출고 전에 보낼 수 없게 된 선물은 그 금액을 환불합니다.</p>
