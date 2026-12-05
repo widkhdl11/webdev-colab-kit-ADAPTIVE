@@ -6,6 +6,8 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+
+- [ ] **디자인 프롬프트 정렬 조항 고치기(6-4 단일 안내형·2-7·2-17·2-19·검토 21)** (2026-12-05) — 조사만 끝냄(docs/design/audits/align-20261205/정렬조사.md, 애매한 곳 ⑪개). 사용자 우선순위(선물 등록 거부·약관 공지·회원 관리)가 먼저 · 사용자가 고친 안을 주면 변경전후.md 와 함께 반영
 - [ ] **로컬 통합 시험 전체에서 원래 있던 실패 30건** (2026-12-04 밤, 채널 인증 작업의 전체 실행 133파일 · 34실패 중 이번 변경 몫 4건은 고침) — 기준선 `tests/integration/known-failures.json` 이 비어 있어 모두 기준선 밖이다. ① 로컬 DB 옛 판(creator_name_changes.before_name 23502) 9건: creator-channel-create 4·creator-signup 2·signup-db 1·signup-nickname 2 ② 이전 실행이 남긴 시험 데이터(12-04 19:40~20:25 생성) 11건: account-withdrawal 6·signup-kakao-sign 1·signup-nickname U13 1·member-admin 1(withdrawn_legacy7493)·creator-verification INV-V8 1(점유 없이 확인됨인 「시험크리에이터」)·creator-signup-stops 1 — 남은 시험 줄을 지우면 풀릴 것으로 본다 ③ 다른 커밋 뒤 시험을 안 고침 6건: notifications-dispatch 5(메일 문구 20d36f77)·link-extras 1(감사 문장 삭제 8347f09f) ④ 그 밖 4건: my-account-mail 1(manual/0044 로컬 미적용 — 사람이 적용)·pii-exposure 1(office_address 표)·revgift GB8·GB15 2(동시 실행 타이밍). 사인오프 전에 고치거나 기준선에 사유·기한과 함께 적는다.
 - [ ] **다음 약관 개정 전에: 시행일이 되면 새 판으로 바뀌는 기능** (2026-12-04, 사용자 「회원 관리 뒤에 한다」) — 지금은 판을 코드의 CURRENT 로만 정해서, 개정 코드를 main 에 넣는 순간 공지 전에도 새 약관이 보인다(그래서 이번 개정은 브랜치로 시행일까지 버틴다). 할 것: ① 시행일 전에는 /terms 에 지금 약관, 시행일부터 새 약관(서버 시각 기준) ② 시행 전에는 「개정 예정」 링크로 새 약관을 미리 볼 수 있게 ③ 가입 동의 기록의 판을 그날 보이는 판으로. 업계 흔한 방식(개정 예정 약관 병기). 되살릴 조건: 다음 약관 개정이 잡히기 전, 회원 관리 작업 뒤.
 - [ ] **채널 인증 전 선물 막기(2026-12-04 오후, 카드 fankkuk-20261204-5-d1)에서 남긴 것** — 용어(④⑦)·인증 전 표시(⑥ → 「준비 중」 C안)·보안 줄(⑤ → 「인증을 마쳐야 선물을 받을 수 있습니다」)은 이 작업에서 끝냈다. ⑧ 조사 글 무효·⑨ 순번 그대로. 남은 것:
