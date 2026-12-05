@@ -13,10 +13,18 @@ import s from "./fan-send.module.css";
 
 const CREATE_PATH = "/creator/revgift-boxes/new";
 
-function Arrow() {
+// 연결 화살표. 기본은 비스듬히 잇는 곡선(신청·포장 — CSS 가 돌려 놓는다), level 은 같은 높이의 세 단계를 옆으로 잇는 곡선(배송).
+// level 은 꼬리와 머리를 같은 높이에 두고 좌우 대칭으로 굽힌다(2026-12-05 사용자 「꼬리와 머리가 향하는 방향이 안 맞다」).
+// 화살촉 두 날개는 곡선 끝 방향을 가운데 두고 양쪽 30°씩 벌린다.
+const ARROW_PATH = {
+  diagonal: "M9 39C25 13 52 13 78 29M66 29L78 29 72 18",
+  level: "M8 36C28 20 62 20 82 36M71 34L82 36 78 26",
+} as const;
+
+function Arrow({ shape = "diagonal" }: { shape?: keyof typeof ARROW_PATH }) {
   return (
     <svg className={s.arrow} viewBox="0 0 90 60" aria-hidden="true">
-      <path d="M9 39C25 13 52 13 78 29M66 29L78 29 72 18" />
+      <path d={ARROW_PATH[shape]} />
     </svg>
   );
 }
@@ -164,7 +172,7 @@ export function FanSendPage() {
                 <span>크기와 무게를 확인합니다.</span>
               </figcaption>
             </figure>
-            <Arrow />
+            <Arrow shape="level" />
             <figure>
               <svg viewBox="0 0 160 140" role="img" aria-label="명세서 확인 후 결제">
                 <g className={s.ill} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -179,7 +187,7 @@ export function FanSendPage() {
                 <span>팬별 금액을 확인하고 한 번 결제합니다.</span>
               </figcaption>
             </figure>
-            <Arrow />
+            <Arrow shape="level" />
             <figure>
               <svg viewBox="0 0 160 140" role="img" aria-label="팬마다 개별 배송">
                 <g className={s.ill} strokeWidth="2">
