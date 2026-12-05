@@ -193,7 +193,7 @@ export function BoxManageDialog({
         returnFocusRef={returnFocusRef}
         footer={
           <>
-            <button className="btn btn--text" type="button" disabled={busy} onClick={() => setCancelAsk(true)}>
+            <button className="btn btn--line" type="button" disabled={busy} onClick={() => setCancelAsk(true)}>
               선물함 취소
             </button>
             <button className="btn" type="button" onClick={() => void close()} aria-busy={busy || undefined} aria-disabled={busy || undefined}>
@@ -221,7 +221,7 @@ export function BoxManageDialog({
           </div>
           {box.isPublic ? null : (
             <div className={s.renew}>
-              <button className="btn btn--text btn--sm" type="button" onClick={() => void renew()}>
+              <button className="btn btn--line btn--sm" type="button" onClick={() => void renew()}>
                 링크 다시 만들기
               </button>
             </div>

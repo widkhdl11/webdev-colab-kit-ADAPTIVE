@@ -123,6 +123,8 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
 .dock .btn { width: 100%; }
 
 /* 10 글자 버튼 대안 */
+/* 「지금」 칸은 바뀌기 전 모양 — base.css 에 밑줄이 들어간 뒤에도 옛 모습을 보이게 */
+.btn--text:not(.u) { text-decoration: none; }
 .btn--text.u { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .lrow { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--gray-100); font-size: var(--fs-small); }
 .lrow:first-of-type { border-top: 0; }

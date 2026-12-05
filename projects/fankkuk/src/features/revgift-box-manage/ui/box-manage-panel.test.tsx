@@ -180,6 +180,14 @@ describe("신청 관리 모달", () => {
     expect(button("링크 복사")!.className).not.toContain("btn--line");
   });
 
+  it("팬에게 영향이 가는 「선물함 취소」·「링크 다시 만들기」는 테두리 버튼 — 글자 버튼이 아니다(2026-12-05 글자 버튼 기준 다)", () => {
+    renderDialog();
+    for (const name of ["선물함 취소", "링크 다시 만들기"]) {
+      expect(button(name)!.className).toContain("btn--line");
+      expect(button(name)!.className).not.toContain("btn--text");
+    }
+  });
+
   it("선물함 취소는 작은 확인 창의 「선물함 취소」를 눌러야 보낸다", async () => {
     sendCancelBox.mockResolvedValue({ kind: "ok", data: null });
     renderDialog();

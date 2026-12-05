@@ -254,11 +254,12 @@ describe("approval-cancel INV-AC4: 받는 선물 카드의 「승인 취소」 �
       root.render(<GiftProgressPage progress={parseGiftProgressRows(ROWS)} items={items} candidates={CANDIDATES} cancelTargets={targets} now="2026-10-16T03:00:00.000Z" />),
     );
 
-  it("INV-AC4: cancelable 카드에만 글자 버튼 — 송장 출력 뒤(cancelable 거짓) 카드에는 없다", () => {
+  it("INV-AC4: cancelable 카드에만 승인 취소 버튼 — 송장 출력 뒤(cancelable 거짓) 카드에는 없다", () => {
     renderWith([T("FC-B1", true), T("FC-C1", false)]);
     const btn = rowOf("보리님", "받는 선물").querySelector<HTMLButtonElement>("button[data-cancel-approval]");
     expect(btn?.textContent).toBe("승인 취소");
-    expect(btn?.className).toContain("btn--text");
+    expect(btn?.className).toContain("btn--line"); // 2026-12-05 글자 버튼 기준 다)
+    expect(btn?.className).not.toContain("btn--text");
     expect(rowOf("소라님", "받는 선물").querySelector("button[data-cancel-approval]")).toBeNull();
     // 대상이 없으면(읽기 실패 포함) 버튼도 없다
     renderWith([]);

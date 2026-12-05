@@ -81,7 +81,8 @@ describe("INV-AC4: 「승인 취소」는 서버가 취소 가능하다고 준 �
     render([target("FC-A1"), target("FC-B1", { cancelable: false }), target("FC-C1")]);
     expect(cancelBtn("다온")?.textContent).toBe("승인 취소");
     expect(cancelBtn("다온")?.getAttribute("aria-label")).toBe("다온님 선물 승인 취소");
-    expect(cancelBtn("다온")?.className).toContain("btn--text");
+    expect(cancelBtn("다온")?.className).toContain("btn--line"); // 2026-12-05 글자 버튼 기준 다) — 팬에게 영향이 가는 동작은 테두리 버튼
+    expect(cancelBtn("다온")?.className).not.toContain("btn--text");
     expect(cancelBtn("다온")?.className).toContain("btn--sm");
     expect(cancelBtn("하늘")).toBeNull();
     // 거절 줄은 대상에 같은 주문번호가 있어도 버튼이 없다
