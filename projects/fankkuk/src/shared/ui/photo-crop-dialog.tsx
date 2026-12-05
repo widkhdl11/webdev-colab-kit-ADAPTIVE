@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import { cropPhoto } from "@/shared/lib/image/crop-photo";
 import { StepDialog } from "./step-dialog";
@@ -42,11 +42,18 @@ export function PhotoCropDialog({
   onDone: (cropped: File | null) => void;
   onCancel: () => void;
 }) {
-  const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  // 사진 임시 주소는 효과 안에서 만들고 같은 효과의 정리에서 버린다 — 개발 서버(StrictMode)는 효과를 정리했다 다시 돌리므로,
+  // 렌더 때(useMemo) 만들고 효과 정리에서 버리면 다시 돌 때 버려진 주소를 그대로 써서 사진을 못 읽는다(2026-12-06).
+  const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
-    if (!src) return;
-    return () => URL.revokeObjectURL(src);
-  }, [src]);
+    if (!file) {
+      setSrc(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);

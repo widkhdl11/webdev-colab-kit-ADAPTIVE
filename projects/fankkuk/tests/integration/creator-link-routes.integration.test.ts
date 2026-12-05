@@ -6,7 +6,6 @@ import { clearPhotos, insertOrder, linkClient, resetLink, setHandleOk, unlockHan
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
 import sharp from "sharp";
 import { saveCreatorImage } from "@/features/creator-photo/model/save-creator-image";
-import { savePreviewPick } from "@/features/creator-settings-save/model/save-creator-settings";
 import { adminClient, anonClient, deleteTestOrders, phoneColumnsSql, psql, SEED, storedTestPhone } from "./helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 
@@ -333,19 +332,23 @@ describe("미리보기·공지 이미지 라우트가 그리는 것 (INV-E7·E10
     expect([view.status, view.headers.get("cache-control"), view.headers.get("content-disposition")]).toEqual([200, "public, max-age=300", null]);
   });
 
-  it("INV-E10 S10: 팬덤 심볼을 고르면 미리보기 라우트는 심볼 판(v=s{판})으로 그리고, 프로필 사진 판 주소는 심볼 판으로 넘긴다", async () => {
+  it("INV-E10 S10b: 팬마크가 있고 DB 에 예전에 고른 값(팬마크)이 남아 있어도 미리보기 라우트는 프로필 사진 판(v={판})으로 그리고, 예전 팬마크 판 주소(v=s{판})는 프로필 사진 판으로 넘긴다", async () => {
     const square = await sharp({ create: { width: 600, height: 600, channels: 3, background: "#88e" } }).jpeg().toBuffer();
     const viewer = { userId: A.id, role: "creator" as const };
     for (let i = 0; i < 2; i += 1) {
       expect(await saveCreatorImage({ admin: adminClient(), viewer }, "symbol", new Blob([new Uint8Array(square)], { type: "image/jpeg" }))).toMatchObject({ ok: true });
     }
-    expect(await savePreviewPick({ client: await linkClient(A.login), viewer }, { pick: "symbol" })).toEqual({ ok: true });
+    // 화면에서 고르는 길은 없앴지만 DB 함수와 칸은 남아 있다 — 예전에 고른 값이 남은 크리에이터를 만든다
+    expect((await (await linkClient(A.login)).rpc("set_my_preview_pick", { p_pick: "symbol" })).error).toBeNull();
     const at = (q: string) => previewGet(new Request(`http://app.test/api/og/${A.creatorId}${q}`), { params: Promise.resolve({ id: A.creatorId }) });
-    const moved = await at("?v=0");
-    expect([moved.status, new URL(moved.headers.get("location") ?? "", "http://app.test").search]).toEqual([307, "?v=s2"]);
-    const res = await at("?v=s2");
+    const moved = await at("?v=s2");
+    expect([moved.status, new URL(moved.headers.get("location") ?? "", "http://app.test").search]).toEqual([307, "?v=0"]);
+    const res = await at("?v=0");
     expect(res.status).toBe(200);
-    expect(drawnText(lastShot().element)).toBe(`${A.name} 승인한 선물만 받습니다 팬꾹`);
+    // 프로필 사진이 없으니 사진 자리에 이름 첫 글자 — 팬마크 그림이 아니다
+    expect(drawnText(lastShot().element)).toBe(`${[...A.name][0]} ${A.name} 승인한 선물만 받습니다 팬꾹`);
+    // 그린 그림은 프로필 사진 자리 — 팬마크 파일 주소를 싣지 않는다
+    expect(renderToStaticMarkup(lastShot().element as ReactElement)).not.toMatch(/sym-\d\.webp/);
   });
 });
 

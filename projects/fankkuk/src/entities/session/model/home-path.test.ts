@@ -35,9 +35,9 @@ describe("프로필 수정 탭 주소 (2026-11-13 「계정」 탭 없앰 · 202
 });
 
 describe("채널 탭에서 꾸미기 탭으로 옮긴 칸 (2026-12-03, 카드 fankkuk-20261203-1-d1)", () => {
-  it("옛 채널 탭 주소의 #fandom · #preview-image 는 꾸미기 탭의 같은 칸으로", () => {
+  it("옛 채널 탭 주소의 #fandom 은 꾸미기 탭의 같은 칸으로, #preview-image 는 꾸미기 탭 맨 위로(2026-12-06 v3 — 구역을 없앴다)", () => {
     expect(movedProfileTabSectionHref("channel", "fandom")).toBe("/creator/profile?tab=look#fandom");
-    expect(movedProfileTabSectionHref("channel", "preview-image")).toBe("/creator/profile?tab=look#preview-image");
+    expect(movedProfileTabSectionHref("channel", "preview-image")).toBe("/creator/profile?tab=look");
   });
   it("(실패경로) 채널 탭에 남은 칸·다른 탭·빈 값은 그대로(null)", () => {
     for (const id of ["link", "verify", "notice", "", "constructor"]) expect(movedProfileTabSectionHref("channel", id)).toBeNull();

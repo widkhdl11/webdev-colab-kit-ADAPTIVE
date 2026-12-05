@@ -13,7 +13,6 @@ import {
   previewImageInput,
   previewImagePath,
   previewImageVersion,
-  previewPickOf,
   type PublicCreatorLink,
   type PublicCreatorLook,
 } from "./link-images";
@@ -24,23 +23,20 @@ const BASE = "http://127.0.0.1:55321";
 const ID = "00000000-0000-4000-b000-000000000001";
 const withPhoto: PublicCreatorLink = { id: ID, name: "하루", handle: "haru", photoPath: `${ID}/3.webp`, intro: "느긋한 방송" };
 const plain: PublicCreatorLink = { id: ID, name: "하루", handle: null, photoPath: null, intro: "" };
-const withSymbol: PublicCreatorLook = { bgPath: `${ID}/bg-2.webp`, symbolPath: `${ID}/sym-4.webp`, previewPick: "symbol" };
+const withSymbol: PublicCreatorLook = { bgPath: `${ID}/bg-2.webp`, symbolPath: `${ID}/sym-4.webp` };
+/** 2026-12-06 전에 팬마크를 미리보기로 골라 둔 크리에이터 — DB 에 남은 고른 값이 읽기 결과에 섞여 와도 쓰지 않는다(INV-E10 S10b) */
+const pickedSymbol = { ...withSymbol, previewPick: "symbol" } as PublicCreatorLook;
 const PUB = `${BASE}/storage/v1/object/public/creator-photos`;
 
-describe("INV-E10: 미리보기 이미지에 들어가는 칸", () => {
-  it("INV-E10 S10: 프로필 사진을 고르면 이름·프로필 사진 주소뿐", () => {
-    expect(previewImageInput(withPhoto, NO_LOOK, BASE)).toEqual({ name: "하루", imageUrl: `${PUB}/${ID}/3.webp`, pick: "photo" });
-    expect(previewImageInput(plain, NO_LOOK, BASE)).toEqual({ name: "하루", imageUrl: null, pick: "photo" });
+describe("INV-E10: 미리보기 이미지에 들어가는 칸 — 늘 프로필 사진", () => {
+  it("INV-E10 S10: 이름·프로필 사진 주소뿐(사진이 없으면 null — 기본 그림)", () => {
+    expect(previewImageInput(withPhoto, BASE)).toEqual({ name: "하루", imageUrl: `${PUB}/${ID}/3.webp` });
+    expect(previewImageInput(plain, BASE)).toEqual({ name: "하루", imageUrl: null });
   });
 
-  it("INV-E10 S10: 팬덤 심볼을 고르면 프로필 사진 대신 심볼 주소", () => {
-    expect(previewImageInput(withPhoto, withSymbol, BASE)).toEqual({ name: "하루", imageUrl: `${PUB}/${ID}/sym-4.webp`, pick: "symbol" });
-  });
-
-  it("INV-E10 (실패경로): 심볼을 골랐어도 심볼이 없거나 경로 꼴이 아니면 프로필 사진으로 그린다", () => {
-    expect(previewPickOf({ ...withSymbol, symbolPath: null })).toBe("photo");
-    expect(previewPickOf({ ...withSymbol, symbolPath: `${ID}/4.webp` })).toBe("photo");
-    expect(previewImageInput(withPhoto, { ...withSymbol, symbolPath: null }, BASE)).toEqual({ name: "하루", imageUrl: `${PUB}/${ID}/3.webp`, pick: "photo" });
+  it("INV-E10 S10b (실패경로): 팬마크가 있고 예전에 팬마크를 골라 둔 크리에이터도 프로필 사진으로 그린다", () => {
+    expect(previewImageInput({ ...withPhoto, ...pickedSymbol } as PublicCreatorLink, BASE)).toEqual({ name: "하루", imageUrl: `${PUB}/${ID}/3.webp` });
+    expect(JSON.stringify(previewImageInput({ ...withPhoto, ...pickedSymbol } as PublicCreatorLink, BASE))).not.toContain("sym-4");
   });
 });
 
@@ -63,10 +59,10 @@ describe("INV-E10: 공지 이미지에 들어가는 칸", () => {
   it("INV-E7: 넘긴 값에 다른 칸이 섞여 와도 이미지 입력에는 들어가지 않는다 — 심볼은 공지 이미지에 넣지 않는다", () => {
     const extra = { ...withPhoto, loginId: "haru_login", orderNo: "FC-ABC123", address: "와우산로 1" } as PublicCreatorLink;
     const lookExtra = { ...withSymbol, symbolRightsAt: "2026-10-14T00:00:00Z" } as PublicCreatorLook;
-    const out = JSON.stringify([previewImageInput(extra, lookExtra, BASE), noticeImageInput(extra, lookExtra, BASE)]);
+    const out = JSON.stringify([previewImageInput(extra, BASE), noticeImageInput(extra, lookExtra, BASE)]);
     expect(out).not.toMatch(/haru_login|FC-ABC123|와우산로|symbolRightsAt|2026-10-14/);
     expect(Object.keys(noticeImageInput(extra, lookExtra, BASE)!).sort()).toEqual(["backgroundUrl", "initial", "intro", "linkText", "name", "photoUrl"]);
-    expect(Object.keys(previewImageInput(extra, lookExtra, BASE)).sort()).toEqual(["imageUrl", "name", "pick"]);
+    expect(Object.keys(previewImageInput(extra, BASE)).sort()).toEqual(["imageUrl", "name"]);
   });
 
   it("INV-E10: 공지 이미지 세 크기 — 정사각 1080×1080·스토리 세로 1080×1920·가로 1200×675, 다른 값은 받지 않는다", () => {
@@ -86,12 +82,9 @@ describe("INV-E9: 사진 판이 바뀌면 미리보기 주소가 바뀐다", () 
     expect(previewImagePath(plain)).toBe(`/api/og/${ID}?v=0`);
   });
 
-  it("INV-E9: 팬덤 심볼을 고르면 판 값은 심볼 판(s 를 붙임) — 심볼을 바꾸거나 고르기를 바꾸면 주소가 바뀐다", () => {
-    expect(previewImagePath(withPhoto, withSymbol)).toBe(`/api/og/${ID}?v=s4`);
-    expect(previewImagePath(withPhoto, { ...withSymbol, symbolPath: `${ID}/sym-5.webp` })).toBe(`/api/og/${ID}?v=s5`);
-    expect(previewImagePath(withPhoto, { ...withSymbol, previewPick: "photo" })).toBe(`/api/og/${ID}?v=3`);
-    // 배경사진은 미리보기에 없어 판 값에 들어가지 않는다
-    expect(previewImagePath(withPhoto, { ...withSymbol, bgPath: `${ID}/bg-9.webp` })).toBe(`/api/og/${ID}?v=s4`);
+  it("INV-E9·INV-E10 S10b: 판 값은 늘 프로필 사진 판 — 팬마크·고른 값·배경사진이 바뀌어도 주소는 그대로", () => {
+    expect(previewImagePath({ ...withPhoto, ...pickedSymbol } as PublicCreatorLink)).toBe(`/api/og/${ID}?v=3`);
+    expect(previewImageVersion({ ...withPhoto, ...pickedSymbol, symbolPath: `${ID}/sym-5.webp` } as PublicCreatorLink)).toBe("3");
   });
 
   it("INV-E9 (실패경로): 저장소 경로 꼴이 아니면 사진 주소를 만들지 않는다 — 세 칸은 서로의 꼴을 받지 않는다", () => {
@@ -109,15 +102,15 @@ describe("INV-E9: 사진 판이 바뀌면 미리보기 주소가 바뀐다", () 
 
 describe("INV-E9: 미리보기 이미지 주소의 판", () => {
   it("INV-E9: 주소의 v 가 지금 판과 같을 때만 지금 판이다", () => {
-    expect(isCurrentPreviewVersion("3", previewImageVersion(withPhoto, NO_LOOK))).toBe(true);
-    expect(isCurrentPreviewVersion("0", previewImageVersion(plain, NO_LOOK))).toBe(true);
-    expect(isCurrentPreviewVersion("s4", previewImageVersion(withPhoto, withSymbol))).toBe(true);
+    expect(isCurrentPreviewVersion("3", previewImageVersion(withPhoto))).toBe(true);
+    expect(isCurrentPreviewVersion("0", previewImageVersion(plain))).toBe(true);
   });
 
   it("INV-E9 (실패경로): 다른 판·없음·숫자가 아닌 값·앞에 0 이 붙은 값은 지금 판이 아니다", () => {
-    const now = previewImageVersion(withPhoto, NO_LOOK);
+    const now = previewImageVersion(withPhoto);
     for (const v of ["2", null, "", "abc", "03", "3.0", " 3", "s3"]) expect([v, isCurrentPreviewVersion(v, now)]).toEqual([v, false]);
-    expect(isCurrentPreviewVersion("3", previewImageVersion(withPhoto, withSymbol))).toBe(false);
+    // 예전 팬마크 판 주소(s4)는 지금 판이 아니다 — 지금 사진 판 주소로 넘긴다(S10b)
+    expect(isCurrentPreviewVersion("s4", previewImageVersion({ ...withPhoto, ...pickedSymbol } as PublicCreatorLink))).toBe(false);
   });
 });
 

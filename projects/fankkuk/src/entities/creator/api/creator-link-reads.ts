@@ -72,7 +72,7 @@ export type CreatorLinkExtras = {
   fanName: string | null;
   /** 확인된 채널 — 플랫폼이 비었거나 모르는 값이면 null(추가분 4-3) */
   channel: ChannelBadge | null;
-  /** 배경사진·심볼·미리보기 고르기 — 경로 꼴이 틀리면 없는 것으로(INV-E7) */
+  /** 배경사진·심볼 — 경로 꼴이 틀리면 없는 것으로(INV-E7) */
   look: PublicCreatorLook;
 };
 
@@ -84,17 +84,16 @@ const extrasRow = z.object({
   verified_on: z.iso.date().nullable(),
   bg_path: z.string().nullable(),
   symbol_path: z.string().nullable(),
-  preview_pick: z.string(),
 });
 
 const NO_EXTRAS: CreatorLinkExtras = { fanName: null, channel: null, look: NO_LOOK };
 
-const lookRow = z.object({ bg_path: z.string().nullable(), symbol_path: z.string().nullable(), preview_pick: z.string() });
+// DB 응답에는 예전 미리보기 고른 값(preview_pick)이 남아 함께 오지만 읽지 않는다 — 미리보기는 늘 프로필 사진(INV-E10, 2026-12-06). 스키마에 없는 칸은 버려진다
+const lookRow = z.object({ bg_path: z.string().nullable(), symbol_path: z.string().nullable() });
 
-/** DB 응답을 공개 칸으로 — 꼴이 틀린 경로는 버리고, 심볼이 없거나 모르는 값이면 고르기는 프로필 사진. */
+/** DB 응답을 공개 칸으로 — 꼴이 틀린 경로는 버린다. */
 function lookOf(row: z.infer<typeof lookRow>): PublicCreatorLook {
-  const symbolPath = symbolPathOrNull(row.symbol_path);
-  return { bgPath: backgroundPathOrNull(row.bg_path), symbolPath, previewPick: row.preview_pick === "symbol" && symbolPath ? "symbol" : "photo" };
+  return { bgPath: backgroundPathOrNull(row.bg_path), symbolPath: symbolPathOrNull(row.symbol_path) };
 }
 
 /** 로그인한 크리에이터 본인의 꾸미기 칸. 크리에이터 줄이 없으면(팬 등) null. */

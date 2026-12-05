@@ -1,5 +1,5 @@
 // 공개 화면 이미지 (creator-link INV-E10).
-// - 미리보기(1200×630, 시안 docs/design/mockups/addendum/og-image.html): 고른 사진(프로필 사진 원형 또는 팬덤 심볼 둥근 네모, 가장 크게)·공개 이름·
+// - 미리보기(1200×630, 시안 docs/design/mockups/addendum/og-image.html): 프로필 사진(원형, 가장 크게 — 2026-12-06 부터 늘 프로필 사진, 고르기 없음)·공개 이름·
 //   「승인한 선물만 받습니다」·팬꾹 로고. 배경은 옅은 하늘 단색(--primary-50).
 // - 공지(홍보 카드 — 정사각 1080×1080·스토리 세로 1080×1920·가로 1200×675, 시안 docs/design/mockups/addendum/customize/story-card.html, 디자인 기준 10절):
 //   배경사진(없으면 단색)·프로필 사진(배경 아래 가장자리에 걸침)·공개 이름·한 줄 소개, 하단에 작은 「팬꾹으로 선물 보내기」와 링크 주소.
@@ -9,7 +9,7 @@
 // next/og 는 CSS 변수를 읽지 못해 색을 값으로 적는다 — 미리보기는 design-rules 9절의 토큰 값, 공지 이미지는 승인된 시안 값
 // (bg·cover = --surface-selected 단색 · card = --tint · ink · sub = --gray-600 · accent = --brand-ink · photo = --face-3, 사진이 없을 때 원 바탕). 2026-10-15 하늘색으로 바꿈.
 
-import { nameInitial, type NoticeImageInput, type NoticeSize, type PreviewPick } from "@/entities/creator/model/link-images";
+import { nameInitial, type NoticeImageInput, type NoticeSize } from "@/entities/creator/model/link-images";
 import { NOTICE_LAYOUT, noticeNameSize } from "../model/notice-layout";
 
 const COLOR = { bg: "#E0F2FE", card: "#F0F8FF", cover: "#E0F2FE", ink: "#1F2937", sub: "#4B5563", accent: "#1F2937", white: "#FFFFFF", photo: "#CFE3FA" } as const;
@@ -27,9 +27,8 @@ function nameSize(name: string): number {
   return n <= 5 ? 112 : n <= 10 ? 80 : 56;
 }
 
-function Photo({ src, initial, size, ring, square = false }: { src: string | null; initial: string; size: number; ring: number; square?: boolean }) {
-  // 팬덤 심볼은 캐릭터·마크라 원으로 자르지 않고 둥근 네모로 둔다
-  const box = { width: size, height: size, borderRadius: square ? size * 0.12 : size / 2, boxShadow: `0 0 0 ${ring}px ${COLOR.white}` } as const;
+function Photo({ src, initial, size, ring }: { src: string | null; initial: string; size: number; ring: number }) {
+  const box = { width: size, height: size, borderRadius: size / 2, boxShadow: `0 0 0 ${ring}px ${COLOR.white}` } as const;
   if (src) return <img src={src} width={size} height={size} style={{ ...box, objectFit: "cover" }} alt="" />;
   // 사진이 없으면 기본 이미지 — 단색 원 + 이름 첫 글자
   return (
@@ -39,12 +38,12 @@ function Photo({ src, initial, size, ring, square = false }: { src: string | nul
   );
 }
 
-export function PreviewImageCard({ name, image, pick, logo }: { name: string; image: string | null; pick: PreviewPick; logo: string }) {
+export function PreviewImageCard({ name, image, logo }: { name: string; image: string | null; logo: string }) {
   const size = nameSize(name);
   return (
     <div style={{ width: 1200, height: 630, display: "flex", position: "relative", background: COLOR.bg, fontFamily: FONT }}>
       <div style={{ position: "absolute", left: 96, top: 125, display: "flex" }}>
-        <Photo src={image} initial={nameInitial(name)} size={380} ring={14} square={pick === "symbol" && image !== null} />
+        <Photo src={image} initial={nameInitial(name)} size={380} ring={14} />
       </div>
       <div style={{ position: "absolute", left: 568, right: 72, top: 0, bottom: 120, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start" }}>
         <div style={{ display: "flex", fontSize: size, fontWeight: 800, letterSpacing: size <= 56 ? -1.4 : size <= 80 ? -2 : -3, lineHeight: 1.15, color: COLOR.ink }}>{name}</div>

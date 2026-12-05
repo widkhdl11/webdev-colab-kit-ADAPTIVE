@@ -30,7 +30,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const saveBtn = () => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === "생일·기념일 저장")!;
+const buttons = () => [...host.querySelectorAll<HTMLButtonElement>("button")];
+const btn = (text: string) => buttons().find((b) => b.textContent?.trim() === text);
+const saveBtn = () => btn("저장");
+const fold = (id: string) => host.querySelector<HTMLElement>(`[data-fold='${id}']`)!;
+const toggle = (id: string) => fold(id).querySelector<HTMLButtonElement>("button[aria-expanded]")!;
 async function click(el: HTMLElement) {
   await act(async () => el.click());
   await act(async () => await new Promise((r) => setTimeout(r, 0)));
@@ -43,22 +47,132 @@ function pick(id: string, value: string) {
     sel.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
+async function render(initial: { birthday: { month: number; day: number } | null; anniversaries: { name: string; month: number; day: number }[] }) {
+  act(() => root.render(<DaysSection initial={initial} today={today} />));
+  await act(async () => await new Promise((r) => setTimeout(r, 0)));
+}
 
-describe("생일과 기념일 — 저장 버튼", () => {
-  it("저장된 값 그대로면 회색·누를 수 없고 보내지 않는다 → 생일을 고르면 보낸다 → 저장 뒤 다시 누를 수 없다", async () => {
-    act(() => root.render(<DaysSection initial={{ birthday: null, anniversaries: [] }} today={today} />));
-    expect(saveBtn().getAttribute("aria-disabled")).toBe("true");
-    await click(saveBtn());
-    expect(fetchMock).not.toHaveBeenCalled();
+describe("생일과 기념일 — 접힌 줄 둘(2026-12-06 v3, design-prompt 9-5·9-8)", () => {
+  it("처음은 두 줄 다 접힘 — 항목 이름 · 지금 값 · 밑줄 글자 버튼, 입력칸과 저장 줄은 없다", async () => {
+    await render({ birthday: null, anniversaries: [] });
+    expect(host.querySelector("#days h2")?.textContent).toBe("생일과 기념일");
+    expect(fold("bday").textContent).toBe("생일등록 안 함추가");
+    expect(fold("ann").textContent).toBe("기념일0개추가");
+    expect(host.querySelector("select")).toBeNull();
+    expect(host.querySelector("[data-save-bar]")).toBeNull();
+    expect(saveBtn()).toBeUndefined();
+    for (const id of ["bday", "ann"]) expect(toggle(id).getAttribute("aria-expanded")).toBe("false");
+  });
 
-    const monthId = host.querySelector("select")!.id;
-    pick(monthId, "5");
-    pick(monthId.replace(/-m$/, "-d"), "17");
-    expect(saveBtn().getAttribute("aria-disabled")).toBe("false");
-    await click(saveBtn());
+  it("지금 값은 접혀 있어도 보인다 — 생일 「5월 17일」, 기념일 「2개」 · 「변경」", async () => {
+    await render({ birthday: { month: 5, day: 17 }, anniversaries: [{ name: "데뷔", month: 3, day: 1 }, { name: "첫 방송", month: 4, day: 2 }] });
+    expect(fold("bday").textContent).toBe("생일5월 17일변경");
+    expect(fold("ann").textContent).toBe("기념일2개변경");
+  });
+
+  it("버튼을 누르면 그 자리에 입력칸이 펼쳐지고 버튼은 「닫기」, 다시 누르면 접힌다", async () => {
+    await render({ birthday: null, anniversaries: [] });
+    await click(toggle("bday"));
+    expect(toggle("bday").getAttribute("aria-expanded")).toBe("true");
+    expect(toggle("bday").textContent).toBe("닫기");
+    expect(fold("bday").querySelectorAll("select")).toHaveLength(2);
+    expect(fold("ann").querySelector("select, input")).toBeNull();
+    await click(toggle("bday"));
+    expect(host.querySelector("select")).toBeNull();
+    // 생일이 없으면 「추가」(값이 있으면 「변경」 — 상태표 row_closed)
+    expect(toggle("bday").textContent).toBe("추가");
+  });
+
+  it("주소가 #days 면 두 줄을 펼친 채 연다", async () => {
+    window.history.replaceState(null, "", "/creator/profile#days");
+    await render({ birthday: null, anniversaries: [] });
+    for (const id of ["bday", "ann"]) expect(toggle(id).getAttribute("aria-expanded")).toBe("true");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("같은 화면에서 주소가 #days 로 바뀌면(안내 링크를 누름) 두 줄을 펼친다", async () => {
+    await render({ birthday: null, anniversaries: [] });
+    expect(toggle("bday").getAttribute("aria-expanded")).toBe("false");
+    try {
+      act(() => {
+        window.history.replaceState(null, "", "/creator/profile#days");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+      for (const id of ["bday", "ann"]) expect(toggle(id).getAttribute("aria-expanded")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+});
+
+describe("생일과 기념일 — 저장 줄은 접는 칸마다, 바꾼 것이 있을 때만 (design-prompt 9-5의 4))", () => {
+  it("생일을 고르면 그 줄 아래 저장 줄 [되돌리기][저장] → 저장하면 생일만 바꿔 보내고(기념일은 저장된 값) 줄이 닫히고 「저장되었습니다.」가 남는다", async () => {
+    await render({ birthday: null, anniversaries: [{ name: "데뷔", month: 3, day: 1 }] });
+    await click(toggle("bday"));
+    expect(host.querySelector("[data-save-bar]")).toBeNull();
+    pick("bday-m", "5");
+    pick("bday-d", "17");
+    const bar = host.querySelector("[data-save-bar]")!;
+    expect([...bar.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["되돌리기", "저장"]);
+    // 저장 줄은 생일 줄 바로 뒤 — 기념일 줄보다 앞
+    expect(bar.compareDocumentPosition(fold("ann")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await click(saveBtn()!);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ birthday: { month: 5, day: 17 }, anniversaries: [] });
-    expect(host.querySelector("#days-msg")?.textContent).toBe("생일과 기념일이 저장되었습니다.");
-    expect(saveBtn().getAttribute("aria-disabled")).toBe("true");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ birthday: { month: 5, day: 17 }, anniversaries: [{ name: "데뷔", month: 3, day: 1 }] });
+    expect(host.querySelector("[data-save-bar]")).toBeNull();
+    expect(toggle("bday").getAttribute("aria-expanded")).toBe("false");
+    expect(fold("bday").textContent).toBe("생일5월 17일변경");
+    expect(host.querySelector("#days-bday-msg")?.textContent).toBe("저장되었습니다.");
+    // 줄이 사라져도 초점이 화면 맨 앞(body)으로 날아가지 않게 결과 한 줄로 옮긴다
+    expect(document.activeElement).toBe(host.querySelector("#days-bday-msg"));
+    // 다음 변경이 생기면 결과 한 줄은 사라지고 저장 줄이 다시 뜬다
+    await click(toggle("bday"));
+    pick("bday-m", "6");
+    expect(host.querySelector("#days-bday-msg")?.textContent).toBe("");
+    expect(host.querySelector("[data-save-bar]")).not.toBeNull();
+  });
+
+  it("(실패경로) 저장이 거부되면 칸이 펼친 채 남고 저장 줄과 서버 문구가 그대로 보인다", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ message: "날짜를 확인해 주세요." }), { status: 400 }));
+    await render({ birthday: null, anniversaries: [] });
+    await click(toggle("bday"));
+    pick("bday-m", "2");
+    await click(saveBtn()!);
+    expect(host.querySelector("[data-save-bar]")).not.toBeNull();
+    expect(host.querySelector("[role='alert']")?.textContent).toBe("날짜를 확인해 주세요.");
+    expect(toggle("bday").getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector("#days-bday-msg")?.textContent).toBe("");
+  });
+
+  it("「되돌리기」는 저장된 값으로 돌리고 저장 줄을 닫는다 — 보내지 않는다", async () => {
+    await render({ birthday: { month: 5, day: 17 }, anniversaries: [] });
+    await click(toggle("bday"));
+    pick("bday-m", "6");
+    await click(btn("되돌리기")!);
+    expect(host.querySelector("[data-save-bar]")).toBeNull();
+    expect(host.querySelector<HTMLSelectElement>("#bday-m")?.value).toBe("5");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("기념일 칸의 저장은 기념일만 바꿔 보낸다 — 생일은 저장된 값", async () => {
+    await render({ birthday: { month: 5, day: 17 }, anniversaries: [] });
+    await click(toggle("ann"));
+    await click(btn("기념일 추가")!);
+    const name = fold("ann").querySelector<HTMLInputElement>("input")!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    act(() => {
+      setValue.call(name, "데뷔");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(saveBtn()!);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ birthday: { month: 5, day: 17 }, anniversaries: [{ name: "데뷔", month: 11, day: 14 }] });
+    expect(fold("ann").textContent).toBe("기념일1개변경");
+    // 칸 안의 「삭제」는 밑줄 글자 버튼(design-prompt 1-3)
+    await click(toggle("ann"));
+    const del = btn("삭제")!;
+    expect(del.className.split(" ")).toContain("btn--text");
+    expect(del.className.split(" ")).not.toContain("btn--line");
+    expect(host.querySelector("#days-ann-msg")?.textContent).toBe("저장되었습니다.");
+    expect(document.activeElement).toBe(host.querySelector("#days-ann-msg"));
   });
 });

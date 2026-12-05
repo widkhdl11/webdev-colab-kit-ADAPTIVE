@@ -77,7 +77,7 @@ export type CreatorProfilePageProps = {
   fanName?: string | null;
   /** 확인된 채널(추가분 4-3) — 공개 칸(플랫폼·채널 키·주소·확인 날짜)만. 없으면 아이콘을 그리지 않는다 */
   channel?: ChannelBadge | null;
-  /** 배경사진·심볼 경로·미리보기 고르기(「내 팬꾹 꾸미기」) — 미리보기 이미지 주소(판 값)를 만든다 */
+  /** 배경사진·심볼 경로(프로필 수정 「꾸미기」 탭) — 미리보기 이미지는 늘 프로필 사진이라 고른 값은 없다(INV-E10, 2026-12-06) */
   look?: PublicCreatorLook;
   /** 프로필 배경사진 공개 주소 — 없으면 테마 색 면, 그것도 없으면 옅은 하늘 그라데이션 */
   backgroundUrl?: string | null;

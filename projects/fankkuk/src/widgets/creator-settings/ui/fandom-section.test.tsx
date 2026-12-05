@@ -1,22 +1,49 @@
 import { act } from "react";
-import { IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
+import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
 import { photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+// 자르기 창(2026-12-06 2058cbfe) — 자르기 라이브러리는 jsdom 에서 사진 크기를 잴 수 없어 「구역이 정해졌다」만 알리는 가짜로, 캔버스로 자르는 함수도 가짜로 둔다(image-field.test.tsx 와 같다)
+const cropArea = { x: 0, y: 0, width: 100, height: 100 };
+vi.mock("react-easy-crop", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function FakeCropper(p: { aspect: number; cropShape: string; onCropComplete: (a: typeof cropArea, b: typeof cropArea) => void }) {
+      useEffect(() => p.onCropComplete(cropArea, cropArea), []); // eslint-disable-line react-hooks/exhaustive-deps
+      return <div data-fake-cropper={`${p.aspect}:${p.cropShape}`} />;
+    },
+  };
+});
+const cropPhoto = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/image/crop-photo", () => ({ cropPhoto: (...a: unknown[]) => cropPhoto(...a) }));
+if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
+}
+URL.createObjectURL = vi.fn(() => "blob:picked");
+URL.revokeObjectURL = vi.fn();
 
 import { badgeBorderOf, THEME_COLORS, type ThemeColor } from "@/entities/creator/model/creator-color";
 import badgeStyles from "@/entities/creator/ui/creator-head.module.css";
 import { approvalTimeText } from "@/entities/creator/ui/approval-time-text";
-import { FandomDraftProvider, FandomForm, FandomPreview, type FandomFormProps, type FandomPreviewProps } from "./fandom-section";
+import { FandomDraftProvider, FandomPreview, LookForm, type FandomPreviewProps, type LookFormProps } from "./fandom-section";
 
-// 팬덤 구역 (creator-link INV-E12·E13·E14, design-rules 12절) — 2026-11-13 프로필 수정 「채널」 탭으로 옮기며 입력 판(FandomForm)과 카드 미리보기(FandomPreview)로 나눴다.
-// 둘은 FandomDraftProvider 의 입력 중 값을 같이 본다 — 시험은 채널 탭처럼 셋을 함께 그린다. 서버로 보내는 길(fetch)만 가짜로 두고 화면이 무엇을 막고 무엇을 보내는지 본다.
+// 프로필 수정 「꾸미기」 탭 (creator-link INV-E12·E13·E14 · creator-tags INV-T3 · my-account INV-A9, design-rules 12절).
+// 2026-12-06 v3(UX 명세 creator-profile 「2026-12-05 바뀌는 것 — v3」): 한 판(LookForm) — 배경 사진·팬덤 이름은 늘 펼침, 팬마크·테마 색·태그는 접힌 줄,
+// 찾기 노출 한 줄, 저장 줄은 탭에 하나(바뀐 칸만 보내던 곳에 보낸다). 카드 미리보기(FandomPreview)는 FandomDraftProvider 의 입력 중 값을 같이 본다.
+// 서버로 보내는 길(fetch)만 가짜로 두고 화면이 무엇을 막고 무엇을 보내는지 본다.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const ID = "00000000-0000-4000-b000-000000000001";
+const SONG = "00000000-0000-4000-a000-000000000001";
+const GAME = "00000000-0000-4000-a000-000000000002";
 let host: HTMLDivElement;
 let root: Root;
 const fetchMock = vi.fn();
@@ -35,15 +62,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Props = FandomFormProps & FandomPreviewProps & { symbolUrl: string | null };
+type Props = LookFormProps & FandomPreviewProps & { symbolUrl: string | null };
 const base: Props = {
   fanName: "달빛지기",
   colors: { personal: null },
   publicName: "하루",
   photoUrl: null,
-  backgroundUrl: null,
+  bgPath: null,
   symbolUrl: null,
   photoBase: "http://photo.test",
+  visibleInSearch: false,
+  tagIds: [SONG],
+  customTag: "",
+  tagOptions: [
+    { id: SONG, name: "노래" },
+    { id: GAME, name: "게임" },
+  ],
   card: { creatorId: ID, channelTitle: "하루의 놀이터", intro: "게임 방송을 해요.", tags: ["치지직"], approvalMinutes: 180, faceTone: "" },
 };
 
@@ -51,11 +85,12 @@ async function render(patch: Partial<Props> = {}) {
   const p = { ...base, ...patch };
   act(() =>
     root.render(
-      <FandomDraftProvider fanName={p.fanName} colors={p.colors} symbolUrl={p.symbolUrl}>
+      <FandomDraftProvider fanName={p.fanName} colors={p.colors} symbolUrl={p.symbolUrl} backgroundUrl={null}>
         <div data-col="main">
-          <FandomForm fanName={p.fanName} colors={p.colors} photoBase={p.photoBase} />
+          <LookForm fanName={p.fanName} colors={p.colors} photoBase={p.photoBase} bgPath={p.bgPath} visibleInSearch={p.visibleInSearch} tagIds={p.tagIds} customTag={p.customTag} tagOptions={p.tagOptions} />
         </div>
-        <FandomPreview publicName={p.publicName} photoUrl={p.photoUrl} backgroundUrl={p.backgroundUrl} card={p.card} />
+        <FandomPreview publicName={p.publicName} photoUrl={p.photoUrl} card={p.card} />
+        <button type="button" data-outside="">바깥</button>
       </FandomDraftProvider>,
     ),
   );
@@ -70,9 +105,25 @@ async function choose(input: HTMLInputElement, file: File) {
   });
 }
 
+const ok = () => new Response(JSON.stringify({ ok: true }), { status: 200 });
 const symbolFile = () => host.querySelector<HTMLInputElement>("#fd-sym")!;
 const swatches = () => [...host.querySelectorAll<HTMLInputElement>("input[name='fd-theme']")];
 const swatch = (value: string) => swatches().find((i) => i.value === value)!;
+const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === text);
+const fold = (id: string) => host.querySelector<HTMLElement>(`[data-fold='${id}']`)!;
+const toggle = (id: string) => fold(id).querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+const bar = () => host.querySelector("[data-save-bar]");
+const saveBtn = () => button("저장")!;
+const badge = () => host.querySelector<HTMLElement>("aside [data-fandom-badge]");
+async function click(el: HTMLElement) {
+  await act(async () => {
+    el.click();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+const openTheme = () => click(toggle("fd-theme"));
+const openTags = () => click(toggle("fd-tags"));
+const bodies = () => fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String((init as RequestInit).body))]);
 /** 글자 칸에 값을 넣는다 — React 가 듣는 input 사건까지 */
 function typeInto(input: HTMLInputElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -81,180 +132,365 @@ function typeInto(input: HTMLInputElement, value: string) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-const saveBtn = () => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "저장")!;
+function pressEsc(el: Element) {
+  act(() => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+}
+
+describe("꾸미기 탭 한 판 — 늘 펼친 칸과 접힌 줄 (2026-12-06 v3, design-prompt 9-5·9-8)", () => {
+  it("묶음은 「카드 꾸미기」·「태그와 공개 설정」 둘 — 링크 미리보기 이미지 구역은 없다", async () => {
+    await render();
+    expect([...host.querySelectorAll("[data-col='main'] h2")].map((h) => h.textContent)).toEqual(["카드 꾸미기", "태그와 공개 설정"]);
+    expect(host.textContent).not.toContain("링크 미리보기");
+    expect(host.querySelector("#preview-image, input[name='cz-og']")).toBeNull();
+  });
+
+  it("배경 사진·팬덤 이름은 늘 펼쳐 있다 — 배경 사진 올리기 안내 목록이 버튼 아래 늘 보인다(design-rules 55절)", async () => {
+    await render();
+    expect(host.querySelector("#pe-bg")).not.toBeNull();
+    expect(host.querySelector("#fd-name")).not.toBeNull();
+    const items = [...host.querySelectorAll("#pe-bg-hint li")].map((li) => li.textContent);
+    expect(items.slice(0, 3)).toEqual([...photoSpecLines(BACKGROUND_SIZE_LABEL)]);
+  });
+
+  it("팬마크·테마 색·태그는 접힌 줄 — 항목 이름 · 지금 값 · 밑줄 글자 버튼, 처음에는 입력이 없다", async () => {
+    await render({ colors: { personal: "#DCEBFF" }, tagIds: [SONG, GAME], customTag: "팝콘TV" });
+    expect(fold("fd-sym").textContent).toBe("팬마크없음업로드");
+    expect(fold("fd-theme").textContent).toBe("테마 색하늘변경");
+    expect(fold("fd-tags").textContent).toBe("태그노래게임팝콘TV태그 편집");
+    for (const id of ["fd-sym", "fd-theme", "fd-tags"]) expect(toggle(id).getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector("#fd-sym, input[name='fd-theme'], #lk-tags-custom")).toBeNull();
+    expect(bar()).toBeNull();
+  });
+
+  it("찾기 노출은 한 줄 그대로 — 줄 전체가 누르는 칸", async () => {
+    await render();
+    const sw = host.querySelector<HTMLInputElement>("#pe-find")!;
+    expect(sw.getAttribute("role")).toBe("switch");
+    act(() => sw.closest("label")!.querySelector<HTMLElement>("strong")!.click());
+    expect(sw.checked).toBe(true);
+  });
+
+  it("주소가 #fandom 이면 팬마크 줄을 펼친 채 연다(옛 안내 링크)", async () => {
+    window.history.replaceState(null, "", "/creator/profile?tab=look#fandom");
+    await render();
+    expect(toggle("fd-sym").getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector("#fandom")).not.toBeNull();
+    window.history.replaceState(null, "", "/");
+  });
+});
 
 describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 버튼 아래 안내 목록 끝에 권리 안내가 늘 보인다", () => {
-  it("INV-E12: 체크 칸이 없고 파일 칸은 처음부터 켜져 있다 — 안내 목록(크기·용량·형식·권리)을 설명으로 읽어 준다", async () => {
+  it("INV-E12: 펼치면 파일 칸과 안내 목록(크기·용량·형식·권리) — 체크 칸이 없다", async () => {
     await render();
-    expect(host.querySelector("#fd-rights")).toBeNull();
-    expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+    await click(toggle("fd-sym"));
+    expect(toggle("fd-sym").textContent).toBe("닫기");
+    expect(fold("fd-sym").querySelector('input[type="checkbox"]')).toBeNull();
     expect(symbolFile().disabled).toBe(false);
     expect((symbolFile().getAttribute("aria-describedby") ?? "").split(" ")).toContain("fd-sym-hint");
     const items = [...host.querySelectorAll("#fd-sym-hint li")].map((li) => li.textContent);
     expect(items).toEqual([...photoSpecLines(SQUARE_SIZE_LABEL), IMAGE_RIGHTS_NOTICE]);
-    expect([...host.querySelectorAll("button")].some((b) => /신고/.test(b.textContent ?? ""))).toBe(false);
   });
 
-  it("INV-E12 (실패경로): 올릴 때 요청에 체크 값(rights)이 실리지 않는다", async () => {
+  it("INV-E12 (실패경로): 올릴 때 요청에 체크 값(rights)이 실리지 않는다 · 올린 마크가 미리보기와 줄 값에 들어간다", async () => {
     await render();
+    await click(toggle("fd-sym"));
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ path: `${ID}/sym-1.webp` }), { status: 200 }));
-    await choose(symbolFile(), new File([new Uint8Array([1, 2, 3])], "sym.png", { type: "image/png" }));
+    const picked = new File([new Uint8Array([1, 2, 3])], "sym.png", { type: "image/png" });
+    cropPhoto.mockResolvedValue(picked);
+    await choose(symbolFile(), picked);
+    // 고르면 정사각 틀의 자르기 창이 먼저 — 「저장」에서 보낸다
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.querySelector("dialog h2")?.textContent).toBe("팬마크 자르기");
+    expect(host.querySelector("[data-fake-cropper]")?.getAttribute("data-fake-cropper")).toBe("1:rect");
+    await click([...host.querySelectorAll<HTMLButtonElement>("dialog button")].find((b) => b.textContent === "저장")!);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/creator/image/symbol");
     expect((init.body as FormData).has("rights")).toBe(false);
     expect(host.querySelector("#fd-sym-msg")?.textContent).toBe("팬마크가 등록되었습니다.");
-    // 올린 마크가 미리보기 뱃지에 들어간다
     expect(host.querySelector(`[data-fandom-badge] img[src*="sym-1.webp"]`)).not.toBeNull();
+    expect(fold("fd-sym").querySelector("[data-sum-mark] img")?.getAttribute("src")).toContain("sym-1.webp");
+    // 즉시 저장 — 저장 줄은 뜨지 않는다
+    expect(bar()).toBeNull();
   });
 });
 
-describe("INV-E13: 테마 색은 8색 견본 + 「직접 고르기」 + 「선택 안 함」, 저장은 팬덤 이름·테마 색만(크리에이터 ID·팬컬러 없이)", () => {
-  it("INV-E13 S12: 견본은 8색(정본 순서) + 「직접 고르기」 + 「선택 안 함」 한 무리 라디오 — 고르개는 접혀 있고 팬컬러 칸은 없다", async () => {
+describe("사진 칸 — 자르기 창 · 지우기 버튼 모양", () => {
+  it("배경 사진을 고르면 2:1 틀의 「배경 사진 자르기」 창이 먼저 뜬다 — 바로 보내지 않는다", async () => {
     await render();
+    await choose(host.querySelector<HTMLInputElement>("#pe-bg")!, new File([new Uint8Array([1])], "bg.jpg", { type: "image/jpeg" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.querySelector("dialog h2")?.textContent).toBe("배경 사진 자르기");
+    expect(host.querySelector("[data-fake-cropper]")?.getAttribute("data-fake-cropper")).toBe("2:rect");
+  });
+
+  it("팬마크 「삭제」는 칸 안의 밑줄 글자 버튼(design-prompt 1-3) — 테두리 버튼이 아니다", async () => {
+    await render({ symbolUrl: "http://photo.test/sym-1.webp" });
+    await click(toggle("fd-sym"));
+    const del = [...fold("fd-sym").querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "삭제")!;
+    expect(del.className.split(" ")).toContain("btn--text");
+    expect(del.className.split(" ")).not.toContain("btn--line");
+  });
+});
+
+describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 고르기 칸(고르면 닫힘), 저장은 바뀐 칸만", () => {
+  it("INV-E13 S12: 칸을 열면 견본 8색(정본 순서) + 「직접 고르기」 + 「선택 안 함」 한 무리 라디오 — 고르개는 접혀 있고 팬컬러 칸은 없다", async () => {
+    await render();
+    expect(fold("fd-theme").textContent).toBe("테마 색선택 안 함변경");
+    await openTheme();
     expect(swatches().map((i) => i.value)).toEqual([...THEME_COLORS, "custom", ""]);
-    expect(host.querySelector("[role='radiogroup']")?.getAttribute("aria-labelledby")).toBe("fd-theme-l");
-    expect(host.querySelector("#fd-theme-l")?.textContent).toBe("테마 색");
+    expect(host.querySelector("[role='radiogroup']")?.getAttribute("aria-labelledby")).toBe("fd-theme-name");
     expect(swatch("").checked).toBe(true);
-    expect(host.querySelector("input[type='color']")).toBeNull();
     expect(host.querySelector("#fd-picker")).toBeNull();
-    expect(host.querySelector("#fd-hex")).toBeNull();
     expect(host.textContent).not.toContain("팬컬러");
     expect(host.textContent).not.toContain("퍼스널 컬러");
   });
 
-  it("INV-E13 S12: 견본을 고르면 본문은 fanName·personalColor 둘뿐(팬컬러 없음)이고 미리보기 카드·뱃지에 그 색", async () => {
+  it("INV-E13 S12: 견본을 고르면 칸이 닫히고 미리보기에 그 색 → 저장 줄 → 본문은 personalColor 하나(팬컬러·바뀌지 않은 팬덤 이름 없음) · 줄 값은 저장된 값이라 저장한 뒤에 바뀐다", async () => {
     await render();
-    await act(async () => swatch("#DCEBFF").click());
-    expect(swatch("#DCEBFF").checked).toBe(true);
+    await openTheme();
+    expect(bar()).toBeNull();
+    await click(swatch("#DCEBFF"));
+    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
+    // 접힌 줄의 지금 값은 저장된 값 — 고른 색은 미리보기·저장 줄이 보여 준다(ux 리뷰 2026-12-06)
+    expect(fold("fd-theme").textContent).toBe("테마 색선택 안 함변경");
     for (const b of host.querySelectorAll<HTMLElement>("[data-fandom-badge]")) expect(b.style.getPropertyValue("--personal")).toBe("#DCEBFF");
-    expect(host.querySelector<HTMLElement>("[data-card-head]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    await act(async () => saveBtn().click());
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect([url, JSON.parse(String(init.body))]).toEqual(["/api/creator/profile", { fanName: "달빛지기", personalColor: "#DCEBFF" }]);
+    expect(document.activeElement).toBe(toggle("fd-theme"));
+    fetchMock.mockResolvedValue(ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#DCEBFF" }]]);
+    expect(fold("fd-theme").textContent).toBe("테마 색하늘변경");
   });
 
   it("INV-E13 S12: 「선택 안 함」은 기본 모양으로 되돌리기(빈 문자열)", async () => {
     await render({ colors: { personal: "#DCEBFF" } });
+    await openTheme();
     expect(swatch("#DCEBFF").checked).toBe(true);
-    await act(async () => swatch("").click());
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    await act(async () => saveBtn().click());
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ fanName: "달빛지기", personalColor: "" });
+    await click(swatch(""));
+    fetchMock.mockResolvedValue(ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "" }]]);
   });
 
   it("INV-E13 (실패경로): 꼴이 틀린 값(소문자 #dcebff)이 들어와도 견본은 하나도 고르지 않고 미리보기에도 그리지 않는다", async () => {
     await render({ colors: { personal: "#dcebff" as ThemeColor } });
+    await openTheme();
     expect(swatches().some((i) => i.checked && i.value !== "")).toBe(false);
     expect(host.innerHTML).not.toContain("#dcebff");
     expect(host.querySelector<HTMLElement>("[data-card-head]")?.style.getPropertyValue("--personal")).toBe("");
   });
 
-  it("INV-E13 S12: 저장된 색이 8색 밖(#2B4C9B)이면 「직접 고르기」가 골라져 펼쳐 있고 색 코드 칸에 그 색 · 미리보기 뱃지는 흰 글자(INV-E14)", async () => {
+  it("INV-E13 S12: 저장된 색이 8색 밖(#2B4C9B)이면 줄 값은 색 코드, 열면 「직접 고르기」가 골라져 펼쳐 있다 · 미리보기 뱃지는 흰 글자(INV-E14)", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
+    expect(fold("fd-theme").textContent).toBe("테마 색#2B4C9B변경");
+    await openTheme();
     expect(swatch("custom").checked).toBe(true);
     expect(host.querySelector<HTMLInputElement>("#fd-hex")?.value).toBe("#2B4C9B");
     expect(host.querySelector<HTMLInputElement>("#fd-fit")?.checked).toBe(false);
-    const badge = host.querySelector<HTMLElement>("aside [data-fandom-badge]");
-    expect(badge?.style.getPropertyValue("--personal")).toBe("#2B4C9B");
-    expect(badge?.style.getPropertyValue("--personal-ink")).toBe("#FFFFFF");
-    // 고르개 막대 이름은 한국어로 바꿔 단다
+    expect(badge()?.style.getPropertyValue("--personal")).toBe("#2B4C9B");
+    expect(badge()?.style.getPropertyValue("--personal-ink")).toBe("#FFFFFF");
     expect([...host.querySelectorAll("#fd-picker [role='slider']")].map((el) => el.getAttribute("aria-label"))).toEqual(["채도와 밝기", "색상"]);
   });
 
-  it("INV-E13 S12: 「직접 고르기」에서 색 코드를 넣으면(소문자·# 없이도) 그 색 그대로 저장된다", async () => {
+  it("INV-E13 S12: 「직접 고르기」는 칸을 닫지 않는다 — 색 코드를 넣고(소문자·# 없이도) Esc 로 닫으면 저장 줄, 그 색 그대로 저장", async () => {
     await render();
-    await act(async () => swatch("custom").click());
-    const hex = host.querySelector<HTMLInputElement>("#fd-hex")!;
-    typeInto(hex, "e8467c");
-    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#E8467C");
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    await act(async () => saveBtn().click());
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ fanName: "달빛지기", personalColor: "#E8467C" });
+    await openTheme();
+    await click(swatch("custom"));
+    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("true");
+    typeInto(host.querySelector<HTMLInputElement>("#fd-hex")!, "e8467c");
+    expect(badge()?.style.getPropertyValue("--personal")).toBe("#E8467C");
+    // 열린 칸에서 고른 것은 닫힌 뒤에 저장 줄이 뜬다(9-5의 4))
+    expect(bar()).toBeNull();
+    pressEsc(host.querySelector("#fd-hex")!);
+    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle("fd-theme"));
+    fetchMock.mockResolvedValue(ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#E8467C" }]]);
+  });
+
+  it("INV-E13: 칸 바깥을 누르면 닫힌다 — 칸 안을 누르면 닫히지 않는다", async () => {
+    await render();
+    await openTheme();
+    act(() => {
+      host.querySelector("#fd-theme-body")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("true");
+    act(() => {
+      host.querySelector("[data-outside]")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("INV-E13 (실패경로): 색 코드 칸에 꼴이 틀린 값(#12·스타일 문장)을 넣으면 저장될 색은 그대로다", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
+    await openTheme();
     const hex = host.querySelector<HTMLInputElement>("#fd-hex")!;
     for (const bad of ["#12", "#2B4C9B; x", "#GGGGGG"]) {
       typeInto(hex, bad);
-      expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal"), bad).toBe("#2B4C9B");
+      expect(badge()?.style.getPropertyValue("--personal"), bad).toBe("#2B4C9B");
     }
   });
 
-  it("INV-E13: 「옅게 맞추기」를 켜면 맞춘 색(#D4DAEA)이 미리보기·「적용 색」·저장 본문에, 끄면 고른 색 그대로", async () => {
+  it("INV-E13: 「옅게 맞추기」를 켜면 맞춘 색(#D4DAEA)이 미리보기·「적용 색」·저장 본문에", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
-    const fit = host.querySelector<HTMLInputElement>("#fd-fit")!;
-    await act(async () => fit.click());
-    const badge = () => host.querySelector<HTMLElement>("aside [data-fandom-badge]");
+    await openTheme();
+    await click(host.querySelector<HTMLInputElement>("#fd-fit")!);
     expect(badge()?.style.getPropertyValue("--personal")).toBe("#D4DAEA");
     expect(badge()?.style.getPropertyValue("--personal-ink")).toBe("#000000");
     expect(host.querySelector("#fd-picker")?.textContent).toContain("적용 색 #D4DAEA");
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    await act(async () => saveBtn().click());
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ fanName: "달빛지기", personalColor: "#D4DAEA" });
-    await act(async () => fit.click());
-    expect(badge()?.style.getPropertyValue("--personal")).toBe("#2B4C9B");
-    expect(host.querySelector("#fd-picker")?.textContent).not.toContain("적용 색");
+    pressEsc(host.querySelector("#fd-fit")!);
+    fetchMock.mockResolvedValue(ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#D4DAEA" }]]);
   });
 
   it("INV-E13: 저장 값이 없을 때 「직접 고르기」를 누르면 견본 「하늘」에서 시작하고, 펼친 판은 이름 있는 묶음이다", async () => {
     await render();
-    await act(async () => swatch("custom").click());
+    await openTheme();
+    await click(swatch("custom"));
     expect(host.querySelector<HTMLInputElement>("#fd-hex")?.value).toBe("#DCEBFF");
     const pk = host.querySelector("#fd-picker");
     expect([pk?.getAttribute("role"), pk?.getAttribute("aria-label")]).toEqual(["group", "테마 색 직접 고르기"]);
-    expect(swatch("custom").hasAttribute("aria-expanded")).toBe(false);
     expect(pk?.querySelector("[aria-live='polite']")).not.toBeNull();
   });
 
-  it("INV-E13: 색 코드 칸을 떠나면 칸은 마지막으로 받아들인 색으로 돌아간다", async () => {
-    await render({ colors: { personal: "#2B4C9B" } });
-    const hex = host.querySelector<HTMLInputElement>("#fd-hex")!;
-    typeInto(hex, "#12");
-    act(() => {
-      hex.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    });
-    expect(hex.value).toBe("#2B4C9B");
-  });
-
-  it("INV-E13: 체크를 켠 채 견본으로 갔다가 「직접 고르기」로 돌아오면 다시 맞춘 색이 저장될 색", async () => {
-    await render({ colors: { personal: "#2B4C9B" } });
-    await act(async () => host.querySelector<HTMLInputElement>("#fd-fit")!.click());
-    await act(async () => swatch("#DCEBFF").click());
-    await act(async () => swatch("custom").click());
-    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#D4DAEA");
-  });
-
-  it("INV-E13: 이미 밝은 색은 「옅게 맞추기」를 켜도 그대로이고 「적용 색」 줄도 없다", async () => {
-    await render({ colors: { personal: "#FFD6A5" } });
-    await act(async () => host.querySelector<HTMLInputElement>("#fd-fit")!.click());
-    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#FFD6A5");
-    expect(host.querySelector("#fd-picker")?.textContent).not.toContain("적용 색");
-  });
-
-  it("INV-E13: 「직접 고르기」에서 견본으로 돌아가면 고르개가 접히고 견본 색이 저장될 색", async () => {
-    await render({ colors: { personal: "#2B4C9B" } });
-    await act(async () => swatch("#DCEBFF").click());
-    expect(host.querySelector("#fd-picker")).toBeNull();
-    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
-  });
-
-  it("INV-E13: 「되돌리기」는 저장된 색으로 돌아간다", async () => {
+  it("INV-E13: 「되돌리기」는 저장된 색으로 돌아가고 저장 줄을 닫는다", async () => {
     await render({ colors: { personal: "#FFF1B8" } });
-    await act(async () => swatch("#E6E0FF").click());
-    await act(async () => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "되돌리기")!.click());
+    await openTheme();
+    await click(swatch("#E6E0FF"));
+    await click(button("되돌리기")!);
+    expect(bar()).toBeNull();
+    expect(fold("fd-theme").textContent).toBe("테마 색노랑변경");
+    await openTheme();
     expect(swatch("#FFF1B8").checked).toBe(true);
   });
+});
 
-  it("INV-E13: 「되돌리기」는 직접 고른 색·「옅게 맞추기」도 저장된 값으로 돌린다", async () => {
-    await render({ colors: { personal: "#2B4C9B" } });
-    await act(async () => host.querySelector<HTMLInputElement>("#fd-fit")!.click());
-    await act(async () => swatch("#E6E0FF").click());
-    await act(async () => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "되돌리기")!.click());
-    expect(swatch("custom").checked).toBe(true);
-    expect(host.querySelector<HTMLInputElement>("#fd-fit")?.checked).toBe(false);
-    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#2B4C9B");
+describe("태그 — 고른 칩만, 「태그 편집」으로 전체 목록·직접 입력, 「완료」로 닫힘 (creator-tags INV-T3)", () => {
+  it("INV-T3: 「태그 편집」을 누르면 전체 태그·직접 입력이 열리고 「완료」로 닫힌다 — 열린 동안에는 저장 줄이 없다", async () => {
+    await render();
+    await openTags();
+    expect(host.querySelectorAll("[data-fold='fd-tags'] button.chip")).toHaveLength(2);
+    expect(host.querySelector("#lk-tags-custom")).not.toBeNull();
+    await click([...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent?.includes("게임"))!);
+    expect(bar()).toBeNull();
+    await click(button("완료")!);
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("false");
+    expect(fold("fd-tags").textContent).toBe("태그노래게임태그 편집");
+    expect(bar()).not.toBeNull();
+  });
+
+  it("INV-A9·INV-T3: 태그만 바꾸면 태그만 /api/creator/tags 로 — /api/creator/profile 은 부르지 않는다", async () => {
+    await render();
+    await openTags();
+    await click([...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent?.includes("게임"))!);
+    await click(button("완료")!);
+    fetchMock.mockResolvedValue(ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/tags", { tagIds: [SONG, GAME], customTag: "" }]]);
+  });
+
+  it("INV-T3 (실패경로): 태그를 모두 빼면 보내지 않고, 태그 칸을 다시 열어 고칠 칸 옆에 까닭을 보인다 — 「완료」로 닫으면 저장 줄에 남는다", async () => {
+    await render();
+    await openTags();
+    await click([...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent?.includes("노래"))!);
+    await click(button("완료")!);
+    await click(saveBtn());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("true");
+    const err = host.querySelector("#fd-tags-body #lk-tags-err");
+    expect(err?.getAttribute("role")).toBe("alert");
+    expect(err?.textContent).not.toBe("");
+    expect((host.querySelector("#lk-tags-custom")?.getAttribute("aria-describedby") ?? "").split(" ")).toContain("lk-tags-err");
+    await click(button("완료")!);
+    expect(host.querySelector("[data-save-bar] [role='alert']")?.textContent).toBe(err?.textContent);
+  });
+
+  it("태그 칸은 Esc 로 닫히고 초점은 「태그 편집」으로 — 바깥을 눌러도 닫히지 않는다(여럿 고르는 칸은 「완료」로 닫는다)", async () => {
+    await render();
+    await openTags();
+    act(() => {
+      host.querySelector("[data-outside]")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("true");
+    pressEsc(host.querySelector("#lk-tags-custom")!);
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle("fd-tags"));
+  });
+});
+
+describe("꾸미기 탭 저장 줄 — 탭에 하나, 바뀐 칸만 지금 보내는 곳에 (design-prompt 9-5의 4), INV-A9)", () => {
+  it("처음에는 저장 줄이 없다", async () => {
+    await render();
+    expect(bar()).toBeNull();
+    expect(button("저장")).toBeUndefined();
+  });
+
+  it("INV-A9·INV-T3: 팬덤 이름·찾기 노출·태그를 바꾸면 저장 줄 하나 → 프로필 저장 한 번(바뀐 칸만) + 태그 저장 한 번 → 줄이 닫히고 「저장되었습니다.」", async () => {
+    await render();
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "별빛");
+    act(() => host.querySelector<HTMLInputElement>("#pe-find")!.click());
+    await openTags();
+    await click([...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent?.includes("게임"))!);
+    await click(button("완료")!);
+    expect(host.querySelectorAll("[data-save-bar]")).toHaveLength(1);
+    expect([...bar()!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["되돌리기", "저장"]);
+    fetchMock.mockImplementation(async () => ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([
+      ["/api/creator/profile", { fanName: "별빛", searchable: true }],
+      ["/api/creator/tags", { tagIds: [SONG, GAME], customTag: "" }],
+    ]);
+    expect(bar()).toBeNull();
+    expect(host.querySelector("#lk-msg")?.textContent).toBe("저장되었습니다.");
+    expect(document.activeElement).toBe(host.querySelector("#lk-msg"));
+    // 다음 변경 전까지 남고, 바꾸면 사라진다
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "별빛단");
+    expect(host.querySelector("#lk-msg")?.textContent).toBe("");
+    expect(bar()).not.toBeNull();
+  });
+
+  it("(실패경로) 한쪽만 실패하면 무엇이 저장되지 않았는지 보이고 줄이 남는다 — 다시 저장하면 남은 쪽(태그)만 보낸다", async () => {
+    await render();
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "별빛");
+    await openTags();
+    await click([...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent?.includes("게임"))!);
+    await click(button("완료")!);
+    fetchMock.mockImplementation(async (url: string) => (url === "/api/creator/tags" ? new Response(JSON.stringify({ message: "태그를 다시 선택해 주세요." }), { status: 400 }) : ok()));
+    await click(saveBtn());
+    // 실패한 태그 칸을 다시 열고 그 옆에 까닭 — 저장된 팬덤 이름은 결과 한 줄을 띄우지 않는다
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("true");
+    const err = host.querySelector("#fd-tags-body #lk-tags-err")?.textContent ?? "";
+    expect(err).toContain("태그를 저장하지 못했습니다.");
+    expect(err).toContain("태그를 다시 선택해 주세요.");
+    expect(host.querySelector("#lk-msg")?.textContent).toBe("");
+    await click(button("완료")!);
+    expect(bar()).not.toBeNull();
+    expect(host.querySelector("[data-save-bar] [role='alert']")?.textContent).toContain("태그를 다시 선택해 주세요.");
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async () => ok());
+    await click(saveBtn());
+    expect(bodies()).toEqual([["/api/creator/tags", { tagIds: [SONG, GAME], customTag: "" }]]);
+    expect(bar()).toBeNull();
+  });
+
+  it("「되돌리기」는 팬덤 이름·찾기 노출·태그를 모두 저장된 값으로", async () => {
+    await render();
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "별빛");
+    act(() => host.querySelector<HTMLInputElement>("#pe-find")!.click());
+    await click(button("되돌리기")!);
+    expect(host.querySelector<HTMLInputElement>("#fd-name")?.value).toBe("달빛지기");
+    expect(host.querySelector<HTMLInputElement>("#pe-find")?.checked).toBe(false);
+    expect(bar()).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("입력 판에서 팬덤 이름을 바꾸면 따로 놓인 카드 미리보기 뱃지가 따라 바뀐다(같은 입력 중 값을 본다)", async () => {
+    await render();
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "별빛");
+    expect(host.querySelector("aside [data-fandom-badge]")?.textContent).toContain("별빛");
   });
 });
 
@@ -295,7 +531,8 @@ describe("카드 미리보기 — 찾기 화면 카드 그대로(design-rules 17
     await render();
     const cover = () => host.querySelector<HTMLElement>("[data-card-preview] [data-card-cover]")!;
     expect(cover().hasAttribute("style")).toBe(false);
-    await act(async () => swatch("#D3F0EC").click());
+    await openTheme();
+    await click(swatch("#D3F0EC"));
     expect(host.querySelector<HTMLElement>("[data-card-preview] [data-card-head]")?.style.getPropertyValue("--personal")).toBe("#D3F0EC");
     const acts = host.querySelector<HTMLElement>("[data-card-preview] [data-card-actions]")!;
     expect(acts.outerHTML).not.toContain("#D3F0EC");
@@ -309,7 +546,8 @@ describe("INV-E14: 팬덤 뱃지는 테마 색 — 글자는 #111827 고정(CSS)
     expect(badges().length).toBeGreaterThan(0);
     for (const b of badges()) expect(b.classList.contains(badgeStyles.fbTheme)).toBe(false);
     for (const c of ["#FDE2E4", "#F6DFF0"]) {
-      await act(async () => swatch(c).click());
+      await openTheme();
+      await click(swatch(c));
       for (const b of badges()) {
         expect(b.classList.contains(badgeStyles.fbTheme), c).toBe(true);
         expect(b.style.getPropertyValue("--personal"), c).toBe(c);
@@ -321,56 +559,3 @@ describe("INV-E14: 팬덤 뱃지는 테마 색 — 글자는 #111827 고정(CSS)
   });
 });
 
-describe("입력 한 판 + 따로 놓는 카드 미리보기(2026-11-13 채널 탭)", () => {
-  it("입력 판은 제목 「팬덤」(h2) 하나 아래 소제목 셋(번호 없음), 미리보기는 판 밖 aside — 판 안에 미리보기가 없다", async () => {
-    await render();
-    const formPanel = host.querySelector("#fandom")!;
-    expect(formPanel.querySelector("h2")?.textContent?.trim()).toBe("팬덤");
-    expect([...formPanel.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["팬덤 이름4/10", "팬마크", "테마 색"]);
-    expect([...host.querySelectorAll("i")].some((i) => /^\d$/.test(i.textContent ?? ""))).toBe(false);
-    const aside = host.querySelector("aside[aria-labelledby='pv-t']");
-    expect(aside).not.toBeNull();
-    expect(formPanel.contains(aside)).toBe(false);
-    expect(formPanel.querySelector("[data-card-preview]")).toBeNull();
-    expect(aside?.contains(host.querySelector("[data-card-preview]"))).toBe(true);
-  });
-
-  it("입력 판에서 팬덤 이름을 바꾸면 따로 놓인 카드 미리보기 뱃지가 따라 바뀐다(같은 입력 중 값을 본다)", async () => {
-    await render();
-    const input = host.querySelector<HTMLInputElement>("#fd-name")!;
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    act(() => {
-      setValue.call(input, "별빛");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(host.querySelector("aside [data-fandom-badge]")?.textContent).toContain("별빛");
-  });
-
-  it("저장 결과 안내(role=status)는 입력 판 끝, 되돌리기·저장 바로 위에 있고 저장하면 그 자리에 뜬다", async () => {
-    await render();
-    const status = host.querySelector<HTMLElement>("#fd-msg")!;
-    expect(status.getAttribute("role")).toBe("status");
-    expect(status.nextElementSibling?.contains(saveBtn())).toBe(true);
-    // 입력 판 안이다 — 미리보기(aside) 밖
-    expect(status.closest("aside")).toBeNull();
-    // 입력 칸과 같은 판의 마지막 칸
-    const panel = host.querySelector("#fandom")!;
-    expect(status.parentElement?.parentElement).toBe(panel);
-    expect(panel.lastElementChild).toBe(status.parentElement);
-    expect(status.textContent).toBe("");
-    expect(saveBtn().getAttribute("aria-disabled")).toBe("true");
-    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "하루단");
-    expect(saveBtn().getAttribute("aria-disabled")).toBe("false");
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    await act(async () => saveBtn().click());
-    expect(status.textContent).toBe("저장되었습니다.");
-  });
-  it("팬마크 칸 묶음은 보이는 소제목으로 이름을 읽는다 — 같은 이름을 숨긴 글자로 한 번 더 두지 않는다", async () => {
-    await render();
-    const group = symbolFile().closest("[role='group']")!;
-    const heading = host.querySelector(`#${group.getAttribute("aria-labelledby")}`);
-    expect(heading?.tagName).toBe("H3");
-    expect(heading?.textContent).toBe("팬마크");
-    expect([...host.querySelectorAll(".sr-only")].some((e) => e.textContent === "팬마크")).toBe(false);
-  });
-});

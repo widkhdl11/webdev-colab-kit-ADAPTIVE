@@ -127,7 +127,8 @@ export function ImageField({
         {busy ? "저장 중…" : pickLabel}
       </label>
       {hasImage && remove ? (
-        <button className="btn btn--line" type="button" aria-disabled={busy} onClick={() => void removeNow()}>
+        // 칸 안의 지우기는 밑줄 글자 버튼(design-prompt 1-3) — 올리기(선 버튼)와 무게를 나눈다
+        <button className="btn btn--text" type="button" aria-disabled={busy} onClick={() => void removeNow()}>
           {removeLabel}
         </button>
       ) : null}

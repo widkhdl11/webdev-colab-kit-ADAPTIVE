@@ -11,9 +11,9 @@ describe("옛 주소 308 넘김(next.config redirects)", () => {
     expect(redirectOf(rules, "/notices")).toBeNull();
   });
 
-  it("/creator/customize → 프로필 수정 꾸미기 탭의 링크 미리보기 이미지 구역(2026-12-03 채널 탭에서 옮김)", async () => {
+  it("/creator/customize → 프로필 수정 꾸미기 탭 맨 위(2026-12-06 v3 — 링크 미리보기 이미지 구역을 없앴다)", async () => {
     const rules = await nextConfig.redirects!();
-    expect(redirectOf(rules, "/creator/customize")).toEqual({ to: "/creator/profile?tab=look#preview-image", permanent: true });
+    expect(redirectOf(rules, "/creator/customize")).toEqual({ to: "/creator/profile?tab=look", permanent: true });
   });
 
   it("INV-GB22: 닫은 옛 역조공 보내기 /creator/revgifts/new → 선물함 만들기", async () => {

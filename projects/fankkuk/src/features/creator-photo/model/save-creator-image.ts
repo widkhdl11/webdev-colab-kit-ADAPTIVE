@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { PreviewPick } from "@/entities/creator/model/link-images";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { reencodePhoto, type Reencode } from "@/shared/lib/image/reencode-photo";
 import { NO_CREATOR, photoGate, removeOldFile, uploadVersioned, type PhotoDeps, type PhotoFailure, type PhotoWhat } from "./photo-slot";
@@ -28,11 +27,14 @@ const FILE_PREFIX: Record<CreatorImageKind, string> = { background: "bg-", symbo
 /** 사진 종류의 이름 — 거부 문구에 쓴다. */
 export const IMAGE_LABEL: Record<CreatorImageKind, PhotoWhat> = { background: "배경사진", symbol: "팬마크" };
 
-export type ImageResult = { ok: true; path: string | null; previewPick: PreviewPick } | PhotoFailure;
+/** DB 가 돌려주는 미리보기 고른 값(preview_pick) — 심볼을 떼면 DB 가 photo 로 되돌린다. 2026-12-06 부터 화면·미리보기는 읽지 않는다(creator-link INV-E10) */
+type StoredPreviewPick = "photo" | "symbol";
+
+export type ImageResult = { ok: true; path: string | null; previewPick: StoredPreviewPick } | PhotoFailure;
 
 const attachedSchema = z.array(z.object({ old_path: z.string().nullable(), preview_pick: z.enum(["photo", "symbol"]) })).length(1);
 
-function readAttached(data: unknown): { oldPath: string | null; previewPick: PreviewPick } {
+function readAttached(data: unknown): { oldPath: string | null; previewPick: StoredPreviewPick } {
   const [row] = attachedSchema.parse(data);
   return { oldPath: row!.old_path, previewPick: row!.preview_pick };
 }

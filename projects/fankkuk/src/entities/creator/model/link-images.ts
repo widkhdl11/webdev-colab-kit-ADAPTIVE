@@ -7,13 +7,11 @@ import { linkText } from "./creator-handle";
 /** 공개 화면이 아는 크리에이터 — 공개 이름·링크용 아이디·사진 경로·한 줄 소개만. */
 export type PublicCreatorLink = { id: string; name: string; handle: string | null; photoPath: string | null; intro: string };
 
-/** 링크 미리보기 이미지에 쓸 사진 — 프로필 사진 또는 팬덤 심볼(INV-E10). */
-export type PreviewPick = "photo" | "symbol";
+/** 프로필 수정 「꾸미기」에서 정한 공개 칸 — 배경사진·심볼 경로(INV-E7).
+ *  링크 미리보기 이미지는 늘 프로필 사진이라 고르기 칸이 없다(INV-E10, 2026-12-06 v3) — DB 에 남은 예전 고른 값(preview_pick)은 읽지 않는다. */
+export type PublicCreatorLook = { bgPath: string | null; symbolPath: string | null };
 
-/** 「내 팬꾹 꾸미기」에서 정한 공개 칸 — 배경사진·심볼 경로와 미리보기 고르기(INV-E7). */
-export type PublicCreatorLook = { bgPath: string | null; symbolPath: string | null; previewPick: PreviewPick };
-
-export const NO_LOOK: PublicCreatorLook = { bgPath: null, symbolPath: null, previewPick: "photo" };
+export const NO_LOOK: PublicCreatorLook = { bgPath: null, symbolPath: null };
 
 export const PHOTO_BUCKET = "creator-photos";
 
@@ -65,19 +63,14 @@ export function photoVersionOf(photoPath: string | null): number {
   return versionOf(photoPath, PHOTO_PATH);
 }
 
-/** 실제로 그릴 사진 — 심볼을 골랐어도 꼴이 맞는 심볼이 없으면 프로필 사진(INV-E10). */
-export function previewPickOf(look: PublicCreatorLook): PreviewPick {
-  return look.previewPick === "symbol" && symbolPathOrNull(look.symbolPath) ? "symbol" : "photo";
+/** 미리보기 이미지 판 값 — 늘 프로필 사진 판 번호(INV-E9·E10). 팬마크·배경사진은 미리보기에 없어 판 값에 들어가지 않는다. */
+export function previewImageVersion(c: Pick<PublicCreatorLink, "photoPath">): string {
+  return String(photoVersionOf(c.photoPath));
 }
 
-/** 미리보기 이미지 판 값 — 프로필 사진이면 사진 판 번호, 심볼이면 s+심볼 판 번호(INV-E9). */
-export function previewImageVersion(c: Pick<PublicCreatorLink, "photoPath">, look: PublicCreatorLook): string {
-  return previewPickOf(look) === "symbol" ? `s${versionOf(look.symbolPath, SYMBOL_PATH)}` : String(photoVersionOf(c.photoPath));
-}
-
-/** 미리보기 이미지 주소 — 고른 사진의 판이 바뀌면 v 가 바뀌어 SNS 가 새로 읽는다(INV-E9). */
-export function previewImagePath(c: Pick<PublicCreatorLink, "id" | "photoPath">, look: PublicCreatorLook = NO_LOOK): string {
-  return `/api/og/${c.id}?v=${previewImageVersion(c, look)}`;
+/** 미리보기 이미지 주소 — 프로필 사진의 판이 바뀌면 v 가 바뀌어 SNS 가 새로 읽는다(INV-E9). */
+export function previewImagePath(c: Pick<PublicCreatorLink, "id" | "photoPath">): string {
+  return `/api/og/${c.id}?v=${previewImageVersion(c)}`;
 }
 
 /**
@@ -90,15 +83,9 @@ export function isCurrentPreviewVersion(requested: string | null, current: strin
 
 export { nameInitial };
 
-/** 미리보기 이미지에 넘기는 값 — 공개 이름과 고른 사진 주소뿐(INV-E10). 고정 문구·로고는 그리는 쪽에 있다. */
-export function previewImageInput(
-  c: PublicCreatorLink,
-  look: PublicCreatorLook,
-  storageBase: string,
-): { name: string; imageUrl: string | null; pick: PreviewPick } {
-  const pick = previewPickOf(look);
-  const imageUrl = pick === "symbol" ? creatorSymbolUrl(storageBase, look.symbolPath) : creatorPhotoUrl(storageBase, c.photoPath);
-  return { name: c.name, imageUrl, pick };
+/** 미리보기 이미지에 넘기는 값 — 공개 이름과 프로필 사진 주소뿐(INV-E10, 사진이 없으면 null — 기본 그림). 고정 문구·로고는 그리는 쪽에 있다. */
+export function previewImageInput(c: PublicCreatorLink, storageBase: string): { name: string; imageUrl: string | null } {
+  return { name: c.name, imageUrl: creatorPhotoUrl(storageBase, c.photoPath) };
 }
 
 /** 공지 이미지 세 크기(INV-E10) — 정사각·스토리 세로·가로. */

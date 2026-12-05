@@ -127,7 +127,7 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
     // 2026-12-03 사용자: 묶음 이름 「내 팬꾹」 → 「설정」(「내 팬꾹」은 공개 페이지 이름 — 용어집 7절). 「내 팬꾹」 칸은 같은 날 묶음 밖 단독 칸으로(creatorAppMenu)
     label: "설정",
     items: [
-      // 「꾸미기」 메뉴는 2026-11-14 없앰 — 2026-12-03 부터 프로필 수정의 「꾸미기」 탭(링크 미리보기 이미지 등, 옛 주소 /creator/customize 도 그리로)·「채널」 탭(공지 이미지)
+      // 「꾸미기」 메뉴는 2026-11-14 없앰 — 2026-12-03 부터 프로필 수정의 「꾸미기」 탭(배경 사진·팬덤·태그 등, 옛 주소 /creator/customize 도 그리로 — 링크 미리보기 이미지 고르기는 2026-12-06 없앰)·「채널」 탭(공지 이미지)
       { href: CREATOR_PROFILE_EDIT, label: "프로필 수정", icon: "user-round" },
       // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로, 보안·회원 탈퇴가 여기로 옴)
       { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },

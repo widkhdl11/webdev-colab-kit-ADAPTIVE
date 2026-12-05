@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { readCreatorLinkExtras, readMyCreatorLook } from "@/entities/creator/api/creator-link-reads";
 import { NO_LOOK, previewImagePath } from "@/entities/creator/model/link-images";
 import { removeCreatorImage, saveCreatorImage } from "@/features/creator-photo/model/save-creator-image";
-import { savePreviewPick } from "@/features/creator-settings-save/model/save-creator-settings";
 import { loadCreatorLinkPage } from "@/widgets/creator-profile/api/load-creator-link";
 import { clearPhotos, linkClient, PHOTO_BUCKET_NAME, resetLink, verifyCreator } from "./creator-link-helpers";
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
@@ -135,7 +134,7 @@ describe("INV-E12·E9: 팬덤 심볼 — 권리 확인 체크 없이, 정사각 
 
   it("INV-E12: 심볼을 지우면 (옛) 체크 시각도 지우고, 미리보기 고르기는 프로필 사진으로 돌아간다 — 저장 함수가 그 값을 돌려준다", async () => {
     await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
-    expect(await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" })).toEqual({ ok: true });
+    expect((await (await linkClient(A.login)).rpc("set_my_preview_pick", { p_pick: "symbol" })).error).toBeNull();
     expect(await removeCreatorImage(admin(), "symbol")).toEqual({ ok: true, path: null, previewPick: "photo" });
     expect([col(A.creatorId, "symbol_path"), col(A.creatorId, "symbol_rights_at"), col(A.creatorId, "preview_pick")]).toEqual(["", "", "photo"]);
     expect(await storedNames(A.creatorId)).toEqual([]);
@@ -197,30 +196,28 @@ describe("INV-E1: 배경사진·심볼·미리보기 고르기는 본인만", ()
     const fan = await linkClient("byeolbit_fan");
     expect((await fan.rpc("set_my_preview_pick", { p_pick: "photo" })).error?.code).toBe("42501");
     expect((await anonClient().rpc("set_my_preview_pick", { p_pick: "photo" })).error).not.toBeNull();
-    expect(await savePreviewPick({ client: fan, viewer: { userId: SEED.fanId, role: "fan" } }, { pick: "photo" })).toMatchObject({ ok: false, status: 403 });
   });
 
   it("INV-E10 (실패경로): 심볼이 없으면 심볼을 고를 수 없다 — 정해진 두 값 밖도 거부", async () => {
     const me = await linkClient(A.login);
     expect((await me.rpc("set_my_preview_pick", { p_pick: "symbol" })).error?.code).toBe("P0096");
     expect((await me.rpc("set_my_preview_pick", { p_pick: "logo" })).error?.code).toBe("22023");
-    expect(await savePreviewPick({ client: me, viewer: asViewer(A) }, { pick: "symbol" })).toMatchObject({ ok: false, status: 400 });
     expect(col(A.creatorId, "preview_pick")).toBe("photo");
   });
 });
 
 describe("INV-E7: 공개 읽기는 공개 칸만", () => {
-  it("INV-E7: 공개 읽기 함수는 배경사진·심볼 경로·미리보기 고르기를 더해 돌려준다 — 체크 시각·판 번호는 없다", async () => {
+  it("INV-E7·INV-E10 S10b: 공개 읽기 함수는 배경사진·심볼 경로를 더해 돌려준다 — 체크 시각·판 번호는 없고, 앱은 남은 고른 값(preview_pick)을 읽지 않는다", async () => {
     await saveCreatorImage(admin(), "background", blob(await photoWithGps()));
     await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
-    await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" });
+    expect((await (await linkClient(A.login)).rpc("set_my_preview_pick", { p_pick: "symbol" })).error).toBeNull();
     const raw = await anonClient().rpc("creator_link_extras", { p_creator_id: A.creatorId });
     expect(raw.error).toBeNull();
     const row = (raw.data as Record<string, unknown>[])[0]!;
     expect(Object.keys(row).sort()).toEqual(["bg_path", "channel_key", "channel_url", "fan_name", "platform", "preview_pick", "symbol_path", "verified_on"]);
     expect(JSON.stringify(row)).not.toMatch(/rights/);
     const extras = await readCreatorLinkExtras(anonClient(), A.creatorId);
-    expect(extras.look).toEqual({ bgPath: `${A.creatorId}/bg-1.webp`, symbolPath: `${A.creatorId}/sym-1.webp`, previewPick: "symbol" });
+    expect(extras.look).toEqual({ bgPath: `${A.creatorId}/bg-1.webp`, symbolPath: `${A.creatorId}/sym-1.webp` });
   });
 
   it("INV-E7 (실패경로): 이용 정지된 크리에이터는 배경사진·심볼도 읽히지 않는다", async () => {
@@ -240,7 +237,7 @@ describe("INV-E7: 공개 읽기는 공개 칸만", () => {
 
   it("INV-E1: 본인 꾸미기 읽기는 로그인한 크리에이터 본인 것만 — 팬·로그인 안 함은 읽지 못한다", async () => {
     await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
-    expect(await readMyCreatorLook(await linkClient(A.login))).toEqual({ bgPath: null, symbolPath: `${A.creatorId}/sym-1.webp`, previewPick: "photo" });
+    expect(await readMyCreatorLook(await linkClient(A.login))).toEqual({ bgPath: null, symbolPath: `${A.creatorId}/sym-1.webp` });
     expect(await readMyCreatorLook(await linkClient(B.login))).toEqual(NO_LOOK);
     expect(await readMyCreatorLook(await linkClient("byeolbit_fan"))).toBeNull();
     expect((await anonClient().rpc("my_creator_look")).error).not.toBeNull();
@@ -248,18 +245,16 @@ describe("INV-E7: 공개 읽기는 공개 칸만", () => {
 });
 
 describe("INV-E9·E10: 링크 페이지와 미리보기 주소", () => {
-  it("INV-E9: 심볼을 고르면 미리보기 주소의 판이 심볼 판으로, 심볼을 바꾸면 다시 바뀐다", async () => {
+  it("INV-E9·INV-E10 S10b: 미리보기 주소의 판은 프로필 사진 판뿐 — 팬마크를 올리거나 예전 고른 값(팬마크)이 남아 있어도 바뀌지 않는다", async () => {
     const pathOf = async () => {
       const page = await loadCreatorLinkPage({ client: anonClient(), viewer: null, creatorId: A.creatorId, photoBase: "http://photo.test" });
-      return previewImagePath(page!.props.creator, page!.props.look);
+      return previewImagePath(page!.props.creator);
     };
     expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=0`);
     await saveCreatorImage(admin(), "symbol", blob(await photoWithGps()));
-    expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=0`);
-    await savePreviewPick({ client: await linkClient(A.login), viewer: asViewer(A) }, { pick: "symbol" });
-    expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=s1`);
+    expect((await (await linkClient(A.login)).rpc("set_my_preview_pick", { p_pick: "symbol" })).error).toBeNull();
     await saveCreatorImage(admin(), "symbol", blob(await photoWithGps(800, 800, "#88e")));
-    expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=s2`);
+    expect(await pathOf()).toBe(`/api/og/${A.creatorId}?v=0`);
   });
 
   it("INV-E7: 링크 페이지 데이터의 배경사진은 공개 저장소 주소, 없으면 null", async () => {

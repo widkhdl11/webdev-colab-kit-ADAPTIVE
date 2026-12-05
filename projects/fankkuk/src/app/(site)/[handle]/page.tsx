@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { readCreatorCards } from "@/entities/creator/api/creator-reads";
-import { readCreatorLinkExtras, readWithdrawnCreator, resolveCreatorHandle } from "@/entities/creator/api/creator-link-reads";
+import { readWithdrawnCreator, resolveCreatorHandle } from "@/entities/creator/api/creator-link-reads";
 import { linkRouteOf } from "@/entities/creator/model/creator-handle";
 import { createPublicReadSupabase, readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { loadCreatorLinkPage } from "@/widgets/creator-profile/api/load-creator-link";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (route.kind === "not_found" && (await withdrawnHandle(handle))) return { title: { absolute: `${WITHDRAWN_CREATOR_TITLE} — 팬꾹` }, robots: { index: false } };
   if (route.kind !== "show") return {};
   const creator = await publicCreator(route.creatorId);
-  return creator ? creatorLinkMetadata(creator, (await readCreatorLinkExtras(createPublicReadSupabase(), creator.id)).look) : {};
+  return creator ? creatorLinkMetadata(creator) : {};
 }
 
 export default async function Page({ params }: Props) {

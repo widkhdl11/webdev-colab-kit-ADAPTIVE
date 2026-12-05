@@ -27,9 +27,6 @@
 .annList { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .annRow { display: grid; grid-template-columns: minmax(0, 240px) auto auto; justify-content: start; gap: var(--space-2); align-items: center; }
 .annRow .mdRow { grid-template-columns: repeat(2, minmax(104px, max-content)); }
-/* 저장 줄 왼쪽 결과 안내 묶음 — 비었으면 흐름에서 빠진다(알림 자리는 남는다) */
-.barMsgs { display: grid; gap: var(--space-2); min-width: 0; }
-.barMsgs:not(:has(:not(:empty))) { position: absolute; }
 
 @media (max-width: 767px) {
   .handle { max-width: none; flex-basis: 100%; }
@@ -39,5 +36,4 @@
   .mdRow, .annRow .mdRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .annRow { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; }
   .annRow > .mdRow { grid-column: 1 / -1; grid-row: 2; }
-  .barMsgs { flex: 1 0 100%; }
 }

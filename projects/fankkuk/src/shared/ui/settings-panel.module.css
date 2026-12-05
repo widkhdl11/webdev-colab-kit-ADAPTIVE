@@ -28,9 +28,13 @@
 .hint { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
 .count { color: var(--sub); font-size: var(--fs-small); font-weight: 400; font-variant-numeric: tabular-nums; }
 
-/* 저장 줄 — 글 칸 판(「저장」으로 보내는 판)의 맨 아래에만 있는 회색 띠. 고르는 즉시 저장하는 판(사진)에는 없다.
-   결과 안내는 띠 왼쪽(버튼이 오르내리지 않는다), 버튼은 오른쪽 「보조 → 주」(design-prompt 1-4·2-21·2-22) */
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-4) var(--space-8); border-top: 1px solid var(--line-on-white); border-radius: 0 0 var(--r-card) var(--r-card); background: var(--surface); }
+/* 저장 줄(SaveBar) — 바꾼 것이 있을 때만 보이는 회색 둥근 상자, 버튼은 오른쪽 「보조 → 주」(design-prompt 1-4·2-21의 4)·2-22).
+   2026-12-06 ui 리뷰: 계정 설정 저장 줄(design-rules 50절, creator-settings.module.css .bar)과 같은 모양 — --gray-100 면 · 반경 --r-btn · 안쪽 16/24 · 오른쪽 정렬.
+   같은 형태끼리 하나로(2-22). 판 칸과 같은 좌우 여백(32, 휴대폰 24) 안에 놓여 둥근 바탕 모서리에 닿지 않는다.
+   화면 아래에 붙어 따라온다(2-21의 4) 「하단 고정 바」) — 긴 탭에서도 위에서 바꾼 뒤 바로 저장한다. 아래 여백에 기기 안전 영역을 더한다(8-13).
+   오류 안내는 상자 왼쪽(버튼이 오르내리지 않는다) */
+.bar { position: sticky; bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-4); margin: var(--space-2) var(--space-8) var(--space-4); padding: var(--space-4) var(--space-6); border-radius: var(--r-btn); background: var(--gray-100); }
+.bar > .msg { flex: 1 1 240px; }
 .barBtns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 /* 결과 안내 — 완료 ✓ · 오류 ! 원(색만으로 알리지 않는다, 41절). 비었을 때는 흐름에서 빠지고 알림 자리(role=status)는 남는다 */
 .msg { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; overflow-wrap: anywhere; }
@@ -44,20 +48,49 @@
 /* 바뀐 값이 없을 때의 「저장」 — 비활성 모양만(누르면 지금처럼 보낸다. 동작은 그대로 두고 모양만 시안대로) */
 .idle:global(.btn), .idle:global(.btn):hover, .idle:global(.btn):active { background: var(--disabled); box-shadow: none; color: var(--disabled-ink); }
 
+/* 탭마다 바탕 한 장(2026-12-06 프로필 수정 v3, 시안 profile-edit-20261205-v3 .pane·.grp, design-prompt 6-5·9-5) — 판(.panel)을 카드마다 따로 두지 않고
+   한 장 안에 묶음으로 쌓는다. 묶음(판 h2 제목 + 칸) 사이는 1px 줄, 묶음 안 칸 사이에는 줄 없이 간격만(8-19 「구분선 전에 간격」). */
+.pane { min-width: 0; margin: 0; border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
+.pane > .panel { border-radius: 0; background: none; box-shadow: none; }
+.pane > .panel + .panel { border-top: 1px solid var(--line-on-white); }
+.pane .sec { padding-block: var(--space-2); }
+.pane .sec + .sec { border-top: 0; }
+.pane > .panel { padding-bottom: var(--space-4); }
+.pane > .panel > .sec:last-child, .pane > .panel > form > .sec:last-of-type { padding-bottom: var(--space-2); }
+.pane > .panel > .title + * { padding-top: var(--space-4); }
+
+/* 접힌 줄(9-5의 2)·9-8, 시안 .sum) — 항목 이름 · 지금 값 · 밑줄 글자 버튼(변경·추가·업로드·인증하기, 열리면 「닫기」, 1-3).
+   지금 값은 접지 않는다 — 접힌 줄에도 늘 보인다. 펼친 칸은 줄 바로 아래, 묶음 안 간격(8) */
+.fold { min-width: 0; }
+.sum { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); min-height: var(--hit); }
+.sum.nameless { grid-template-columns: minmax(0, 1fr) auto; }
+.sumName { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; }
+.sumVal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.5; overflow-wrap: anywhere; }
+.sum > :global(.btn) { justify-self: end; }
+.foldBody { display: grid; gap: var(--space-2); min-width: 0; padding-top: var(--space-2); }
+.foldBody > * { min-width: 0; }
+/* 저장한 뒤 남는 결과 한 줄(9-5의 4) — 다음 변경 전까지. 비었으면 흐름에서 빠진다(알림 자리는 남는다) */
+.saved { padding: 0 var(--space-8) var(--space-4); }
+.saved:empty { padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* 펼친 내용은 짧게 나타난다(12-7 — 0.25초, 위 4px 에서). 처음 열 때(주소의 #칸으로 펼친 채 열기)는 움직이지 않게 data-anim 이 붙은 때만 */
+  .foldBody[data-anim] { animation: fold-in 0.25s var(--ease-out); }
+}
+@keyframes fold-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
 @media (max-width: 767px) {
   .title { padding: var(--space-6) var(--space-6) 0; }
   .body { padding: var(--space-6); }
   .sec { padding: var(--space-6); }
   .panel > .sec:last-child { padding-bottom: var(--space-6); }
-  /* 휴대폰 저장 줄은 판 아래 끝에 붙어 따라온다(sticky) — 결과 안내 한 줄 · 버튼 묶음.
-     폼의 휴대폰 배치(design-prompt 2-21 2)·8-1): 주 버튼(저장)은 폭 전체로 위, 보조(취소·되돌리기)는 그 아래 글자 버튼.
+  .pane .sec { padding-block: var(--space-2); }
+  .saved { padding: 0 var(--space-6) var(--space-4); }
+  .sum { grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) auto; gap: var(--space-2); }
+  /* 휴대폰 저장 줄 — 오류 안내 한 줄 · 버튼 묶음.
+     폼의 휴대폰 배치(design-prompt 2-21 2)·8-1): 주 버튼(저장)은 폭 전체로 위, 보조(되돌리기 — 밑줄 글자 버튼)는 그 아래.
      마크업 순서는 PC 의 「보조 → 주」 그대로 두고 세로로 뒤집는다 */
-  .bar { position: sticky; bottom: 0; z-index: 4; padding: var(--space-3) var(--space-6); }
+  .bar { margin-inline: var(--space-6); padding: var(--space-4) var(--space-6); }
   .bar > .msg { flex: 1 0 100%; }
-  .barBtns { flex: 1 0 100%; flex-direction: column-reverse; flex-wrap: nowrap; gap: var(--space-1); margin-left: 0; }
+  .barBtns { flex: 1 0 100%; flex-direction: column-reverse; flex-wrap: nowrap; gap: var(--space-2); margin-left: 0; }
   .barBtns > :global(.btn) { width: 100%; }
-  /* 보조 선 버튼 → 글자 버튼 모양(전역 .btn--text 와 같은 값). 누르는 칸 높이는 44(8-12).
-     화면마다 선 버튼을 짙은 선으로 덮는 규칙(.col.col · .root.root · .form.form — 셋 다 클래스 3개)보다 강해야 해서 클래스 4개 */
-  .bar .barBtns.barBtns > :global(.btn--line) { min-height: var(--hit); background: none; box-shadow: none; color: var(--text-btn-ink); font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } /* 밑줄 — design-prompt 1-3 기준 다) */
-  .bar .barBtns.barBtns > :global(.btn--line):is(:hover, :active) { background: var(--gray-100); color: var(--text-btn-ink-hover); }
 }

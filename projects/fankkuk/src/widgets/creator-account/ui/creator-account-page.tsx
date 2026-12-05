@@ -4,10 +4,7 @@ import { currentHashId } from "@/shared/lib/navigation/hash-id";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import type {
-  MyVerification,
-  MyVerificationState,
-} from "@/entities/creator/model/creator-verification";
+import { myVerificationPanel, type MyVerification, type MyVerificationState, type PanelStage } from "@/entities/creator/model/creator-verification";
 import { MustDeliverNotice } from "@/entities/notification/ui/must-deliver-notice";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import {
@@ -16,11 +13,13 @@ import {
   movedCreatorSectionHref,
 } from "@/entities/session/model/home-path";
 import { sendCreatorNotify } from "@/features/creator-settings-save/api/send-creator-settings";
-import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
+import { VerificationPanel, VerificationStageTag } from "@/features/creator-verify/ui/verification-panel";
 import { WithdrawSelfPanel } from "@/features/account-withdraw-self/ui/withdraw-self-panel";
 import { PasswordChangePanel } from "@/features/password-change/ui/password-change-panel";
 import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
+import { useHashOpen } from "@/shared/lib/navigation/use-hash-open";
+import { FoldRow } from "@/shared/ui/fold-row";
 import panel from "@/shared/ui/settings-panel.module.css";
 import s from "./creator-account.module.css";
 
@@ -149,38 +148,46 @@ export type CreatorVerificationProps = {
   loginId?: string | null;
 };
 
-/** 본인 채널 인증 한 줄 — 줄과 펼친 본문을 부품이 함께 그린다. 프로필 수정 「채널」 탭 */
+/** 본인 채널 인증 — 프로필 수정 「채널」 탭의 한 묶음.
+ *  2026-12-06 v3(UX 명세 creator-profile 「2026-12-05 바뀌는 것 — v3」, 시안 profile-edit-20261205-v3 #g-verify): 묶음 제목 아래 접힌 줄 하나 —
+ *  지금 상태 뱃지 · 「인증하기」(할 일이 남은 상태: 인증 전 · 링크 없음 · 반려) 또는 「보기」. 펼치면 지금 안내(VerificationPanel)를 그대로 — 안쪽은 고치지 않고 제목 · 뱃지 줄만 뺀다(nameless).
+ *  주소가 #verify 면 펼친 채 연다(옛 안내 링크). 채널이 없으면(signup INV-U21) 접지 않고 「내 팬꾹 만들기」 한 줄 */
+const ACT_STAGES: ReadonlySet<PanelStage> = new Set(["idle", "link_needed", "rejected"]);
+
 export function CreatorChannelOwnerRow({ verification }: { verification: CreatorVerificationProps }) {
   const id = useId();
+  const [open, setOpen] = useHashOpen(["verify"]);
+  const [animate, setAnimate] = useState(false);
+  const { state, rows } = verification;
+  const stage = myVerificationPanel(state, rows).stage;
   return (
-    // 이름(h2)은 채널 유무에 따라 이 줄 또는 VerificationPanel 이 그린다 — 어느 쪽이든 같은 id 라 판이 그 제목으로 이름을 읽는다
-    <section className={`${s.wrap} ${panel.panel}`} aria-labelledby={`${id}-h`} data-ca-group="channel">
-      {/* 본인 채널 인증 — 줄과 펼친 본문을 부품이 함께 그린다(시안 channel-link-verify-20261102 #acct-verified·#acct-recheck, design-rules 42절) */}
-      {/* 줄 이름 「본인 채널 인증」이 곧 판 제목(h2) — 제목을 두 번 두지 않는다 */}
-      <div className={`${s.item} ${s.inPanel}`} id="verify">
-        {verification.state.name === null ? (
+    <section className={`${s.wrap} ${panel.panel}`} id="verify" aria-labelledby={`${id}-h`} data-ca-group="channel">
+      <h2 className={panel.title} id={`${id}-h`}>
+        본인 채널 인증
+      </h2>
+      <div className={panel.sec}>
+        {state.name === null ? (
           // signup INV-U21: 채널이 없으면 ①②(팬꾹 링크·채널 주소)를 보이지 않고 채널 만들기로 보낸다(UX 명세 「가입 밖에서 바뀌는 것」)
           <div className={s.row}>
-            <div className={s.txt}>
-              <h2 className={panel.titleText} id={`${id}-h`}>
-                본인 채널 인증
-              </h2>
-              <span className={s.v}>내 팬꾹 만들기 전</span>
-            </div>
+            <span className={s.v}>내 팬꾹 만들기 전</span>
             <Link className="btn btn--line btn--sm" href={CREATOR_CHANNEL_CREATE_PATH}>
               내 팬꾹 만들기
             </Link>
           </div>
         ) : (
-          <VerificationPanel
-            variant="account"
-            state={verification.state}
-            rows={verification.rows}
-            loginId={verification.loginId ?? null}
-            titleAs="h2"
-            titleClassName={panel.titleText}
-            titleId={`${id}-h`}
-          />
+          <FoldRow
+            id="verify"
+            value={<VerificationStageTag state={state} rows={rows} />}
+            action={ACT_STAGES.has(stage) ? "인증하기" : "보기"}
+            open={open}
+            animate={animate}
+            onToggle={() => {
+              setAnimate(true);
+              setOpen(!open);
+            }}
+          >
+            <VerificationPanel variant="account" state={state} rows={rows} loginId={verification.loginId ?? null} nameless />
+          </FoldRow>
         )}
       </div>
     </section>

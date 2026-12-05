@@ -28,7 +28,7 @@ export const CREATOR_ACCOUNT = "/creator/account";
 /**
  * 크리에이터 프로필 수정의 세 탭(2026-11-13 재분류 — UX 명세 creator-profile, 같은 날 「계정」 탭을 없앰 · 2026-12-03 꾸미기 탭 더함). 탭은 주소의 ?tab= 로 싣는다 —
  * 없거나 모르는 값(옛 ?tab=account 포함)이면 프로필 탭. 다른 화면의 안내 링크(팬마크·링크 주소 등)가 원하는 탭을 바로 연다.
- * 2026-12-03 「꾸미기」(look) 탭을 더해 세 탭 — 채널 탭에 섞여 있던 팬꾹 안 꾸미기(배경 사진·태그·팬덤·링크 미리보기 이미지)를 옮겼다
+ * 2026-12-03 「꾸미기」(look) 탭을 더해 세 탭 — 채널 탭에 섞여 있던 팬꾹 안 꾸미기(배경 사진·태그·팬덤·링크 미리보기 이미지 — 이것은 2026-12-06 v3 에서 없앰)를 옮겼다
  * (UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1). 채널 탭은 팬꾹 링크 → 본인 채널 인증 → 공지 이미지.
  */
 export const CREATOR_PROFILE_TABS = ["profile", "look", "channel"] as const;
@@ -64,12 +64,16 @@ export function movedCreatorSectionHref(path: string, sectionId: string): string
 }
 
 /** 2026-12-03 채널 탭에서 꾸미기 탭으로 옮긴 칸 — 옛 안내 링크·북마크(?tab=channel#fandom 등)가 빈 자리로 열리지 않게 */
-const MOVED_TO_LOOK: ReadonlySet<string> = new Set(["fandom", "preview-image"]);
+const MOVED_TO_LOOK: ReadonlySet<string> = new Set(["fandom"]);
+/** 꾸미기 탭으로 옮겼다가 없앤 칸(링크 미리보기 이미지 — 2026-12-06 v3) — 갈 칸이 없어 꾸미기 탭 맨 위로 */
+const REMOVED_FROM_LOOK: ReadonlySet<string> = new Set(["preview-image"]);
 
 /**
  * 프로필 수정의 지금 탭과 주소 끝 #칸 → 그 칸이 다른 탭으로 옮겨졌으면 그 탭 주소(#칸 포함), 아니면 null.
  * #칸은 서버가 받지 못해 화면이 그려진 뒤 이 함수로 판단한다.
  */
 export function movedProfileTabSectionHref(tab: CreatorProfileTab, sectionId: string): string | null {
-  return tab === "channel" && MOVED_TO_LOOK.has(sectionId) ? `${creatorProfileTabHref("look")}#${sectionId}` : null;
+  if (tab !== "channel") return null;
+  if (MOVED_TO_LOOK.has(sectionId)) return `${creatorProfileTabHref("look")}#${sectionId}`;
+  return REMOVED_FROM_LOOK.has(sectionId) ? creatorProfileTabHref("look") : null;
 }

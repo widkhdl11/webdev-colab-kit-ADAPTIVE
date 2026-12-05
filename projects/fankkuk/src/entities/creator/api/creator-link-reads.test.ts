@@ -67,19 +67,17 @@ describe("readCreatorLinkExtras — 확인된 채널 거르기", () => {
   });
 });
 
-describe("readCreatorLinkExtras — 배경사진·팬덤 심볼·미리보기 고르기 (creator-link INV-E7·E10)", () => {
+describe("readCreatorLinkExtras — 배경사진·팬덤 심볼 (creator-link INV-E7·E10)", () => {
   const lookOf = async (patch: Partial<ExtrasRow>) => (await readCreatorLinkExtras(fakeClient([{ ...okRow, ...patch }]), CREATOR_ID)).look;
 
-  it("INV-E7: 저장소 경로 꼴이 맞는 배경사진·심볼만 넘긴다", async () => {
+  it("INV-E7·INV-E10 S10b: 저장소 경로 꼴이 맞는 배경사진·심볼만 넘긴다 — DB 에 남은 미리보기 고른 값(preview_pick)은 읽지 않는다", async () => {
     expect(await lookOf({ bg_path: `${CREATOR_ID}/bg-2.webp`, symbol_path: `${CREATOR_ID}/sym-1.webp`, preview_pick: "symbol" })).toEqual({
       bgPath: `${CREATOR_ID}/bg-2.webp`,
       symbolPath: `${CREATOR_ID}/sym-1.webp`,
-      previewPick: "symbol",
     });
   });
 
-  it("INV-E7 (실패경로): 꼴이 틀린 경로·모르는 고르기 값은 없는 것으로 — 심볼이 없으면 고르기는 프로필 사진", async () => {
-    expect(await lookOf({ bg_path: "../x.webp", symbol_path: `${CREATOR_ID}/1.webp`, preview_pick: "symbol" })).toEqual({ bgPath: null, symbolPath: null, previewPick: "photo" });
-    expect(await lookOf({ preview_pick: "logo" })).toEqual({ bgPath: null, symbolPath: null, previewPick: "photo" });
+  it("INV-E7 (실패경로): 꼴이 틀린 경로는 없는 것으로", async () => {
+    expect(await lookOf({ bg_path: "../x.webp", symbol_path: `${CREATOR_ID}/1.webp`, preview_pick: "symbol" })).toEqual({ bgPath: null, symbolPath: null });
   });
 });

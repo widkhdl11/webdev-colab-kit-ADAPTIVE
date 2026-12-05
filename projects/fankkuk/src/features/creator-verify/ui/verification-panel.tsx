@@ -50,6 +50,8 @@ type Props = {
   titleClassName?: string;
   /** 판 제목 h2 의 id — 바깥 판(section)이 aria-labelledby 로 이름을 읽는다 */
   titleId?: string;
+  /** account 줄의 이름 · 상태 뱃지 줄을 그리지 않는다 — 바깥 접힌 줄이 제목과 지금 상태를 이미 보일 때(2026-12-06 프로필 수정 v3 채널 탭) */
+  nameless?: boolean;
 };
 
 const TAG_CLASS: Record<PanelTagTone, string> = {
@@ -64,6 +66,11 @@ const TAG_CLASS: Record<PanelTagTone, string> = {
 function StageTag({ panel, dot }: { panel: MyVerificationPanel; dot?: boolean }) {
   const tag = PANEL_STAGE_TAG[panel.stage];
   return <span className={`${s.tag} ${TAG_CLASS[tag.tone]} ${dot ? s["tag-dot"] : ""}`}>{tag.label}</span>;
+}
+
+/** 지금 상태 뱃지 하나 — 판 밖(접힌 줄의 지금 값)에서 같은 모양으로 보일 때 */
+export function VerificationStageTag({ state, rows }: { state: MyVerificationState; rows: readonly MyVerification[] }) {
+  return <StageTag panel={myVerificationPanel(state, rows)} dot />;
 }
 
 function CheckIcon() {
@@ -140,7 +147,7 @@ const EXAMPLE_IMG = "/img/channel-link-example.webp";
 const EXAMPLE_ALT = "채널 소개 또는 정보의 링크 중 한 곳에 팬꾹 링크를 등록한 예시";
 const WAITING_VERIFY = "운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.";
 
-export function VerificationPanel({ variant, state, rows, loginId, titleAs, titleClassName, titleId }: Props) {
+export function VerificationPanel({ variant, state, rows, loginId, titleAs, titleClassName, titleId, nameless = false }: Props) {
   const router = useRouter();
   const ids = useId();
   const panel = myVerificationPanel(state, rows);
@@ -367,6 +374,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       <div className={s.row}>
         {/* 이름이 판 제목(h2)이면 감싸는 칸은 p 가 될 수 없다 — div */}
         <Txt className={s.txt}>
+          {nameless ? null : (
           <Kl className={s.kl}>
             {titleAs === "h2" ? (
               <h2 className={titleClassName} id={titleId ?? `${ids}-h`}>
@@ -379,6 +387,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             )}
             <StageTag panel={panel} dot />
           </Kl>
+          )}
           {verified ? (
             <>
               <span className={`${s.v} ${s.strong}`}>

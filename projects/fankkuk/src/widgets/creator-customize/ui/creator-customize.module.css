@@ -1,60 +1,33 @@
-/* 판 칸(.sec)이 묶음 사이 8 을 주므로 여기서는 바깥 여백을 더하지 않는다(2026-11-14 ui 리뷰). 결과 줄은 공용 panel.msg.
-   링크 미리보기 이미지 · 공지 이미지 다운로드 — 2026-11-14 꾸미기 화면을 없애고 프로필 수정 「채널」 탭으로 옮김(customize-sections.tsx).
-   판 겉모양(흰 카드 · 제목 · 칸)은 공용 settings-panel, 여기는 판 안쪽만. 값은 옛 시안 pilot-2026-10-22/customize.html(.cz-*) 그대로.
-   공통 부품(.btn·.err)은 base.css */
+/* 공지 이미지 다운로드 — 프로필 수정 「채널」 탭(customize-sections.tsx · notice-sizes.tsx).
+   판 겉모양(제목 · 칸 · 바탕 한 장)은 공용 settings-panel, 여기는 판 안쪽만. 2026-12-06 v3 시안 profile-edit-20261205-v3(.vr · .size-fold · .notice-row · .stage) 배치,
+   값은 토큰. 공통 부품(.btn · .field)은 base.css */
 .root { min-width: 0; }
 
 .k { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
 .sub { margin: 0; color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: var(--lh-caption); overflow-wrap: anywhere; }
 
-/* 미리보기 이미지 고르기 — 라디오 둘(시안 .cz-opts·.cz-opt). 짙은 선, 고른 칸은 하늘 면 + 짙은 선 2px(37절 유형 선택과 같음, design-rules 41절) */
-.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.pickOpt { display: flex; gap: var(--space-3); align-items: center; min-height: 56px; padding: var(--space-2) var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); font-weight: var(--fw-btn); cursor: pointer; }
-.pickOpt:has(input:checked) { background: var(--primary-50); box-shadow: inset 0 0 0 2px var(--gray-900); }
-.pickOpt:has(input:disabled) { background: var(--gray-50); color: var(--gray-600); box-shadow: inset 0 0 0 1px var(--gray-300); cursor: not-allowed; }
-.pickOpt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pickOpt input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--brand-line); }
-.pickHint { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--gray-600); }
-
-/* 링크 공유 카드 — 라디오 바로 아래, 폭 최대 360(시안 .cz-cap·.cz-share) */
-.share { margin-top: var(--space-2); } /* 판 칸 간격 8 + 8 = 결과 줄·라디오와 16 떨어진다 */
-.cap { margin: 0 0 var(--space-2); color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
-.shCard { max-width: 360px; overflow: hidden; border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair), var(--card-shadow); } /* 흰 카드(41절) */
-.shImg { display: grid; place-items: center; height: 120px; background: var(--primary-50); }
-.shAvatar { display: grid; place-items: center; overflow: hidden; width: 72px; height: 72px; border-radius: var(--r-pill); background: var(--white); box-shadow: 0 0 0 8px var(--white); color: var(--brand-ink); font-size: var(--fs-card); font-weight: var(--fw-btn); }
-.shAvatar img, .shSym { display: block; width: 72px; height: 72px; object-fit: cover; }
-.shSym { border-radius: var(--r-btn); box-shadow: 0 0 0 8px var(--white); }
-.shTitle { margin: 0; padding: var(--space-3) var(--space-4); font-size: var(--fs-small); font-weight: var(--fw-btn); overflow-wrap: anywhere; }
-
-/* 공지 이미지 받기 — 못 받을 때 안내 한 줄(시안 .cz-lock), 「설정」은 글 속 링크 · 누를 높이 44 */
+/* 못 받을 때 안내 한 줄 — 글 속 링크 · 누를 높이 44 */
 .lock { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: var(--lh-caption); }
-.lock a, .pickHint a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; }
+.lock a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--ink); font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; }
 
-/* 세 크기 줄 — 썸네일 · 이름과 크기 · 버튼 줄 오른쪽 끝(시안 .cz-sizes) */
-.sizes { margin: 0; padding: 0; list-style: none; }
-.sizes li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); min-height: 72px; padding: var(--space-2) 0; }
-.sizes li + li { border-top: 1px solid var(--line-on-white); }
-.szThumb { display: grid; flex: none; place-items: center; width: 48px; height: 48px; }
-.mini { display: block; border: 1px solid var(--tint-line); border-radius: var(--r-mark); background: var(--primary-50); } /* 하늘 면 칸의 경계는 --tint-line(41절) */
-.szText { display: flex; flex: 1 1 160px; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.szBtns { display: flex; flex: none; gap: var(--space-2); }
+/* 크기 고르기 — 이름 칸 96(접힌 줄 .sum 의 이름 칸과 같은 기둥) · 고르기 칸 최대 320 */
+.notice { display: grid; gap: var(--space-4); min-width: 0; }
+.sizeRow { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 320px); align-items: center; gap: var(--space-4); }
+.sizeSel { max-width: 320px; }
+
+/* 고른 크기의 그림 하나(무대 176 정사각 · 회색 면 안에 비율대로) + 오른쪽 아래 안내 · 버튼 */
+.noticeRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); }
+.stage { display: grid; flex: none; place-items: center; width: 176px; height: 176px; padding: var(--space-4); border-radius: var(--r-btn); background: var(--surface); }
+.stage img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: var(--r-mark); box-shadow: inset 0 0 0 1px var(--tint-line), var(--hair); object-fit: contain; }
+.noticeSide { display: grid; flex: 1 1 200px; gap: var(--space-3); min-width: 0; }
+.szBtns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* 선 버튼 짙은 선 --gray-500(이 화면 범위에서만 — 공용 .btn--line 은 그대로, 41절) */
 .root.root :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
 
-/* 휴대폰 — 라디오 한 줄에 하나, 공유 카드 그림 72, 버튼은 줄 아래 꽉 차게 */
+/* 휴대폰 — 이름은 고르기 칸 위로, 버튼은 줄 아래 꽉 차게 */
 @media (max-width: 767px) {
-  .picks { grid-template-columns: minmax(0, 1fr); }
-  .shImg { height: 72px; }
-  .shAvatar, .shAvatar img, .shSym { width: 48px; height: 48px; }
-  .shAvatar, .shSym { box-shadow: 0 0 0 4px var(--white); }
-  .szBtns { width: 100%; }
+  .sizeRow { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .sizeSel { max-width: none; }
   .szBtns > :global(.btn) { flex: 1; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pickOpt { transition: background 0.15s, transform var(--dur-press) var(--ease-out); }
-}
-/* 2026-11-22 누름 반응(design-prompt 12-1·12-9, tokens.md 「누름」) — 프로필 사진 고르는 칸은 누르는 동안 98%. 고를 수 없는 칸(비활성 input)은 뺀다.
-   움직임 줄이기면 같은 선택자로 끈다 */
-.pickOpt:not(:has(input:disabled)):active { transform: scale(0.98); }
-@media (prefers-reduced-motion: reduce) { .pickOpt:not(:has(input:disabled)):active { transform: none; } }

@@ -11,12 +11,12 @@ import { creatorBackgroundUrl, creatorPhotoUrl, creatorSymbolUrl } from "@/entit
 import { CREATOR_PROFILE_EDIT, creatorProfileTabHref, FAN_HOME, parseCreatorProfileTab } from "@/entities/session/model/home-path";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { CreatorChannelOwnerRow } from "@/widgets/creator-account/ui/creator-account-page";
-import { NoticeSection, PreviewPickSection } from "@/widgets/creator-customize/ui/customize-sections";
+import { NoticeSection } from "@/widgets/creator-customize/ui/customize-sections";
 import { siteOrigin } from "@/shared/config/site-origin";
 import { showsLinkSection } from "@/widgets/creator-profile-edit/model/channel-tab";
 import { CreatorProfileEditPage } from "@/widgets/creator-profile-edit/ui/creator-profile-edit-page";
 import { DaysSection } from "@/widgets/creator-settings/ui/days-section";
-import { FandomDraftProvider, FandomForm, FandomPreview } from "@/widgets/creator-settings/ui/fandom-section";
+import { FandomDraftProvider, FandomPreview, LookForm } from "@/widgets/creator-settings/ui/fandom-section";
 import { LinkSection } from "@/widgets/creator-settings/ui/link-section";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -32,11 +32,13 @@ export const dynamic = "force-dynamic";
 // - 프로필 탭만: 생일과 기념일(my_creator_receiving — 2026-11-14 계정 설정 「받기 설정」에서 옮김, creator-receiving INV-B1·B7).
 // - 채널 탭만(옛 상세 설정·계정 설정에서 옮김): 채널 본인 확인(creator-verification INV-V11 — 링크 칸이 확인 여부를 쓰고 채널 소유자 확인 줄이 그린다),
 //   팬덤 카드 미리보기의 공개 카드 값(creator_by_id — 본인 확인 전이라 공개 카드가 없으면 설정 값으로 채운다).
-//   링크 미리보기 이미지 · 공지 이미지 다운로드(2026-11-14 「꾸미기」 메뉴를 없애고 옮김 — 미리보기 고르기는 my_creator_look, 공지 이미지는 크리에이터 ID·링크 아이디·본인 확인 여부).
-// 2026-12-03 나눔: 꾸미기 탭 = 팬덤 · 링크 미리보기 이미지(+ 위젯 안의 배경 사진·태그·찾기 노출) · 팬덤 카드 미리보기,
+//   공지 이미지 다운로드(2026-11-14 「꾸미기」 메뉴를 없애고 옮김 — 크리에이터 ID·링크 아이디·본인 확인 여부).
+// 2026-12-03 나눔: 꾸미기 탭 = 배경 사진 · 팬덤 · 태그 · 찾기 노출 · 팬덤 카드 미리보기,
 //   채널 탭 = 팬꾹 링크 · 채널 소유자 확인 · 공지 이미지 다운로드(미리보기 없음). 채널 본인 확인 읽기는 두 탭 다 쓴다 —
 //   꾸미기 탭은 카드 미리보기의 크리에이터 ID, 채널 탭은 링크 칸·확인 판.
-// 꾸미기 탭 미리보기는 팬덤 카드 하나(오른쪽 열) — 팬덤 입력 판과 카드가 입력 중 값을 같이 보도록 FandomDraftProvider 로 감싼다.
+// 2026-12-06 v3(UX 명세 「2026-12-05 바뀌는 것 — v3」): 링크 미리보기 이미지 고르기 구역을 없앴다 — 미리보기는 늘 프로필 사진(creator-link INV-E10 S10b).
+//   꾸미기 탭은 한 판(LookForm — 배경 사진 · 팬덤 이름 · 팬마크 · 테마 색 · 태그 · 찾기 노출, 저장 줄 하나).
+// 꾸미기 탭 미리보기는 팬덤 카드 하나(오른쪽 열) — 입력 판과 카드가 입력 중 값(배경 사진 포함)을 같이 보도록 FandomDraftProvider 로 감싼다.
 // 요청마다 그린다(force-dynamic).
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const tab = parseCreatorProfileTab((await searchParams).tab);
@@ -73,16 +75,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
       const [ownCard] = await readCreatorCards(supabase, { signedIn: false, followedIds: [], onlyId: state.creatorId });
       lookTab = {
         sections: (
-          <>
-            <FandomForm fanName={settings.fanName} colors={settings.colors} photoBase={photoBase} />
-            <PreviewPickSection name={settings.publicName} photoPath={link.photoPath} look={myLook} photoBase={photoBase} />
-          </>
+          <LookForm
+            fanName={settings.fanName}
+            colors={settings.colors}
+            photoBase={photoBase}
+            bgPath={myLook.bgPath}
+            visibleInSearch={settings.visibleInSearch}
+            tagIds={settings.tagIds}
+            customTag={settings.customTag}
+            tagOptions={tagOptions}
+          />
         ),
         preview: (
           <FandomPreview
             publicName={settings.publicName}
             photoUrl={creatorPhotoUrl(photoBase, link.photoPath)}
-            backgroundUrl={creatorBackgroundUrl(photoBase, myLook.bgPath)}
             card={{
               creatorId: state.creatorId,
               channelTitle: ownCard?.channelTitle ?? "",
@@ -118,7 +125,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
       <SiteHeader {...header} />
       {/* 프로필·꾸미기 = 입력 720 + 미리보기라 1200. 채널 = 미리보기가 없어 입력·설정형 720 가운데(2026-12-05 — 1200 안 왼쪽에 붙어 오른쪽이 비었다) */}
       <MyShell width={tab === "channel" ? "form" : "broad"}>
-        <FandomDraftProvider key={tab} fanName={settings.fanName} colors={settings.colors} symbolUrl={creatorSymbolUrl(photoBase, myLook.symbolPath)}>
+        <FandomDraftProvider
+          key={tab}
+          fanName={settings.fanName}
+          colors={settings.colors}
+          symbolUrl={creatorSymbolUrl(photoBase, myLook.symbolPath)}
+          backgroundUrl={creatorBackgroundUrl(photoBase, myLook.bgPath)}
+        >
         <CreatorProfileEditPage
           // 탭마다 입력 상태를 새로 — 다른 탭에서 저장한 값을 서버에서 다시 받는다
           key={tab}
@@ -134,10 +147,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           photoPath={link.photoPath}
           bgPath={myLook.bgPath}
           symbolUrl={creatorSymbolUrl(photoBase, myLook.symbolPath)}
-          visibleInSearch={settings.visibleInSearch}
-          tagIds={settings.tagIds}
-          customTag={settings.customTag}
-          tagOptions={tagOptions}
           photoBase={photoBase}
         />
         </FandomDraftProvider>

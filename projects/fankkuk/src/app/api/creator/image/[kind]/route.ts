@@ -9,7 +9,7 @@ import { isSameOrigin } from "@/shared/lib/http/same-origin";
 // 프로필 배경사진(/api/creator/image/background)·팬덤 심볼(/api/creator/image/symbol) 올리기(POST, 파일 칸 photo)·지우기(DELETE)
 // — creator-link INV-E1·E9·E12. 프로필 사진 라우트(/api/creator/photo)와 같은 방식이다: 같은 사이트의 요청만, 사람은 세션에서 확인한 크리에이터만,
 // 저장소 쓰기는 서버의 비밀 키로. 본문(파일)을 읽기 전에 사람 확인·크기 밝힘(411)·상한(413)을 먼저 거른다. 응답은 캐시하지 않는다.
-// 응답은 새 경로(지웠으면 null)와 그 뒤의 미리보기 고르기 — 심볼을 떼면 DB 가 프로필 사진으로 되돌린 값을 화면이 받아 쓴다.
+// 응답은 새 경로(지웠으면 null)만 — 링크 미리보기는 늘 프로필 사진이라 미리보기 고른 값은 보내지 않는다(INV-E10, 2026-12-06).
 // 심볼도 권리 확인 체크 없이 받는다(INV-E12, 2026-12-05 — 화면의 안내 목록 마지막 줄이 권리 안내다).
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -18,7 +18,7 @@ type Ctx = { params: Promise<{ kind: string }> };
 
 function reply(result: ImageResult): Response {
   return result.ok
-    ? Response.json({ path: result.path, previewPick: result.previewPick }, { status: 200, headers: NO_STORE })
+    ? Response.json({ path: result.path }, { status: 200, headers: NO_STORE })
     : Response.json({ message: result.message }, { status: result.status, headers: NO_STORE });
 }
 
