@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보조색 후보 2차 — 주색 D 위에서 (2026-12-05)</title>
+<!-- 사용자 「D로 가는데 보조색을 더 봐야겠다. 다른 색도 보여줘」. 주색은 primary-refine-20261205 의 D(위 단추로 D′ 전환).
+     보조색 후보는 바뀐 주색(약 206°)에서 배색 공식으로 각도를 정하고, 흰 바탕 3:1 이상·위 숫자 4.5:1 이상인 밝기로 계산했다. 값은 모두 (가정). 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<link rel="stylesheet" href="/src/shared/ui/base.css">
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-8); }
+.head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+.head p { margin: 0 0 var(--space-2); color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 820px; }
+.cols { display: grid; gap: var(--space-10) var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 560px); justify-content: center; } }
+
+.cand { margin: 0; }
+.cand > h2 { margin: 0 0 var(--space-2); font-size: var(--fs-card); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.cand > p.what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 68px; }
+.tag { display: inline-flex; align-items: center; height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); font-size: var(--fs-badge); font-weight: 600; background: var(--primary-50); color: var(--ink); }
+.sws { display: flex; gap: 4px; }
+.sws i { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+
+.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); overflow: hidden; display: grid; }
+.hero { background: var(--c-hero); padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-3); }
+.hero h3 { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: var(--fs-page); letter-spacing: -0.02em; line-height: 1.35; }
+.hero p { margin: 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.btns { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.btn { height: var(--btn-h); padding: 0 var(--space-6); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); font-weight: 700; border: 0; font-family: inherit; color: var(--ink); }
+.btn.main { background: var(--c-btn); color: var(--on-brand); box-shadow: var(--c-btn-shadow); }
+.btn.main.hover { box-shadow: var(--c-btn-shadow-hover); }
+.btn.sub { background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); }
+.body { padding: var(--space-6); display: grid; grid-template-columns: 140px 1fr; gap: var(--space-6); }
+.side { display: grid; gap: var(--space-1); align-content: start; }
+.side div { padding: var(--space-2) var(--space-3); border-radius: 8px; font-size: var(--fs-small); font-weight: 600; }
+.side .cur { background: var(--c-50); }
+.main-col { display: grid; gap: var(--space-4); align-content: start; }
+.row b { font-size: var(--fs-body); }
+.count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; font-size: var(--fs-badge); font-weight: 700; margin-left: var(--space-2); background: var(--sec); color: var(--ink); }
+.chips { display: flex; gap: var(--space-2); }
+.chip { height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-pill); display: inline-flex; align-items: center; font-size: var(--fs-small); background: var(--white); box-shadow: var(--hair); }
+.chip.on { font-weight: 700; box-shadow: none; background: var(--sec); }
+.box { border-radius: var(--r-btn); padding: var(--space-4); display: grid; gap: var(--space-1); background: var(--c-tint); box-shadow: inset 0 0 0 1px var(--c-tint-line); }
+.box strong { font-size: var(--fs-small); }
+.box span { font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.facts { margin: var(--space-3) 0 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.6; }
+
+/* 주색 — D(기본) / D′(body.light). 값은 primary-refine-20261205 그대로 */
+.cand { --c-btn: linear-gradient(135deg, #7CCBFD 0%, #62B9FC 50%, #6FA7F7 100%); --c-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 6px rgb(98 160 240 / 0.22); --c-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 6px 16px rgb(98 160 240 / 0.4);
+     --c-50: #E3F2FE; --c-hero: radial-gradient(70% 90% at 0% 0%, rgb(98 185 252 / 0.30) 0%, rgb(98 185 252 / 0) 70%), radial-gradient(70% 90% at 100% 100%, var(--sec-glow) 0%, transparent 70%), #F6FAFF; }
+body.light .cand { --c-btn: linear-gradient(135deg, #88CFFC 0%, #74C3FB 50%, #7CB5F8 100%); --c-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 6px rgb(98 160 240 / 0.14); --c-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 6px 16px rgb(98 160 240 / 0.3);
+     --c-50: #E6F4FE; --c-hero: radial-gradient(70% 90% at 0% 0%, rgb(116 195 251 / 0.20) 0%, rgb(116 195 251 / 0) 70%), radial-gradient(70% 90% at 100% 100%, var(--sec-glow) 0%, transparent 70%), #F7FBFF; }
+/* 안내 상자는 보조색 옅은 면(30% 자리). 첫 화면 판 오른쪽 아래 번짐도 보조색으로 */
+.box { background: var(--sec-soft); box-shadow: none; }
+.k0 { --sec: #8C85E0; --sec-soft: #EEEDFC; --sec-glow: rgb(140 133 224 / 0.20); }
+.k1 { --sec: #768CE5; --sec-soft: #ECF0FC; --sec-glow: rgb(118 140 229 / 0.20); }
+.k2 { --sec: #A77EDD; --sec-soft: #F3EDFB; --sec-glow: rgb(167 126 221 / 0.20); }
+.k3 { --sec: #CA72C2; --sec-soft: #FAEEF8; --sec-glow: rgb(202 114 194 / 0.18); }
+.k4 { --sec: #2AA1A9; --sec-soft: #E6F5F6; --sec-glow: rgb(42 161 169 / 0.16); }
+.k5 { --sec: #E0705E; --sec-soft: #FCEEEB; --sec-glow: rgb(224 112 94 / 0.16); }
+.k6 { --sec: #6F9F38; --sec-soft: #EFF5E8; --sec-glow: rgb(111 159 56 / 0.16); }
+.toggle { display: inline-flex; gap: var(--space-2); }
+.toggle button { height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-pill); border: 0; font: inherit; font-size: var(--fs-small); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); color: var(--ink); cursor: pointer; }
+.toggle button[aria-pressed="true"] { background: var(--ink); color: var(--white); box-shadow: none; }
+.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>보조색 후보 2차 — 주색 D 위에서</h1>
+    <p>주색은 고르신 D(로고 하늘 + 물빛)로 고정했습니다. 아래 단추로 D′(옅게·효과 줄임)로 바꿔 볼 수 있습니다. 칸마다 보조색만 다르고, 보조색은 개수 뱃지·고른 칩(진한 칠), 안내 상자·첫 화면 판 오른쪽 아래 번짐(옅은 면)에 씁니다.</p>
+    <p>후보는 바뀐 주색(약 206°)에서 배색 공식으로 각도를 정했고, 밝기는 흰 바탕과 3:1 이상 구분되면서 위 숫자가 4.5:1 이상인 지점으로 계산했습니다. 첫 칸은 지난번 추천 라벤더로, 비교 기준입니다.</p>
+    <p class="toggle" role="group" aria-label="주색"><button type="button" aria-pressed="true" data-v="d">주색 D</button><button type="button" aria-pressed="false" data-v="light">주색 D′</button></p>
+  </header>
+  <div class="cols"></div>
+</main>
+<template id="screen">
+  <div class="screen">
+    <div class="hero">
+      <h3>좋아하는 크리에이터에게 선물을 보내요</h3>
+      <p>크리에이터가 승인한 선물만 배송합니다.</p>
+      <div class="btns"><button class="btn main">선물 보내기</button><button class="btn main hover">선물 보내기</button><button class="btn sub">둘러보기</button></div>
+    </div>
+    <div class="body">
+      <div class="side"><div class="cur">보낸 선물</div><div>받은 선물</div><div>팔로우</div></div>
+      <div class="main-col">
+        <div class="row"><b>지금 할 일<span class="count">3</span></b></div>
+        <div class="chips"><span class="chip on">전체</span><span class="chip">진행 중</span><span class="chip">완료</span></div>
+        <div class="box"><strong>주소는 크리에이터에게만 보입니다</strong><span>다른 팬에게는 공개되지 않습니다.</span></div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+// 같은 화면 조각을 여러 번 쓰려고 템플릿으로 복사한다(시안 전용)
+const items = [
+  ["k0", "0. 라벤더 (지난번 추천 · 기준)", "유사색 245° · #8C85E0. 주색 물빛 끝(보랏빛 파랑)과 바로 이어집니다.", ["#8C85E0", "#EEEDFC"], false],
+  ["k1", "1. 페리윙클", "유사색 228° · #768CE5. 주색과 가장 가까운 보랏빛 파랑입니다. 가장 조용하지만 주 버튼과 색 차이도 가장 작습니다.", ["#768CE5", "#ECF0FC"], false],
+  ["k2", "2. 라일락", "유사색 끝 266° · #A77EDD. 라벤더보다 붉은 쪽 보라입니다. 하늘과 구분이 더 분명하고 덜 차갑습니다.", ["#A77EDD", "#F3EDFB"], false],
+  ["k3", "3. 오키드", "삼각 배색 305° · #CA72C2. 분홍빛 보라로 선물·응원 느낌이 납니다. 오류 빨강과는 각도가 떨어져 있습니다.", ["#CA72C2", "#FAEEF8"], false],
+  ["k4", "4. 틸", "유사색 반대쪽 184° · #2AA1A9. 초록빛 파랑입니다. 차분하지만 하늘과 같은 차가운 계열이라 화면 전체가 파랗게 됩니다.", ["#2AA1A9", "#E6F5F6"], false],
+  ["k5", "5. 코랄", "보색 근처 8° · #E0705E. 따뜻하고 눈에 잘 띕니다. 오류 빨강(#D12C2C)과 같은 계열이라 경고처럼 읽힐 수 있습니다.", ["#E0705E", "#FCEEEB"], false],
+  ["k6", "6. 라임", "삼각 배색 88° · #6F9F38. 산뜻한 초록입니다. 성공 초록(#15803D)과 계열이 겹쳐 「완료」와 헷갈릴 수 있습니다.", ["#6F9F38", "#EFF5E8"], false],
+];
+const slot = document.querySelector(".cols");
+const tpl = document.getElementById("screen");
+const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+for (const [cls, name, what, sw, rec] of items) {
+  const col = document.createElement("div");
+  col.className = "cand " + cls;
+  col.innerHTML = `<h2><span class="sws" aria-hidden="true">${sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${name}${rec ? ' <span class="tag">추천</span>' : ""}</h2><p class="what">${what}</p>`;
+  col.appendChild(tpl.content.cloneNode(true));
+  const f = document.createElement("p"); f.className = "facts"; col.appendChild(f);
+  slot.appendChild(col);
+}
+// 실측: 보조색 진한 칠의 흰 바탕 대비(3:1 기준), 뱃지 숫자 대비(4.5:1 기준)
+const rgbLum = (c) => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+const rr = (a, b) => { const x = rgbLum(a), y = rgbLum(b); return ((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2); };
+for (const col of document.querySelectorAll(".cand")) {
+  const cs = getComputedStyle(col.querySelector(".count"));
+  col.querySelector(".facts").textContent = `실측 — 흰 바탕과 ${rr(cs.backgroundColor, "rgb(255,255,255)")}:1 · 뱃지 숫자 ${rr(cs.backgroundColor, cs.color)}:1`;
+}
+// 주색 D / D′ 전환
+for (const b of document.querySelectorAll(".toggle button")) b.addEventListener("click", () => {
+  document.body.classList.toggle("light", b.dataset.v === "light");
+  for (const x of document.querySelectorAll(".toggle button")) x.setAttribute("aria-pressed", String(x === b));
+});
+</script>
+</body>
+</html>
