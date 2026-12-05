@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「상태에 따라 보이기」 조항 — 고칠 곳 다섯 (2026-12-05)</title>
+<!-- 사용자 「시각적 시안으로 만들어서 보여주면 결정하기 수월할거같은데」(2026-12-05).
+     디자인 프롬프트에 더할 9-5~9-9가 이미 정한 규칙과 부딪히는 다섯 곳을, 조항 그대로 / 고쳐서 넣은 뒤 화면으로 나란히 보인다.
+     결정 카드 fankkuk-20261205-9-d1. 값은 tokens.css·base.css 에서만. 문구 중 「예시」 표시는 실제 데이터가 아니다(design-prompt 5-5).
+     서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/tokens.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/base.css">
+<style>
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-12) var(--space-6) 120px; display: grid; gap: 64px; }
+.top h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); font-weight: var(--fw-title); }
+.top p { margin: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 820px; }
+.decide { margin-top: var(--space-6); padding: var(--space-6); border-radius: var(--r-card); background: var(--band-cream); box-shadow: inset 0 0 0 1px var(--line-on-cream); display: grid; gap: var(--space-3); }
+.decide h2 { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); }
+.decide ol { margin: 0; padding-left: 20px; display: grid; gap: var(--space-2); font-size: var(--fs-body); line-height: 1.6; }
+.decide .rec { color: var(--sub); font-size: var(--fs-small); }
+.decide .how { margin: 0; font-size: var(--fs-small); color: var(--sub); }
+.decide .how b { color: var(--ink); }
+
+/* 한 건 */
+.case { display: grid; gap: var(--space-4); scroll-margin-top: 24px; }
+.case-h { display: flex; gap: var(--space-3); align-items: baseline; }
+.case-h .no { flex: none; font-weight: var(--fw-title); font-size: 24px; color: var(--sub); }
+.case-h h2 { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+.case-lead { margin: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 860px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.pair.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .pair, .pair.three { grid-template-columns: minmax(0, 1fr); } }
+.side { display: grid; gap: var(--space-2); align-content: start; }
+.side > h3 { margin: 0; font-size: var(--fs-small); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; }
+.pill.now { background: var(--gray-100); color: var(--gray-900); }
+.pill.bad { background: var(--danger-soft); color: var(--danger); }
+.pill.fix { background: var(--primary-50); color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--tint-line); }
+.side > h3 small { font-size: var(--fs-small); font-weight: 400; color: var(--sub); }
+.cap { margin: 0; font-size: var(--fs-small); line-height: 1.6; color: var(--ink); }
+.cap.bad { color: var(--danger); font-weight: 600; }
+.doc { margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--r-card); background: var(--white); box-shadow: inset 0 0 0 1px var(--border); font-size: var(--fs-small); line-height: 1.7; }
+.doc b { display: block; color: var(--sub); font-size: 12px; margin-bottom: 2px; }
+
+/* 설정 판 (공용 settings-panel 모양) */
+.pn { background: var(--white); border-radius: var(--r-card); border: 1px solid var(--border); overflow: hidden; }
+.pn .sec { padding: var(--space-5) var(--space-6); display: grid; gap: var(--space-2); }
+.pn .sec + .sec { border-top: 1px solid var(--line-on-white); }
+.pn .ttl { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); }
+.flab { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-btn); display: flex; justify-content: space-between; }
+.flab span { color: var(--sub); font-weight: 400; }
+.inp { height: 48px; border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--gray-300); padding: 0 var(--space-4); display: flex; align-items: center; font-size: var(--fs-body); background: var(--white); max-width: 240px; }
+.inp.edited { box-shadow: inset 0 0 0 2px var(--gray-900); }
+.phint { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+.swatch { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.swatch i { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+.swatch i.on { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--gray-900); }
+.sbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line-on-white); background: var(--surface); }
+.sbar .btns { display: flex; gap: var(--space-2); margin-left: auto; }
+.btn.idle { background: var(--disabled); box-shadow: none; color: var(--disabled-ink); }
+.msg { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+.msg::before { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; font-weight: 700; font-size: 12px; }
+.msg.ok { color: var(--success); }
+.msg.ok::before { content: "✓"; }
+.gone { margin: var(--space-3) var(--space-6) var(--space-4); padding: var(--space-3); border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--danger-line); color: var(--danger); font-size: var(--fs-small); font-weight: 600; text-align: center; background: var(--danger-soft); }
+.now-box { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--primary-50); font-size: var(--fs-small); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.tlink { background: none; border: 0; padding: 0; font: inherit; font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); color: var(--text-btn-ink); text-decoration: underline; text-underline-offset: 4px; min-height: 32px; cursor: pointer; }
+.ex { font-size: 12px; color: var(--sub); font-weight: 400; }
+
+/* 사진 칸 */
+.photo-row { display: flex; gap: var(--space-4); align-items: flex-start; }
+.mark { width: 64px; height: 64px; border-radius: 50%; flex: none; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--tint-line); display: grid; place-items: center; font-size: 24px; }
+.photo-col { display: grid; gap: var(--space-3); min-width: 0; }
+.photo-col .btns { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.help { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-help); line-height: 1.5; color: var(--sub); }
+.help li { display: flex; gap: 10px; }
+.help li::before { content: ""; flex: none; width: 3px; height: 3px; margin-top: 9px; border-radius: 50%; background: currentColor; }
+
+/* 라디오 */
+.radios { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.rd { display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-4); border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--gray-500); font-size: var(--fs-small); }
+.rd i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--gray-500); }
+.rd.on { background: var(--primary-50); box-shadow: inset 0 0 0 2px var(--gray-900); font-weight: 600; }
+.rd.on i { box-shadow: inset 0 0 0 5px var(--gray-900); }
+.rd.off { color: var(--disabled-ink); box-shadow: inset 0 0 0 1px var(--gray-200); background: var(--disabled); }
+.rd.off i { box-shadow: inset 0 0 0 2px var(--gray-300); }
+.state-line { margin: 0; font-size: var(--fs-body); line-height: 1.6; }
+.state-line a { color: var(--ink); text-underline-offset: 4px; }
+
+/* 태그 */
+.tchips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.tchip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--space-3); border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--gray-300); font-size: var(--fs-small); background: var(--white); }
+.tchip.on { background: var(--primary-50); box-shadow: inset 0 0 0 2px var(--gray-900); font-weight: 600; }
+.tchip.on::before { content: "✓"; font-size: 12px; }
+.pop { border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--border), 0 8px 24px rgb(15 23 42 / 0.08); padding: var(--space-4); display: grid; gap: var(--space-3); background: var(--white); }
+.pop-f { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-small); color: var(--sub); }
+.closed-note { margin: 0; font-size: var(--fs-small); color: var(--danger); font-weight: 600; }
+
+/* 접는 줄 */
+.folds { list-style: none; margin: 0; padding: 0; border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; background: var(--white); }
+.folds li { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: 0 var(--space-5); font-size: var(--fs-body); font-weight: 600; }
+.folds li + li { border-top: 1px solid var(--border); }
+.folds li .val { margin-left: auto; font-weight: 400; font-size: var(--fs-small); display: inline-flex; align-items: center; gap: 6px; }
+.folds li .val.none { color: var(--sub); }
+.folds li::after { content: "⌄"; color: var(--sub); font-weight: 400; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--success); }
+.dot.plain { background: var(--gray-400); }
+
+/* 운영자 버튼 */
+.adm { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+/* 시안 고르기 */
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 960px) { .shots { grid-template-columns: minmax(0, 1fr); } }
+.shot { display: grid; gap: var(--space-2); }
+.shot a { display: block; border-radius: var(--r-btn); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); background: var(--white); }
+.shot img { display: block; width: 100%; height: 280px; object-fit: cover; object-position: top; }
+.shot p { margin: 0; font-size: var(--fs-small); line-height: 1.5; }
+.shot p b { font-size: var(--fs-body); }
+.docs-only { margin: 0; padding: 0 0 0 20px; display: grid; gap: var(--space-2); font-size: var(--fs-small); line-height: 1.6; color: var(--ink); }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="top">
+  <h1>「상태에 따라 보이기」 조항 — 그대로 넣으면 부딪히는 다섯 곳</h1>
+  <p>조항은 거의 그대로 넣습니다. 다만 아래 다섯 곳은 그대로 넣으면 이미 정한 화면과 부딪혀서, 오른쪽 「고쳐서 넣으면」처럼 조항 문장을 조금 고치려 합니다. 이미 정한 화면 규칙은 바꾸지 않습니다. 이 결정은 디자인 기준 문서만 바꾸고, 실제 화면은 꾸미기 탭 시안부터 이 규칙으로 그립니다.</p>
+  <section class="decide" aria-labelledby="decide-h">
+    <h2 id="decide-h">정하실 것</h2>
+    <ol>
+      <li>아래 1~5를 오른쪽 「고쳐서 넣으면」대로 할지 <span class="rec">— 추천: 그대로</span></li>
+      <li>6. 운영자 화면을 이 조항에서 뺄지 <span class="rec">— 추천: 뺀다</span></li>
+      <li>7. 꾸미기 탭 시안이 셋 중 어느 것인지 <span class="rec">— 짐작: 세 번째(v3)</span></li>
+    </ol>
+    <p class="how"><b>「추천대로」</b>라고만 답하시면 위 셋을 추천대로 하고, 문서를 한 커밋으로 고칩니다.</p>
+  </section>
+</header>
+
+<!-- 1 -->
+<section class="case" id="c1">
+  <div class="case-h"><span class="no">1</span><h2>저장 줄을 숨기면 「저장되었습니다」도 같이 사라집니다</h2></div>
+  <p class="case-lead">조항은 「저장 줄은 바꾼 것이 있을 때만 보인다」입니다. 저장하는 순간 바꾼 것이 0이 되므로, 줄과 그 안의 「저장되었습니다」가 함께 사라집니다. 저장이 됐는지 알 수 없습니다.</p>
+  <div class="pair three">
+    <div class="side">
+      <h3><span class="pill now">지금</span><small>늘 보이고, 안 바꾸면 회색</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="flab">팬덤 이름 <span>3/10</span></p><div class="inp">하루단</div><p class="ex">예시</p></div>
+        <div class="sec"><p class="flab">테마 색</p><div class="swatch"><i style="background:var(--primary-50)"></i><i class="on" style="background:var(--band-cream)"></i><i style="background:var(--success-soft)"></i><i style="background:var(--danger-soft)"></i><i style="background:var(--gray-100)"></i></div></div>
+        <div class="sbar"><div class="btns"><button class="btn btn--line" type="button">되돌리기</button><button class="btn idle" type="button" aria-disabled="true">저장</button></div></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">조항대로</span><small>평소 — 줄 없음</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="flab">팬덤 이름 <span>3/10</span></p><div class="inp">하루단</div><p class="ex">예시</p></div>
+        <div class="sec"><p class="flab">테마 색</p><div class="swatch"><i style="background:var(--primary-50)"></i><i class="on" style="background:var(--band-cream)"></i><i style="background:var(--success-soft)"></i><i style="background:var(--danger-soft)"></i><i style="background:var(--gray-100)"></i></div></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">조항대로</span><small>이름을 바꾸면 — 줄이 나타남</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="flab">팬덤 이름 <span>4/10</span></p><div class="inp edited">하루단원</div><p class="ex">예시</p></div>
+        <div class="sec"><p class="flab">테마 색</p><div class="swatch"><i style="background:var(--primary-50)"></i><i class="on" style="background:var(--band-cream)"></i><i style="background:var(--success-soft)"></i><i style="background:var(--danger-soft)"></i><i style="background:var(--gray-100)"></i></div></div>
+        <div class="sbar"><div class="btns"><button class="btn btn--line" type="button">되돌리기</button><button class="btn" type="button">저장</button></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill bad">조항 그대로 넣으면</span><small>「저장」을 누른 직후</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="flab">팬덤 이름 <span>4/10</span></p><div class="inp">하루단원</div></div>
+        <div class="sec"><p class="flab">테마 색</p><div class="swatch"><i style="background:var(--primary-50)"></i><i class="on" style="background:var(--band-cream)"></i><i style="background:var(--success-soft)"></i><i style="background:var(--danger-soft)"></i><i style="background:var(--gray-100)"></i></div></div>
+        <p class="gone">줄과 함께 「저장되었습니다」도 사라짐</p>
+      </div>
+      <p class="cap bad">저장이 됐는지 화면에 아무 표시가 없습니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>「저장」을 누른 직후</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="flab">팬덤 이름 <span>4/10</span></p><div class="inp">하루단원</div></div>
+        <div class="sec"><p class="flab">테마 색</p><div class="swatch"><i style="background:var(--primary-50)"></i><i class="on" style="background:var(--band-cream)"></i><i style="background:var(--success-soft)"></i><i style="background:var(--danger-soft)"></i><i style="background:var(--gray-100)"></i></div></div>
+        <div class="sbar"><p class="msg ok">저장되었습니다.</p></div>
+      </div>
+      <p class="cap">버튼은 사라지고 결과 한 줄만 남습니다. 다시 바꾸면 버튼 줄로 돌아갑니다.</p>
+    </div>
+  </div>
+
+  <h3 class="case-lead" style="margin-top:var(--space-4);font-weight:600;color:var(--ink)">1-2. 한 탭 안에 저장 버튼이 둘인 화면 — 꾸미기 탭</h3>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill now">지금</span><small>판마다 저장 줄</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="ttl">태그</p><div class="tchips"><span class="tchip on">게임</span><span class="tchip on">음악</span></div><p class="ex">예시</p></div>
+        <div class="sbar"><div class="btns"><button class="btn idle" type="button" aria-disabled="true">저장</button></div></div>
+      </div>
+      <div class="pn">
+        <div class="sec"><p class="ttl">팬덤</p><p class="phint">팬덤 이름 · 팬마크 · 테마 색</p></div>
+        <div class="sbar"><div class="btns"><button class="btn btn--line" type="button">되돌리기</button><button class="btn idle" type="button" aria-disabled="true">저장</button></div></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>바꾼 것이 있을 때 탭 맨 아래에 하나</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="ttl">태그</p><div class="tchips"><span class="tchip on">게임</span><span class="tchip on">음악</span><span class="tchip on">그림</span></div><p class="ex">예시</p></div>
+      </div>
+      <div class="pn">
+        <div class="sec"><p class="ttl">팬덤</p><p class="phint">팬덤 이름 · 팬마크 · 테마 색</p></div>
+      </div>
+      <div class="pn"><div class="sbar" style="border-top:0"><div class="btns"><button class="btn btn--line" type="button">되돌리기</button><button class="btn" type="button">저장</button></div></div></div>
+      <p class="cap">태그와 팬덤을 함께 바꿔도 「저장」 한 번이면 됩니다. 접는 칸으로 나뉜 계정 설정은 칸마다 하나씩 둡니다.</p>
+    </div>
+  </div>
+
+  <h3 class="case-lead" style="margin-top:var(--space-4);font-weight:600;color:var(--ink)">1-3. 저장 줄에 바로 실행되는 버튼이 섞인 곳 — 받기 어려운 선물 「해제」</h3>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill bad">조항 그대로 넣으면</span><small>아무것도 안 바꾼 상태</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="ttl">받기 어려운 선물</p><p class="now-box"><span>지금 안내: 식품은 받기 어렵습니다 <span class="ex">예시</span></span></p></div>
+        <p class="gone">「해제」가 저장 줄과 함께 숨음</p>
+      </div>
+      <p class="cap bad">안내를 끄려면 일부러 다른 값을 바꿔야 「해제」가 보입니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>「해제」는 지금 안내 옆으로</small></h3>
+      <div class="pn">
+        <div class="sec"><p class="ttl">받기 어려운 선물</p><p class="now-box"><span>지금 안내: 식품은 받기 어렵습니다 <span class="ex">예시</span></span><button class="tlink" type="button">해제</button></p></div>
+      </div>
+      <p class="cap">저장 줄에는 「저장」과 「되돌리기」만 둡니다.</p>
+    </div>
+  </div>
+  <p class="doc"><b>문서에 적을 문장</b>저장 줄은 한 번에 보이는 범위마다 하나만 둔다 — 탭이 있으면 탭마다, 따로 여닫는 접는 칸은 칸마다. 바꾼 것이 있을 때만 보인다. 저장에 성공하면 줄이 닫히고 그 자리에 결과 한 줄이 다음 변경 전까지 남는다. 저장 줄에는 저장과 되돌리기만 두고, 바로 실행되는 동작은 줄 밖에 둔다.</p>
+</section>
+
+<!-- 2 -->
+<section class="case" id="c2">
+  <div class="case-h"><span class="no">2</span><h2>사진 안내 목록은 늘 보이기로 이미 정했습니다</h2></div>
+  <p class="case-lead">조항은 「도움말은 처음 올리기 전·입력 중·오류 때만 보인다」입니다. 그대로 넣으면 팬마크를 한 번 올린 뒤에는 크기·용량·형식과 권리 안내가 사라집니다. 「팬마크 변경」으로 다시 올릴 때도 이 안내가 필요하고, 권리 안내는 늘 보이게 정해져 있습니다(체크 칸을 뺄 때 정함).</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill bad">조항 그대로 넣으면</span><small>팬마크를 이미 올린 상태</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="ttl">팬마크</p>
+        <div class="photo-row"><span class="mark" aria-hidden="true">★</span><div class="photo-col"><div class="btns"><button class="btn btn--line btn--sm" type="button">팬마크 변경</button><button class="btn btn--line btn--sm" type="button">삭제</button></div></div></div>
+      </div></div>
+      <p class="cap bad">바꿀 사진의 크기·형식을 볼 곳이 없고, 권리 안내도 사라집니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>올리기 버튼이 있는 동안 늘 보임</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="ttl">팬마크</p>
+        <div class="photo-row"><span class="mark" aria-hidden="true">★</span><div class="photo-col"><div class="btns"><button class="btn btn--line btn--sm" type="button">팬마크 변경</button><button class="btn btn--line btn--sm" type="button">삭제</button></div>
+          <ul class="help"><li>권장 크기: 512×512px 정사각형</li><li>최대 용량: 10MB</li><li>파일 형식: JPG, PNG, WebP</li><li>직접 만들었거나 사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</li></ul>
+        </div></div>
+      </div></div>
+      <p class="cap">지금 화면 그대로입니다. 조항에 「사진 안내 목록은 예외」라고 적습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="case" id="c3">
+  <div class="case-h"><span class="no">3</span><h2>「고를 것이 하나뿐이면 문장으로」 — 그 문장이 「설명 덧붙이지 않기」 규칙과 부딪힙니다</h2></div>
+  <p class="case-lead">기존 규칙은 「시안에 없는 설명 문장을 덧붙이지 않는다」입니다. 새 조항의 문장은 고르는 칸을 <b>대신하는</b> 문장이라 덧붙이는 것이 아닌데, 문서에 그 말이 없으면 두 규칙이 서로 반대로 읽힙니다. 아래 가운데처럼 칸을 빼고 문장만 더 붙이는 화면이 나올 수 있습니다.</p>
+  <div class="pair three">
+    <div class="side">
+      <h3><span class="pill now">지금</span><small>팬마크가 없는 크리에이터</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="ttl">링크 미리보기 이미지</p>
+        <div class="radios"><span class="rd on"><i></i>프로필 사진</span><span class="rd off"><i></i>팬마크</span></div>
+        <p class="phint"><a href="#c3" style="color:inherit">팬마크 등록</a> 후 선택 가능</p>
+      </div></div>
+      <p class="cap">누를 수 없는 칸이 하나 있습니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill bad">잘못 읽으면</span><small>칸만 빼고 문장을 더 붙임</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="ttl">링크 미리보기 이미지</p>
+        <p class="state-line">프로필 사진을 사용합니다. 팬마크를 등록하면 팬마크도 고를 수 있습니다.</p>
+        <p class="phint">링크를 공유하면 이 이미지가 보입니다.</p>
+        <p class="phint">팬마크 등록 후 선택 가능</p>
+      </div></div>
+      <p class="cap bad">같은 말이 두 번, 줄이 세 개가 됩니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>문장이 칸을 대신함</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="ttl">링크 미리보기 이미지</p>
+        <p class="state-line">프로필 사진을 사용합니다. <a href="#c3">팬마크를 등록</a>하면 팬마크도 고를 수 있습니다.</p>
+      </div></div>
+      <p class="cap">문장 한 줄이 그 항목의 전부입니다. 시안을 만들 때 정해 넣습니다.</p>
+    </div>
+  </div>
+  <p class="doc"><b>문서에 적을 문장</b>이 문장이 그 항목의 한 줄이다. 시안 단계에서 정해 넣는 문구라 「시안에 없는 설명을 덧붙이지 않는다」와 부딪히지 않는다. (설명을 상태에 맞게 바꾸는 9-7도 같은 문장을 붙인다 — 줄을 더하지 않고 있던 설명을 바꾼다.)</p>
+</section>
+
+<!-- 4 -->
+<section class="case" id="c4">
+  <div class="case-h"><span class="no">4</span><h2>태그는 여러 개 고르는데, 하나 고를 때마다 목록이 닫힙니다</h2></div>
+  <p class="case-lead">조항은 「값을 고르거나 「완료」를 누르면 목록을 닫는다」입니다. 태그는 다섯 개까지 고르므로, 고를 때마다 닫히면 목록을 다섯 번 열어야 합니다.</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill bad">조항 그대로 넣으면</span><small>「게임」을 누른 직후</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="flab">태그 <span>1/5</span></p>
+        <div class="tchips"><span class="tchip on">게임</span><button class="btn btn--line btn--sm" type="button">태그 고르기</button></div>
+      </div></div>
+      <p class="cap bad">두 번째 태그를 고르려면 목록을 다시 열어야 합니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">고쳐서 넣으면 (추천)</span><small>여럿 고르는 목록은 「완료」로만 닫힘</small></h3>
+      <div class="pn"><div class="sec">
+        <p class="flab">태그 <span>3/5</span></p>
+        <div class="pop">
+          <div class="tchips"><span class="tchip on">게임</span><span class="tchip">먹방</span><span class="tchip on">음악</span><span class="tchip on">그림</span><span class="tchip">일상</span><span class="tchip">운동</span></div>
+          <div class="pop-f"><span>예시 태그</span><button class="btn btn--sm" type="button">완료</button></div>
+        </div>
+      </div></div>
+      <p class="cap">하나만 고르는 목록(예: 색 직접 고르기)은 고르면 바로 닫힙니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="case" id="c5">
+  <div class="case-h"><span class="no">5</span><h2>「같은 모양의 접은 줄로 만들지 않는다」 — 오늘 승인한 계정 설정이 걸립니다</h2></div>
+  <p class="case-lead">조항이 막으려는 것은 왼쪽처럼 <b>지금 값까지 접어 버린</b> 화면입니다. 그런데 오늘 승인한 크리에이터 계정 설정(오른쪽)도 같은 모양의 접은 줄 다섯 개라 문장 그대로면 위반이 됩니다. 계정 설정은 드물게 쓰는 일만 모았고 접은 줄에 지금 상태가 보이므로, 예외로 적자는 안입니다. 화면은 바뀌지 않습니다.</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill bad">조항이 막는 것</span><small>프로필 값을 다 접은 화면</small></h3>
+      <ul class="folds"><li>공개 이름</li><li>한 줄 소개</li><li>태그</li><li>배경 사진</li><li>찾기에 보이기</li></ul>
+      <p class="cap bad">지금 내 이름·소개가 무엇인지 하나씩 열어 봐야 압니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill fix">예외로 둘 것 (추천)</span><small>크리에이터 계정 설정 — 지금 그대로</small></h3>
+      <ul class="folds">
+        <li>주소 설정<span class="val"><i class="dot ok"></i>등록됨</span></li>
+        <li>받기 설정<span class="val"><i class="dot ok"></i>받는 중</span></li>
+        <li>차단한 팬<span class="val">2명</span></li>
+        <li>보안</li>
+        <li>회원 탈퇴</li>
+      </ul>
+      <p class="cap">접은 줄 오른쪽에 지금 상태가 보입니다. 이 조건을 지키면 접어도 된다고 적습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="case" id="c6">
+  <div class="case-h"><span class="no">6</span><h2>운영자 화면은 이 조항에서 뺄까요</h2></div>
+  <p class="case-lead">운영자의 요금표 편집 화면은 저장 버튼 글자가 지금 상태를 알려 줍니다. 저장 줄을 숨기면 이 글자도 같이 사라집니다.</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="pill fix">빼면 (추천)</span><small>지금 그대로</small></h3>
+      <div class="pn">
+        <div class="sbar" style="border-top:0"><div class="btns"><button class="btn idle" type="button" aria-disabled="true">바뀐 곳이 없어요</button></div></div>
+        <div class="sbar"><div class="btns"><button class="btn idle" type="button" aria-disabled="true">검사를 통과해야 저장돼요</button></div></div>
+        <div class="sbar"><div class="btns"><button class="btn" type="button">요금표 저장</button></div></div>
+      </div>
+      <p class="cap">위에서부터 바꾼 것 없음 · 검사 실패 · 저장 가능 세 상태. 운영자는 버튼만 보고 상태를 압니다.</p>
+    </div>
+    <div class="side">
+      <h3><span class="pill bad">넣으면</span><small>바꾼 것이 없을 때</small></h3>
+      <div class="pn"><p class="gone">버튼이 숨어 「바뀐 곳이 없어요」도 안 보임</p></div>
+      <p class="cap">조항을 넣으려면 이 화면을 따로 다시 그려야 합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="case" id="c7">
+  <div class="case-h"><span class="no">7</span><h2>첨부하신 꾸미기 탭 시안은 어느 것인가요</h2></div>
+  <p class="case-lead">이 메시지에 HTML 이 붙어 있지 않았습니다. 레포에 다른 세션이 만들고 커밋하지 않은 시안이 셋 있습니다. 세 번째에만 「목록을 연 상태」 화면이 있어서 세 번째로 짐작합니다. 그림을 누르면 원본 시안이 열립니다.</p>
+  <div class="shots">
+    <div class="shot"><a href="../profile-edit-20261205/index.html"><img src="../profile-edit-20261205/look-desktop.png" alt="첫 번째 시안 꾸미기 탭"></a><p><b>첫 번째</b> profile-edit-20261205</p></div>
+    <div class="shot"><a href="../profile-edit-20261205-v2/index.html"><img src="../profile-edit-20261205-v2/look-desktop.png" alt="두 번째 시안 꾸미기 탭"></a><p><b>두 번째</b> profile-edit-20261205-v2</p></div>
+    <div class="shot"><a href="../profile-edit-20261205-v3/index.html"><img src="../profile-edit-20261205-v3/look-open-desktop.png" alt="세 번째 시안 꾸미기 탭, 목록을 연 상태"></a><p><b>세 번째 (짐작)</b> profile-edit-20261205-v3 — 목록을 연 상태</p></div>
+  </div>
+</section>
+
+<section class="case" id="c8">
+  <div class="case-h"><span class="no">+</span><h2>화면에는 안 보이고 문서만 바뀌는 것</h2></div>
+  <ul class="docs-only">
+    <li>「드물게 쓰는 입력·버튼은 평소엔 숨기고, 필요한 상태에서만 보인다」는 원칙이 디자인 문서에 없었습니다. 화면별 기록에 한 줄씩만 있었습니다. 새 조항 맨 앞에 이 원칙을 한 문장으로 넣어 합칩니다.</li>
+    <li>번호는 말씀하신 그대로 9-5~9-9, 검토 항목은 60번입니다.</li>
+    <li>고치기 전과 후의 원문은 같은 폴더의 문서에 남깁니다.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>
