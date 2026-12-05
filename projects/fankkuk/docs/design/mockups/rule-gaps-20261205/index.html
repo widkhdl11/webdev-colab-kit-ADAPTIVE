@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>규칙과 다른 화면 10건 — 지금 / 규칙대로 (2026-12-05)</title>
+<!-- 사용자 「지금 규칙과 다른 화면 10건을 차례로 시안으로 보여줘라」(2026-12-05).
+     출처: BACKLOG 「실무자 노트 비교」 10건(bb4b51ce). 기준: design-prompt 1-3·1-5·2-21·6-4·8-1·8-2·8-10·8-17·8-20·10-3·10-5·10-6·12-1·12-10, CLAUDE.md 문구 규칙 버튼·링크 행.
+     공용 버튼은 실제 base.css 클래스(.btn·.btn--line·.btn--text·.btn--sm)를 그대로 불러 그렸다 — 「지금」의 글자 버튼은 운영 화면과 같은 모양이다.
+     (확인 필요) 표시 문구는 사이트 동작으로 아직 확인하지 않은 사실이다(5-5). 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="/src/shared/ui/tokens.css">
+<link rel="stylesheet" href="/src/shared/ui/base.css">
+<style>
+@font-face { font-family: "Tmoney Round Wind"; src: url("/public/fonts/TmoneyRoundWindExtraBold.woff2") format("woff2"); font-weight: 800; }
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-12) var(--space-6) 120px; display: grid; gap: var(--space-16, 64px); }
+.head h1 { margin: 0 0 var(--space-2); font-size: var(--fs-page); }
+.head p { margin: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.6; max-width: 820px; }
+.jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); padding: 0; list-style: none; }
+.jump a { display: inline-flex; align-items: center; height: 36px; padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px #DCE3EA; color: var(--ink); text-decoration: none; font-size: var(--fs-small); }
+.jump a b { margin-right: 6px; color: var(--sub); }
+
+/* 한 건 */
+.case { display: grid; gap: var(--space-4); scroll-margin-top: 24px; }
+.case-h { display: flex; gap: var(--space-3); align-items: baseline; }
+.case-h .no { flex: none; white-space: nowrap; font-family: var(--font-round); font-weight: 800; font-size: 24px; color: var(--sub); }
+.case-h h2 { margin: 0; font-size: var(--fs-card); line-height: 1.4; }
+.case-meta { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
+.case-meta code { font-size: 12px; background: var(--gray-100); padding: 1px 6px; border-radius: 6px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.pair.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 960px) { .pair, .pair.three { grid-template-columns: minmax(0, 1fr); } }
+.side > h3 { margin: 0 0 var(--space-2); font-size: var(--fs-small); display: flex; gap: var(--space-2); align-items: center; }
+.side > h3 .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; }
+.tag.now { background: var(--gray-100); color: var(--gray-900); }
+.tag.fix { background: #E3F2FE; color: #0369A1; box-shadow: inset 0 0 0 1px #9CCDF0; }
+.side > h3 small { font-weight: 400; color: var(--sub); }
+.changes { margin: 0; padding: var(--space-4) var(--space-5); background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA; display: grid; gap: var(--space-2); font-size: var(--fs-small); line-height: 1.6; }
+.changes p { margin: 0; }
+.changes b { color: #0369A1; }
+.ask { background: var(--band-cream); box-shadow: inset 0 0 0 1px var(--line-on-cream); }
+.ask b { color: var(--ink); }
+
+/* 화면 틀 */
+.screen { background: var(--white); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA, 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.04); padding: var(--space-6); display: grid; gap: var(--space-4); position: relative; }
+.screen.phone { max-width: 390px; padding: var(--space-8) var(--space-4) var(--space-4); }
+.screen .w { position: absolute; top: 8px; right: 12px; font-size: 12px; color: var(--sub); }
+.t-h { margin: 0; font-size: 20px; font-weight: 700; }
+.t-d { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
+.fld { display: grid; gap: var(--space-2); }
+.fld > label, .lbl { font-size: var(--fs-small); font-weight: 700; }
+.inrow { display: flex; gap: var(--space-2); }
+.inp { flex: 1; min-width: 0; height: 48px; border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--gray-200); padding: 0 var(--space-4); display: flex; align-items: center; font-size: var(--fs-body); color: var(--ink); background: var(--white); }
+.inp.ph { color: var(--sub); }
+.inp.bad { box-shadow: inset 0 0 0 2px var(--danger); }
+.inp.focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ferr { margin: 0; color: var(--danger); font-size: var(--fs-small); font-weight: 600; }
+.fhint { margin: 0; color: var(--sub); font-size: var(--fs-small); }
+.acts { display: flex; justify-content: space-between; gap: var(--space-2); align-items: center; }
+.acts.end { justify-content: flex-end; }
+.btn[aria-disabled="true"].dim { opacity: .45; }
+.note { font-size: 12px; color: var(--danger); font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.note::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.reason { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-small); font-weight: 700; }
+.ring { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
+
+/* 2 단계 표시 */
+.steps { display: flex; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.steps li { flex: 0 0 auto; }
+.steps li.cur { flex: 1 1 0; }
+.st { display: flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-3); border-radius: var(--r-pill); font-size: var(--fs-small); color: var(--sub); }
+.steps:not(.named) li:not(.cur) .st { width: 44px; padding: 0; justify-content: center; }
+.steps:not(.named) li:not(.cur) .st span:last-child { display: none; }
+.st i { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 700; background: var(--gray-100); color: var(--gray-900); flex: none; }
+.st.done i { background: var(--gray-900); color: var(--white); }
+.cur .st { background: var(--primary-50); color: var(--brand-ink); font-weight: 700; }
+.cur .st i { background: var(--gray-900); color: var(--white); }
+.steps.named { flex-direction: column; gap: 2px; }
+.steps.named li, .steps.named li.cur { flex: none; }
+.steps.named .st { height: 36px; }
+.pos { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-small); }
+.pos b { font-size: var(--fs-body); }
+.pos span { color: var(--sub); }
+.bar { display: flex; gap: 4px; }
+.bar i { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--gray-200); }
+.bar i.on { background: var(--gray-900); }
+
+/* 3 할 일 줄 */
+.rows { list-style: none; margin: 0; padding: 0; border-radius: var(--r-card); box-shadow: inset 0 0 0 1px #DCE3EA; overflow: hidden; }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-4); align-items: center; padding: var(--space-4); }
+.rows li + li { border-top: 1px solid var(--gray-100); }
+.rows strong { font-size: var(--fs-body); }
+.rows .m { grid-column: 1; margin: 0; font-size: var(--fs-small); color: var(--sub); }
+.rows .why { grid-column: 1; margin: 0; font-size: var(--fs-small); color: var(--ink); line-height: 1.55; }
+.rows .why em { font-style: normal; color: #B45309; font-size: 12px; }
+.rows .btn { grid-column: 2; grid-row: 1 / span 3; }
+.left { font-size: 12px; font-weight: 700; color: var(--danger); margin-left: 6px; }
+
+/* 4 완료 */
+.done-ok { display: flex; gap: var(--space-2); align-items: center; font-weight: 700; }
+.done-ok svg { color: #15803D; }
+.next { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--band-cream); box-shadow: inset 0 0 0 1px var(--line-on-cream); font-size: var(--fs-small); line-height: 1.6; }
+.next b { display: block; font-size: 12px; color: var(--sub); font-weight: 700; margin-bottom: 2px; }
+.mini-h { margin: 0; font-size: var(--fs-small); color: var(--sub); font-weight: 700; }
+
+/* 5 로그인 */
+.cardc { display: flex; gap: var(--space-3); align-items: center; }
+.face { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #CDE8FB, #F5E6D3); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); flex: none; }
+.cardc div { flex: 1; }
+.cardc strong { display: block; }
+.cardc small { color: var(--sub); }
+.arrow { font-size: var(--fs-small); color: var(--sub); text-align: center; }
+.url { font-family: ui-monospace, monospace; font-size: 12px; color: var(--sub); background: var(--gray-100); padding: 4px 8px; border-radius: 6px; justify-self: start; }
+.notice { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: #E3F2FE; box-shadow: inset 0 0 0 1px #9CCDF0; font-size: var(--fs-small); font-weight: 600; }
+
+/* 9 휴대폰 목록 */
+.ph-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.ph-row h4 { margin: 0; font-size: 24px; font-family: var(--font-round); font-weight: 800; }
+.ph-row h4 span { font-size: var(--fs-small); font-family: var(--font); color: var(--sub); margin-left: 6px; }
+.gtile { height: 64px; border-radius: 12px; background: var(--gray-100); }
+.dock { position: relative; margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); box-shadow: 0 -1px 0 var(--gray-100); border-radius: 0 0 var(--r-card) var(--r-card); }
+.dock .btn { width: 100%; }
+
+/* 10 글자 버튼 대안 */
+.btn--text.u { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.lrow { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--gray-100); font-size: var(--fs-small); }
+.lrow:first-of-type { border-top: 0; }
+.lrow b { font-size: var(--fs-body); display: block; }
+.lrow span { color: var(--sub); }
+.opt-h { margin: 0; font-size: 12px; font-weight: 700; color: var(--sub); }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="head">
+  <h1>규칙과 다른 화면 10건</h1>
+  <p>12월 5일 디자인 프롬프트에 새로 넣은 규칙과 지금 화면이 다른 곳입니다. 건마다 왼쪽이 지금 화면, 오른쪽이 규칙대로 고친 모양입니다. 노란 상자는 정하실 것이 있는 건입니다. 「(확인 필요)」가 붙은 문구는 사이트 동작으로 아직 확인하지 않은 문장입니다.</p>
+  <ol class="jump">
+    <li><a href="#c1"><b>1</b>가입 완료가 무반응</a></li>
+    <li><a href="#c2"><b>2</b>크리에이터 가입 단계</a></li>
+    <li><a href="#c3"><b>3</b>지금 할 일 이유</a></li>
+    <li><a href="#c4"><b>4</b>완료 화면 다음 할 일</a></li>
+    <li><a href="#c5"><b>5</b>팔로우 → 로그인</a></li>
+    <li><a href="#c6"><b>6</b>「확인」 버튼</a></li>
+    <li><a href="#c7"><b>7</b>오류 때 초점</a></li>
+    <li><a href="#c8"><b>8</b>검색칸 라벨</a></li>
+    <li><a href="#c9"><b>9</b>선물 보내기 위치</a></li>
+    <li><a href="#c10"><b>10</b>글자만 있는 버튼</a></li>
+  </ol>
+</header>
+
+<!-- 1 -->
+<section class="case" id="c1">
+  <div class="case-h"><span class="no">01</span><h2>팬 가입 3단계 — 인증 전에 「가입 완료」를 누르면 아무 일도 없다</h2></div>
+  <p class="case-meta">규칙 8-17(제출이 막히면 버튼 근처 이유 · 문제 칸으로 초점 · 칸 아래 오류) · 12-10(누르면 반드시 결과 표시) — <code>src/widgets/signup/ui/signup-page.tsx:349</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>버튼이 흐리게 보이고, 눌러도 아무 표시가 없다</small></h3>
+      <div class="screen">
+        <p class="t-h">휴대폰 인증</p>
+        <div class="fld"><label>휴대폰 번호</label><div class="inrow"><div class="inp">010-1234-5678</div><button class="btn btn--line" type="button">다시 받기</button></div></div>
+        <div class="fld"><label>인증번호</label><div class="inrow"><div class="inp ph">6자리 숫자</div><button class="btn" type="button">확인</button></div></div>
+        <div class="acts"><button class="btn btn--line" type="button">이전</button><button class="btn dim" type="button" aria-disabled="true">가입 완료</button></div>
+        <span class="note">누름 → 화면 변화 없음</span>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span><small>「가입 완료」를 누른 직후</small></h3>
+      <div class="screen">
+        <p class="t-h">휴대폰 인증</p>
+        <div class="fld"><label>휴대폰 번호</label><div class="inrow"><div class="inp">010-1234-5678</div><button class="btn btn--line" type="button">다시 받기</button></div></div>
+        <div class="fld"><label>인증번호</label><div class="inrow"><div class="inp ph bad focus">6자리 숫자</div><button class="btn" type="button">확인</button></div><p class="ferr">문자로 받은 인증번호를 입력하고 「확인」을 눌러 주세요.</p></div>
+        <p class="reason">휴대폰 번호 인증을 마쳐야 가입할 수 있습니다.</p>
+        <div class="acts"><button class="btn btn--line" type="button">이전</button><button class="btn" type="button">가입 완료</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 「가입 완료」를 흐리게 두지 않고 누를 수 있게 둡니다. 누르면 버튼 위에 막힌 이유 한 줄, 인증번호 칸에 초점과 칸 아래 오류가 같이 나옵니다. 인증번호를 아직 받지 않았으면 초점은 「인증번호 받기」로 갑니다.</p>
+    <p>인증번호 옆 「확인」은 그대로 둡니다 — 인증번호 칸 바로 옆이라 무엇을 확인하는지 분명합니다(백로그 판단 그대로).</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="case" id="c2">
+  <div class="case-h"><span class="no">02</span><h2>크리에이터 가입 — 5단계인데 지금 단계 이름만 보이고 「4/5」 같은 위치가 없다</h2></div>
+  <p class="case-meta">규칙 8-10(몇 번째 단계인지 · 단계 이름 · 다음에 무엇이 있는지) · 10-5(가입에서는 기본 정보만, 나머지는 가입 뒤 「지금 할 일」로) — <code>src/widgets/signup/ui/signup-creator-steps.tsx:21</code></p>
+  <div class="pair three">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>4단계 · 모든 폭 같음</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <ol class="steps">
+          <li><span class="st done"><i>✓</i><span>유형 선택</span></span></li>
+          <li><span class="st done"><i>✓</i><span>정보 입력</span></span></li>
+          <li><span class="st done"><i>✓</i><span>카카오톡 연결</span></span></li>
+          <li class="cur"><span class="st"><i>4</i><span>배송지 등록</span></span></li>
+          <li><span class="st"><i>5</i><span>내 팬꾹 만들기</span></span></li>
+        </ol>
+        <p class="t-h">배송지 등록</p>
+        <p class="t-d">✓ 세 개와 5 가 무엇인지 이름이 없고, 전체가 몇 단계인지 숫자로 보이지 않습니다.</p>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">가) 5단계 그대로</span><small>표시만 고침</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div class="pos"><b>4/5 · 배송지 등록</b><span>다음: 내 팬꾹 만들기</span></div>
+        <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        <p class="t-h">배송지 등록</p>
+        <p class="t-d">PC 는 다섯 단계 이름을 모두 한 줄에 보이고, 휴대폰은 위처럼 「위치 · 이름 · 다음 단계」 한 줄로 줄입니다.</p>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">나) 가입은 3단계로</span><small>추천</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div class="pos"><b>3/3 · 카카오톡 연결</b><span>마지막 단계</span></div>
+        <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <ul class="rows">
+          <li><strong>배송지 등록</strong><p class="m">등록 전 · 선물을 받으려면 주소가 필요합니다</p><a class="btn btn--sm btn--line" href="#c2">등록</a></li>
+          <li><strong>내 팬꾹 만들기</strong><p class="m">선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다</p><a class="btn btn--sm btn--line" href="#c2">만들기</a></li>
+        </ul>
+        <p class="t-d">가입 뒤 「지금 할 일」 — 이 두 줄은 지금도 있는 줄입니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="changes ask">
+    <p><b>정하실 것 — 가입 단계 수</b></p>
+    <p><b>나) 추천.</b> 10-5 규칙(가입에는 기본 정보만)에 맞고, 배송지 등록·내 팬꾹 만들기 줄이 「지금 할 일」에 이미 있어 새로 만들 화면이 없습니다. 비용: 가입 단계를 다섯으로 정한 스펙 문장(가입 INV-U22)을 고쳐야 하고, 가입 직후 주소 없이 지내는 크리에이터가 생깁니다(주소가 없으면 선물을 받지 못한다는 것은 할 일 줄이 이미 알립니다).</p>
+    <p><b>가)</b> 흐름은 그대로 두고 표시만 고칩니다. 비용이 가장 적지만 10-5 와 다른 상태가 남습니다.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="case" id="c3">
+  <div class="case-h"><span class="no">03</span><h2>「지금 할 일」 — 왜 해야 하는지, 끝내면 어떻게 되는지가 없다</h2></div>
+  <p class="case-meta">규칙 10-6 · 8-10 — <code>src/widgets/action-center/ui/action-center-page.tsx:20-24</code> · <code>src/widgets/creator-action-center/…/creator-action-center-page.tsx:291·307·319</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>팬 「지금 할 일」</small></h3>
+      <div class="screen">
+        <ul class="rows">
+          <li><strong>추가 결제<span class="left">3일 남음</span></strong><p class="m">하늘님께 보낸 선물 · 상자 2</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>반송 주소 확인</strong><p class="m">하늘님께 보낸 선물 · 상자 1</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>미도착 상자 확인</strong><p class="m">별님께 보낸 선물 · 상자 1</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>결제 대기</strong><p class="m">구름님께 보낼 선물</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span><small>줄마다 한 줄 — 이유 · 끝내면</small></h3>
+      <div class="screen">
+        <ul class="rows">
+          <li><strong>추가 결제<span class="left">3일 남음</span></strong><p class="m">하늘님께 보낸 선물 · 상자 2</p><p class="why">상자 실측이 고른 요금 구간을 넘었습니다. 결제하면 출고 조건을 확인한 뒤 배송됩니다.</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>반송 주소 확인</strong><p class="m">하늘님께 보낸 선물 · 상자 1</p><p class="why">팬꾹에 도착한 상자를 돌려받을 주소입니다. 확인하면 그 주소로 반송합니다.</p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>미도착 상자 확인</strong><p class="m">별님께 보낸 선물 · 상자 1</p><p class="why">결제한 상자 중 팬꾹에 도착하지 않은 상자가 있습니다. 보낸 상자를 찾아 주시면 검수가 이어집니다. <em>(확인 필요)</em></p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+          <li><strong>결제 대기</strong><p class="m">구름님께 보낼 선물</p><p class="why">결제를 마쳐야 선물 등록이 끝납니다. <em>(확인 필요 — 기한이 지나면 어떻게 되는지)</em></p><a class="btn btn--sm btn--line" href="#c3">확인하기</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 팬 줄 네 종류에 한 줄씩 붙습니다. 추가 결제·반송 주소 문장은 선물 상세에 이미 있는 문장(차액 결제 칸·반송 안내)을 줄였습니다. 크리에이터 화면의 같은 네 종류도 같은 문장을 씁니다.</p>
+    <p>크리에이터 계정 줄(배송지 등록·카카오톡 연결·내 팬꾹 만들기·채널 인증)은 이미 「등록 전 · 선물을 받으려면 주소가 필요합니다」처럼 이유가 있어 그대로 둡니다. (확인 필요) 두 문장은 구현 전에 스펙 기준으로 확인해 고칩니다.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="case" id="c4">
+  <div class="case-h"><span class="no">04</span><h2>완료 화면 — 끝났다는 말만 있고 다음에 무엇을 하면 되는지가 없다</h2></div>
+  <p class="case-meta">규칙 6-4 완료·결과형(결과 → 다음에 일어날 일 → 다음 행동) — <code>signup-page.tsx:364-369</code> · <code>box-apply-panel.tsx:182-188</code> · <code>gift-status-page.tsx:248</code> · <code>signup-kakao-step.tsx:86-89</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>네 곳</small></h3>
+      <div class="screen">
+        <p class="mini-h">① 팬 가입 완료</p>
+        <p class="t-d">완료 화면 없이 바로 홈으로 이동합니다.</p>
+        <p class="mini-h">② 역조공 상자 신청 완료(창)</p>
+        <div class="done-ok">신청했습니다</div><p class="t-d">12월 생일 상자</p>
+        <div class="acts end"><button class="btn" type="button">닫기</button></div>
+        <p class="mini-h">③ 선물 결제 완료(주소가 아직 없을 때)</p>
+        <p class="t-d" style="color:var(--ink)">결제가 완료되었습니다.</p>
+        <p class="mini-h">④ 크리에이터 카카오톡 연결 완료</p>
+        <div class="done-ok">카카오톡 인증 알림 연결이 완료되었습니다.</div>
+        <div class="acts end"><button class="btn" type="button">다음</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span><small>결과 → 다음에 일어날 일 → 다음 행동</small></h3>
+      <div class="screen">
+        <p class="mini-h">① 팬 가입 완료 — 홈 맨 위 한 번만</p>
+        <div class="done-ok"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>가입했습니다</div>
+        <p class="next"><b>다음</b>크리에이터를 찾아 팔로우하면 선물함이 열릴 때 알려 드립니다. <span style="color:#B45309">(확인 필요)</span></p>
+        <div class="acts end"><a class="btn" href="#c4">크리에이터 찾기</a></div>
+        <p class="mini-h">② 역조공 상자 신청 완료(창)</p>
+        <div class="done-ok">신청했습니다</div><p class="t-d">12월 생일 상자</p>
+        <p class="next"><b>다음에 일어날 일</b>크리에이터가 상자를 보내면 「받은 선물」에 나타납니다. <span style="color:#B45309">(확인 필요)</span></p>
+        <div class="acts end"><button class="btn btn--line" type="button">닫기</button><a class="btn" href="#c4">신청 내역 보기</a></div>
+        <p class="mini-h">③ 선물 결제 완료(주소가 아직 없을 때)</p>
+        <p class="t-d" style="color:var(--ink)">결제가 완료되었습니다. 크리에이터가 승인하면 이 화면에 팬꾹 주소가 나타나고, 그 주소로 상자를 보내시면 됩니다. <span style="color:#B45309">(확인 필요)</span></p>
+        <p class="mini-h">④ 크리에이터 카카오톡 연결 완료</p>
+        <div class="done-ok">카카오톡 인증 알림 연결이 완료되었습니다.</div>
+        <div class="acts end"><a class="btn" href="#c4">다음: 배송지 등록</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 네 곳 모두 결과 아래에 「다음에 일어날 일」 한 줄과 그 일을 하러 가는 버튼이 붙습니다. ②는 「닫기」가 보조 버튼으로 내려가고 「신청 내역 보기」가 주 버튼이 됩니다.</p>
+    <p>④는 2번에서 「나) 가입 3단계」를 고르면 이 화면이 가입의 마지막이 되어 버튼이 「가입 완료」로 바뀝니다. ①은 새 화면을 만들지 않고 홈 첫 방문에만 한 번 보이는 줄로 두었습니다. (확인 필요) 세 문장은 실제 흐름과 대조한 뒤 넣습니다.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="case" id="c5">
+  <div class="case-h"><span class="no">05</span><h2>로그인 안 한 채 「팔로우」 → 이유 없이 로그인 화면으로, 로그인 뒤에는 홈으로</h2></div>
+  <p class="case-meta">규칙 10-3(필요한 순간에 이유 한 줄과 함께 요청) · 12-10 — <code>follow-button.tsx:88·99</code> · <code>follow-then-send.tsx:48</code> · <code>profile-follow-actions.tsx:90</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span></h3>
+      <div class="screen">
+        <div class="cardc"><span class="face"></span><div><strong>하늘</strong><small>팬 1,204명</small></div><a class="btn btn--sm btn--line" href="#c5">팔로우</a></div>
+        <p class="arrow">↓ 누르면</p>
+        <span class="url">/login</span>
+        <p class="t-h">로그인</p>
+        <div class="fld"><label>아이디</label><div class="inp"></div></div>
+        <p class="t-d">왜 로그인 화면이 나왔는지 안내가 없고, 로그인하면 홈으로 갑니다. 하늘님 페이지로 다시 찾아가 팔로우를 또 눌러야 합니다.</p>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span></h3>
+      <div class="screen">
+        <div class="cardc"><span class="face"></span><div><strong>하늘</strong><small>팬 1,204명</small></div><a class="btn btn--sm btn--line" href="#c5">팔로우</a></div>
+        <p class="arrow">↓ 누르면</p>
+        <span class="url">/login?next=/하늘님-페이지&amp;reason=follow</span>
+        <p class="t-h">로그인</p>
+        <p class="notice">팔로우하려면 로그인해 주세요.</p>
+        <div class="fld"><label>아이디</label><div class="inp"></div></div>
+        <p class="t-d">로그인하면 하늘님 페이지로 돌아옵니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 팔로우 버튼 세 곳의 이동 주소에 돌아올 주소가 붙고, 로그인 화면 맨 위에 이유 한 줄이 나옵니다. 로그인 화면은 돌아올 주소와 안내 줄을 이미 지원합니다(로그인 유지 기간 만료 안내와 같은 자리) — 안내 문장 하나만 새로 생깁니다.</p>
+    <p>로그인 뒤 팔로우까지 저절로 눌러 주지는 않습니다. 돌아온 페이지에서 한 번 더 누릅니다 — 사용자가 누르지 않은 행동을 대신 하지 않기 위해서입니다.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="case" id="c6">
+  <div class="case-h"><span class="no">06</span><h2>「확인」만 적힌 버튼 3곳 — 누르면 무슨 일이 일어나는지 알 수 없다</h2></div>
+  <p class="case-meta">CLAUDE.md 화면 문구 규칙 「버튼·링크」 행 — <code>box-cards.tsx:60</code> · <code>creator/settings/signature/page.tsx:38</code> · <code>approval-window.tsx:396</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span></h3>
+      <div class="screen">
+        <p class="mini-h">① 역조공 상자 「확인 필요」 카드 — 팬 고르기</p>
+        <p class="t-d">12월 생일 상자 · 작성한 닉네임 「별빛」 · 12월 9일까지</p>
+        <div class="inrow"><div class="inp">별빛가루</div><button class="btn" type="button">확인</button></div>
+        <p class="mini-h">② 승인 서명 연결을 마친 뒤</p>
+        <div class="acts end"><a class="btn" href="#c6">확인</a></div>
+        <p class="mini-h">③ 선물 승인 요청을 거절한 뒤(창)</p>
+        <div class="done-ok">거절 완료</div>
+        <div class="acts"><a class="btn btn--line" href="#c6" style="flex:1">승인 내역</a><button class="btn" type="button" style="flex:1">확인</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span></h3>
+      <div class="screen">
+        <p class="mini-h">① 역조공 상자 「확인 필요」 카드 — 팬 고르기</p>
+        <p class="t-d">12월 생일 상자 · 작성한 닉네임 「별빛」 · 12월 9일까지</p>
+        <div class="inrow"><div class="inp">별빛가루</div><button class="btn" type="button">이 팬으로 정하기</button></div>
+        <p class="mini-h">② 승인 서명 연결을 마친 뒤 — 계정 설정으로 이동</p>
+        <div class="acts end"><a class="btn" href="#c6">계정 설정으로</a></div>
+        <p class="mini-h">③ 선물 승인 요청을 거절한 뒤(창) — 창을 닫음</p>
+        <div class="done-ok">거절 완료</div>
+        <div class="acts"><a class="btn btn--line" href="#c6" style="flex:1">승인 내역 보기</a><button class="btn" type="button" style="flex:1">닫기</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 버튼 글자만 바뀝니다. ③은 승인했을 때 이미 쓰는 「닫기」·「승인 내역 보기」와 같은 말로 맞춥니다. 동작은 그대로입니다.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="case" id="c7">
+  <div class="case-h"><span class="no">07</span><h2>선물 등록 — 결제 단계에서 빈 칸이 발견되면 초점이 칸이 아니라 단계 제목으로 간다</h2></div>
+  <p class="case-meta">규칙 8-17(문제 칸으로 이동과 초점) — <code>src/features/gift-register/ui/register-form.tsx:244-247</code> · 지난 단계로 돌아가 칸을 비운 뒤 「결제하기」를 누른 경우</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>2단계로 돌아온 직후</small></h3>
+      <div class="screen">
+        <p class="t-h"><span class="ring">2. 선물 정보</span></p>
+        <p class="t-d">선물 종류 · 전자기기·금속 신고 칸 …</p>
+        <div class="fld"><label>선물 이름</label><div class="inp ph bad">예) 생일 축하 선물</div><p class="ferr">선물 이름을 입력해 주세요.</p></div>
+        <p class="t-d">초점(파란 테두리)이 제목에 있어, 키보드·화면 낭독기 사용자는 어느 칸이 문제인지 다시 찾아 내려가야 합니다. 칸이 화면 아래에 있으면 눈으로도 안 보입니다.</p>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span></h3>
+      <div class="screen">
+        <p class="t-h">2. 선물 정보</p>
+        <p class="t-d">선물 종류 · 전자기기·금속 신고 칸 …</p>
+        <div class="fld"><label>선물 이름</label><div class="inp ph bad focus">예) 생일 축하 선물</div><p class="ferr">선물 이름을 입력해 주세요.</p></div>
+        <p class="t-d">문제 있는 첫 칸으로 화면이 이동하고 그 칸에 초점이 갑니다. 고친 뒤 「다음」 → 「결제하기」로 바로 돌아갑니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 화면 모양은 같고 초점이 가는 곳만 바뀝니다. 한 단계 안에서 「다음」을 눌렀을 때는 지금도 칸으로 초점이 가서 그대로입니다 — 고칠 것은 결제 단계에서 앞 단계로 되돌아갈 때 하나입니다.</p>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="case" id="c8">
+  <div class="case-h"><span class="no">08</span><h2>검색칸 — 보이는 라벨 없이 안내 문구(placeholder)만 있다</h2></div>
+  <p class="case-meta">규칙 8-2 · 8-20(플레이스홀더는 라벨을 대신하지 않는다) — 선물 등록 1단계 크리에이터 검색 <code>register-form.tsx:546</code> · 역조공 상자 관리 닉네임 검색 <code>box-manage-panel.tsx:237</code> (운영자 화면 네 곳은 제외)</p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span><small>라벨은 화면 낭독기에만 있음</small></h3>
+      <div class="screen">
+        <div class="inp ph">이름 검색</div>
+        <p class="t-d">글자를 치는 순간 「이름 검색」이 사라져 무엇을 찾는 칸인지 남지 않습니다.</p>
+        <div class="inp">하늘</div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span></h3>
+      <div class="screen">
+        <div class="fld"><label>크리에이터 검색</label><div class="inp ph">예) 하늘</div></div>
+        <div class="fld"><label>팬 닉네임 검색</label><div class="inp ph">예) 별빛</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 화면 낭독기 전용이던 라벨(「크리에이터 검색」·「닉네임 검색」)을 화면에도 보이게 하고, 안내 문구는 예시로 바꿉니다. 칸 위로 한 줄(약 28px)이 늘어납니다.</p>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="case" id="c9">
+  <div class="case-h"><span class="no">09</span><h2>보낸 선물 목록 — 휴대폰에서 「선물 보내기」가 화면 맨 위 구석에 있다</h2></div>
+  <p class="case-meta">규칙 8-1(휴대폰에서 자주 누르는 주요 행동은 아래쪽) · 2-21의 9(휴대폰 하단 고정은 폭 전체, 주 버튼 하나) · 1-5 — <code>src/widgets/gift-list/ui/gift-list-page.tsx:295</code></p>
+  <div class="pair">
+    <div class="side">
+      <h3><span class="tag now">지금</span></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div class="ph-row"><h4>보낸 선물<span>12</span></h4><a class="btn btn--sm" href="#c9">선물 보내기</a></div>
+        <p class="t-d">크리에이터별 선물 기록과 답장을 확인해 주세요.</p>
+        <div class="gtile"></div><div class="gtile"></div><div class="gtile"></div>
+        <p class="t-d">목록을 내리면 버튼이 화면 밖으로 사라집니다.</p>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">규칙대로</span><small>PC 는 지금 그대로</small></h3>
+      <div class="screen phone"><span class="w">390</span>
+        <div class="ph-row"><h4>보낸 선물<span>12</span></h4></div>
+        <p class="t-d">크리에이터별 선물 기록과 답장을 확인해 주세요.</p>
+        <div class="gtile"></div><div class="gtile"></div><div class="gtile"></div>
+        <div class="dock"><a class="btn" href="#c9">선물 보내기</a></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes">
+    <p><b>바뀌는 것</b> 768 이하에서만 버튼이 맨 위에서 빠지고 화면 아래에 고정됩니다(목록을 내려도 보임). 769 이상은 지금처럼 제목 오른쪽에 둡니다. 고정 바 높이(약 76px)만큼 목록 끝에 여백을 둡니다.</p>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="case" id="c10">
+  <div class="case-h"><span class="no">10</span><h2>배경·테두리 없이 글자만 있는 버튼 — 눌러지는 것인지 보이지 않는다</h2></div>
+  <p class="case-meta">규칙 1-3(2026-12-05 바뀜 — 글자만 둘 거면 밑줄이나 색) · 12-1 — 공용 모양 <code>src/shared/ui/base.css:630</code>(<code>.btn--text</code>)을 11곳이 씀: 승인 취소 · 사진 변경/삭제 · 인증번호 다시 받기 · 휴대폰 번호 다시 입력 · 선물함 취소 · 마감 연장 · 가입 화면 1곳</p>
+  <div class="pair three">
+    <div class="side">
+      <h3><span class="tag now">지금</span></h3>
+      <div class="screen">
+        <div class="lrow"><div><b>별빛님 선물</b><span>12월 3일 승인</span></div><button class="btn btn--text btn--sm" type="button">↺ 승인 취소</button></div>
+        <div class="lrow"><div><b>선물 사진</b><span>사진 1장</span></div><span><button class="btn btn--text btn--sm" type="button">사진 변경</button><button class="btn btn--text btn--sm" type="button">삭제</button></span></div>
+        <div class="acts"><button class="btn btn--text" type="button">선물함 취소</button><button class="btn" type="button">마감하기</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">가) 공용 모양에 밑줄</span><small>추천</small></h3>
+      <div class="screen">
+        <div class="lrow"><div><b>별빛님 선물</b><span>12월 3일 승인</span></div><button class="btn btn--text btn--sm u" type="button">↺ 승인 취소</button></div>
+        <div class="lrow"><div><b>선물 사진</b><span>사진 1장</span></div><span><button class="btn btn--text btn--sm u" type="button">사진 변경</button><button class="btn btn--text btn--sm u" type="button">삭제</button></span></div>
+        <div class="acts"><button class="btn btn--text u" type="button">선물함 취소</button><button class="btn" type="button">마감하기</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3><span class="tag fix">나) 테두리 버튼으로</span></h3>
+      <div class="screen">
+        <div class="lrow"><div><b>별빛님 선물</b><span>12월 3일 승인</span></div><button class="btn btn--line btn--sm" type="button">↺ 승인 취소</button></div>
+        <div class="lrow"><div><b>선물 사진</b><span>사진 1장</span></div><span style="display:flex;gap:8px"><button class="btn btn--line btn--sm" type="button">사진 변경</button><button class="btn btn--line btn--sm" type="button">삭제</button></span></div>
+        <div class="acts"><button class="btn btn--line" type="button">선물함 취소</button><button class="btn" type="button">마감하기</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="changes ask">
+    <p><b>정하실 것 — 글자 버튼을 어떻게 보이게 할지</b></p>
+    <p><b>가) 추천.</b> 공용 모양 한 곳에 밑줄을 넣어 11곳이 한 번에 바뀝니다. 「보조 동작은 조용하게」라는 지금 무게가 그대로 남습니다. 비용: 밑줄은 보통 「다른 곳으로 이동」으로 읽혀, 승인 취소·삭제처럼 그 자리에서 일어나는 동작도 링크처럼 보입니다.</p>
+    <p><b>나)</b> 11곳을 각각 테두리 버튼으로 바꿉니다. 눌러지는 것이 가장 분명하지만, 줄마다 버튼 테두리가 늘어 목록이 무거워지고 「선물함 취소 | 마감하기」처럼 두 버튼이 나란히 있는 곳은 주·보조 차이가 색 하나로 줄어듭니다.</p>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
