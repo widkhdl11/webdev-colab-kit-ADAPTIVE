@@ -187,7 +187,7 @@ export function BoxListPage({
         <H className={level === "h1" ? "ph-title" : s.secH} id="what-h">
           팬에게 보내기란?
         </H>
-        <p className={s.def}>여러 팬에게 줄 선물을 큰 상자 하나에 담아 팬꾹으로 보내면, 팬꾹이 열어 팬마다 나눠 보냅니다.</p>
+        <p className={s.def}>크리에이터가 팬 여러 명에게 줄 선물을 큰 상자 하나에 담아 팬꾹으로 보내면, 팬꾹이 상자를 열어 선물마다 송장을 붙여 각 팬에게 보냅니다.</p>
       </div>
     );
   };

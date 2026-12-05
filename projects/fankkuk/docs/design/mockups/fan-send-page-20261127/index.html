@@ -20,26 +20,26 @@
 </aside>
 <div class="mobile-header"><a class="brand" href="#top"><img src="assets/logo.png" alt="" width="28" height="28">팬꾹</a><span>팬에게 보내기</span></div>
 <div class="page"><main id="top">
-  <header class="page-head"><div><h1>팬에게 보내기</h1><p>여러 팬에게 보낼 선물을 큰 상자 하나로 보내면,<br class="desktop-break">팬꾹이 팬마다 나눠 발송합니다.</p></div><button class="primary" id="create-open" type="button">선물함 만들기</button></header>
-  <p class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>팬이 입력한 주소는 크리에이터에게 보이지 않습니다.</p>
+  <header class="page-head"><div><h1>팬에게 보내기</h1><p>크리에이터가 팬 여러 명에게 줄 선물을 큰 상자 하나에 담아 팬꾹으로 보내면,<br class="desktop-break">팬꾹이 상자를 열어 선물마다 송장을 붙여 각 팬에게 보냅니다.</p></div><button class="primary" id="create-open" type="button">선물함 만들기</button></header>
+  <p class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>팬이 적은 받을 주소는 팬꾹만 봅니다. 크리에이터에게는 팬의 닉네임만 보입니다.</p>
 
-  <section aria-labelledby="prepare"><div class="section-head"><h2 id="prepare">신청을 받고, 선물을 준비합니다</h2><span>1–3단계</span></div>
+  <section aria-labelledby="prepare"><div class="section-head"><h2 id="prepare">크리에이터가 선물함을 열고, 팬이 신청합니다</h2><span>1–3단계</span></div>
     <ol class="steps">
-      <li id="step-1"><button class="screen-art first" type="button" data-scene="first" aria-label="선물함 만들기 버튼의 위치 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="팬에게 보내기 페이지 오른쪽 위의 선물함 만들기 버튼"></button><div class="caption"><p class="who"><span>1</span>크리에이터</p><h3>선물함 만들기</h3><p>이름 · 받을 인원(1~100명) · 공개 범위를 정합니다.</p></div></li>
-      <li><button class="screen-art second" type="button" data-scene="second" aria-label="팬 신청 모달 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="선물함 페이지 위에 뜬 신청 모달에서 받을 주소를 입력하는 모습"></button><div class="caption"><p class="who"><span>2</span>팬</p><h3>신청</h3><p>나를 팔로우한 팬이 받을 주소를 입력해 신청합니다.</p></div></li>
-      <li><button class="screen-art third" type="button" data-scene="third" aria-label="마감 후 상자 선택 페이지 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="마감한 선물함의 상자 선택 페이지에서 팬마다 크기를 고르는 모습"></button><div class="caption"><p class="who"><span>3</span>크리에이터</p><h3>마감하고 상자 크기 고르기</h3><p>팬마다 상자 크기를 고르면 <strong>예상 금액</strong>을 확인합니다.</p></div></li>
+      <li id="step-1"><button class="screen-art first" type="button" data-scene="first" aria-label="선물함 만들기 버튼의 위치 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="팬에게 보내기 페이지 오른쪽 위의 선물함 만들기 버튼"></button><div class="caption"><p class="who"><span>1</span>크리에이터</p><h3>선물함 만들기</h3><p>크리에이터가 선물함 이름, 받을 팬 수(1~100명), 공개 여부를 정합니다. 공개 선물함은 크리에이터 페이지에서, 비공개 선물함은 크리에이터가 보낸 링크로만 신청할 수 있습니다.</p></div></li>
+      <li><button class="screen-art second" type="button" data-scene="second" aria-label="팬 신청 모달 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="선물함 페이지 위에 뜬 신청 모달에서 받을 주소를 입력하는 모습"></button><div class="caption"><p class="who"><span>2</span>팬</p><h3>팬이 신청</h3><p>크리에이터를 팔로우한 팬이 선물을 받을 주소를 적어 신청합니다.</p></div></li>
+      <li><button class="screen-art third" type="button" data-scene="third" aria-label="마감 후 상자 선택 페이지 그림 확대"><img src="assets/fan-send-ui-v4.png" alt="마감한 선물함의 상자 선택 페이지에서 팬마다 크기를 고르는 모습"></button><div class="caption"><p class="who"><span>3</span>크리에이터</p><h3>신청 마감 · 상자 크기 고르기</h3><p>크리에이터가 신청을 마감하고, 신청한 팬마다 선물 상자 크기를 고릅니다. 고른 크기로 <strong>예상 금액</strong>이 나오고, 실제 금액은 5단계에서 정해집니다.</p></div></li>
     </ol>
   </section>
 
-  <section aria-labelledby="shipping"><div class="section-head"><h2 id="shipping">팬꾹을 거쳐, 팬들에게 도착합니다</h2><span>4–6단계</span></div>
+  <section aria-labelledby="shipping"><div class="section-head"><h2 id="shipping">크리에이터가 큰 상자를 보내면, 팬꾹이 팬에게 보냅니다</h2><span>4–6단계</span></div>
     <ol class="steps delivery" start="4">
-      <li><div class="art"><img src="assets/company-arrival.png" alt="팬꾹 사무실로 도착하는 큰 상자"></div><div class="caption"><p class="who"><span>4</span>크리에이터</p><h3>큰 상자로 팬꾹에 보내기</h3><p>번호 라벨을 붙여 팬꾹 주소(<strong>선물함 번호 6자리</strong>)로 보냅니다.</p></div></li>
-      <li><div class="art"><img class="small-art" src="assets/parcel-pricing.png" alt="상자와 실측 금액을 계산하는 계산기"></div><div class="caption"><p class="who"><span>5</span>팬꾹 → 크리에이터</p><h3>실측 뒤 명세서 · 결제</h3><p><strong>72시간 안에 결제</strong>합니다.<br>168시간까지 결제가 없으면 착불로 돌려보냅니다.</p></div></li>
-      <li><div class="art"><img src="assets/fan-dispatch.png" alt="큰 상자 속 선물을 꺼내 팬별로 각각 발송하는 모습"></div><div class="caption"><p class="who"><span>6</span>팬꾹 → 팬</p><h3>팬마다 발송</h3><p>크리에이터와 팬이 배송 단계를 봅니다.</p></div></li>
+      <li><div class="art"><img src="assets/company-arrival.png" alt="팬꾹 사무실로 도착하는 큰 상자"></div><div class="caption"><p class="who"><span>4</span>크리에이터 → 팬꾹</p><h3>큰 상자 보내기</h3><p>크리에이터가 선물마다 번호 라벨을 붙이거나 받을 팬의 닉네임을 적고, 큰 상자 하나에 담아 팬꾹 주소로 보냅니다. 팬꾹 주소에는 <strong>선물함 번호 6자리</strong>가 들어갑니다.</p></div></li>
+      <li><div class="art"><img class="small-art" src="assets/parcel-pricing.png" alt="상자와 실측 금액을 계산하는 계산기"></div><div class="caption"><p class="who"><span>5</span>팬꾹 → 크리에이터</p><h3>명세서 · 결제</h3><p>팬꾹이 선물을 하나씩 재서 명세서를 보내면, 크리에이터가 <strong>72시간 안에 결제</strong>합니다. 명세서를 받고 168시간(7일)이 지나도 결제하지 않으면 팬꾹이 선물을 크리에이터에게 착불로 돌려보냅니다.</p></div></li>
+      <li><div class="art"><img src="assets/fan-dispatch.png" alt="큰 상자 속 선물을 꺼내 팬별로 각각 발송하는 모습"></div><div class="caption"><p class="who"><span>6</span>팬꾹 → 팬</p><h3>팬에게 발송</h3><p>결제가 끝나면 팬꾹이 선물마다 송장을 붙여 각 팬에게 보냅니다. 크리에이터와 팬 모두 배송 단계를 볼 수 있습니다.</p></div></li>
     </ol>
   </section>
 
-  <section class="cost" aria-labelledby="cost-title"><h2 id="cost-title">보내는 비용</h2><dl><div><dt>팬마다</dt><dd>상자 크기별 택배비 + 서비스료</dd></div><div><dt>큰 상자를 팬꾹으로 보낼 때</dt><dd>택배비는 크리에이터가 부담합니다.<br>착불로도 보낼 수 있습니다.</dd></div><div><dt>대형을 넘는 선물</dt><dd>우체국 실비로 개인접수합니다.</dd></div></dl></section>
+  <section class="cost" aria-labelledby="cost-title"><h2 id="cost-title">비용 — 모두 크리에이터가 냅니다</h2><dl><div><dt>크리에이터 → 팬꾹</dt><dd>큰 상자 택배비는 크리에이터가 냅니다. 착불로 보내면 그 금액을 명세서에 더합니다.</dd></div><div><dt>팬꾹 → 팬</dt><dd>팬 한 명마다 상자 크기별 택배비와 서비스료가 듭니다. 팬꾹이 잰 크기로 명세서를 만들고, 크리에이터가 결제합니다.</dd></div><div><dt>대형보다 큰 선물</dt><dd>우체국으로 따로 보내고, 우체국 실비와 서비스료를 명세서에 더합니다.</dd></div></dl></section>
   <footer class="preview-note">페이지 시안 · 그림을 누르면 크게 볼 수 있습니다. 실제 신청·결제는 진행되지 않습니다.</footer>
 </main></div>
 <dialog class="zoom-dialog" id="zoom"><div class="dialog-head"><h2 id="zoom-title">화면 안내</h2><button type="button" class="close" data-close="zoom" aria-label="닫기">×</button></div><div class="screen-art" id="zoom-art"><img src="assets/fan-send-ui-v4.png" alt=""></div></dialog>
