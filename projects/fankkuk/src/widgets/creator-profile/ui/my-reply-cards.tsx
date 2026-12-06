@@ -39,9 +39,10 @@ export function MyReplyCards({ cards, creatorName, photoUrl, faceTone }: { cards
     return () => ro.disconnect();
   }, [measure]);
 
+  // 끝 쪽 버튼은 aria-disabled 로만 끈다 — disabled 로 끄면 눌러서 끝에 닿은 버튼에서 키보드 초점이 빠진다. 꺼진 쪽은 눌러도 아무 일이 없다
   const go = (dir: 1 | -1) => {
     const tr = trackRef.current;
-    if (!tr) return;
+    if (!tr || (dir === 1 ? edge.end : edge.start)) return;
     const card = tr.querySelector("li");
     const gap = parseFloat(getComputedStyle(tr).columnGap) || 0;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,10 +56,10 @@ export function MyReplyCards({ cards, creatorName, photoUrl, faceTone }: { cards
           나에게 온 감사 카드
         </h2>
         <div className={s.secTools}>
-          <button type="button" className={s.oarrow} aria-label="이전 감사 카드" aria-controls="my-replies-track" disabled={edge.start} onClick={() => go(-1)}>
+          <button type="button" className={s.oarrow} aria-label="이전 감사 카드" aria-controls="my-replies-track" aria-disabled={edge.start} onClick={() => go(-1)}>
             <Arrow d="m15 6-6 6 6 6" />
           </button>
-          <button type="button" className={s.oarrow} aria-label="다음 감사 카드" aria-controls="my-replies-track" disabled={edge.end} onClick={() => go(1)}>
+          <button type="button" className={s.oarrow} aria-label="다음 감사 카드" aria-controls="my-replies-track" aria-disabled={edge.end} onClick={() => go(1)}>
             <Arrow d="m9 6 6 6-6 6" />
           </button>
         </div>

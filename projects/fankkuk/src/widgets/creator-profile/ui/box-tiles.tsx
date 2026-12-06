@@ -48,9 +48,10 @@ export function BoxTiles({ boxes, ownerAction = null }: { boxes: readonly BoxTil
     return () => ro.disconnect();
   }, [measure, boxes.length]);
 
+  // 끝 쪽 버튼은 aria-disabled 로만 끈다 — disabled 로 끄면 눌러서 끝에 닿은 버튼에서 키보드 초점이 빠진다. 꺼진 쪽은 눌러도 아무 일이 없다
   const go = (dir: 1 | -1) => {
     const tr = trackRef.current;
-    if (!tr) return;
+    if (!tr || (dir === 1 ? edge.end : edge.start)) return;
     const row = tr.querySelector("li");
     const gap = parseFloat(getComputedStyle(tr).columnGap) || 0;
     const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,10 +70,10 @@ export function BoxTiles({ boxes, ownerAction = null }: { boxes: readonly BoxTil
         </div>
         {scrollable ? (
           <div className={s.secTools}>
-            <button type="button" className={s.oarrow} aria-label="이전 선물함" aria-controls="boxes-track" disabled={edge.start} onClick={() => go(-1)}>
+            <button type="button" className={s.oarrow} aria-label="이전 선물함" aria-controls="boxes-track" aria-disabled={edge.start} onClick={() => go(-1)}>
               <Arrow d="m15 6-6 6 6 6" />
             </button>
-            <button type="button" className={s.oarrow} aria-label="다음 선물함" aria-controls="boxes-track" disabled={edge.end} onClick={() => go(1)}>
+            <button type="button" className={s.oarrow} aria-label="다음 선물함" aria-controls="boxes-track" aria-disabled={edge.end} onClick={() => go(1)}>
               <Arrow d="m9 6 6 6-6 6" />
             </button>
           </div>

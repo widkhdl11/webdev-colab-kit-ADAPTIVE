@@ -84,7 +84,7 @@ export type CreatorProfilePageProps = {
   backgroundUrl?: string | null;
   /** 팬마크 공개 주소 — 팬덤 이름이 없을 때만 감사 문장 위에 작게(INV-E7) */
   symbolUrl?: string | null;
-  /** 공개·신청 받는 중인 선물함(revgift-box INV-GB4 — 크리에이터 상세의 입구). 비면 칸을 그리지 않는다 */
+  /** 공개·신청 받는 중인 선물함(revgift-box INV-GB4 — 크리에이터 상세의 입구). 비면 제목과 빈 줄을 그린다(주인에게만 「팬에게 보내기」) */
   openBoxes?: readonly OpenBoxView[];
   /** 「나에게 온 감사 카드」 — 팔로우한 팬 본인 답장(docs/specs/my-reply-cards.md). 0장이면 영역을 그리지 않는다(INV-RC2) */
   myReplyCards?: readonly MyReplyCard[];

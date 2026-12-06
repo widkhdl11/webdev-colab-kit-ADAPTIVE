@@ -20,9 +20,9 @@
    사진 184 → 128 은 카드 위로 40 만 걸친다, 버튼 칸은 폭 288 고정(진행 중인 선물함 줄과 같은 값). 전: 이름 32 · 소개 20 · 사진 184(절반 걸침) · 버튼 칸 = 카드의 1/3 */
 .head { --name-fs: var(--fs-page); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 288px; grid-template-areas: "id act" "boxes boxes"; column-gap: var(--space-8); row-gap: var(--inner); align-items: start; margin-top: calc(-1 * var(--row)); padding: var(--inner); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--white); }
 .head:not(:has(.boxes)) { grid-template-areas: "id act"; } /* 선물함이 없으면 빈 아랫줄과 줄 사이 간격을 남기지 않는다 */
-/* 사진 칸 = 사진 184. 카드 안쪽 여백(32)이 왼쪽 여백을 맡는다 */
+/* 사진 칸 = 사진 128(휴대폰 96). 카드 안쪽 여백(32)이 왼쪽 여백을 맡는다 */
 .id { grid-area: id; display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
-/* 사진 겉지름 184 · 흰 테두리 6 · 테마 색 안쪽 선 3 · 카드 윗변 위로 반(92) 걸침 — 카드 안쪽 여백만큼 더 올린다 */
+/* 사진 겉지름 128 · 흰 테두리 6 · 테마 색 안쪽 선 3 · 카드 윗변 위로 40 걸침(휴대폰 96 · 32) — 카드 안쪽 여백만큼 더 올린다 */
 .photo:global(.face) { position: relative; box-sizing: border-box; width: 128px; height: 128px; margin: calc(-1 * var(--space-10) - var(--inner)) 0 0; border: 6px solid var(--white); font-size: var(--fs-title); font-weight: var(--fw-title); font-family: var(--font-round); object-fit: cover; }
 .ringed .photo:global(.face) { outline: 3px solid var(--personal); outline-offset: -9px; }
 /* 글 묶음 최소 높이 = 위 여백 + 이름 줄 + 팬 수 줄 + 태그 줄 + 소개 2줄(2026-12-06 사용자 「메인 카드가 기본 높이가 보장이 안돼 있네. 내용이 없으면 되게 이상해진다」).
@@ -179,7 +179,7 @@
 .oarrow { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--white); box-shadow: var(--hair), var(--card-shadow); color: var(--ink); cursor: pointer; }
 .oarrow svg, .opause svg { flex: none; }
 .oarrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) { .oarrow:hover:not(:disabled), .opause:hover { background: var(--surface-hover); } }
+@media (hover: hover) { .oarrow:hover:not([aria-disabled="true"]), .opause:hover { background: var(--surface-hover); } }
 .ogrid { display: flex; gap: var(--space-4); margin: -4px; padding: 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; scrollbar-width: none; overscroll-behavior-x: contain; list-style: none; } /* 4: 그림자가 잘리지 않게 */
 .ogrid::-webkit-scrollbar { display: none; }
 .ogrid > li { flex: 0 0 calc((100% - 2 * var(--space-4)) / 3); min-width: 0; scroll-snap-align: start; }
@@ -258,7 +258,7 @@
 .dbody:not([hidden]), .guide details[open]:not([data-start-open]) > :not(summary) { animation: reveal 0.25s var(--ease-micro) both; }
 .chevron, .dchev { transition: transform var(--dur-hover) var(--ease-out); }
 .dtoggle, .oarrow, .opause { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-hover) var(--ease-out); }
-.dtoggle:active, .oarrow:active:not(:disabled), .opause:active { transform: scale(0.98); }
+.dtoggle:active, .oarrow:active:not([aria-disabled="true"]), .opause:active { transform: scale(0.98); }
 .gtile:active, .other:active { transform: scale(0.98); transition-duration: var(--dur-press); }
 @media (hover: hover) { .other:hover { box-shadow: var(--hair), var(--card-shadow-hover); } .gtile:hover { box-shadow: var(--card-shadow-hover); } }
 .other:focus-visible { box-shadow: var(--hair), var(--card-shadow-hover); }
@@ -267,16 +267,16 @@
   .chevron, .dchev, .other, .gtile, .dtoggle, .oarrow, .opause { transition: none; }
   .other:hover, .gtile:hover { transform: none; }
   .dbody:not([hidden]), .guide details[open]:not([data-start-open]) > :not(summary) { animation: none; }
-  .dtoggle:active, .oarrow:active:not(:disabled), .opause:active, .gtile:active, .other:active { transform: none; } /* 켜는 규칙과 같은 선택자여야 이긴다 */
+  .dtoggle:active, .oarrow:active:not([aria-disabled="true"]), .opause:active, .gtile:active, .other:active { transform: none; } /* 켜는 규칙과 같은 선택자여야 이긴다 */
 }
 
 /* 나에게 온 감사 카드(docs/specs/my-reply-cards.md · 시안 e판 .rcard) — 상세 정보 안, 2열 뒤 줄 사이 64 의 독립 줄. 누르지 않는 카드라 테두리·그림자 없이 옅은 하늘 면.
    시안 카드는 288×184 고정이었는데 한 줄(최대 80자) 칸이 있어 높이는 최소 184 로 둔다(ui-layers 「글자가 든 상자에 고정 height 금지」) */
 .replies { margin-top: var(--space-16); }
 .replies .oarrow, .boxes .oarrow { box-shadow: var(--hair), var(--btn-ghost-shadow); } /* 시안 .rbtn */
-.secTools .oarrow:disabled { color: var(--gray-500); cursor: default; }
+.secTools .oarrow[aria-disabled="true"] { color: var(--gray-500); cursor: default; }
 .rwho b { color: var(--ink); font-weight: var(--fw-btn); }
-.secTools .oarrow:disabled svg { opacity: 0.6; }
+.secTools .oarrow[aria-disabled="true"] svg { opacity: 0.6; }
 .rtrack { display: flex; gap: var(--space-4); margin: 0; padding: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: var(--r-card); list-style: none; }
 .rtrack:focus-visible { outline-offset: 4px; }
 .rcard { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: var(--space-2); width: 288px; min-height: 184px; padding: var(--space-4); border-radius: var(--r-card); background: var(--surface-brand); }
