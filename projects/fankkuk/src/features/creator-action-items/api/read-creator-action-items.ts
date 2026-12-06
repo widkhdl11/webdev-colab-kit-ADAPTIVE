@@ -5,15 +5,13 @@ import {
   withChannelCreateItem,
   withChannelVerifyItem,
   withSignatureLinkItem,
-  type ChannelCreateItem,
-  type ChannelVerifyItem,
   type CreatorActionItem,
 } from "@/entities/action-item/model/creator-action-items";
 import { readMyAddressRegisteredOrThrow } from "@/entities/address/api/my-address-status";
 import { readMyChannelMadeOrThrow } from "@/entities/creator/api/my-channel-reads";
 import { readMySignatureLinkOrThrow } from "@/entities/creator/api/signature-link-reads";
 import { readMyVerifications, readMyVerificationState } from "@/entities/creator/api/creator-verification-reads";
-import { channelTodoOf } from "../model/channel-todo";
+import { channelTodoOf, type ChannelTodo } from "../model/channel-todo";
 
 // 크리에이터 처리할 일 읽기(action-center INV-J5·J6·J7) — DB 줄(entities/action-item)과 승인 서명 연결 여부(entities/creator)를 한 결과로 합친다.
 // 한 화면에서 한 번 부르고 그 결과를 사이드바 숫자·홈 한 줄·처리할 일 목록에 함께 넘긴다(숫자는 줄 수 — 따로 세지 않는다).
@@ -38,8 +36,8 @@ export async function readCreatorActionItems(client: Pick<SupabaseClient, "rpc">
 }
 
 /** 계정 설정 「선물을 받으려면 먼저 해 주세요」의 채널 타일 — 처리할 일의 채널 줄과 같은 판정 함수(channelTodoOf, signup INV-U21·U23).
- *  채널이 없으면 채널 만들기, 만들었고 인증을 마치지 않았으면(확인 대기 포함) 채널 인증, 끝났거나 더 요청할 수 없으면 null. 못 읽으면 전체가 실패 */
-export async function readMyChannelTodo(client: Pick<SupabaseClient, "rpc">): Promise<ChannelCreateItem | ChannelVerifyItem | null> {
+ *  채널이 없으면 채널 만들기, 만들었고 인증을 마치지 않았으면(확인 대기 포함) 채널 인증, 인증 전인데 더 요청할 수 없으면 신청 마감(처리할 일 줄에는 없다), 끝났으면 null. 못 읽으면 전체가 실패 */
+export async function readMyChannelTodo(client: Pick<SupabaseClient, "rpc">): Promise<ChannelTodo | null> {
   const [hasChannel, verifyState, verifyRows] = await Promise.all([readMyChannelMadeOrThrow(client), readMyVerificationState(client), readMyVerifications(client)]);
   return channelTodoOf(hasChannel, verifyState, verifyRows);
 }

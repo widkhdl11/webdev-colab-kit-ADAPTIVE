@@ -186,6 +186,18 @@ describe("INV-U21·U23: 계정 설정 채널 타일(readMyChannelTodo)은 처리
     });
   }
 
+  it("신청 마감(인증 전·운영자 확인 신청 남은 횟수 0): 처리할 일 줄은 없고 타일만 신청 마감으로 남는다(결정 fankkuk-20261206-18-d1)", async () => {
+    const { line, tile } = await both(UNVERIFIED, { data: [{ ...APP, status: "rejected", reason_code: "link_not_found", remaining_count: 0 }], error: null });
+    expect(line).toBeNull();
+    expect(tile).toEqual({ kind: "channel_locked" });
+  });
+
+  it("남은 횟수가 있는 반려는 신청 마감이 아니다 — 줄과 타일이 모두 반려 인증", async () => {
+    const { line, tile } = await both(UNVERIFIED, { data: [{ ...APP, status: "rejected", reason_code: "link_not_found", remaining_count: 1 }], error: null });
+    expect(tile).toEqual({ kind: "channel_verify", stage: "rejected" });
+    expect(line).toEqual(tile);
+  });
+
   it("INV-U23 (실패경로): 확인 상태나 신청 목록을 못 읽으면 타일을 지어내지 않고 실패한다", async () => {
     await expect(readMyChannelTodo(client(LINKED, undefined, undefined, ADDRESS_ON, { data: null, error: { code: "PGRST202" } }) as never)).rejects.toThrow();
     await expect(readMyChannelTodo(client(LINKED, undefined, undefined, ADDRESS_ON, UNVERIFIED, { data: null, error: { code: "PGRST202" } }) as never)).rejects.toThrow();

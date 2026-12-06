@@ -153,6 +153,21 @@ describe("구역 1 — 아직 하지 않은 일", () => {
     expect(todo()!.textContent).not.toContain("남음");
   });
 
+  it("신청 마감이면 채널 타일이 버튼 없이 남고 남은 개수에 세지 않는다(결정 fankkuk-20261206-18-d1)", () => {
+    render({ channelTodo: { kind: "channel_locked" } });
+    const t = host.querySelector("[data-todo=channel]")!;
+    expect(t.querySelector("a, button")).toBeNull();
+    expect(t.textContent).toContain("신청 마감");
+    expect(t.textContent).toContain("1:1 문의");
+    expect(todo()!.textContent).toContain("2개 남음");
+  });
+
+  it("남은 일이 신청 마감뿐이어도 구역이 사라지지 않고 제목이 선물을 못 받는 이유를 말한다", () => {
+    render({ ...done, channelTodo: { kind: "channel_locked" } });
+    expect(todo()!.querySelector("h2")?.textContent).toBe("채널 인증을 마쳐야 선물을 받을 수 있어요");
+    expect(todo()!.textContent).not.toContain("남음");
+  });
+
   it("끝난 일의 타일은 없다 — 하나 끝나면 둘만", () => {
     render({ channelTodo: null });
     expect(tileKeys()).toEqual(["signature", "address"]);

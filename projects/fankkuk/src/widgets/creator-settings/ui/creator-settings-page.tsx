@@ -8,7 +8,7 @@ import type { BlockedFan } from "@/entities/creator/api/blocked-senders";
 import { formatDate } from "@/shared/lib/format/datetime";
 import { statusTagClass } from "@/shared/ui/status-tone";
 import type { MySignatureLink } from "@/entities/creator/api/signature-link-reads";
-import type { ChannelCreateItem, ChannelVerifyItem } from "@/entities/action-item/model/creator-action-items";
+import type { ChannelTodo } from "@/features/creator-action-items/model/channel-todo";
 import { CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
 import { CREATOR_SETTINGS, CREATOR_SIGNATURE_LINK, movedCreatorSectionHref } from "@/entities/session/model/home-path";
 import { BottomSheet } from "@/shared/ui/bottom-sheet";
@@ -126,7 +126,7 @@ export function CreatorSettingsPage({
   /** 승인 서명 연결 여부와 연결한 때(approval-signature INV-S16) — 등록한 이름·생년월일·번호는 오지 않는다 */
   signatureLink: MySignatureLink;
   /** 채널 타일 — 처리할 일 줄과 같은 판정. 채널이 없으면 만들기, 인증을 마치지 않았으면 인증(확인 대기 포함), 끝났으면 null */
-  channelTodo: ChannelCreateItem | ChannelVerifyItem | null;
+  channelTodo: ChannelTodo | null;
   /** 받는 상태 — 로그인한 크리에이터 본인 것(creator-receiving). 생일·기념일은 내 팬꾹 설정 프로필 탭 */
   receiving: MyCreatorReceiving;
   /** 살아 있는 받기 어려운 품목 — 로그인한 크리에이터 본인 것(hard-items). 없거나 끝났으면 null */
@@ -233,6 +233,16 @@ export function CreatorSettingsPage({
       ),
       counts: !waiting,
     });
+  } else if (channelTodo?.kind === "channel_locked") {
+    // 인증 전인데 더 요청할 수 없다 — 누를 것이 없어 세지 않고 상태만 둔다. 타일을 없애면 아직 선물을 못 받는데도 할 일이 끝난 화면이 된다(결정 fankkuk-20261206-18-d1)
+    tiles.push({
+      key: "channel",
+      icon: "shield",
+      title: "본인 채널 인증",
+      desc: "이 채널로는 더 요청할 수 없어요. 1:1 문의를 이용해 주세요.",
+      action: <StateBadge tone="plain" text="신청 마감" />,
+      counts: false,
+    });
   }
   if (!signatureLink.linked) {
     tiles.push({
@@ -280,7 +290,7 @@ export function CreatorSettingsPage({
             <div className={l.secHead}>
               {/* 남은 일이 없고 확인 대기만 있으면 할 일을 시키지 않는다 — 제목이 기다리는 일을 말한다 */}
               <h2 className={l.secT} id={f("todo")}>
-                {left > 0 ? "선물을 받으려면 먼저 해 주세요" : "본인 채널 인증만 남았어요"}
+                {left > 0 ? "선물을 받으려면 먼저 해 주세요" : channelTodo?.kind === "channel_locked" ? "채널 인증을 마쳐야 선물을 받을 수 있어요" : "본인 채널 인증만 남았어요"}
               </h2>
               {left > 0 ? <span className={l.left}>{left}개 남음</span> : null}
             </div>
