@@ -68,22 +68,24 @@ function PhotoField({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [cropping, setCropping] = useState<File | null>(null);
-  // 삭제 뒤 초점을 업로드 버튼으로 — 「삭제」 버튼이 사라져 초점이 맨 앞으로 빠지지 않게. 파일 칸이 다시 켜진 뒤에 옮긴다
+  // 올리기·지우기가 끝나면 초점을 사진 고르기 칸으로 — 그동안 칸이 꺼져 있어(busy), 자르기 창을 닫으며 돌려준 초점·사라진 「삭제」 버튼의 초점이
+  // 문서 맨 앞으로 빠진다(2026-12-06 ux-reviewer, 키보드로 「저장」). 칸이 다시 켜진 뒤에 옮기고, 그사이 다른 곳에 초점을 두었으면 옮기지 않는다
   const [focusPick, setFocusPick] = useState(false);
   useEffect(() => {
     if (!focusPick || busy) return;
-    fileRef.current?.focus();
     setFocusPick(false);
+    const active = document.activeElement;
+    if (active === null || active === document.body) fileRef.current?.focus();
   }, [focusPick, busy]);
 
-  const finish = (r: Awaited<ReturnType<typeof sendFanImage>>, okText: string, removed = false) => {
+  const finish = (r: Awaited<ReturnType<typeof sendFanImage>>, okText: string) => {
     setBusy(false);
+    setFocusPick(true);
     if (fileRef.current) fileRef.current.value = "";
     if (r.kind === "login") return onLogin();
     if (r.kind === "failed") return setMsg({ ok: false, text: r.message });
     onSaved(r.path);
     setMsg({ ok: true, text: okText });
-    if (removed) setFocusPick(true);
   };
 
   const picked = async (file: File | undefined) => {
@@ -114,7 +116,7 @@ function PhotoField({
     if (busy) return;
     setBusy(true);
     setMsg(null);
-    finish(await deleteFanImage(kind), `${title} 삭제 완료`, true);
+    finish(await deleteFanImage(kind), `${title} 삭제 완료`);
   };
 
   const bad = msg !== null && !msg.ok;

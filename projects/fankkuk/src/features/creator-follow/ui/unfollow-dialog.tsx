@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useBackdropPress } from "@/shared/ui/backdrop-press";
 import { LogoMark } from "@/shared/ui/logo";
 import s from "./unfollow-dialog.module.css";
 
@@ -39,10 +40,8 @@ export function useUnfollowConfirm(): { ask: (name: string, onConfirm: () => voi
     pending?.onConfirm();
   };
 
-  // 바깥(어두운 면) 누름 — <dialog> 자체가 눌린 경우만. 안쪽 칸은 .box 가 받는다
-  const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
-    if (e.target === e.currentTarget) ref.current?.close();
-  };
+  // 바깥(어두운 면) 누름 — <dialog> 자체에서 누르고 뗀 경우만. 안쪽 칸은 .box 가 받는다(안에서 끌다 바깥에서 뗀 것은 빼고)
+  const backdrop = useBackdropPress<HTMLDialogElement>(() => ref.current?.close());
 
   const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
     if (e.key !== "Tab") return;
@@ -60,7 +59,7 @@ export function useUnfollowConfirm(): { ask: (name: string, onConfirm: () => voi
   };
 
   const dialog = (
-    <dialog ref={ref} className={s.dialog} aria-labelledby={`${uid}-t`} aria-describedby={`${uid}-d`} onClose={onClose} onClick={onBackdrop} onKeyDown={onKeyDown}>
+    <dialog ref={ref} className={s.dialog} aria-labelledby={`${uid}-t`} aria-describedby={`${uid}-d`} onClose={onClose} {...backdrop} onKeyDown={onKeyDown}>
       <div className={s.box}>
         <LogoMark size={56} />
         <h2 id={`${uid}-t`} className={s.title}>

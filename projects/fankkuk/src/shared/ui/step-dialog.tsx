@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useBackdropPress } from "./backdrop-press";
 import m from "./step-dialog.module.css";
 
 // 단계형 모달 틀 — 머리(제목·딸린 버튼·닫기 / 아래 줄 꼬리표) · 진행 표시(막대 + 「1/3 이름」 + 「다음: …」) · 본문(스크롤) · 고정 칸 · 버튼 줄.
@@ -135,6 +136,7 @@ export function StepDialog({
   const request = () => {
     if (!busy) onRequestClose();
   };
+  const backdrop = useBackdropPress<HTMLDialogElement>(request); // 바깥(덮개) 누름 — 안에서 끌다 덮개 위에서 뗀 것은 빼고
 
   return (
     <dialog
@@ -146,9 +148,7 @@ export function StepDialog({
         e.preventDefault(); // Esc 는 닫지 않고 닫기 요청으로 바꾼다
         request();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) request(); // 바깥(덮개) 누름
-      }}
+      {...backdrop}
     >
       <div className={tags ? `${m.head} ${m.headTags}` : m.head}>
         <h2 id={titleId} className={titleClassName ? `${m.title} ${titleClassName}` : m.title}>
@@ -216,6 +216,7 @@ export function ConfirmDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descId = useId();
+  const backdrop = useBackdropPress<HTMLDialogElement>(onCancel);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -234,9 +235,7 @@ export function ConfirmDialog({
         e.preventDefault();
         onCancel();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
+      {...backdrop}
     >
       <h2 id={titleId} className={m.title}>
         {title}

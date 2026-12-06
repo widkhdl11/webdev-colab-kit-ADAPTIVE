@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BottomSheet } from "./bottom-sheet";
@@ -165,4 +165,65 @@ describe("단계형 모달 — 단계 넘김 등장 표시(data-turn)", () => {
     drawStep(true, 1);
     expect(turn()).toBeNull();
   });
+});
+
+// 덮개 누름(바깥 누름) — 창 안에서 누르기 시작해(사진 끌기·글자 고르기) 창 여백·덮개 위에서 떼면 click 이 공통 조상인 <dialog> 에 떨어진다.
+// 그것을 덮개 누름으로 치면 끌기를 마치는 순간 창이 닫힌다(2026-12-06 ux-reviewer, 사진 자르기 창). 누르기 시작한 곳도 덮개여야 닫는다.
+describe("창 덮개 누름 — 누르기 시작한 곳과 뗀 곳이 모두 덮개일 때만", () => {
+  const press = (down: Element, up: Element) =>
+    act(() => {
+      const Pointer = typeof PointerEvent === "function" ? PointerEvent : MouseEvent;
+      down.dispatchEvent(new Pointer("pointerdown", { bubbles: true }));
+      up.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  const dialog = () => document.querySelector("dialog")!;
+  const inside = () => document.querySelector("dialog [data-inside]")!;
+
+  const cases: [string, (close: () => void) => ReactElement][] = [
+    [
+      "단계형 모달",
+      (close) => (
+        <StepDialog open title="자르기" footer={null} onRequestClose={close}>
+          <p data-inside="">사진</p>
+        </StepDialog>
+      ),
+    ],
+    [
+      "확인 창",
+      (close) => (
+        <ConfirmDialog open title="지울까요?" onCancel={close}>
+          <button type="button" data-inside="">
+            지우기
+          </button>
+        </ConfirmDialog>
+      ),
+    ],
+    [
+      "아래 창",
+      (close) => (
+        <BottomSheet open title="선물" onClose={close}>
+          <p data-inside="">본문</p>
+        </BottomSheet>
+      ),
+    ],
+  ];
+
+  for (const [name, view] of cases) {
+    it(`${name}: 덮개에서 누르고 떼면 한 번 닫는다`, () => {
+      let closed = 0;
+      act(() => root.render(view(() => (closed += 1))));
+      press(dialog(), dialog());
+      expect(closed).toBe(1);
+    });
+
+    it(`(실패경로) ${name}: 창 안에서 누르기 시작해 덮개 위에서 떼면 닫지 않는다 — 끌기를 마친 것이다`, () => {
+      let closed = 0;
+      act(() => root.render(view(() => (closed += 1))));
+      press(inside(), dialog());
+      expect(closed).toBe(0);
+      // 그다음 덮개를 제대로 누르면 닫힌다(앞 끌기의 기록이 남아 막지 않는다)
+      press(dialog(), dialog());
+      expect(closed).toBe(1);
+    });
+  }
 });

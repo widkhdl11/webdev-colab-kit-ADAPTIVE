@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useBackdropPress } from "./backdrop-press";
 import b from "./bottom-sheet.module.css";
 
 // 확인 창. 767px 이하는 화면 아래에서 올라오고, 768px 이상은 가운데 뜬다(시안 v4 creator-requests·creator-settings).
@@ -59,6 +60,10 @@ export function BottomSheet({
   }, []);
 
   const closeSheet = () => ref.current?.close();
+  // 덮개를 누르면 닫는다 — 안에서 끌다 덮개 위에서 뗀 것은 빼고(backdrop-press)
+  const backdrop = useBackdropPress<HTMLDialogElement>(() => {
+    if (!busy) closeSheet();
+  });
 
   return (
     <dialog
@@ -75,9 +80,7 @@ export function BottomSheet({
         if (e.target !== e.currentTarget) return; // 안에 겹쳐 연 창의 Esc 는 그 창의 일이다
         if (busy) e.preventDefault(); // 처리 중 Esc 는 닫지 않는다
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) closeSheet(); // 덮개를 누르면 닫는다
-      }}
+      {...backdrop}
     >
       <div className={b.body}>
         <span className={b.grip} aria-hidden="true" />

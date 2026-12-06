@@ -1,4 +1,4 @@
-import { act, useEffect } from "react";
+import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
@@ -116,5 +116,58 @@ describe("ImageField 자르기", () => {
     const original = await pick();
     expect(upload).toHaveBeenCalledWith(original);
     expect(dialog()).toBeNull();
+  });
+});
+
+// 올리기·지우기가 끝나면 초점은 사진 고르기 칸으로 — 그동안 칸이 꺼져 있어, 자르기 창을 닫으며 돌려준 초점·사라진 「삭제」 버튼의 초점이
+// 문서 맨 앞으로 빠졌다(2026-12-06 ux-reviewer, 키보드로 「저장」). 그사이 다른 곳에 초점을 두었으면 옮기지 않는다.
+describe("ImageField 끝난 뒤 초점", () => {
+  const input = () => host.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const later = () => {
+    let done: (r: ImageSendResult) => void = () => {};
+    const promise = new Promise<ImageSendResult>((r) => (done = r));
+    return { fn: vi.fn(() => promise), done };
+  };
+
+  it("자르기 창에서 「저장」을 누른 뒤 올리기가 끝나면 사진 고르기 칸에 초점이 온다", async () => {
+    const up = later();
+    cropPhoto.mockResolvedValue(new File(["y"], "a.jpg", { type: "image/jpeg" }));
+    draw(up.fn, { title: "프로필 사진 자르기", aspect: 1 });
+    input().focus();
+    await pick();
+    button("저장").focus();
+    await act(async () => button("저장").click());
+    expect(up.fn).toHaveBeenCalledTimes(1);
+    await act(async () => up.done(ok));
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("사진을 지운 뒤(「삭제」 버튼이 사라짐) 사진 고르기 칸에 초점이 온다", async () => {
+    function Field() {
+      const [has, setHas] = useState(true);
+      return (
+        <ImageField id="t" label="팬마크" hasImage={has} pickLabel="사진 변경" removeLabel="삭제" help={[]} upload={async () => ok} remove={async () => ({ kind: "ok", path: null })} onSaved={(p) => setHas(p !== null)} onLogin={() => {}} savedText="변경되었습니다." removedText="삭제되었습니다." />
+      );
+    }
+    act(() => root.render(<Field />));
+    const del = [...host.querySelectorAll("button")].find((b) => b.textContent === "삭제")!;
+    del.focus();
+    await act(async () => del.click());
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "삭제")).toBe(false);
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("(실패경로) 올리는 동안 다른 곳에 초점을 두었으면 끝나도 옮기지 않는다", async () => {
+    const up = later();
+    cropPhoto.mockResolvedValue(new File(["y"], "a.jpg", { type: "image/jpeg" }));
+    draw(up.fn, { title: "프로필 사진 자르기", aspect: 1 });
+    await pick();
+    await act(async () => button("저장").click());
+    const elsewhere = document.createElement("button");
+    document.body.appendChild(elsewhere);
+    elsewhere.focus();
+    await act(async () => up.done(ok));
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 });

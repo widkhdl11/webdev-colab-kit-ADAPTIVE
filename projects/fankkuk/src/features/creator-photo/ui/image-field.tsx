@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PHOTO_ACCEPT } from "@/shared/lib/image/photo-limits";
 import { photoPickProblem } from "@/shared/lib/image/photo-pick";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
@@ -62,9 +62,19 @@ export function ImageField({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [cropping, setCropping] = useState<File | null>(null);
+  // 올리기·지우기가 끝나면 초점을 사진 고르기 칸으로 — 그동안 칸이 꺼져 있어(busy), 자르기 창을 닫으며 돌려준 초점·사라진 「삭제」 버튼의 초점이
+  // 문서 맨 앞으로 빠진다(2026-12-06 ux-reviewer, 키보드로 「저장」). 칸이 다시 켜진 뒤에 옮기고, 그사이 다른 곳에 초점을 두었으면 옮기지 않는다
+  const [focusPick, setFocusPick] = useState(false);
+  useEffect(() => {
+    if (!focusPick || busy) return;
+    setFocusPick(false);
+    const active = document.activeElement;
+    if (active === null || active === document.body) fileRef.current?.focus();
+  }, [focusPick, busy]);
 
   const finish = (r: ImageSendResult, okText: string) => {
     setBusy(false);
+    setFocusPick(true);
     if (fileRef.current) fileRef.current.value = "";
     if (r.kind === "login") return onLogin();
     if (r.kind === "failed") return setMsg({ ok: false, text: r.message });
