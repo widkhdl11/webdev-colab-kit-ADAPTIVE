@@ -101,11 +101,12 @@ describe("진행 중인 선물함 — 타일과 상세 창", () => {
     { id: BOX_B, name: "연말 선물함", description: null, myState: "waitlisted" as const, waitlistNo: 2 },
   ];
 
-  it("타일은 이름 + 내 상태 뱃지만, 누르면 창에 설명과 버튼 하나(「신청」 / 「신청 보기」)", () => {
+  // 2026-12-06 재배치: 타일 → 줄. 줄 오른쪽에 창 안 버튼과 같은 이름이 보인다
+  it("줄은 이름 + 내 상태 뱃지 + 버튼 이름, 누르면 창에 설명과 버튼 하나(「신청」 / 「신청 보기」)", () => {
     render({ openBoxes: boxes, send: "needs_follow", followMode: "login" }); // 로그인 전 — 팔로우 취소 확인 창이 없어 창은 선물함 것 하나
     expect(host.querySelector("#boxes-h")?.textContent).toBe("진행 중인 선물함");
     const tiles = [...host.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')];
-    expect(tiles.map((t) => t.textContent)).toEqual(["1주년 기념 선물함", "연말 선물함대기 2번"]);
+    expect(tiles.map((t) => t.textContent)).toEqual(["1주년 기념 선물함신청", "연말 선물함대기 2번신청 보기"]);
     expect(host.querySelector("dialog")?.hasAttribute("open")).toBe(false);
     act(() => tiles[0]!.click());
     const dlg = host.querySelector("dialog")!;
@@ -174,11 +175,15 @@ describe("배경 사진 면", () => {
 });
 
 describe("확인됨 표시 — 공개 페이지 (creator-verification INV-V22)", () => {
-  it("INV-V22 ①: 확인된 크리에이터는 태그 줄에 체크와 「채널 인증 완료」, 「채널 확인 전」은 없다", () => {
-    render({ creator: { ...card, verified: true, photoUrl: null } });
-    const tags = host.querySelector("h1")!.closest("section")!;
-    expect(tags.textContent).toContain("채널 인증 완료");
-    expect(tags.textContent).not.toContain("채널 확인 전");
+  // 2026-12-06 재배치: 인증 표시는 이름 바로 옆(팬덤 뱃지보다 앞)의 체크 — 글자 「채널 인증 완료」는 읽히는 이름으로
+  it("INV-V22 ②: 확인된 크리에이터는 이름 바로 옆에 인증 표시(체크, 읽히는 이름 「채널 인증 완료」), 「채널 확인 전」은 없다", () => {
+    render({ creator: { ...card, verified: true, photoUrl: null }, fanName: "하이단" });
+    const h1 = host.querySelector("h1")!;
+    const mark = h1.nextElementSibling!;
+    expect(mark.getAttribute("role")).toBe("img");
+    expect(mark.getAttribute("aria-label")).toContain("채널 인증 완료");
+    expect(mark.nextElementSibling?.textContent).toContain("하이단");
+    expect(h1.closest("section")!.textContent).not.toContain("채널 확인 전");
   });
 
   // 2026-12-04 (오후) INV-V22 다시 씀 — 이름 옆 인증 전 표시(회색 태그 「채널 확인 전」)는 없앴고, 선물 보내기 자리가 옅은 「선물 보내기」 + 위 칩 「준비 중」(시안 C안)

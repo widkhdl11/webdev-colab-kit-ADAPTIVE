@@ -13,17 +13,21 @@
 .ringed .cover { background: var(--personal); }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
-/* ---------- 상단 묶음: 윗줄 프로필 | 버튼 + 바로 아래 요금·승인 시간 + 받기 어려운 선물, 아랫줄 진행 중인 선물함 ---------- */
-/* 2026-11-21 점검(creator-profile-head): 요금 줄을 아랫줄 오른쪽에서 버튼 칸 안으로 옮겼다 — 선물함이 없을 때 버튼과 150 넘게 떨어지고 오른쪽 끝도 달랐다 */
-.head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "id act" "boxes act"; column-gap: var(--space-8); row-gap: var(--inner); align-items: start; }
-.headOnly, .head:not(:has(.boxes)) { grid-template-areas: "id act"; } /* 선물함이 없으면 빈 아랫줄과 줄 사이 간격을 남기지 않는다 */
-/* 사진 칸 = 왼쪽 여백 24 + 사진 184. 칸을 184 로 두면 사진이 칸 사이 간격 24 를 다 먹어 이름이 사진에 붙는다(2026-11-22 스킬 실험 — impeccable critique, 화면 점검 S21-3) */
-.id { grid-area: id; display: grid; grid-template-columns: calc(184px + var(--space-6)) minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
-/* 사진 겉지름 184 · 흰 테두리 6 · 테마 색 안쪽 선 3 · 위로 반(92) 걸침. 왼쪽 24 */
-.photo:global(.face) { position: relative; box-sizing: border-box; width: 184px; height: 184px; margin: -92px 0 0 var(--space-6); border: 6px solid var(--white); font-size: var(--fs-title); font-weight: var(--fw-title); font-family: var(--font-round); object-fit: cover; }
+/* ---------- 프로필 카드(2026-12-06 재배치): 배경 아래쪽에 걸친 흰 카드 하나. 윗줄 프로필 | 버튼 세로 묶음 + 요금 줄, 구분선 아래 진행 중인 선물함(카드 전체 폭) ----------
+   가장자리 = 1px --divider 하나(design-prompt 16-3의 4: 위쪽은 배경 위라 바탕 차이가 통하지만 아래쪽은 흰 화면 위 흰 카드 — 위아래 모두에 통하는 수단 하나).
+   그림자 없음(design-rules 50절 「프로필 머리는 카드로 남기되 그림자는 뺀다」 · 16-2의 5). 배경 위로 64(--row) 걸친다 */
+.head { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "id act" "boxes boxes"; column-gap: var(--space-8); row-gap: var(--inner); align-items: start; margin-top: calc(-1 * var(--row)); padding: var(--inner); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--white); }
+.head:not(:has(.boxes)) { grid-template-areas: "id act"; } /* 선물함이 없으면 빈 아랫줄과 줄 사이 간격을 남기지 않는다 */
+/* 사진 칸 = 사진 184. 카드 안쪽 여백(32)이 왼쪽 여백을 맡는다 */
+.id { grid-area: id; display: grid; grid-template-columns: 184px minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
+/* 사진 겉지름 184 · 흰 테두리 6 · 테마 색 안쪽 선 3 · 카드 윗변 위로 반(92) 걸침 — 카드 안쪽 여백만큼 더 올린다 */
+.photo:global(.face) { position: relative; box-sizing: border-box; width: 184px; height: 184px; margin: calc(-92px - var(--inner)) 0 0; border: 6px solid var(--white); font-size: var(--fs-title); font-weight: var(--fw-title); font-family: var(--font-round); object-fit: cover; }
 .ringed .photo:global(.face) { outline: 3px solid var(--personal); outline-offset: -9px; }
 .idText { min-width: 0; padding-top: var(--space-4); }
-.nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+/* 이름 옆 인증 표시 — 찾기 카드·추천 카드와 같은 원(20)에 체크(14) */
+.verifiedMark { flex: none; width: 20px; height: 20px; }
+.verifiedMark svg { width: 14px; height: 14px; }
 .name { min-width: 0; font-size: var(--fs-title); line-height: 1.35; overflow-wrap: anywhere; }
 .channel { margin: 0; }
 /* 팬 수·기념일: 이름 바로 아래 14/600 보조 글자 + 16 아이콘 */
@@ -31,9 +35,6 @@
 .metaLine svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .countdown { display: inline-flex; align-items: center; margin-left: var(--space-1); padding: 0 var(--space-2); border-radius: var(--r-icon); background: var(--gray-100); color: var(--ink); white-space: nowrap; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-/* 플랫폼 뱃지와 같은 줄 — 뱃지 글자와 같은 크기·굵기(2026-11-14 「관련된 뱃지도 전부」) */
-.verified { display: inline-flex; align-items: center; gap: 4px; color: var(--gray-600); font-size: var(--fs-badge); font-weight: var(--fw-sub); line-height: 1.4; }
-.verified svg { width: 14px; height: 14px; }
 .intro { margin-top: var(--space-4); font-size: var(--fs-card); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 .symbol { display: block; width: 56px; height: 56px; margin-top: var(--space-4); border-radius: var(--r-btn); object-fit: cover; }
 /* 감사 문장은 소개·팬마크와 한 묶음(8), 소개가 없으면 태그 줄과 다른 묶음(16) — 2026-12-02 사용자 「상단이 따닥따닥」: 소개가 빈 크리에이터에서 태그 줄에 4 로 붙어 있었다(design-prompt 2-1·2-2) */
@@ -41,12 +42,17 @@
 .about { margin-top: var(--space-4); }
 .about > :first-child { margin-top: 0; }
 
-/* 버튼 칸 — 윗줄 오른쪽, 이름 줄 높이에서 시작. 버튼 높이 48, 채운 버튼은 하나뿐 */
-.actions { grid-area: act; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); min-width: 0; padding-top: var(--space-4); } /* 버튼과 요금 줄의 오른쪽 끝을 본문 칸 오른쪽 끝에 맞춘다 */
-.btnrow { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+/* 버튼 칸 — 오른쪽, 이름 줄 높이에서 시작. 버튼은 칸 폭 전체로 세로로 쌓는다(위 = 그 상태의 주된 행동, 아래 = 테두리 보조 버튼). 채운 버튼은 하나뿐 */
+.actions { grid-area: act; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); }
+.btnrow { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .btnrow :global(.btn) { white-space: nowrap; }
-/* 채널 인증 전(INV-V22) — 칩 「준비 중」이 얹힌 묶음과 옆 「팔로우 중」의 아래 끝을 맞춘다(시안 C안 .btnrow.stackRow) */
-.btnrow.stackRow { align-items: flex-end; }
+/* 채널 인증 전(INV-V22, design-rules 54절) — 칩 「준비 중」과 옅은 「선물 보내기」 한 묶음. 칩은 가운데 그대로, 버튼만 칸 폭 */
+.btnrow [data-gift-stack] { display: flex; }
+.btnrow [data-gift-stack] > :global(.btn) { align-self: stretch; }
+/* 누를 것이 없는 배지·꼬리표·쉬는 중 한 줄은 칸 폭으로 늘이지 않고 가운데 */
+.btnrow > :not(:global(.btn)):not([data-gift-stack]), .actions > .restLine { align-self: center; }
+/* 누를 버튼이 없는 줄(본인 꼬리표 + 확인 중 배지 · 운영자의 승인 수단 등록 전)은 가로 한 줄 가운데 */
+.btnrow:not(:has(:global(.btn))) { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 .btnrow :global(.btn svg) { width: 20px; height: 20px; }
 /* 채움 버튼은 사이트 공용 하늘 알약(테두리 없는 한 색 면, 2026-12-02) — 전에 있던 짙은 하늘 선 1px 은 뺐다 */
 .selfTag:global(.tag) { font-weight: var(--fw-btn); }
@@ -55,19 +61,29 @@
 /* 승인 서명 연결 전 배지(운영자 화면 — 팔로우 묶음이 없을 때). 팔로우 묶음 안의 같은 배지는 follow-button.module.css .noSend */
 .noSend { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); font-size: var(--fs-badge); line-height: 1.2; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-600); font-weight: var(--fw-btn); white-space: nowrap; }
 
-/* 아랫줄 왼쪽: 진행 중인 선물함 — 14/600 라벨 + 작은 타일 줄 */
-.boxes { grid-area: boxes; min-width: 0; }
-.boxesTitle { margin-bottom: var(--space-2); font-family: var(--font); font-size: var(--fs-small); font-weight: var(--fw-btn); letter-spacing: 0; line-height: 1.5; }
-.gtiles { display: flex; gap: var(--space-3); margin: 0 0 -16px -4px; padding: 4px 4px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 4px; scrollbar-width: thin; list-style: none; } /* 여백 4·16 은 그림자가 잘리지 않게(왼쪽 -4 로 글 왼쪽 선에 맞춤) */
-.gtiles li { flex: none; display: flex; scroll-snap-align: start; } /* 타일 높이는 줄에서 가장 긴 것에 맞춘다 */
-.gtile { display: flex; flex: 1; flex-direction: column; width: 128px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-card); background: var(--card-fx); box-shadow: var(--hair), var(--card-shadow); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.25s var(--ease-micro), box-shadow 0.25s var(--ease-micro); }
-@media (hover: hover) { .gtile:hover { transform: translateY(-2px); } } /* 그림자는 아래 「스킬 실험」 4) */
-.gtpic { display: grid; place-items: center; height: 72px; background: color-mix(in srgb, var(--personal, var(--primary-50)) 55%, var(--white)); } /* 그림 칸 높이 고정 72(8-8) — 대표색 55:45 */
-.gtpic img, .dpic img { height: 52px; width: auto; max-width: 64px; object-fit: contain; }
-.gtname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: var(--space-2) var(--space-3) var(--space-3); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; overflow-wrap: anywhere; }
+/* 카드 아래칸: 진행 중인 선물함 — 카드 전체 폭의 얇은 구분선(16-2의 3) 아래, 제목 + 옆 한 줄 설명, 줄 격자 */
+.boxes { grid-area: boxes; min-width: 0; margin-inline: calc(-1 * var(--inner)); padding: var(--inner) var(--inner) 0; border-top: 1px solid var(--divider); }
+.boxesHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-4); }
+.boxesTitle { font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-btn); letter-spacing: 0; line-height: 1.5; }
+.boxesNote { color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+/* 줄 격자 — 1개 한 줄 · 2개 2칸 · 3개 이상 3칸(data-n, box-tiles.tsx). 좁은 칸은 아래 컨테이너 쿼리에서 한 칸 */
+.gtiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.gtiles[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gtiles[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gtiles li { display: flex; min-width: 0; }
+/* 본문 칸이 1024 보다 좁으면 나란히 둔 줄의 이름 칸이 100 아래로 줄어(960 폭 실측 73~112) 한 칸으로 쌓는다 */
+@container (max-width: 1023px) { .gtiles[data-n] { grid-template-columns: minmax(0, 1fr); } }
+/* 줄 하나 = 누르는 항목이라 상자(16-1의 2) — 흰 카드 위 옅은 하늘 면(바탕 차이 16-2의 2), 테두리 없음. 마우스를 올리면 그림자(16-2의 5) */
+.gtile { display: grid; flex: 1; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3); border: 0; border-radius: var(--r-card); background: var(--surface-brand); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.25s var(--ease-micro), box-shadow 0.25s var(--ease-micro); }
+.gtpic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--personal, var(--white)) 55%, var(--white)); } /* 그림 칸 — 대표색 55:45, 대표색이 없으면 흰 칸(하늘 면 위) */
+.gtpic img { height: 40px; width: auto; max-width: 48px; object-fit: contain; }
+.dpic img { height: 52px; width: auto; max-width: 64px; object-fit: contain; }
+.gtwho { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.gtname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; overflow-wrap: anywhere; }
+.gact { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); white-space: nowrap; }
+.gact svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* 내 신청 상태(신청함·대기 N번) — 「확인 전」 뱃지와 같은 색(7.2:1) */
 .gstate { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--primary-50); color: var(--tag-state-ink); font-size: var(--fs-badge); font-weight: var(--fw-btn); white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-50) 70%, var(--tag-state-ink)); }
-.gtile .gstate { align-self: flex-start; margin: calc(-1 * var(--space-1)) var(--space-3) var(--space-3); }
 /* 상세 창(공용 BottomSheet 안) — 그림 72 + 이름 / 설명 / 버튼 하나(폭 전체) */
 .dlgTitle { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .dpic { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--personal, var(--primary-50)) 55%, var(--white)); }
@@ -78,11 +94,12 @@
 
 /* 버튼 바로 아래: 요금 · 평균 승인 소요 시간 한 줄(14) + 받기 어려운 선물 */
 .sendMeta { min-width: 0; }
-.sendInfo { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 var(--space-3); margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
+.sendInfo { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 var(--space-3); margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; }
 .sendInfo > div { display: flex; gap: var(--space-1); }
 .sendInfo > div + div::before { content: "·"; margin-right: var(--space-2); }
 .sendInfo dd { margin: 0; color: var(--ink); font-weight: var(--fw-btn); }
-.alert { margin-top: var(--space-4); padding: var(--space-4) var(--space-6); border-radius: var(--r-btn); background: var(--surface-brand); }
+/* 받기 어려운 선물 — 누르는 것이 아니라 상자 없이 얇은 구분선 아래 글 묶음(16-1의 1 · 16-2의 3). 2026-12-06 ui 리뷰: 하늘 면이면 바로 아래 누르는 선물함 줄과 같은 모양이 된다 */
+.alert { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--divider); }
 .alert h2 { font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-btn); letter-spacing: 0; line-height: 1.6; }
 .alert p { color: var(--sub); font-weight: 400; overflow-wrap: anywhere; }
 
@@ -178,28 +195,26 @@
 /* ---------- 칸 폭이 좁아질 때(사이드바 안·태블릿·휴대폰) ---------- */
 @container (max-width: 879px) {
   .head, .head:not(:has(.boxes)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "act" "boxes"; row-gap: var(--space-6); }
-  .headOnly, .head:not(:has(.boxes)) { grid-template-areas: "id" "act"; }
-  /* 한 열이면 버튼·요금 줄을 글 묶음 왼쪽 선에 맞춘다 */
-  .actions { align-items: stretch; }
-  .btnrow, .sendInfo { justify-content: flex-start; }
-  .actions, .boxes { padding-left: calc(184px + 2 * var(--space-6)); } /* 글 묶음(이름 줄) 왼쪽 선에 맞춘다(2-20) — 사진 칸(여백 24 + 사진 184) + 칸 사이 24 = 232 */
+  .boxes { padding-top: var(--space-6); }
+  .gtiles[data-n] { grid-template-columns: minmax(0, 1fr); }
+  .head:not(:has(.boxes)) { grid-template-areas: "id" "act"; }
+  /* 한 열이면 버튼 칸을 글 묶음 왼쪽 선에서 시작한다 — 버튼은 칸 폭, 요금 줄은 버튼 아래 가운데(넓은 칸과 같다) */
+  .actions { padding-left: calc(184px + var(--space-6)); } /* 글 묶음(이름 줄) 왼쪽 선에 맞춘다(2-20) — 사진 184 + 칸 사이 24 = 208 */
   .actions { padding-top: 0; }
   .detail, .dbody { margin-top: var(--space-6); }
   .similar { margin-top: var(--space-12); }
   .body { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); }
-  /* 한 열이면 타일 줄이 화면 오른쪽 끝까지 이어진다(2-3) */
-  .gtiles { margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); }
 }
 @container (max-width: 719px) {
   .id { grid-template-columns: minmax(0, 1fr); }
-  .photo:global(.face) { width: 128px; height: 128px; margin: -60px 0 0 var(--space-4); }
+  /* 휴대폰: 카드는 배경 위로 32, 안쪽 여백 16. 사진 128 은 카드 윗변 위로 반(64) 걸친다 */
+  .head { --inner: var(--space-4); margin-top: calc(-1 * var(--space-8)); }
+  .photo:global(.face) { width: 128px; height: 128px; margin: calc(-64px - var(--inner)) 0 0; }
   /* 휴대폰: 소개 묶음을 「소개 2줄」 높이로 확보한다(2026-12-02 사용자 「C로가자」, 시안 mockups/creator-intro-height-20261202/ C — 2026-12-04 감사 문장을 빼며 그 한 줄 몫을 덜었다).
      소개가 짧거나 없으면 남는 높이가 묶음 아래(버튼 위)로 간다 — 크리에이터마다 버튼 자리가 같다 */
   .about { min-height: calc(2 * 1.6 * var(--fs-card)); }
   .ringed .photo:global(.face) { outline-offset: -8px; }
-  .actions, .boxes { padding-left: 0; }
-  .btnrow { justify-content: flex-start; } /* 휴대폰도 버튼은 글자만큼의 알약(2026-12-02 하늘 알약) — 전에는 화면 폭을 둘이 나눠 가득 채웠다 */
-  .alert { padding: var(--space-4); }
+  .actions { padding-left: 0; }
   .flow { grid-template-columns: minmax(0, 1fr); }
   /* 휴대폰: 그림 왼쪽 · 제목과 설명 오른쪽의 가로 줄(2026-12-02 사용자 「펼치기 내용」 — 그림이 글 위에 있어 왼쪽만 차고 다섯 단계가 한 화면을 넘겼다).
      글은 왼쪽 정렬 그대로(2-7·2-16), 화살표는 그림 칸 중심에 두고 위아래 그림과 16씩 띄운다(2-12) — 단계 사이 48 = 16 + 화살표 16 + 16 */
@@ -225,7 +240,7 @@
 .dtoggle, .oarrow, .opause { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-hover) var(--ease-out); }
 .dtoggle:active, .oarrow:active:not(:disabled), .opause:active { transform: scale(0.98); }
 .gtile:active, .other:active { transform: scale(0.98); transition-duration: var(--dur-press); }
-@media (hover: hover) { .gtile:hover, .other:hover { box-shadow: var(--hair), var(--card-shadow-hover); } }
+@media (hover: hover) { .other:hover { box-shadow: var(--hair), var(--card-shadow-hover); } .gtile:hover { box-shadow: var(--card-shadow-hover); } }
 .other:focus-visible { box-shadow: var(--hair), var(--card-shadow-hover); }
 
 @media (prefers-reduced-motion: reduce) {

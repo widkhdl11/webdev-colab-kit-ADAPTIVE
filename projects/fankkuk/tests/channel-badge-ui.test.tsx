@@ -93,17 +93,20 @@ describe("링크 페이지 — 채널 아이콘 링크 (추가분 4-3)", () => {
     expect(a.getAttribute("aria-label")).toContain(TITLE);
   });
 
-  it("「채널 인증 완료」 뱃지에도 같은 풀이", () => {
+  // 2026-12-06 재배치: 인증 표시는 태그 줄 글자가 아니라 이름 줄의 체크(INV-V22 ② 「이름 옆」) — 풀이는 마우스 설명(title)과 읽히는 이름에
+  it("이름 옆 인증 표시(체크)에도 같은 풀이", () => {
     renderLink({ channel });
-    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 인증 완료");
-    expect(badge?.getAttribute("title")).toBe(TITLE);
+    const mark = host.querySelector("[data-name-line] [role=\"img\"]");
+    expect(mark?.getAttribute("title")).toBe(TITLE);
+    expect(mark?.getAttribute("aria-label")).toContain("채널 인증 완료");
   });
 
-  it("(실패경로) 확인된 채널 값이 없으면 아이콘도 뱃지 풀이도 없다", () => {
+  it("(실패경로) 확인된 채널 값이 없으면 아이콘이 없고 인증 표시는 채널 풀이 없이 「채널 인증 완료」만", () => {
     renderLink({ channel: null });
     expect(host.querySelector('a[target="_blank"]')).toBeNull();
-    const badge = [...host.querySelectorAll("span")].find((el) => el.textContent?.trim() === "채널 인증 완료");
-    expect(badge?.hasAttribute("title")).toBe(false);
+    const mark = host.querySelector("[data-name-line] [role=\"img\"]");
+    expect(mark?.getAttribute("title")).toBe("채널 인증 완료");
+    expect(mark?.getAttribute("aria-label")).toBe("채널 인증 완료");
   });
 });
 

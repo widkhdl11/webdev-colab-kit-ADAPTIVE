@@ -10,8 +10,7 @@ import { approvalDurationText } from "@/entities/creator/ui/approval-time-text";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { CreatorTag, platformFirst } from "@/entities/creator/ui/creator-tag";
 import { ChannelLinkIcon, ChannelVerifiedMark, VERIFIED_LABEL } from "@/entities/creator/ui/channel-badge-icon";
-import { CheckIcon } from "@/entities/creator/ui/check-icon";
-import { channelBadgeTitle, type ChannelBadge } from "@/entities/creator/model/channel-badge";
+import type { ChannelBadge } from "@/entities/creator/model/channel-badge";
 import { creatorColorVars, hasThemeVars } from "@/entities/creator/model/creator-color";
 import { FandomBadge } from "@/entities/creator/ui/fandom-badge";
 import type { PublicCreatorLook } from "@/entities/creator/model/link-images";
@@ -33,8 +32,10 @@ import s from "./creator-profile.module.css";
 
 // 크리에이터 상세(선물 링크 페이지, creator-link). 2026-11-13 시안 e판 구현 — docs/design/mockups/creator-detail-e-20261112/ (2026-11-12 승인 + 승인 뒤 변경),
 // UX 명세 docs/ux/pages/handle.md 상태표(상태별로 보이는 것은 그대로). design-prompt 2-2(줄 안 32 / 줄 사이 64) · 6-4(프로필 상세형) · 8-15(사진 칸 비율).
-// 위에서 아래로: 배경 사진 전체 폭 → 상단 묶음 2×2(윗줄 프로필 | 버튼, 아랫줄 진행 중인 선물함 | 요금·승인 시간 + 받기 어려운 선물)
-// → 상세 내용 여닫기(처음 닫힘: 전달 과정 | 보내기 전 안내) → 추천 크리에이터 둘러보기(자동 슬라이드).
+// 2026-12-06 재배치(사용자 시안 docs/design/previews/크리에이터 페이지 시안 3, 보고 workspace/creator-page-rework-20261206.md — 「추천대로」):
+// 위에서 아래로: 배경 사진 전체 폭 → 배경 아래쪽에 걸친 흰 프로필 카드 하나(왼쪽 프로필 | 오른쪽 버튼 세로 묶음 + 요금 줄,
+// 얇은 구분선 아래 진행 중인 선물함 줄) → 상세 내용 여닫기(처음 닫힘) → 추천 크리에이터 둘러보기(자동 슬라이드).
+// 카드 가장자리는 테두리 하나(design-prompt 16-3의 4 — 위쪽은 배경 위, 아래쪽은 흰 화면 위라 바탕 차이가 반쪽만 통한다), 그림자 없음(design-rules 50절 · 16-2의 5).
 // 없앤 것: 공개 감사 답장 모음(c판 사용자 지시 「답장은 받은 팬의 마이꾹에서만」), 숫자 띠(요금·승인 시간은 버튼 아래 한 줄, 기념일·팬 수는 이름 아래).
 // 받고 싶은 선물·나에게 온 감사 카드는 시안에 있지만 그리지 않는다 — 입력 항목이 없고, 감사 카드는 새 데이터 읽기라 스펙이 먼저다.
 // 팬덤 색(creator-link INV-E13·E14): 테마 색은 배경 면·사진 테두리·팬덤 뱃지·선물함 그림 칸에만. 버튼·글자는 사이트 색 그대로.
@@ -133,7 +134,7 @@ function Actions({
     // 운영자(followMode hidden)는 팔로우하지 않고 선물도 보내지 않는다 — 버튼 자리를 비운다(칩도 없다)
     if (followMode === "hidden") return null;
     return (
-      <div className={sendClosed ? s.btnrow : `${s.btnrow} ${s.stackRow}`}>
+      <div className={s.btnrow}>
         <ProfileFollowActions creatorId={creator.id} creatorName={creator.name} initialFollowing={creator.following} signedIn={followMode !== "login"} receiverVerified={false} sendClosed={sendClosed} />
       </div>
     );
@@ -225,6 +226,8 @@ export function CreatorProfilePage({
                 <h1 className={s.name} id="creator-name">
                   {creator.name}
                 </h1>
+                {/* creator-verification INV-V22 ②: 이름 옆 인증 표시(체크) — 팬덤 뱃지보다 앞. 글자 「채널 인증 완료」는 읽히는 이름·마우스 설명으로(최대 20자 이름에서 줄이 깨지지 않게) */}
+                {creator.verified ? <ChannelVerifiedMark channel={channel} className={s.verifiedMark} /> : null}
                 {fanName ? <FandomBadge name={fanName} symbolUrl={symbolUrl} themeColor={creator.colors?.personal ?? null} size="medium" /> : null}
                 {/* 추가분 4-3: 확인된 채널 아이콘 하나 — 새 탭으로 열리고, 올리면 「@핸들 · 날짜 확인」 */}
                 {channel ? <ChannelLinkIcon channel={channel} className={s.channel} /> : null}
@@ -252,19 +255,14 @@ export function CreatorProfilePage({
                   </span>
                 </p>
               ) : null}
-              <div className={s.tags}>
-                {/* creator-verification INV-V22 ②: 인증됐으면 체크와 인증 표시 글자. 인증 전이면 아무 표시 없음(2026-12-04 — 12-03 의 회색 태그 「채널 확인 전」은 없앴다, 인증 전은 선물 보내기 자리가 말한다) */}
-                {creator.verified ? (
-                  <span className={s.verified} title={channel ? channelBadgeTitle(channel) : undefined}>
-                    <CheckIcon />
-                    {VERIFIED_LABEL}
-                  </span>
-                ) : null}
-                {/* 태그 — 숨기지 않은 선택지 뒤에 필터를 통과한 직접 입력(creator-tags INV-T4) */}
-                {platformFirst(creator.tags).map((t) => (
-                  <CreatorTag key={t} name={t} />
-                ))}
-              </div>
+              {/* 태그 — 숨기지 않은 선택지 뒤에 필터를 통과한 직접 입력(creator-tags INV-T4). 0개면 줄을 두지 않는다. 인증 전은 아무 표시 없음(인증 전은 선물 보내기 자리가 말한다) */}
+              {creator.tags.length > 0 ? (
+                <div className={s.tags}>
+                  {platformFirst(creator.tags).map((t) => (
+                    <CreatorTag key={t} name={t} />
+                  ))}
+                </div>
+              ) : null}
               {/* 한 줄 소개(INV-E6 — 40자, 줄바꿈 없음). 크리에이터가 직접 쓰는 글이라 다른 문장과 잇지 않는다 */}
               {/* 소개 · 팬마크 한 묶음(감사 문장은 2026-12-04 사용자 지시로 뺐다) — 휴대폰에서는 소개 2줄 높이를 확보하고 남는 높이는 묶음 아래로(design-rules 44절) */}
               {/* 소개도 팬마크도 없으면 묶음을 두지 않는다 — 빈 두 줄 높이가 버튼 위에 남지 않게(2026-12-04) */}
@@ -277,10 +275,10 @@ export function CreatorProfilePage({
             </div>
           </div>
 
-          {/* 윗줄 오른쪽: 버튼 묶음(상태표) + 바로 아래 요금 줄 */}
+          {/* 오른쪽: 버튼 세로 묶음(상태표 — 채움은 그 상태의 주된 행동 하나) + 바로 아래 요금 줄 */}
           <div className={s.actions}>
             <Actions send={send} creator={creator} followMode={followMode} restingText={restingText} sendClosed={sendClosed} selfVerifyWaiting={selfVerifyWaiting} />
-            {/* 요금 · 평균 승인 소요 시간 한 줄 + 받기 어려운 선물 — 팔로우·선물 보내기 바로 아래, 오른쪽 끝을 버튼에 맞춘다(design-prompt 8-16 · 14-7 5)) */}
+            {/* 요금 · 평균 승인 소요 시간 한 줄 + 받기 어려운 선물 — 버튼 바로 아래 가운데(design-rules 60절) */}
             <div className={s.sendMeta}>
               <dl className={s.sendInfo}>
                 <div>
@@ -301,12 +299,15 @@ export function CreatorProfilePage({
             </div>
           </div>
 
-          {/* 아랫줄 왼쪽: 진행 중인 선물함(revgift-box INV-GB4 입구). 신청 자격은 신청 화면·서버가 본다 */}
+          {/* 카드 아래칸(구분선 아래, 카드 전체 폭): 진행 중인 선물함(revgift-box INV-GB4 입구). 0개면 구분선·제목까지 없다. 신청 자격은 신청 화면·서버가 본다 */}
           {tiles.length > 0 ? (
             <section className={s.boxes} aria-labelledby="boxes-h">
-              <h2 className={s.boxesTitle} id="boxes-h">
-                진행 중인 선물함
-              </h2>
+              <div className={s.boxesHead}>
+                <h2 className={s.boxesTitle} id="boxes-h">
+                  진행 중인 선물함
+                </h2>
+                <p className={s.boxesNote}>크리에이터가 팬에게 보내는 선물이에요</p>
+              </div>
               <BoxTiles boxes={tiles} />
             </section>
           ) : null}
