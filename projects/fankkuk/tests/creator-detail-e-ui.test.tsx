@@ -128,9 +128,19 @@ describe("진행 중인 선물함 — 타일과 상세 창", () => {
     expect([a?.textContent, a?.getAttribute("href")]).toEqual(["신청 관리", `/creator/revgift-boxes/${BOX_A}`]);
   });
 
-  it("(실패경로) 선물함이 없으면 칸을 그리지 않는다", () => {
+  // 2026-12-06 사용자 「선물함 없을 때도 최소 높이랑 뭔가 있으면 좋겠다」 — 전: 0개면 구분선·제목까지 없었다
+  it("(실패경로) 선물함이 없으면 제목과 빈 줄 「진행 중인 선물함이 없어요」 — 팬에게는 링크가 없다", () => {
     render();
-    expect(host.querySelector("#boxes-h")).toBeNull();
+    const sec = host.querySelector<HTMLElement>('section[aria-labelledby="boxes-h"]')!;
+    expect(sec.querySelector("#boxes-h")?.textContent).toBe("진행 중인 선물함");
+    expect(sec.textContent).toContain("진행 중인 선물함이 없어요");
+    expect(sec.querySelector("a")).toBeNull();
+    expect(sec.querySelector("#boxes-track")?.hasAttribute("hidden")).toBe(true);
+  });
+  it("선물함이 없는 페이지 주인에게는 빈 줄에 「팬에게 보내기」(선물함 목록)", () => {
+    render({ send: "self", followMode: "hidden" });
+    const a = host.querySelector<HTMLAnchorElement>('section[aria-labelledby="boxes-h"] a');
+    expect([a?.textContent, a?.getAttribute("href")]).toEqual(["팬에게 보내기", "/creator/revgift-boxes"]);
   });
 });
 

@@ -80,8 +80,16 @@
 /* 가로로 넘기는 줄(2026-12-06) — 줄 폭은 감사 카드(.rcard)와 같은 288, 칸 맞춤·스크롤 막대 숨김도 .rtrack 과 같다. 안쪽 8 · 바깥 -8 은 마우스 올림 그림자가 줄 끝에서 잘리지 않게(홈 .cardRow 와 같은 처리) */
 .gtiles { display: flex; gap: var(--space-3); margin: calc(-1 * var(--space-2)); padding: var(--space-2); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--space-2); scrollbar-width: none; overscroll-behavior-x: contain; list-style: none; }
 .gtiles::-webkit-scrollbar { display: none; }
+.gtiles[hidden] { display: none; }
 .gtiles:focus-visible { outline-offset: 4px; }
 .gtiles li { display: flex; flex: none; width: 288px; max-width: 100%; scroll-snap-align: start; }
+/* 선물함 0개 — 줄 하나 높이(그림 56 + 위아래 12)를 지키는 빈 줄. 누르지 않으니 하늘 면이 아니라 중립 면(--surface, 16-2의 1), 그림은 흐리게.
+   페이지 주인이면 오른쪽에 테두리 버튼 「팬에게 보내기」 */
+.gempty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: calc(56px + 2 * var(--space-3)); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3); border-radius: var(--r-card); background: var(--surface); }
+.gempty .gtpic { background: var(--white); }
+.gempty .gtpic img { opacity: 0.6; }
+.gemptyText { flex: 1; min-width: 0; margin: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.5; }
+.gemptyAct:global(.btn) { flex: none; }
 /* 본문 칸이 1024 보다 좁으면 나란히 둔 줄의 이름 칸이 100 아래로 줄어(960 폭 실측 73~112) 한 칸으로 쌓는다 */
 /* 줄 하나 = 누르는 항목이라 상자(16-1의 2) — 흰 카드 위 옅은 하늘 면(바탕 차이 16-2의 2), 테두리 없음. 마우스를 올리면 그림자(16-2의 5) */
 .gtile { display: grid; flex: 1; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3); border: 0; border-radius: var(--r-card); background: var(--surface-brand); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.25s var(--ease-micro), box-shadow 0.25s var(--ease-micro); }
@@ -226,6 +234,7 @@
   .about { min-height: calc(2 * 1.6 * var(--fs-body)); }
   .ringed .photo:global(.face) { outline-offset: -8px; }
   .actions { padding-left: 0; }
+  .gemptyAct:global(.btn) { flex-basis: 100%; } /* 휴대폰: 「팬에게 보내기」는 글 아래 줄 전체 — 옆에 두면 「진행 중인 선물함이 없어요」가 세 줄로 꺾인다 */
   .flow { grid-template-columns: minmax(0, 1fr); }
   /* 휴대폰: 그림 왼쪽 · 제목과 설명 오른쪽의 가로 줄(2026-12-02 사용자 「펼치기 내용」 — 그림이 글 위에 있어 왼쪽만 차고 다섯 단계가 한 화면을 넘겼다).
      글은 왼쪽 정렬 그대로(2-7·2-16), 화살표는 그림 칸 중심에 두고 위아래 그림과 16씩 띄운다(2-12) — 단계 사이 48 = 16 + 화살표 16 + 16 */

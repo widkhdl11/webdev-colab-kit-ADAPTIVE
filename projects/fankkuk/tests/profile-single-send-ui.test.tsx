@@ -76,7 +76,8 @@ function renderProfile(send: LinkPageSend, followMode: FollowMode, extra: Partia
   );
 }
 
-const actionsText = () => [...host.querySelectorAll<HTMLElement>("a.btn, button.btn")].filter((el) => !el.closest("dialog")).map((el) => el.textContent?.trim());
+// 버튼 자리(머리 카드 윗줄)만 센다 — 아래 「진행 중인 선물함」 구역의 링크(선물함 0개일 때 주인에게 「팬에게 보내기」, 2026-12-06)는 버튼 자리 상태표 밖이다
+const actionsText = () => [...host.querySelectorAll<HTMLElement>("a.btn, button.btn")].filter((el) => !el.closest("dialog") && !el.closest('section[aria-labelledby="boxes-h"]')).map((el) => el.textContent?.trim());
 const filled = () => [...host.querySelectorAll<HTMLElement>("a.btn, button.btn")].filter((el) => !el.closest("dialog") && !el.classList.contains("btn--line"));
 const buttonByText = (text: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === text);
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -262,6 +263,8 @@ describe("크리에이터 상세 — 버튼 자리 상태표 (UX 명세 2026-10-
     const tags = [...host.querySelectorAll("span")].filter((el) => el.textContent === "내 팬꾹");
     expect(tags).toHaveLength(1);
     expect(actionsText()).toEqual([]);
+    // 버튼 자리 밖 — 선물함이 없으면 선물함 구역에만 주인용 「팬에게 보내기」
+    expect([...host.querySelectorAll('section[aria-labelledby="boxes-h"] a.btn')].map((el) => el.textContent?.trim())).toEqual(["팬에게 보내기"]);
   });
 
   it("hidden(쉬는 중, INV-B2): 버튼 없이 버튼 자리에 쉬는 기간 한 줄, 받기 어려운 선물 알림 숨김", () => {

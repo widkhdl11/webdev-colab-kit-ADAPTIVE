@@ -299,13 +299,13 @@ export function CreatorProfilePage({
             </div>
           </div>
 
-          {/* 카드 아래칸(구분선 아래, 카드 전체 폭): 진행 중인 선물함(revgift-box INV-GB4 입구). 0개면 구분선·제목까지 없다. 신청 자격은 신청 화면·서버가 본다 */}
-          {tiles.length > 0 ? (
-            <section className={s.boxes} aria-labelledby="boxes-h">
-              {/* 제목 줄(제목 · 설명 · 넘김 버튼)과 가로 줄은 BoxTiles 가 그린다 — 넘길 것이 있는지는 줄 폭을 재야 안다 */}
-              <BoxTiles boxes={tiles} />
-            </section>
-          ) : null}
+          {/* 카드 아래칸(구분선 아래, 카드 전체 폭): 진행 중인 선물함(revgift-box INV-GB4 입구). 신청 자격은 신청 화면·서버가 본다.
+              0개여도 구분선·제목과 빈 줄 하나를 둔다(2026-12-06 사용자 「선물함 없을 때도 최소 높이랑 뭔가 있으면 좋겠다」 — 전: 구분선·제목까지 없음).
+              페이지 주인에게만 빈 줄에 「팬에게 보내기」(선물함 목록 — 만들기 버튼과 채널 조건(INV-U21)은 그 화면이 정한다) */}
+          <section className={s.boxes} aria-labelledby="boxes-h">
+            {/* 제목 줄(제목 · 설명 · 넘김 버튼)과 가로 줄·빈 줄은 BoxTiles 가 그린다 — 넘길 것이 있는지는 줄 폭을 재야 안다 */}
+            <BoxTiles boxes={tiles} ownerAction={send === "self" ? { href: "/creator/revgift-boxes", label: "팬에게 보내기" } : null} />
+          </section>
         </section>
 
         {/* 상세 내용 — 처음엔 닫힘(2026-11-12 사용자 확정). 2열: 전달 과정 | 보내기 전 안내 */}

@@ -23,7 +23,10 @@ function Arrow({ d }: { d: string }) {
 
 const BOX_PICTURE = "/images/home/gift-box-small-clear.png";
 
-export function BoxTiles({ boxes }: { boxes: readonly BoxTileView[] }) {
+/**
+ * ownerAction — 페이지 주인에게만 빈 줄에 붙는 링크(선물함 목록). 0개일 때만 쓴다.
+ */
+export function BoxTiles({ boxes, ownerAction = null }: { boxes: readonly BoxTileView[]; ownerAction?: { href: string; label: string } | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const current = boxes.find((b) => b.id === openId) ?? null;
   const trackRef = useRef<HTMLUListElement>(null);
@@ -75,7 +78,21 @@ export function BoxTiles({ boxes }: { boxes: readonly BoxTileView[] }) {
           </div>
         ) : null}
       </div>
-      <ul className={s.gtiles} id="boxes-track" ref={trackRef} tabIndex={scrollable ? 0 : undefined} aria-label="진행 중인 선물함 목록" onScroll={measure}>
+      {boxes.length === 0 ? (
+        // 빈 줄 — 선물함 줄 하나와 같은 높이·모양(그림 칸 56 + 글)이지만 누르는 칸이 아니라 중립 면(--surface: 빈 목록)
+        <div className={s.gempty}>
+          <span className={s.gtpic} aria-hidden="true">
+            <img src={BOX_PICTURE} alt="" width={428} height={339} />
+          </span>
+          <p className={s.gemptyText}>진행 중인 선물함이 없어요</p>
+          {ownerAction ? (
+            <Link className={`btn btn--line ${s.gemptyAct}`} href={ownerAction.href}>
+              {ownerAction.label}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      <ul className={s.gtiles} id="boxes-track" hidden={boxes.length === 0} ref={trackRef} tabIndex={scrollable ? 0 : undefined} aria-label="진행 중인 선물함 목록" onScroll={measure}>
         {boxes.map((b) => (
           <li key={b.id}>
             <button type="button" className={s.gtile} aria-haspopup="dialog" onClick={() => setOpenId(b.id)}>
