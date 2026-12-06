@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배경 사진 칸 — 저장한 PC용·모바일용 두 장 (2026-12-06 결과)</title>
+<style>
+@font-face{font-family:Pretendard;src:url('../profile-edit-20261205-v3/assets/Pretendard-Medium.woff')}
+@font-face{font-family:Pretendard;src:url('../profile-edit-20261205-v3/assets/Pretendard-Bold.woff');font-weight:600 900}
+/* 목차 쪽 값은 tokens.md 그대로: 글자 --gray-900 #1f2937 · 보조 --gray-600 #4b5563 · 선 --gray-200 #e5e7eb */
+body{margin:0;font:16px/1.6 Pretendard,sans-serif;color:#1f2937;background:#f3f4f6}
+.doc{padding:40px 32px 80px;max-width:1700px;margin:0 auto}
+h1{font-size:24px;margin:0}.doc>p{color:#4b5563;font-size:14px;margin:6px 0 0}
+section{margin-top:48px}h2{font-size:20px;margin:0 0 16px}
+.row{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.cell{margin:0;display:grid;gap:8px}
+iframe{border:1px solid #e5e7eb;border-radius:12px;background:#fff;display:block}
+figcaption{display:grid;font-size:14px;color:#4b5563}figcaption b{color:#1f2937}
+</style></head>
+<body><div class="doc">
+<h1>배경 사진 칸 — 저장한 PC용·모바일용 두 장</h1>
+<p>로컬 화면(하루 계정)의 배경 카드를 실제 HTML·CSS 그대로 떠 왔습니다(커밋 22bf073d). 시험용 사진이라 PC용은 넓게, 모바일용은 가운데를 더 좁게 자른 차이가 보입니다.</p>
+<section><h2>바꾼 뒤 — 사진이 있을 때</h2><div class="row"><figure class="cell"><iframe src="case-after.html" width="800" height="505" title="PC 화면" loading="lazy"></iframe><figcaption><b>PC 화면</b><span>사진 칸 220 — 위아래로 쌓고 두 장 높이를 맞춘다</span></figcaption></figure><figure class="cell"><iframe src="case-after.html" width="390" height="492" title="휴대폰 390" loading="lazy"></iframe><figcaption><b>휴대폰 390</b><span>칸이 넓어 한 줄에 나란히, 높이 같음</span></figcaption></figure><figure class="cell"><iframe src="case-after.html" width="320" height="755" title="휴대폰 320" loading="lazy"></iframe><figcaption><b>휴대폰 320</b><span>칸이 280 보다 좁아 위아래로 쌓음</span></figcaption></figure></div></section>
+<section><h2>다른 경우</h2><div class="row"><figure class="cell"><iframe src="case-empty.html" width="800" height="365" title="사진 없음 · PC 화면" loading="lazy"></iframe><figcaption><b>사진 없음 · PC 화면</b><span>빈 칸 하나, 「사진 삭제」 없음 — 그대로</span></figcaption></figure><figure class="cell"><iframe src="case-old.html" width="800" height="505" title="예전에 올린 한 장 · PC 화면" loading="lazy"></iframe><figcaption><b>예전에 올린 한 장 · PC 화면</b><span>짝이 없어 두 곳 모두 같은 사진</span></figcaption></figure></div></section>
+<section><h2>바꾸기 전</h2><div class="row"><figure class="cell"><iframe src="case-before.html" width="800" height="365" title="바꾸기 전 · PC 화면" loading="lazy"></iframe><figcaption><b>바꾸기 전 · PC 화면</b><span>모바일용 한 장만 보였다</span></figcaption></figure></div></section>
+</div></body></html>
