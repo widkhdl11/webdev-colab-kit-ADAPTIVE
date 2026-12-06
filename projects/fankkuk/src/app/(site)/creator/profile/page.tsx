@@ -126,7 +126,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
     <>
       <SiteHeader {...header} />
       {/* 세 탭 모두 카드들 + 미리보기 320 이라 같은 틀(2026-12-06 v4 — 채널 탭에도 미리보기) */}
-      <MyShell width="broad">
+      {/* 회색 바탕 + 흰 카드 — 흰 바탕 위 흰 카드가 구분되지 않아서(2026-12-06 사용자, 이 화면만 — design-rules 58절) */}
+      <MyShell width="broad" backdrop="form">
         <FandomDraftProvider
           key={tab}
           fanName={settings.fanName}

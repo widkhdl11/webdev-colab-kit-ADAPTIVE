@@ -215,6 +215,8 @@ h3 { font-size: var(--fs-body); }
 .page-pane { --pane-col: var(--col-list); --pane-wide: min(1360px, 100cqi); container: pane / inline-size; width: 100%; min-width: 0; padding: 40px; }
 .page-pane.pane-form { --pane-col: var(--col-form); }
 .page-pane.pane-broad { --pane-col: var(--col-wide); }
+/* 회색 바탕 + 흰 카드(design-rules 58절) — 지금은 채널 설정 화면만 켠다(MyShell backdrop="form"). 다른 설정 화면으로 넓힐지는 사용자가 정한다 */
+.page-pane.pane-bg-form { background: var(--bg-form); }
 .page-pane > :not(.pane-wide) { max-width: var(--pane-col); margin-inline: auto; } /* 클래스 둘 무게 — 뒤에 오는 .tabs 등의 max-width·좌우 여백보다 먼저 */
 .page-pane .pane-wide { width: var(--pane-wide); max-width: none; margin-inline: calc((100% - var(--pane-wide)) / 2); }
 .page-centered { width: 100%; min-width: 0; max-width: 1200px; margin-inline: auto; padding: 40px var(--gutter); }

@@ -12,11 +12,12 @@ export type PaneWidth = "list" | "form" | "broad";
 
 const PANE_CLASS: Record<PaneWidth, string> = { list: "", form: " pane-form", broad: " pane-broad" };
 
-type Props = { width: PaneWidth; children: ReactNode };
+// 바탕: 없으면 페이지 바탕(흰색) 그대로. form = 회색 바탕 + 흰 카드(--bg-form, design-rules 58절 — 지금은 채널 설정 화면만)
+type Props = { width: PaneWidth; backdrop?: "form"; children: ReactNode };
 
-export function MyShell({ width, children }: Props) {
+export function MyShell({ width, backdrop, children }: Props) {
   return (
-    <main id="main" className={`page-pane${PANE_CLASS[width]} my-body my-main`}>
+    <main id="main" className={`page-pane${PANE_CLASS[width]}${backdrop === "form" ? " pane-bg-form" : ""} my-body my-main`}>
       {children}
     </main>
   );
