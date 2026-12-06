@@ -57,6 +57,8 @@
 .cards { display: grid; gap: 20px; min-width: 0; }
 .cards > * { min-width: 0; }
 .cards > .bar { margin: 0; }
+/* 회색 바탕 화면(.pane-bg-form, 내 팬꾹 설정)에서는 카드 밖 저장 줄이 바탕과 같은 회색이라 상자가 안 보인다 — 흰 면 + 옅은 선(2026-12-06 ui 리뷰) */
+:global(.pane-bg-form) .cards > .bar { background: var(--white); box-shadow: var(--hair); }
 .cards > .saved { padding: 0; }
 .card { display: grid; gap: 20px; min-width: 0; margin: 0; padding: 28px var(--space-8); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
 .card > * { min-width: 0; }

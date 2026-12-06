@@ -437,7 +437,7 @@ export function LookForm(p: LookFormProps) {
                     </span>
                     <figcaption>{BACKGROUND_FRAMES.pc.label}</figcaption>
                   </figure>
-                  <figure className={`${s.bgFig} ${s.bgFigMobile}`}>
+                  <figure className={s.bgFig}>
                     <span className={s.bgThumb}>
                       <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} />
                     </span>
