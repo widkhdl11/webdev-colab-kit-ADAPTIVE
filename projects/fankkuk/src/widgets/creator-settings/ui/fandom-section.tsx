@@ -5,11 +5,11 @@ import { createContext, useContext, useEffect, useRef, useState, type CSSPropert
 import { HexColorPicker } from "react-colorful";
 import { badgeInkOf, creatorColorOrNull, fitLight, THEME_COLORS, toThemeColor, toThemeColorLoose, type CreatorColors, type ThemeColor } from "@/entities/creator/model/creator-color";
 import { resolveTagSelection, type TagOption } from "@/entities/creator/model/creator-tags";
-import { creatorBackgroundUrl, creatorSymbolUrl } from "@/entities/creator/model/link-images";
+import { creatorBackgroundMobileUrl, creatorBackgroundUrl, creatorSymbolUrl } from "@/entities/creator/model/link-images";
 import { CardButtonLabel, CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
 import { CreatorTag } from "@/entities/creator/ui/creator-tag";
 import { deleteCreatorImage, sendCreatorImage } from "@/features/creator-photo/api/send-creator-image";
-import { ImageField } from "@/features/creator-photo/ui/image-field";
+import { ImageField, type ImageCrop } from "@/features/creator-photo/ui/image-field";
 import { sendCreatorProfile, type SendSettingsOutcome } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars, FAN_NAME_MAX, oneLine } from "@/features/creator-settings-save/model/creator-settings-input";
 import { sendCreatorTags } from "@/features/creator-tags-edit/api/send-creator-tags";
@@ -54,6 +54,15 @@ const THEME_NAMES: Readonly<Record<(typeof THEME_COLORS)[number], string>> = {
 
 // 로그인이 끊기면 이 구역이 놓인 프로필 수정 「꾸미기」 탭으로 돌아온다
 const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("look"))}`;
+
+/** 배경 사진 자르기 — 한 사진에서 PC 구역(2.8:1, 상세 페이지 1024 이상)과 모바일 구역(2:1, 1024 미만·크리에이터 카드)을 따로 고른다(creator-link INV-E9, 2026-12-06 사용자 지시) */
+const BACKGROUND_CROP: ImageCrop = {
+  title: "배경 사진 자르기",
+  frames: [
+    { key: "pc", label: "PC", aspect: 2.8 },
+    { key: "mobile", label: "모바일", aspect: 2 },
+  ],
+};
 
 /** 입력 중 값 — 입력 판과 카드 미리보기가 같이 본다 */
 type FandomDraft = {
@@ -419,12 +428,12 @@ export function LookForm(p: LookFormProps) {
             id="pe-bg"
             labelledBy="pe-bg-t"
             layout="side"
-            view={<span className={s.bgThumb}>{bgUrl ? <img src={bgUrl} alt="" width={1200} height={600} /> : null}</span>}
+            view={<span className={s.bgThumb}>{bgUrl ? <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} /> : null}</span>}
             hasImage={bgPath !== null}
             pickLabel="배경 사진 변경"
             help={[...photoSpecLines(BACKGROUND_SIZE_LABEL), "업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다.", "사진 미등록 시 테마 색이 표시됩니다."]}
-            crop={{ title: "배경 사진 자르기", aspect: 2 }}
-            upload={(f) => sendCreatorImage("background", f)}
+            crop={BACKGROUND_CROP}
+            upload={(pc, mobile) => sendCreatorImage("background", pc, mobile)}
             onSaved={(path) => {
               setBgPath(path);
               setBackgroundUrl(creatorBackgroundUrl(p.photoBase, path));

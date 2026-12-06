@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { backgroundMobilePath } from "@/entities/creator/model/link-images";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { reencodePhoto, type Reencode } from "@/shared/lib/image/reencode-photo";
 import { NO_CREATOR, photoGate, removeOldFile, uploadVersioned, type PhotoDeps, type PhotoFailure, type PhotoWhat } from "./photo-slot";
@@ -10,6 +11,9 @@ import { PHOTO_SIDE } from "./process-photo";
 //   원본은 저장하지 않는다.
 // - 경로({크리에이터 ID}/bg-{판}.webp · /sym-{판}.webp)의 판은 DB 가 정한다(creator_image_next · set_creator_image — 비밀 키로만 부른다).
 // - 심볼도 권리 확인 체크 없이 받는다(INV-E12 — 2026-12-05 체크 칸을 빼고 화면 안내 목록의 권리 안내 줄로 바꿨다). DB 에 체크 값을 보내지 않는다.
+// - 배경사진은 PC(2.8:1)·모바일(2:1) 두 장을 함께 받는다(INV-E9, 2026-12-06). 같은 판으로 {ID}/bgm-{판}.webp + {ID}/bgm-{판}-m.webp 에 올리고,
+//   DB 에는 PC 경로 하나만 붙인다(짝은 파일 이름으로 정해진다). 바꾸거나 지울 때 옛 짝도 지운다.
+//   모바일 파일이 없으면 예전처럼 한 장({ID}/bg-{판}.webp)으로 저장한다 — 화면은 그 사진을 PC·모바일 둘 다에 쓴다.
 // - 붙이거나 뗀 뒤의 미리보기 고르기를 DB 가 돌려준다 — 심볼을 떼면 DB 가 프로필 사진으로 되돌리므로 화면은 이 값을 받아 쓴다(INV-E10).
 
 export type CreatorImageKind = "background" | "symbol";
@@ -39,27 +43,49 @@ function readAttached(data: unknown): { oldPath: string | null; previewPick: Sto
   return { oldPath: row!.old_path, previewPick: row!.preview_pick };
 }
 
+/** 옛 파일과(배경사진이면) 그 모바일 짝을 지운다 */
+async function removeOld(deps: PhotoDeps, oldPath: string | null): Promise<void> {
+  await removeOldFile(deps.admin, oldPath);
+  await removeOldFile(deps.admin, backgroundMobilePath(oldPath));
+}
+
+/** file — 배경사진이면 PC 구역, 심볼이면 정사각. mobile — 배경사진의 모바일(2:1) 구역(심볼에는 받지 않는다) */
+/** 본 경로(bgm-{판}.webp)의 모바일 짝 경로 — 꼴이 아니면 짝을 올리지 않고 멈춘다(라우트가 500) */
+function pairPathOf(main: string): string {
+  const pairPath = backgroundMobilePath(main);
+  if (!pairPath) throw new Error("배경사진 짝 경로를 만들지 못했다");
+  return pairPath;
+}
+
 export async function saveCreatorImage(
   deps: PhotoDeps,
   kind: CreatorImageKind,
   file: Blob | null,
+  mobile: Blob | null = null,
 ): Promise<ImageResult> {
   const denied = photoGate(deps.viewer, IMAGE_LABEL[kind]);
   if (denied) return denied;
   if (!file) return { ok: false, status: 400, message: "사진 파일을 선택해 주세요." };
+  if (mobile && kind !== "background") return { ok: false, status: 400, message: "사진은 한 장만 올릴 수 있습니다." };
   const processed = await reencodePhoto(new Uint8Array(await file.arrayBuffer()), SIZE[kind]);
   if (!processed.ok) return { ok: false, status: 400, message: PHOTO_PROBLEM_MESSAGE[processed.problem] };
+  const pair = mobile ? await reencodePhoto(new Uint8Array(await mobile.arrayBuffer()), SIZE[kind]) : null;
+  if (pair && !pair.ok) return { ok: false, status: 400, message: PHOTO_PROBLEM_MESSAGE[pair.problem] };
 
   const userId = deps.viewer!.userId;
+  const prefix = pair ? "bgm-" : FILE_PREFIX[kind];
   const r = await uploadVersioned(deps.admin, processed.webp, {
     what: IMAGE_LABEL[kind],
     next: () => deps.admin.rpc("creator_image_next", { p_profile_id: userId, p_kind: kind }),
-    pathOf: (creatorId, version) => `${creatorId}/${FILE_PREFIX[kind]}${version}.webp`,
-    attach: (version) => deps.admin.rpc("set_creator_image", { p_profile_id: userId, p_kind: kind, p_version: version }),
+    pathOf: (creatorId, version) => `${creatorId}/${prefix}${version}.webp`,
+    attach: (version) =>
+      deps.admin.rpc("set_creator_image", pair ? { p_profile_id: userId, p_kind: kind, p_version: version, p_pair: true } : { p_profile_id: userId, p_kind: kind, p_version: version }),
+    // 짝 경로 규칙은 한 곳(backgroundMobilePath) — 화면·탈퇴 지우기와 같은 함수를 쓴다(2026-12-06 code-reviewer)
+    companion: pair ? { pathOf: pairPathOf, bytes: pair.webp } : undefined,
   }, deps.now);
   if (!r.ok) return r;
   const after = readAttached(r.attached);
-  await removeOldFile(deps.admin, after.oldPath);
+  await removeOld(deps, after.oldPath);
   return { ok: true, path: r.path, previewPick: after.previewPick };
 }
 
@@ -72,7 +98,7 @@ export async function removeCreatorImage(deps: PhotoDeps, kind: CreatorImageKind
     throw new Error(`${IMAGE_LABEL[kind]}을 지우지 못했다: ${set.error.code}`);
   }
   const after = readAttached(set.data);
-  await removeOldFile(deps.admin, after.oldPath);
+  await removeOld(deps, after.oldPath);
   return { ok: true, path: null, previewPick: after.previewPick };
 }
 

@@ -13,6 +13,15 @@ export function cropOutputSize(area: Pick<CropArea, "width" | "height">, maxLong
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
+/** 사진(원본 화소)에서 비율 aspect(가로 ÷ 세로)로 잘라 낼 수 있는 가장 큰 가운데 구역 — 자르기 창에서 아직 열어 보지 않은 틀의 처음 구역 */
+export function centeredCropArea(natural: { width: number; height: number }, aspect: number): CropArea {
+  const W = Math.max(1, natural.width);
+  const H = Math.max(1, natural.height);
+  const width = Math.min(W, H * aspect);
+  const height = width / aspect;
+  return { x: Math.round((W - width) / 2), y: Math.round((H - height) / 2), width: Math.round(width), height: Math.round(height) };
+}
+
 /** 결과 형식 — JPEG 원본만 JPEG, 나머지는 투명을 지키는 PNG */
 export function cropOutputType(sourceType: string): "image/jpeg" | "image/png" {
   return sourceType === "image/jpeg" ? "image/jpeg" : "image/png";

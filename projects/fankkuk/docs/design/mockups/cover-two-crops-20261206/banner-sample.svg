@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+  <!-- 예시 배너(실제 크리에이터 그림 아님) — 방송인이 외주로 받는 유튜브 배너처럼 2560×1440, 가운데에 인물·제목, 양옆에 장식·일정 -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B2F77"/>
+      <stop offset="0.55" stop-color="#6C4AB6"/>
+      <stop offset="1" stop-color="#F29FB5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="2560" height="1440" fill="url(#sky)"/>
+  <!-- 위·아래 장식(유튜브 TV 화면에서만 보이는 자리) -->
+  <g fill="#FFFFFF" opacity="0.5">
+    <circle cx="300" cy="180" r="10"/><circle cx="820" cy="120" r="7"/><circle cx="1500" cy="160" r="9"/><circle cx="2200" cy="140" r="8"/>
+    <circle cx="420" cy="1300" r="8"/><circle cx="1180" cy="1330" r="10"/><circle cx="2050" cy="1290" r="7"/>
+  </g>
+  <text x="1280" y="250" text-anchor="middle" font-family="Pretendard Variable, sans-serif" font-size="64" font-weight="700" fill="#FFFFFF" opacity="0.55">TOP AREA</text>
+  <text x="1280" y="1250" text-anchor="middle" font-family="Pretendard Variable, sans-serif" font-size="64" font-weight="700" fill="#FFFFFF" opacity="0.55">BOTTOM AREA</text>
+  <!-- 왼쪽 장식: 별 -->
+  <g fill="#FFE8A3">
+    <path d="M330 640 l30 70 75 6 -57 48 18 74 -66 -40 -66 40 18 -74 -57 -48 75 -6z"/>
+    <path d="M600 820 l18 42 45 4 -34 29 11 44 -40 -24 -40 24 11 -44 -34 -29 45 -4z"/>
+  </g>
+  <!-- 오른쪽: 방송 일정 -->
+  <g font-family="Pretendard Variable, sans-serif" fill="#FFFFFF">
+    <rect x="1930" y="610" width="460" height="220" rx="28" fill="#FFFFFF" fill-opacity="0.16"/>
+    <text x="2160" y="690" text-anchor="middle" font-size="44" font-weight="700">방송 일정</text>
+    <text x="2160" y="770" text-anchor="middle" font-size="40">월 · 수 · 금 저녁 8시</text>
+  </g>
+  <!-- 가운데 인물 -->
+  <circle cx="1280" cy="760" r="330" fill="url(#glow)"/>
+  <g>
+    <path d="M1080 1040 q200 -230 400 0 v120 h-400z" fill="#FFD6E4"/>
+    <circle cx="1280" cy="690" r="170" fill="#FFE9DC"/>
+    <path d="M1100 690 q0 -230 180 -230 q180 0 180 230 q-40 -120 -180 -120 q-140 0 -180 120z" fill="#3A2C5C"/>
+    <circle cx="1225" cy="710" r="16" fill="#3A2C5C"/><circle cx="1335" cy="710" r="16" fill="#3A2C5C"/>
+    <path d="M1250 770 q30 22 60 0" stroke="#C25B7A" stroke-width="8" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- 채널 이름: 인물 좌우로 길게 -->
+  <g font-family="Pretendard Variable, sans-serif" font-weight="800" fill="#FFFFFF">
+    <text x="700" y="1010" text-anchor="middle" font-size="120">예시</text>
+    <text x="1860" y="1010" text-anchor="middle" font-size="120">채널</text>
+  </g>
+</svg>

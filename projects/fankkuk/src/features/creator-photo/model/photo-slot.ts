@@ -48,6 +48,8 @@ export type VersionedUpload = {
   attach: (version: number) => PromiseLike<RpcReply>;
   /** 붙이기 오류 코드 가운데 사용자에게 알릴 것(40001 = 다른 요청이 먼저 바꿈은 기본으로 들어 있다) */
   refusals?: Readonly<Record<string, PhotoFailure>>;
+  /** 같은 판으로 함께 올릴 짝 파일(배경사진의 모바일 짝) — 공용 흐름이 본 파일과 같이 올리고 같이 지운다 */
+  companion?: { pathOf: (mainPath: string) => string; bytes: Buffer };
 };
 
 /** 다시 구운 webp 를 새 판으로 올리고 붙인다. 붙인 뒤 DB 가 돌려준 값(data)과 새 경로를 준다 — 옛 파일 지우기는 부른 쪽이 그 값으로 한다. */
@@ -71,6 +73,7 @@ export async function uploadVersioned(
     busy: BUSY,
     noOwner: NO_CREATOR,
     refusals: u.refusals,
+    companion: u.companion,
     now,
   });
   return r.ok ? { ok: true, path: r.path, attached: r.attached } : r;

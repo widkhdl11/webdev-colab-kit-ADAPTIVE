@@ -89,3 +89,103 @@ describe("INV-E1: 올리기 오류 — 「이미 있음」만 409, 오래 남은
     expect(f.upload).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("INV-E9: 배경사진 PC · 모바일 두 장(2026-12-06) — 같은 판으로 bgm-{판}.webp + bgm-{판}-m.webp", () => {
+  const CREATOR = { userId: "u1", role: "creator" as const };
+  const CREATOR_ID = "00000000-0000-4000-b000-000000000001";
+  const PAIR_NOW = Date.parse("2026-12-06T12:00:00Z");
+  const img = async (w: number, h: number) => {
+    const sharp = (await import("sharp")).default;
+    const buf = await sharp({ create: { width: w, height: h, channels: 3, background: "#8ce" } }).png().toBuffer();
+    return new Blob([new Uint8Array(buf)], { type: "image/png" });
+  };
+  /** pairAgeMs: 저장소에 이미 있는 짝 파일(bgm-2-m.webp)의 나이 — 목록 읽기가 돌려준다 */
+  function fake(opts: { oldPath?: string | null; attachError?: string; pairAgeMs?: number } = {}) {
+    const rpc = vi.fn(async (fn: string) =>
+      fn === "creator_image_next"
+        ? { data: [{ creator_id: CREATOR_ID, next_version: 2 }], error: null }
+        : opts.attachError
+          ? { data: null, error: { code: opts.attachError } }
+          : { data: [{ old_path: opts.oldPath ?? null, preview_pick: "photo" }], error: null },
+    );
+    const upload = vi.fn(async (_path: string, _bytes: unknown): Promise<{ data: object | null; error: unknown }> => ({ data: {}, error: null }));
+    const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+    const list = vi.fn(async () => ({
+      data: opts.pairAgeMs === undefined ? [] : [{ name: "bgm-2-m.webp", created_at: new Date(PAIR_NOW - opts.pairAgeMs).toISOString() }],
+      error: null,
+    }));
+    return { admin: { rpc, storage: { from: () => ({ upload, remove, list }) } } as never, rpc, upload, remove };
+  }
+
+  it("INV-E9: 두 장을 다시 구워 같은 판으로 올리고, DB 에는 PC 경로(짝 표시) 하나를 붙인다 · 옛 짝도 지운다", async () => {
+    const f = fake({ oldPath: `${CREATOR_ID}/bgm-1.webp` });
+    const r = await saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "background", await img(280, 100), await img(200, 100));
+    expect(r).toEqual({ ok: true, path: `${CREATOR_ID}/bgm-2.webp`, previewPick: "photo" });
+    expect(f.upload.mock.calls.map(([p]) => p)).toEqual([`${CREATOR_ID}/bgm-2.webp`, `${CREATOR_ID}/bgm-2-m.webp`]);
+    const attach = f.rpc.mock.calls.find(([fn]) => fn === "set_creator_image") as unknown as [string, Record<string, unknown>];
+    expect(attach[1]).toEqual({ p_profile_id: "u1", p_kind: "background", p_version: 2, p_pair: true });
+    expect(f.remove.mock.calls.map(([p]) => p)).toEqual([[`${CREATOR_ID}/bgm-1.webp`], [`${CREATOR_ID}/bgm-1-m.webp`]]);
+    // 다시 구운 webp 만 올린다(원본 png 가 아니다)
+    const sharp = (await import("sharp")).default;
+    for (const [, bytes] of f.upload.mock.calls) expect((await sharp(bytes as Buffer).metadata()).format).toBe("webp");
+  });
+
+  it("INV-E9 (실패경로): 붙이지 못하면 방금 올린 두 장을 함께 지운다", async () => {
+    const f = fake({ attachError: "XX000" });
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expect(saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "background", await img(280, 100), await img(200, 100))).rejects.toThrow();
+    log.mockRestore();
+    expect(f.remove.mock.calls).toEqual([[[`${CREATOR_ID}/bgm-2.webp`, `${CREATOR_ID}/bgm-2-m.webp`]]]);
+  });
+
+  it("INV-E9 (실패경로): 모바일 짝이 앞서 남은 파일(60초 넘게 묵음)로 「이미 있음」이면 지우고 다시 올려 붙인다", async () => {
+    const f = fake({ pairAgeMs: 120_000 });
+    f.upload
+      .mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: "The resource already exists", statusCode: "409" } })
+      .mockResolvedValueOnce({ data: {}, error: null });
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const r = await saveCreatorImage({ admin: f.admin, viewer: CREATOR, now: () => PAIR_NOW }, "background", await img(280, 100), await img(200, 100));
+    log.mockRestore();
+    expect(r).toMatchObject({ ok: true, path: `${CREATOR_ID}/bgm-2.webp` });
+    expect(f.remove.mock.calls[0]).toEqual([[`${CREATOR_ID}/bgm-2-m.webp`]]);
+    expect(f.upload).toHaveBeenCalledTimes(3);
+  });
+
+  it("INV-E9 (실패경로): 짝이 방금 생긴 파일로 「이미 있음」이면 다른 요청이 올리는 중 — 그 짝은 건드리지 않고 내가 올린 PC 파일만 지운 뒤 409", async () => {
+    const f = fake({ pairAgeMs: 5_000 });
+    f.upload
+      .mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: "The resource already exists", statusCode: "409" } });
+    const r = await saveCreatorImage({ admin: f.admin, viewer: CREATOR, now: () => PAIR_NOW }, "background", await img(280, 100), await img(200, 100));
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    expect(f.remove.mock.calls).toEqual([[[`${CREATOR_ID}/bgm-2.webp`]]]);
+    expect(f.rpc.mock.calls.some(([fn]) => fn === "set_creator_image")).toBe(false);
+  });
+
+  it("INV-E9 (실패경로): PC 사진 없이 모바일만 · 심볼에 두 번째 사진 · 모바일이 그림이 아니면 저장소·DB 에 닿기 전에 400", async () => {
+    const f = fake();
+    expect(await saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "background", null, await img(200, 100))).toMatchObject({ ok: false, status: 400 });
+    expect(await saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "symbol", await img(40, 40), await img(40, 40))).toMatchObject({ ok: false, status: 400 });
+    expect(
+      await saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "background", await img(280, 100), new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" })),
+    ).toMatchObject({ ok: false, status: 400 });
+    expect([f.rpc.mock.calls.length, f.upload.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it("INV-E9: 모바일 없이 한 장이면 예전 꼴(bg-)로 저장하고 짝 표시를 보내지 않는다 · 예전 한 장을 지울 때 짝을 찾지 않는다", async () => {
+    const f = fake({ oldPath: `${CREATOR_ID}/bg-1.webp` });
+    const r = await saveCreatorImage({ admin: f.admin, viewer: CREATOR }, "background", await img(280, 100));
+    expect(r).toMatchObject({ ok: true, path: `${CREATOR_ID}/bg-2.webp` });
+    expect(f.upload).toHaveBeenCalledTimes(1);
+    const attach = f.rpc.mock.calls.find(([fn]) => fn === "set_creator_image") as unknown as [string, Record<string, unknown>];
+    expect(attach[1]).not.toHaveProperty("p_pair");
+    expect(f.remove.mock.calls).toEqual([[[`${CREATOR_ID}/bg-1.webp`]]]);
+  });
+
+  it("INV-E9: 배경을 지우면 옛 PC 파일과 모바일 짝을 함께 지운다", async () => {
+    const f = fake({ oldPath: `${CREATOR_ID}/bgm-4.webp` });
+    expect(await removeCreatorImage({ admin: f.admin, viewer: CREATOR }, "background")).toMatchObject({ ok: true, path: null });
+    expect(f.remove.mock.calls.map(([p]) => p)).toEqual([[`${CREATOR_ID}/bgm-4.webp`], [`${CREATOR_ID}/bgm-4-m.webp`]]);
+  });
+});

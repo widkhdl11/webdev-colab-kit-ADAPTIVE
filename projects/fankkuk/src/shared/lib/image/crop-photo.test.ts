@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cropMaxLongSide } from "@/shared/ui/photo-crop-dialog";
 import { PHOTO_MAX_BYTES, PHOTO_SQUARE_SIDE } from "./photo-limits";
-import { cropOutputName, cropOutputSize, cropOutputType } from "./crop-photo";
+import { centeredCropArea, cropOutputName, cropOutputSize, cropOutputType } from "./crop-photo";
 
 // 자른 사진의 크기·형식 — 결과는 그대로 서버로 가므로 서버가 받는 형식·상한 안이어야 한다.
 
@@ -17,6 +17,21 @@ describe("cropOutputSize — 긴 변이 상한을 넘으면 같은 비율로 줄
   });
   it("아주 가는 구역도 1px 아래로 내려가지 않는다", () => {
     expect(cropOutputSize({ width: 5000, height: 1 }, 1600)).toEqual({ width: 1600, height: 1 });
+  });
+});
+
+describe("centeredCropArea — 열어 보지 않은 틀의 처음 구역은 사진 가운데의 가장 큰 구역", () => {
+  it("가로로 긴 사진(16:9)에서 2.8:1 은 폭 전체 · 위아래 가운데", () => {
+    expect(centeredCropArea({ width: 2560, height: 1440 }, 2.8)).toEqual({ x: 0, y: 263, width: 2560, height: 914 });
+  });
+  it("같은 사진에서 2:1 은 폭 전체 · 높이 1280", () => {
+    expect(centeredCropArea({ width: 2560, height: 1440 }, 2)).toEqual({ x: 0, y: 80, width: 2560, height: 1280 });
+  });
+  it("세로 사진에서는 폭이 다 차고 위아래가 잘린다", () => {
+    expect(centeredCropArea({ width: 1000, height: 2000 }, 2)).toEqual({ x: 0, y: 750, width: 1000, height: 500 });
+  });
+  it("더 가로로 긴 사진(4:1)에서 2:1 은 높이 전체 · 좌우 가운데", () => {
+    expect(centeredCropArea({ width: 4000, height: 1000 }, 2)).toEqual({ x: 1000, y: 0, width: 2000, height: 1000 });
   });
 });
 

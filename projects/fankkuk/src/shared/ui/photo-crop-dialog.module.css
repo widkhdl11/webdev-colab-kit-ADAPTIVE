@@ -11,3 +11,9 @@
 .zoom { display: flex; align-items: center; gap: var(--space-4); min-height: var(--hit); }
 .zoom label { flex: none; font-weight: var(--fw-btn); }
 .zoom input { flex: 1 1 auto; min-width: 0; height: var(--hit); margin: 0; accent-color: var(--gray-900); cursor: pointer; }
+
+/* 틀이 여럿일 때 — 자를 화면 고르기(PC · 모바일). 사이트 고르기 칩 줄(base.css .chips .chip — 보이는 높이 36, 고른 칩은 진한 면)을 그대로 쓰고
+   여기서는 창 안 간격과 누르는 높이 44 덧칸(design-rules 「버튼·탭·뱃지 크기」 — ::before 로 위아래 4)만 더한다(2026-12-06 ui-reviewer). */
+.frames.frames { margin: 0; }
+.frames .frameBtn { position: relative; }
+.frames .frameBtn::before { content: ""; position: absolute; inset: -4px 0; }

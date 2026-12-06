@@ -12,12 +12,25 @@ export type PhotoStore = {
   forget(bucket: PhotoBucket, paths: string[]): Promise<boolean>;
 };
 
+/** 크리에이터 배경사진(PC) {ID}/bgm-{판}.webp 의 모바일 짝 {ID}/bgm-{판}-m.webp — DB 는 PC 경로 하나만 알고 짝은 파일 이름으로 정해진다
+ *  (creator-link INV-E9, 2026-12-06). 꼴의 정본은 entities/creator/model/link-images 의 backgroundMobilePath — 시험이 둘이 같은지 본다. */
+const CREATOR_BG_PAIR = /^([0-9a-f-]{1,36})\/bgm-([1-9][0-9]{0,8})\.webp$/;
+
+/** 저장소에서 지울 실제 파일 — 크리에이터 배경사진은 모바일 짝 파일도 같이 지운다(표에는 PC 경로 한 줄만 있다) */
+export function filesToRemove(bucket: PhotoBucket, paths: string[]): string[] {
+  if (bucket !== "creator-photos") return paths;
+  return paths.flatMap((p) => {
+    const m = CREATOR_BG_PAIR.exec(p);
+    return m ? [p, `${m[1]}/bgm-${m[2]}-m.webp`] : [p];
+  });
+}
+
 /** 묶음마다 저장소에서 지우고, 지운 묶음만 표에서 지운다. 모두 지웠으면 true */
 export async function removeAndForget(store: PhotoStore, batches: PhotoBatch[]): Promise<boolean> {
   let allDone = true;
   for (const { bucket, paths } of batches) {
     if (paths.length === 0) continue;
-    const removed = await store.remove(bucket, paths).catch(() => false);
+    const removed = await store.remove(bucket, filesToRemove(bucket, paths)).catch(() => false);
     if (!removed) {
       allDone = false;
       continue;

@@ -3,7 +3,7 @@ import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "./image-help";
 
 describe("크리에이터 사진 칸 안내 문구", () => {
   it("배경 사진 권장 크기는 design-rules 의 1200×600 가로형", () => {
-    expect(BACKGROUND_SIZE_LABEL).toBe("1200×600px 가로형");
+    expect(BACKGROUND_SIZE_LABEL).toBe("1920×1080px 이상 가로형");
   });
 
   it("INV-E12: 팬마크 권리 안내 문장(2026-12-05 사용자 문구)", () => {

@@ -34,6 +34,10 @@ export type VersionedUpload<F> = {
   refusals?: Readonly<Record<string, F>>;
   /** 지금 시각(밀리초) — 시험이 바꾼다 */
   now?: () => number;
+  /** 같은 판으로 함께 올릴 짝 파일(선택) — 본 파일 다음·붙이기 전에 올린다. 경로는 본 파일 경로에서 만든다.
+   *  짝이 「이미 있음」이면 본 파일을 이 판으로 방금 올렸으므로 앞서 남은 파일이다 — 지우고 한 번 다시 올린다.
+   *  짝을 못 올리거나 붙이지 못하면 둘 다 지운다. */
+  companion?: { pathOf: (mainPath: string) => string; bytes: Buffer };
 };
 
 export type VersionedUploadResult<F> = { ok: true; path: string; version: number; attached: unknown } | F;
@@ -81,10 +85,35 @@ export async function uploadVersioned<F>(storage: Storage, webp: Buffer, u: Vers
   }
   if (up.error) throw new Error(`${u.label}을 저장소에 올리지 못했다`);
 
+  const uploaded = [path];
+  if (u.companion) {
+    const pair = u.companion.pathOf(path);
+    let cu = await put(storage, u.bucket, pair, u.companion.bytes);
+    // 짝도 본 파일과 같은 기준 — 오래된 남은 파일만 치우고, 방금 생긴 파일이면 다른 요청이 올리는 중이라 busy(2026-12-06 security-reviewer).
+    // 남은 짝을 지우지 못하면 저장소 오류라 던진다(사용자에게 「다른 화면에서 진행 중」이라고 말하지 않는다 — 2026-12-06 code-reviewer)
+    if (cu.error && isAlreadyExists(cu.error) && (await isStale(storage, u.bucket, pair, (u.now ?? Date.now)()))) {
+      console.error(`${u.bucket}: 붙지 못하고 남은 짝 파일을 지우고 다시 올린다`, pair);
+      const cleared = await storage.from(u.bucket).remove([pair]);
+      if (cleared.error) {
+        const undo = await storage.from(u.bucket).remove([path]);
+        if (undo.error) console.error(`${u.bucket}: 짝을 못 올린 파일을 지우지 못했다 — 다음 올리기가 치운다`, path);
+        throw new Error(`${u.label} 남은 짝 파일을 지우지 못했다`);
+      }
+      cu = await put(storage, u.bucket, pair, u.companion.bytes);
+    }
+    if (cu.error) {
+      const undo = await storage.from(u.bucket).remove([path]);
+      if (undo.error) console.error(`${u.bucket}: 짝을 못 올린 파일을 지우지 못했다 — 다음 올리기가 치운다`, path);
+      if (isAlreadyExists(cu.error)) return u.busy;
+      throw new Error(`${u.label} 짝 파일을 저장소에 올리지 못했다`);
+    }
+    uploaded.push(pair);
+  }
+
   const set = await u.attach(slot.version);
   if (set.error) {
-    const undo = await storage.from(u.bucket).remove([path]);
-    if (undo.error) console.error(`${u.bucket}: 붙이지 못한 파일을 지우지 못했다 — 다음 올리기가 치운다`, path);
+    const undo = await storage.from(u.bucket).remove(uploaded);
+    if (undo.error) console.error(`${u.bucket}: 붙이지 못한 파일을 지우지 못했다 — 다음 올리기가 치운다`, uploaded);
     if (set.error.code === "40001") return u.busy;
     const known = u.refusals && Object.hasOwn(u.refusals, set.error.code) ? u.refusals[set.error.code] : undefined;
     if (known !== undefined) return known;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  backgroundMobilePath,
+  creatorBackgroundMobileUrl,
   creatorBackgroundUrl,
   creatorPhotoUrl,
   creatorSymbolUrl,
@@ -100,6 +102,26 @@ describe("INV-E9: 사진 판이 바뀌면 미리보기 주소가 바뀐다", () 
     expect(creatorBackgroundUrl(BASE, `${ID}/bg-../x.webp`)).toBeNull();
     expect(creatorSymbolUrl(BASE, `${ID}/sym-4.webp`)).toBe(`${PUB}/${ID}/sym-4.webp`);
     expect(creatorSymbolUrl(BASE, `${ID}/bg-4.webp`)).toBeNull();
+  });
+});
+
+describe("INV-E9: 배경사진 PC · 모바일 짝 — 2026-12-06 부터 bgm-{판}.webp(PC) + bgm-{판}-m.webp(모바일)", () => {
+  it("INV-E9: 짝이 있는 배경은 모바일 주소·경로가 -m 파일이다", () => {
+    const url = creatorBackgroundUrl(BASE, `${ID}/bgm-7.webp`);
+    expect(url).toBe(`${PUB}/${ID}/bgm-7.webp`);
+    expect(creatorBackgroundMobileUrl(url)).toBe(`${PUB}/${ID}/bgm-7-m.webp`);
+    expect(backgroundMobilePath(`${ID}/bgm-7.webp`)).toBe(`${ID}/bgm-7-m.webp`);
+  });
+  it("INV-E9 (실패경로): 예전 한 장(bg-)은 짝이 없다 — 모바일 주소는 같은 사진, 지울 짝 경로는 없다", () => {
+    const url = creatorBackgroundUrl(BASE, `${ID}/bg-2.webp`);
+    expect(creatorBackgroundMobileUrl(url)).toBe(url);
+    expect(backgroundMobilePath(`${ID}/bg-2.webp`)).toBeNull();
+    expect(creatorBackgroundMobileUrl(null)).toBeNull();
+  });
+  it("INV-E9 (실패경로): 꼴이 아닌 경로는 받지 않는다 — 모바일 파일 경로를 배경 경로로 저장할 수 없다", () => {
+    expect(creatorBackgroundUrl(BASE, `${ID}/bgm-7-m.webp`)).toBeNull();
+    expect(backgroundMobilePath(`${ID}/bgm-7-m.webp`)).toBeNull();
+    expect(backgroundMobilePath(`../bgm-7.webp`)).toBeNull();
   });
 });
 

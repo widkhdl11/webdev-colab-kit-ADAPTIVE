@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { CardLook } from "../model/card-look";
 import { creatorColorVars, hasThemeVars, type CreatorColors } from "../model/creator-color";
+import { creatorBackgroundMobileUrl } from "../model/link-images";
 import { CardActionIconSvg, type CardActionIcon } from "@/shared/ui/card-action-icons";
 import { ChannelVerifiedMark } from "./channel-badge-icon";
 import { CreatorCardTags } from "./creator-card-tags";
@@ -54,7 +55,8 @@ export function CreatorCardHead({
       {/* 배너 — 꾸밈이라 읽지 않는다 */}
       {/* 사진이 없으면 비운 면(테마 색 또는 기본 하늘 그라데이션) — 공개 프로필 머리와 달리 흐린 고양이를 두지 않는다(2026-11-13) */}
       <div className={s.cover} aria-hidden="true" data-card-cover="">
-        {look.backgroundUrl ? <CreatorCoverArt imageUrl={look.backgroundUrl} /> : null}
+        {/* 카드 배너는 늘 2:1 — 크리에이터가 고른 모바일 구역(2:1)을 그대로 쓴다(creator-link INV-E9, 2026-12-06) */}
+        {look.backgroundUrl ? <CreatorCoverArt imageUrl={creatorBackgroundMobileUrl(look.backgroundUrl)} /> : null}
       </div>
       <div className={s.who}>
         <CreatorPhoto photoUrl={look.photoUrl} tone={faceTone} className={`face ${s.photo}`} />

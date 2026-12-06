@@ -20,9 +20,11 @@ async function send(kind: CreatorImageKind, init: RequestInit): Promise<SendImag
   }
 }
 
-export function sendCreatorImage(kind: CreatorImageKind, file: File): Promise<SendImageOutcome> {
+/** 배경사진은 PC 구역(file)과 모바일 구역(mobile)을 함께 보낸다(photo · photo_m, creator-link INV-E9 2026-12-06) */
+export function sendCreatorImage(kind: CreatorImageKind, file: File, mobile?: File): Promise<SendImageOutcome> {
   const form = new FormData();
   form.append("photo", file);
+  if (mobile) form.append("photo_m", mobile);
   return send(kind, { method: "POST", body: form });
 }
 

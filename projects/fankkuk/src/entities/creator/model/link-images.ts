@@ -18,8 +18,10 @@ export const PHOTO_BUCKET = "creator-photos";
 // 저장소 경로 꼴 — 서버 저장 경로 하나가 만든다(INV-E9). 세 칸은 서로의 꼴을 받지 않는다.
 /** 프로필 사진 {크리에이터 ID}/{판}.webp */
 const PHOTO_PATH = /^([0-9a-f-]{1,36})\/([1-9][0-9]{0,8})\.webp$/;
-/** 배경사진 {크리에이터 ID}/bg-{판}.webp */
-const BG_PATH = /^([0-9a-f-]{1,36})\/bg-([1-9][0-9]{0,8})\.webp$/;
+/** 배경사진 {크리에이터 ID}/bgm-{판}.webp(PC — 짝 모바일 bgm-{판}-m.webp 가 있다) · 예전 {크리에이터 ID}/bg-{판}.webp(한 장) */
+const BG_PATH = /^([0-9a-f-]{1,36})\/bgm?-([1-9][0-9]{0,8})\.webp$/;
+/** 모바일 짝이 있는 배경사진의 파일 이름 끝 — 경로·주소 둘 다 이 꼴로 끝난다 */
+const BG_PAIR_TAIL = /\/bgm-([1-9][0-9]{0,8})\.webp$/;
 /** 팬덤 심볼 {크리에이터 ID}/sym-{판}.webp */
 const SYMBOL_PATH = /^([0-9a-f-]{1,36})\/sym-([1-9][0-9]{0,8})\.webp$/;
 
@@ -36,6 +38,22 @@ export function creatorPhotoUrl(storageBase: string, photoPath: string | null): 
 /** 공개 저장소의 배경사진 주소. 경로 꼴이 아니면 null. */
 export function creatorBackgroundUrl(storageBase: string, bgPath: string | null): string | null {
   return storageUrl(storageBase, bgPath, BG_PATH);
+}
+
+/** 배경사진의 모바일(2:1) 짝 경로 — 2026-12-06 부터 올린 배경(bgm-)만 짝이 있다. 예전 한 장(bg-)이나 꼴이 아니면 null (INV-E9).
+ *  사진을 바꾸거나 지울 때 서버가 이 경로도 지운다. */
+export function backgroundMobilePath(bgPath: string | null): string | null {
+  if (!bgPath || !BG_PATH.test(bgPath)) return null;
+  const m = BG_PAIR_TAIL.exec(bgPath);
+  return m ? bgPath.replace(BG_PAIR_TAIL, `/bgm-${m[1]}-m.webp`) : null;
+}
+
+/** 배경사진 주소(creatorBackgroundUrl 결과)의 모바일(2:1) 짝 주소 — 크리에이터 카드·좁은 화면의 상세 배경이 쓴다.
+ *  예전 한 장(bg-)은 짝이 없어 같은 주소를 돌려준다(PC·모바일에 같은 사진). */
+export function creatorBackgroundMobileUrl(backgroundUrl: string | null): string | null {
+  if (!backgroundUrl) return null;
+  const m = BG_PAIR_TAIL.exec(backgroundUrl);
+  return m ? backgroundUrl.replace(BG_PAIR_TAIL, `/bgm-${m[1]}-m.webp`) : backgroundUrl;
 }
 
 /** 공개 저장소의 팬덤 심볼 주소. 경로 꼴이 아니면 null. */

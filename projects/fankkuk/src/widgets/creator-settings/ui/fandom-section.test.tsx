@@ -217,12 +217,26 @@ describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 버�
 });
 
 describe("사진 칸 — 자르기 창 · 지우기 버튼 모양", () => {
-  it("배경 사진을 고르면 2:1 틀의 「배경 사진 자르기」 창이 먼저 뜬다 — 바로 보내지 않는다", async () => {
+  it("배경 사진을 고르면 「배경 사진 자르기」 창이 먼저 뜬다 — PC(2.8:1)·모바일(2:1) 틀을 바꿔 고르고, 저장하면 두 파일을 함께 보낸다", async () => {
     await render();
     await choose(host.querySelector<HTMLInputElement>("#pe-bg")!, new File([new Uint8Array([1])], "bg.jpg", { type: "image/jpeg" }));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(host.querySelector("dialog h2")?.textContent).toBe("배경 사진 자르기");
+    const frameBtn = (name: string) => [...host.querySelectorAll<HTMLButtonElement>("dialog button[aria-pressed]")].find((b) => b.textContent === name)!;
+    expect(frameBtn("PC").getAttribute("aria-pressed")).toBe("true");
+    expect(host.querySelector("[data-fake-cropper]")?.getAttribute("data-fake-cropper")).toBe("2.8:rect");
+    await click(frameBtn("모바일"));
+    expect(frameBtn("모바일").getAttribute("aria-pressed")).toBe("true");
     expect(host.querySelector("[data-fake-cropper]")?.getAttribute("data-fake-cropper")).toBe("2:rect");
+    const pc = new File([new Uint8Array([1])], "bg-pc.jpg", { type: "image/jpeg" });
+    const mobile = new File([new Uint8Array([2])], "bg-m.jpg", { type: "image/jpeg" });
+    cropPhoto.mockResolvedValueOnce(pc).mockResolvedValueOnce(mobile);
+    await click([...host.querySelectorAll<HTMLButtonElement>("dialog button")].find((b) => b.textContent === "저장")!);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/creator/image/background");
+    const body = init.body as FormData;
+    expect((body.get("photo") as File).name).toBe("bg-pc.jpg");
+    expect((body.get("photo_m") as File).name).toBe("bg-m.jpg");
   });
 
   it("팬마크 「삭제」는 칸 안의 밑줄 글자 버튼(design-prompt 1-3) — 테두리 버튼이 아니다", async () => {

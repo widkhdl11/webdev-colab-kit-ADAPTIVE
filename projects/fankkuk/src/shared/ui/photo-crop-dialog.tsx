@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import Cropper, { type Area, type Point } from "react-easy-crop";
-import { cropPhoto } from "@/shared/lib/image/crop-photo";
+import Cropper, { type Area, type MediaSize, type Point } from "react-easy-crop";
+import { centeredCropArea, cropPhoto } from "@/shared/lib/image/crop-photo";
 import { StepDialog } from "./step-dialog";
 import m from "./photo-crop-dialog.module.css";
 
 // 사진 자르기 창 — 고른 사진 위에 정해진 비율의 틀을 두고, 사진을 끌어 옮기고 확대해 틀 안에 들어갈 구역을 고른다(react-easy-crop).
 // 틀은 늘 가운데에 있고 비율은 부르는 쪽이 정한다(프로필 사진 1:1 둥근 틀, 배경 사진 가로형 …). 처음에는 사진 가운데·확대 없음 — 그대로 저장하면 지금까지처럼 가운데를 자른 것과 같다.
+// 틀이 여럿이면(frames) 창 위의 버튼으로 틀을 바꿔 가며 같은 사진에서 틀마다 구역을 고르고, 「저장」 한 번에 틀 순서대로 파일을 넘긴다.
+//   틀마다 옮긴 자리·확대를 따로 기억한다. 열어 보지 않은 틀은 사진 가운데의 가장 큰 구역으로 자른다(그대로 저장해도 된다).
 // 창 틀·버튼 줄은 사이트 공통 모달(step-dialog, design-rules 43절). 「저장」을 누르면 자른 파일을 onDone 으로 넘기고 창은 부르는 쪽이 닫는다.
 // 사진 끌기·휠 확대·화살표 키 옮기기는 라이브러리가 맡는다. 확대는 아래 막대(키보드로도 움직인다)로도 바꾼다.
 
@@ -18,6 +20,9 @@ export type CropFrame = {
   shape?: "rect" | "round";
 };
 
+/** 여러 틀 가운데 하나 — label 은 틀을 고르는 버튼 이름 */
+export type NamedCropFrame = CropFrame & { key: string; label: string };
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 
@@ -26,22 +31,39 @@ export function cropMaxLongSide(aspect: number): number {
   return aspect === 1 ? 1024 : 1600;
 }
 
-export function PhotoCropDialog({
-  file,
-  title,
-  frame,
-  onDone,
-  onCancel,
-}: {
+/** 틀이 여럿일 때의 결과 긴 변 상한 — 한 번에 파일 여럿을 보내므로 서버가 다시 굽는 긴 변(1280)에 맞춘다. 2:1 PNG 둘도 올리기 상한 안 */
+export const CROP_MULTI_LONG_SIDE = 1280;
+
+type View = { crop: Point; zoom: number; area: Area | null };
+const START: View = { crop: { x: 0, y: 0 }, zoom: MIN_ZOOM, area: null };
+
+type Common = {
   /** 자를 사진 — null 이면 창이 닫혀 있다 */
   file: File | null;
   /** 창 제목 — 「프로필 사진 자르기」 */
   title: string;
+  onCancel: () => void;
+};
+type SingleProps = Common & {
   frame: CropFrame;
+  frames?: never;
   /** 자른 파일(만들지 못했으면 null — 부르는 쪽이 안내한다) */
   onDone: (cropped: File | null) => void;
-  onCancel: () => void;
-}) {
+};
+type MultiProps = Common & {
+  frame?: never;
+  /** 틀 여럿 — 순서대로 파일을 넘긴다 */
+  frames: readonly NamedCropFrame[];
+  /** 틀 순서대로 자른 파일(하나라도 만들지 못했으면 null) */
+  onDone: (cropped: File[] | null) => void;
+};
+
+export function PhotoCropDialog(props: SingleProps | MultiProps) {
+  const { file, title, onCancel } = props;
+  const frames: readonly NamedCropFrame[] = props.frames ?? [{ ...props.frame, key: "only", label: "" }];
+  const multi = props.frames !== undefined;
+  const fail = () => props.onDone(null);
+
   // 사진 임시 주소는 효과 안에서 만들고 같은 효과의 정리에서 버린다 — 개발 서버(StrictMode)는 효과를 정리했다 다시 돌리므로,
   // 렌더 때(useMemo) 만들고 효과 정리에서 버리면 다시 돌 때 버려진 주소를 그대로 써서 사진을 못 읽는다(2026-12-06).
   const [src, setSrc] = useState<string | null>(null);
@@ -55,31 +77,45 @@ export function PhotoCropDialog({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(MIN_ZOOM);
-  const [area, setArea] = useState<Area | null>(null);
+  const [views, setViews] = useState<Record<string, View>>({});
+  const [activeKey, setActiveKey] = useState<string>(frames[0]!.key);
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const zoomId = useId();
   const [shownFor, setShownFor] = useState<File | null>(null);
 
-  // 새 사진을 열 때마다 처음(가운데·확대 없음)부터
+  // 새 사진을 열 때마다 처음(첫 틀 · 가운데 · 확대 없음)부터
   if (file !== shownFor) {
     setShownFor(file);
-    setCrop({ x: 0, y: 0 });
-    setZoom(MIN_ZOOM);
-    setArea(null);
+    setViews({});
+    setActiveKey(frames[0]!.key);
+    setNatural(null);
     setBusy(false);
   }
 
+  const active = frames.find((f) => f.key === activeKey) ?? frames[0]!;
+  const view = views[active.key] ?? START;
+  const setView = (patch: Partial<View>) => setViews((v) => ({ ...v, [active.key]: { ...(v[active.key] ?? START), ...patch } }));
+
+  /** 저장할 구역 — 고른 구역, 열어 보지 않은 틀은 사진 가운데의 가장 큰 구역 */
+  const areaOf = (f: NamedCropFrame): Area | null => views[f.key]?.area ?? (natural ? centeredCropArea(natural, f.aspect) : null);
+
   const save = async () => {
-    if (!file || !src || !area || busy) return;
+    if (!file || !src || busy) return;
+    const areas = frames.map(areaOf);
+    if (areas.some((a) => a === null)) return;
     setBusy(true);
-    const out = await cropPhoto(src, area, { name: file.name, type: file.type }, cropMaxLongSide(frame.aspect));
+    const source = { name: file.name, type: file.type };
+    const outs = await Promise.all(
+      frames.map((f, i) => cropPhoto(src, areas[i]!, source, multi ? CROP_MULTI_LONG_SIDE : cropMaxLongSide(f.aspect))),
+    );
     setBusy(false);
-    onDone(out);
+    if (props.frames !== undefined) props.onDone(outs.every((o): o is File => o !== null) ? outs : null);
+    else props.onDone(outs[0] ?? null);
   };
 
-  const notReady = area === null || busy;
+  // 저장은 모든 틀의 구역이 정해졌을 때만 — 지금 틀만 보면 다른 틀이 비어 있을 때 눌러도 아무 일이 없다(2026-12-06 code-reviewer)
+  const notReady = busy || frames.some((f) => areaOf(f) === null);
 
   return (
     <StepDialog
@@ -99,22 +135,39 @@ export function PhotoCropDialog({
         </>
       }
     >
+      {multi ? (
+        <div className={`chips ${m.frames}`} role="group" aria-label="자를 화면">
+          {frames.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`chip ${m.frameBtn}`}
+              aria-pressed={f.key === active.key}
+              onClick={busy ? undefined : () => setActiveKey(f.key)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className={m.stage} data-crop-stage="">
         {src ? (
           <Cropper
+            key={active.key}
             image={src}
-            crop={crop}
-            zoom={zoom}
+            crop={view.crop}
+            zoom={view.zoom}
             minZoom={MIN_ZOOM}
             maxZoom={MAX_ZOOM}
-            aspect={frame.aspect}
-            cropShape={frame.shape ?? "rect"}
+            aspect={active.aspect}
+            cropShape={active.shape ?? "rect"}
             showGrid={false}
-            onCropChange={setCrop}
-            onZoomChange={setZoom}
-            onCropComplete={(_, pixels) => setArea(pixels)}
-            mediaProps={{ alt: "", onError: () => onDone(null) }}
-            cropperProps={{ "aria-label": "자를 구역" }}
+            onCropChange={(crop) => setView({ crop })}
+            onZoomChange={(zoom) => setView({ zoom })}
+            onCropComplete={(_, pixels) => setView({ area: pixels })}
+            onMediaLoaded={(size: MediaSize) => setNatural({ width: size.naturalWidth, height: size.naturalHeight })}
+            mediaProps={{ alt: "", onError: fail }}
+            cropperProps={{ "aria-label": multi ? `자를 구역 — ${active.label}` : "자를 구역" }}
             classes={{ containerClassName: m.box, cropAreaClassName: m.frame }}
           />
         ) : null}
@@ -127,9 +180,9 @@ export function PhotoCropDialog({
           min={MIN_ZOOM}
           max={MAX_ZOOM}
           step={0.01}
-          value={zoom}
-          onChange={(e) => setZoom(Number(e.currentTarget.value))}
-          aria-valuetext={`${Math.round(zoom * 100)}%`}
+          value={view.zoom}
+          onChange={(e) => setView({ zoom: Number(e.currentTarget.value) })}
+          aria-valuetext={`${Math.round(view.zoom * 100)}%`}
         />
       </div>
     </StepDialog>
