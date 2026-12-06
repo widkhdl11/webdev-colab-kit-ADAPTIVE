@@ -294,8 +294,13 @@
   /* 하늘 채움 면(켜진 칩·스위치·체크, 고른 칸, 검색 버튼, 진행 막대·단계·번호 원, 개수 뱃지 — 채움 버튼 제외). 2026-12-02 사용자 「바뀐 색을 사이트 전부」. 처음 정한 때: B안(시안 mockups/primary-tone-20261202/ B — 같은 하늘 · 빛과 그늘)은 「튀어 보인다」, 단색 바탕에 색의 디테일만.
      B안의 위 밝게 · 아래 깊게를 절반 세기로. 버튼은 「버튼 디테일은 되돌려라」로 위 --btn-fill-fx 그대로 */
   --fill-on-fx: linear-gradient(180deg, #9ed8f3 0%, #8acff0 52%, #80c8eb 100%);
-  --btn-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
-  --btn-fill-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 12px rgb(137 207 240 / 0.45);
+  /* 2026-12-06 사용자 「그래 추천대로」(시안 mockups/main-button-color-20261206 가안): 면은 하늘색 그대로, 진한 하늘 가장자리선 1px + 옅은 남색 그림자 + 남색 글자.
+     켜진 칩과 같은 색이라 누르는 버튼이 덜 띄던 것을 가장자리선으로 가른다(design-prompt 17-5의 4)). 글자 대비 6.62 · 마우스 올림 면 위 5.53 */
+  --btn-fill-ink: var(--action-ink);
+  --btn-fill-edge: #5fa9cf;
+  --btn-fill-edge-hover: #4f9cc4;
+  --btn-fill-shadow: inset 0 0 0 1px var(--btn-fill-edge), inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(24 62 82 / 0.045);
+  --btn-fill-shadow-hover: inset 0 0 0 1px var(--btn-fill-edge-hover), inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 12px rgb(137 207 240 / 0.45);
   --btn-ghost-shadow: 0 1px 2px rgb(31 41 55 / 0.04);
   --btn-ghost-line-hover: var(--gray-500); /* 보조 버튼 마우스 올림 테두리 */
   --btn-ghost-hover: #fafbfc;
