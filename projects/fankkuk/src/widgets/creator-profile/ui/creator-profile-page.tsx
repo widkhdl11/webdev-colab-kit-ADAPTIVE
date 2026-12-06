@@ -302,12 +302,7 @@ export function CreatorProfilePage({
           {/* 카드 아래칸(구분선 아래, 카드 전체 폭): 진행 중인 선물함(revgift-box INV-GB4 입구). 0개면 구분선·제목까지 없다. 신청 자격은 신청 화면·서버가 본다 */}
           {tiles.length > 0 ? (
             <section className={s.boxes} aria-labelledby="boxes-h">
-              <div className={s.boxesHead}>
-                <h2 className={s.boxesTitle} id="boxes-h">
-                  진행 중인 선물함
-                </h2>
-                <p className={s.boxesNote}>크리에이터가 팬에게 보내는 선물이에요</p>
-              </div>
+              {/* 제목 줄(제목 · 설명 · 넘김 버튼)과 가로 줄은 BoxTiles 가 그린다 — 넘길 것이 있는지는 줄 폭을 재야 안다 */}
               <BoxTiles boxes={tiles} />
             </section>
           ) : null}
