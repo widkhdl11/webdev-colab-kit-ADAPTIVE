@@ -12,7 +12,7 @@
 
 /* 기본 정보 — 사진 열 150 왼쪽 · 칸 오른쪽(시안 .basic). 휴대폰은 사진 줄 → 칸 */
 .basic { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
-.fields { display: grid; gap: var(--space-5); min-width: 0; }
+.fields { display: grid; gap: 20px; min-width: 0; }
 .field { display: grid; gap: var(--space-2); min-width: 0; }
 /* 닉네임 칸 폭 320 상한(58절) */
 .capped { max-width: 320px; }
@@ -44,7 +44,7 @@
 @media (max-width: 767px) {
   .grid { margin-top: 0; row-gap: 28px; }
   .pv { order: 2; max-width: none; }
-  .basic { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .basic { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .face { width: 72px; height: 72px; }
   .capped { max-width: none; }
 }

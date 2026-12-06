@@ -29,9 +29,11 @@
 .photoMain { display: grid; justify-items: center; gap: var(--space-3); min-width: 0; }
 /* 그림 칸 — 칸 96 아래 밑줄 글자 버튼. 비었으면 칸 자체가 점선 올리기 버튼 */
 .mark { justify-items: center; gap: var(--space-1); }
-/* 「변경」·「삭제」는 그림(96) 아래 한 줄 — 밑줄 글자 버튼의 좌우 여백을 줄여 칸 안에 나란히(시안 .mark-acts) */
-.markActs { display: flex; flex-wrap: nowrap; justify-content: center; gap: var(--space-2); }
-.markActs > :global(.btn) { padding-inline: var(--space-1); white-space: nowrap; }
+/* 「변경」·「삭제」는 그림 아래 한 줄(시안 .mark-acts) — 글자 버튼 좌우 여백 0, 사이 20 으로 두 버튼(글자 폭 24) 가운데가 44 떨어지게 하고
+   누르는 칸(::before)을 가운데 기준 44 폭으로 넓힌다(tokens.md 누르는 칸 44, 겹치지 않음). 「저장 중…」처럼 길어지면 다음 줄로 */
+.markActs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) 20px; }
+.markActs > :global(.btn) { padding-inline: 0; white-space: nowrap; }
+.markActs > :global(.btn)::before { left: 50%; right: auto; width: var(--hit); transform: translateX(-50%); }
 .markEmpty { display: grid; place-content: center; justify-items: center; width: 96px; height: 96px; padding: var(--space-2); border: 1px dashed var(--field-line); border-radius: var(--r-btn); background: var(--gray-50); color: var(--sub); font-size: var(--fs-help); line-height: 1.4; text-align: center; }
 .markEmpty > span { color: var(--ink); font-size: var(--fs-body); }
 .markEmpty:hover { background: var(--gray-100); }
@@ -40,5 +42,4 @@
   .photo { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-4); text-align: left; }
   .photoMain { justify-items: start; gap: var(--space-2); }
   .markEmpty { width: 72px; height: 72px; }
-  .markActs > :global(.btn) { padding-inline: 0; } /* 칸 72 안에 「변경」·「삭제」 두 개 */
 }
