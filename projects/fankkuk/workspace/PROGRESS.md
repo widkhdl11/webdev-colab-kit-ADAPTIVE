@@ -3,9 +3,9 @@
 ## 현재 상태
 
 - **오늘의 목표**: (12-06) 크리에이터 공개 페이지(내 팬꾹) 재배치 · 선물함 만들기 한 화면 · 계정 설정 재배치(다른 세션)
-- **완료**: 공개 페이지 재배치 13d24652 → 선물함 가로 넘김 e6d1c668 → 카드 비율(이름 24·소개 16·사진 128·버튼 칸 288) 4a5e19d1 → 선물함 0개 빈 줄 1e78454d, 캡처 31가지 × 1440·390 [모음](../docs/design/audits/creator-page-rework-20261206/index.html) · 4712ee3f 선물함 만들기 한 화면 · 팬 계정 설정 재배치 2a382273(공용 저장 줄 고침 포함, push 안 함) · **push b24d6aee..1e78454d (사용자 「푸쉬」, 사인오프 전)**
-- **멈춘 지점**: review 사인오프 안 적음 — 공개 페이지 변경은 이제 모두 커밋·push 됨(사인오프를 미루던 이유 해소). box-manage.ts 설명 검사 이동(4712ee3f)은 security-reviewer 안 돌림. review·deploy dirty
-- **다음 할 일**: security-reviewer(box-manage.ts) 뒤 62절·선물함 만들기·42ce6a54·88fd09e2·공개 페이지 4커밋(13d24652·e6d1c668·4a5e19d1·1e78454d — ux·ui 대상)·2a382273(팬 계정 설정 — ux·code·ui 리뷰 돌려 반영함)을 함께 review 사인오프하고 Vercel -xqne 배포 결과 확인
+- **완료**: 공개 페이지 재배치 13d24652·e6d1c668·4a5e19d1·1e78454d · 4712ee3f 선물함 만들기 한 화면 · 2a382273 팬 계정 설정 재배치 · 1590a21c 넘김 끝에서 키보드 초점 유지(ux 리뷰 중간) · **review 63절 사인오프 a8f76db8**(security 0 · ux 중간 1 · code 낮음 3 · ui 낮음 2)
+- **멈춘 지점**: review clean, 프론티어 deploy. 로컬 main 이 origin 보다 9커밋 앞 — push 안 함(확인 안 된 팬 계정 설정 /me 가 들어 있어서)
+- **다음 할 일**: 사용자가 /me 확인 뒤 「푸쉬」하면 push → Vercel -xqne 운영 배포 확인 → workspace/deploy.md 에 basis 기록
 - **대기 중인 결정**: 출고 마감 시각(사용자가 기사님께 듣고 알려 줌, 요일은 월~금) · 팬 계정 설정 /me 화면 확인(비교 페이지 account-settings-20261206 의 18~22 — 크리에이터 화면은 12-06 「좋다」로 승인) · 선물함 만들기 창 확인(http://localhost:3000/creator/revgift-boxes/new)
 
 ## 로그
