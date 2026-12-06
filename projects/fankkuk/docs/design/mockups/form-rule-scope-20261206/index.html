@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>폼 규칙(17절)은 어디에 적용되나 (2026-12-06)</title>
+<!-- 사용자 「무슨 말인지 모르겠어 시안으로 보여줘」(2026-12-06). design-prompt 17절의 대상 셋과, 설정 화면 안의 「보내는 폼」을 어디로 볼지 정할 자리를 그림으로.
+     값은 tokens.css·base.css 에서만. 화면 속 글은 설명용 예시다(design-prompt 5-5). 서버는 projects/fankkuk 를 루트로 띄운다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/tokens.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/base.css">
+<style>
+body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-12) var(--space-6) 120px; display: grid; gap: 64px; }
+.wrap h1.h1 { margin: 0; font-size: var(--fs-page); font-weight: var(--fw-title); }
+.wrap h2.h2 { margin: 0 0 var(--space-2); font-size: var(--fs-title); font-weight: var(--fw-title); }
+.lead { margin: 0 0 var(--space-6); color: var(--sub); font-size: var(--fs-body); line-height: 1.6; }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+.col h3 { margin: 0 0 var(--space-2); font-size: var(--fs-card); font-weight: var(--fw-title); }
+.col .what { margin: 0 0 var(--space-4); color: var(--sub); font-size: var(--fs-small); line-height: 1.6; min-height: 3.2em; }
+.col ul { margin: var(--space-4) 0 0; padding-left: 18px; font-size: var(--fs-small); line-height: 1.8; color: var(--ink); }
+
+/* 화면 그림 */
+.screen { border-radius: var(--r-card); padding: var(--space-6); box-shadow: inset 0 0 0 1px var(--line-on-white); background: var(--white); display: grid; gap: var(--space-4); align-content: start; }
+.screen.gray { background: var(--bg-form); box-shadow: none; }
+.screen .cap { font-size: var(--fs-badge); color: var(--sub); }
+.card { background: var(--white); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: var(--space-6); display: grid; gap: var(--space-4); }
+.card h4 { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-title); }
+.row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-3); align-items: center; font-size: var(--fs-small); }
+.row .k { color: var(--sub); }
+.lbl { display: block; margin-bottom: 8px; font-size: var(--fs-small); font-weight: var(--fw-title); }
+.ferr { margin: 8px 0 0; color: var(--danger); font-size: var(--fs-small); }
+.input.bad { box-shadow: inset 0 0 0 2px var(--danger-line); }
+.savebar { display: flex; justify-content: flex-end; gap: var(--space-2); align-items: center; background: var(--white); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: var(--space-3) var(--space-4); font-size: var(--fs-small); color: var(--sub); }
+.savebar span { margin-right: auto; }
+.note { font-size: var(--fs-small); color: var(--sub); line-height: 1.6; }
+.tag { display: inline-block; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-badge); font-weight: 600; line-height: 24px; }
+.tag.on { background: var(--brand-soft); }
+.tag.part { background: var(--band-cream); box-shadow: inset 0 0 0 1px var(--line-on-cream); }
+.tag.off { background: var(--gray-100); color: var(--sub); }
+.btn-wide { width: 100%; }
+
+.ask { border-radius: var(--r-card); background: var(--band-cream); box-shadow: inset 0 0 0 1px var(--line-on-cream); padding: var(--space-8); display: grid; gap: var(--space-6); }
+.ask .q { margin: 0; font-size: var(--fs-body); line-height: 1.7; }
+.side h3 { margin: 0 0 var(--space-3); font-size: var(--fs-card); font-weight: var(--fw-title); }
+.side .why { margin: var(--space-3) 0 0; font-size: var(--fs-small); line-height: 1.7; color: var(--ink); }
+.step { font-size: var(--fs-badge); color: var(--sub); margin: 0 0 4px; }
+.forms { margin: 0; padding-left: 18px; font-size: var(--fs-small); line-height: 1.8; }
+@media (max-width: 900px) { .three, .pair { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. 지금 문서의 대상 셋 -->
+  <section>
+    <h2 class="h2">폼 규칙(17절)이 적용되는 곳 — 화면이 셋으로 나뉩니다</h2>
+    <p class="lead">17절의 핵심 규칙: 주 버튼은 맨 아래 하나, 입력이 덜 됐다고 잠그지 않는다, 버튼 글자는 하는 일.</p>
+    <div class="three">
+
+      <div class="col">
+        <h3><span class="tag on">① 전부 따름</span></h3>
+        <p class="what">무언가를 만들거나 보내는 폼과 확인 창</p>
+        <div class="screen">
+          <div class="cap">예: 선물함 만들기 창</div>
+          <div><span class="lbl">선물함 이름</span><input class="input" placeholder="예: 겨울 간식 상자"></div>
+          <div><span class="lbl">받을 인원</span><input class="input" value="10"></div>
+          <button class="btn btn-wide" type="button">선물함 만들기</button>
+          <div class="note">빈칸이 있어도 버튼은 늘 켜져 있고, 누르면 그 칸 아래에 이유가 뜹니다.</div>
+        </div>
+        <ul><li>가입 · 로그인 · 비밀번호 찾기</li><li>선물 보내기 · 팬에게 보내기</li><li>선물함 만들기 · 신청 · 상자 선택</li><li>승인 요청 창 · 1:1 문의 · 신고</li></ul>
+      </div>
+
+      <div class="col">
+        <h3><span class="tag part">② 입력 칸 모양만</span></h3>
+        <p class="what">값을 바꾸는 설정·수정 화면</p>
+        <div class="screen gray">
+          <div class="cap">예: 내 팬꾹 설정</div>
+          <div class="card">
+            <h4>기본 정보</h4>
+            <div class="row"><span class="k">닉네임</span><input class="input" value="하루"></div>
+            <div class="row"><span class="k">소개</span><input class="input" value="그림 그리는 하루입니다"></div>
+          </div>
+          <div class="savebar"><span>바꾼 내용이 있습니다</span><button class="btn btn--text btn--sm" type="button">되돌리기</button><button class="btn btn--sm" type="button">저장</button></div>
+          <div class="note">저장 줄은 바꾼 것이 있을 때만 나타납니다. 이 버튼 규칙은 이미 따로 정해져 있어서 17절이 건드리지 않습니다.</div>
+        </div>
+        <ul><li>팬 계정 설정 · 프로필 수정</li><li>크리에이터 내 팬꾹 설정(세 탭)</li><li>크리에이터 계정 설정</li></ul>
+      </div>
+
+      <div class="col">
+        <h3><span class="tag off">③ 빠짐</span></h3>
+        <p class="what">운영자 화면 · 사무실 작업 화면</p>
+        <div class="screen">
+          <div class="cap">예: 요금표 편집</div>
+          <div><span class="lbl">소형 상자 요금</span><input class="input bad" value="6,9OO"></div>
+          <button class="btn btn-wide" type="button" aria-disabled="true">검사를 통과해야 저장돼요</button>
+          <div class="note">버튼 글자가 지금 상태를 알려 주는 자리라, 잠긴 버튼을 그대로 둡니다.</div>
+        </div>
+        <ul><li>/admin 아래 전부</li><li>입고·검수·출고 작업 화면</li></ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 2. 정해 주실 것 -->
+  <section class="ask">
+    <div>
+      <h2 class="h2">정함(2026-12-06): ①로 본다 — ② 화면 안에 섞인 「보내는 폼」</h2>
+      <p class="q">내 팬꾹 설정의 「채널 인증」 탭은 ② 설정 화면입니다. 그런데 그 안의 <b>채널 인증 요청</b>은 값을 바꾸는 칸이 아니라 팬꾹에 요청을 <b>보내는</b> 폼입니다. 이 폼을 ①로 볼지 ②로 볼지에 따라 버튼이 이렇게 달라집니다.</p>
+    </div>
+    <div class="pair">
+
+      <div class="side">
+        <h3>①로 보면 (추천)</h3>
+        <div class="screen gray">
+          <div class="card">
+            <p class="step">처음</p>
+            <div><span class="lbl">채널 주소</span><input class="input" placeholder="https://www.youtube.com/@…"></div>
+            <button class="btn btn-wide" type="button">채널 인증 요청</button>
+          </div>
+          <div class="card">
+            <p class="step">주소 없이 누른 뒤</p>
+            <div><span class="lbl">채널 주소</span><input class="input bad" placeholder="https://www.youtube.com/@…"><p class="ferr">채널 주소를 입력해 주세요.</p></div>
+            <button class="btn btn-wide" type="button">채널 인증 요청</button>
+          </div>
+        </div>
+        <p class="why">버튼이 늘 켜져 있고, 누르면 무엇이 빠졌는지 칸 아래에서 바로 압니다.</p>
+      </div>
+
+      <div class="side">
+        <h3>②로 보면 (지금 화면)</h3>
+        <div class="screen gray">
+          <div class="card">
+            <p class="step">처음</p>
+            <div><span class="lbl">채널 주소</span><input class="input" placeholder="https://www.youtube.com/@…"></div>
+            <button class="btn btn-wide" type="button" aria-disabled="true">채널 인증 요청</button>
+          </div>
+          <div class="card">
+            <p class="step">눌러 봐도</p>
+            <div><span class="lbl">채널 주소</span><input class="input" placeholder="https://www.youtube.com/@…"></div>
+            <button class="btn btn-wide" type="button" aria-disabled="true">채널 인증 요청</button>
+          </div>
+        </div>
+        <p class="why">주소를 제대로 넣기 전까지 버튼이 회색으로 잠겨 있고, 눌러도 아무 일도 없어 왜 안 되는지 알 수 없습니다.</p>
+      </div>
+
+    </div>
+    <div>
+      <p class="q" style="margin-bottom: 8px">같은 처지인 폼(설정 화면 안에서 무언가를 보내는 것):</p>
+      <ul class="forms"><li>채널 인증 요청 — 내 팬꾹 설정 › 채널 인증</li><li>카카오톡 인증 알림 연결 · 주소 변경 · 휴대폰 번호 변경 · 회원 탈퇴 — 계정 설정</li></ul>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
