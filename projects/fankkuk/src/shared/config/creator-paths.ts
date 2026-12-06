@@ -7,7 +7,7 @@ export const CREATOR_SIGNATURE_LINK_PATH = "/creator/settings/signature";
 /** 채널 만들기(signup INV-U21) — 가입 단계 화면(주소가 있으면 5단계, 없으면 4단계 배송지 등록부터 — INV-U22). 건너뛴 크리에이터는 지금 할 일의 「채널 만들기」 줄로 다시 온다. */
 export const CREATOR_CHANNEL_CREATE_PATH = "/signup/creator";
 
-/** 배송지 등록(signup INV-U22) — 주소 없는 크리에이터의 지금 할 일 「배송지 등록」 줄이 여는 곳. 설정 화면의 주소 칸이 펼쳐진다. */
+/** 배송지 등록(signup INV-U22) — 주소 없는 크리에이터의 지금 할 일 「배송지 등록」 줄이 여는 곳. 계정 설정의 「주소 등록」 타일로 내려간다(등록한 뒤에는 「주소」 줄 — 2026-12-06 재배치). */
 export const CREATOR_ADDRESS_REGISTER_PATH = "/creator/settings#address";
 
 /** 채널 확인 칸 — 프로필 「채널」 탭의 #verify(그 칸으로 바로 내려간다). signup INV-U23 「채널 확인 요청」 줄이 연다 */

@@ -19,6 +19,7 @@ import { PasswordChangePanel } from "@/features/password-change/ui/password-chan
 import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
 import { useHashOpen } from "@/shared/lib/navigation/use-hash-open";
+import { useSingleOpen } from "@/shared/lib/single-open/single-open";
 import panel from "@/shared/ui/settings-panel.module.css";
 import rows from "@/shared/ui/setting-rows.module.css";
 import s from "./creator-account.module.css";
@@ -37,7 +38,6 @@ import s from "./creator-account.module.css";
 //   승인 요청처럼 꼭 가는 알림은 끄는 스위치 없이 「끌 수 없는 알림」으로 알린다(notifications INV-N6). 스위치는 누르는 즉시 저장하고, 실패하면 되돌린다.
 // - 회원 탈퇴는 팬 화면과 같이 펼치면 본인 탈퇴 칸(my-account INV-A17, features/account-withdraw-self).
 
-type Open = "password" | "phone" | null;
 type Msg = { ok: boolean; text: string } | null;
 
 // 줄 전체가 누르는 칸(높이 64) — 이름·설명·막대가 한 스위치 버튼 안에 있다(계정 설정(팬) my-info-page 의 Switch 와 같은 모양)
@@ -83,15 +83,14 @@ function Switch({
 
 /** 보안 줄 둘 — 비밀번호 · 휴대폰 번호. 계정 설정(/creator/settings)의 「로그인·보안」 카드 안.
  *  2026-12-06 계정 설정 재배치(사용자 지시): 한 줄 = 이름 · 지금 값 · 오른쪽 「변경」(shared/ui/setting-rows, H3). 비밀번호 값은 가림 점, 휴대폰 번호는 지금처럼 가린 번호(010-****-1234).
- *  「변경」을 누르면 그 줄 아래에 칸이 열리고, 다시 누르면 닫힌다. 카드·구역 제목은 계정 설정 화면이 그린다. 로그인이 끊기면 계정 설정으로 돌아온다 */
+ *  「변경」을 누르면 그 줄 아래에 칸이 열리고, 다시 누르면 닫힌다. 카드·구역 제목은 계정 설정 화면이 그린다. 로그인이 끊기면 계정 설정의 이 카드(#security)로 돌아온다.
+ *  열림 상태는 계정 설정이 넘긴 것(SingleOpenProvider)을 쓴다 — 받기 설정·회원 탈퇴와 합쳐 한 번에 하나만 열린다(2026-12-06 리뷰) */
 export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | null }) {
   const id = useId();
   const f = (name: string) => `${id}-${name}`;
   const router = useRouter();
-  const toLogin = () => router.push(`/login?next=${encodeURIComponent(CREATOR_SETTINGS)}`);
-  const [open, setOpen] = useState<Open>(null);
-  const toggle = (which: Exclude<Open, null>) =>
-    setOpen((cur) => (cur === which ? null : which));
+  const toLogin = () => router.push(`/login?next=${encodeURIComponent(`${CREATOR_SETTINGS}#security`)}`);
+  const { open, toggle } = useSingleOpen();
   return (
     <div className={rows.list} data-ca-group="security">
       <div className={rows.item}>
@@ -106,7 +105,7 @@ export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | nul
               className="btn btn--line btn--sm"
               type="button"
               aria-expanded={open === "password"}
-              aria-controls={f("pw-panel")}
+              aria-controls={open === "password" ? f("pw-panel") : undefined}
               aria-label="비밀번호 변경"
               onClick={() => toggle("password")}
             >
@@ -129,7 +128,7 @@ export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | nul
               className="btn btn--line btn--sm"
               type="button"
               aria-expanded={open === "phone"}
-              aria-controls={f("tel-panel")}
+              aria-controls={open === "phone" ? f("tel-panel") : undefined}
               aria-label="휴대폰 번호 변경"
               onClick={() => toggle("phone")}
             >

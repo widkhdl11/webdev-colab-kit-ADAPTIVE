@@ -3,7 +3,7 @@
 import { currentHashId } from "@/shared/lib/navigation/hash-id";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { BlockedFan } from "@/entities/creator/api/blocked-senders";
 import { formatDate } from "@/shared/lib/format/datetime";
 import { statusTagClass } from "@/shared/ui/status-tone";
@@ -13,6 +13,7 @@ import { CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shar
 import { CREATOR_SETTINGS, CREATOR_SIGNATURE_LINK, movedCreatorSectionHref } from "@/entities/session/model/home-path";
 import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { FaceAvatar } from "@/shared/ui/face-avatar";
+import { SingleOpenProvider, type SingleOpen } from "@/shared/lib/single-open/single-open";
 import type { MyAddressStatus } from "@/entities/address/api/my-address-status";
 import { addressOnFileText } from "@/entities/address/ui/address-on-file-text";
 import { ADDRESS_KEY_MISSING_TEXT } from "@/features/creator-address/ui/address-copy";
@@ -49,9 +50,16 @@ import s from "./creator-settings.module.css";
 
 type SheetState = { kind: "address" } | { kind: "unblock"; fan: BlockedFan } | null;
 
-/** 줄 아래에 열리는 칸 — 한 번에 하나 */
-type Open = "receiving" | "blocked" | "leave";
+/** 줄 아래에 열리는 칸 — 한 번에 하나. 비밀번호·휴대폰 번호는 「로그인·보안」 줄(앱 레이어가 넘긴 보안 줄이 SingleOpenProvider 로 같은 상태를 쓴다 —
+ *  2026-12-06 리뷰: 따로 열려 탈퇴 칸과 함께 「현재 비밀번호」 칸이 둘 보였다) */
+const OPEN_KEYS = ["receiving", "blocked", "leave", "password", "phone"] as const;
+type Open = (typeof OPEN_KEYS)[number];
+const isOpenKey = (key: string): key is Open => (OPEN_KEYS as readonly string[]).includes(key);
+/** 주소 끝 #이름으로 열 수 있는 칸 */
 const OPENABLE: readonly string[] = ["receiving", "blocked", "leave"] satisfies readonly Open[];
+
+/** 창을 연 버튼이 저장 뒤 사라지면(주소 등록 타일 · 해제한 팬의 줄) 창이 초점을 돌려줄 곳이 없어 페이지 맨 앞으로 떨어진다 — 다음에 누를 곳으로 옮긴다 */
+type FocusAfter = { to: "address" } | { to: "blocked"; index: number } | null;
 
 /** 받기 설정 줄의 상태 뱃지(점 + 글자, design-rules 41절) — 초록 받는 중 · 노랑 쉬는 중 · 회색 확인 중 */
 function StateBadge({ tone, text }: { tone: "success" | "warn" | "plain"; text: string }) {
@@ -136,6 +144,7 @@ export function CreatorSettingsPage({
   const [open, setOpen] = useState<Open | null>(null);
   useOpenForHash(setOpen);
   const toggle = (which: Open) => setOpen((cur) => (cur === which ? null : which));
+  const singleOpen: SingleOpen = { open, toggle: (key) => (isOpenKey(key) ? toggle(key) : undefined) };
   const [sheet, setSheet] = useState<SheetState>(null);
   const [addressRegistered, setAddressRegistered] = useState(address.registered);
   // 등록한 주소의 이름표와 바꾼 날 — 주소 자체는 본인에게도 보이지 않는다(address-protection INV-P16)
@@ -145,6 +154,23 @@ export function CreatorSettingsPage({
   const [blocked, setBlocked] = useState(blockedFans);
   const [saving, setSaving] = useState(false);
   const [unblockError, setUnblockError] = useState<string | null>(null);
+  const focusAfter = useRef<FocusAfter>(null);
+  const addressBtnRef = useRef<HTMLButtonElement>(null);
+  const blockedRowRef = useRef<HTMLDivElement>(null);
+  const fansRef = useRef<HTMLUListElement>(null);
+  // 저장 뒤 그려진 화면에서 초점을 옮긴다. 창은 자식이라 이보다 먼저 닫힌다(창이 돌려줄 버튼이 남아 있으면 그 버튼이 다시 받는다)
+  useEffect(() => {
+    const want = focusAfter.current;
+    if (!want) return;
+    focusAfter.current = null;
+    if (want.to === "address") {
+      addressBtnRef.current?.focus();
+      return;
+    }
+    // 해제한 팬 다음 사람의 「차단 해제」, 마지막이었으면 그 앞 사람, 아무도 없으면 「차단한 팬 — 없음」 줄
+    const left = fansRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [];
+    (left.length > 0 ? left[Math.min(want.index, left.length - 1)] : blockedRowRef.current)?.focus();
+  });
 
   const openAddressSheet = () => {
     setAddressMsg(null);
@@ -159,6 +185,7 @@ export function CreatorSettingsPage({
     const r = await sendUnblock(fan.blockId);
     setSaving(false);
     if (r.kind === "ok") {
+      focusAfter.current = { to: "blocked", index: blocked.findIndex((b) => b.blockId === fan.blockId) };
       setBlocked((list) => list.filter((b) => b.blockId !== fan.blockId));
       setSheet(null);
       return;
@@ -259,7 +286,8 @@ export function CreatorSettingsPage({
             </div>
             <div className={l.tiles} data-count={tiles.length}>
               {tiles.map((t) => (
-                <div key={t.key} className={`${panel.card} ${l.tile}`} data-todo={t.key}>
+                // 등록 전에는 #address(처리할 일 「배송지 등록」·홈 한 줄이 여는 주소)가 이 타일이다 — 줄에는 버튼이 없어 줄로 내려가면 누를 곳이 화면 밖에 남는다(2026-12-06 리뷰)
+                <div key={t.key} className={`${panel.card} ${l.tile}`} data-todo={t.key} id={t.key === "address" ? "address" : undefined}>
                   <RowIcon name={t.icon} />
                   <div className={l.tileText}>
                     <h3 className={l.tileT}>{t.title}</h3>
@@ -295,7 +323,7 @@ export function CreatorSettingsPage({
                 </div>
               </div>
 
-              <div className={rows.item} id="address" data-row="address">
+              <div className={rows.item} id={addressRegistered ? "address" : undefined} data-row="address">
                 <div className={rows.row}>
                   <span className={rows.name}>주소</span>
                   <span className={addressRegistered ? rows.val : `${rows.val} ${rows.empty}`} data-address-on-file={addressRegistered ? "" : undefined}>
@@ -304,7 +332,7 @@ export function CreatorSettingsPage({
                   {/* 등록 전이면 버튼은 위 타일에만(위 카카오톡 줄과 같은 까닭) */}
                   {addressRegistered ? (
                     <div className={rows.act}>
-                      <button className="btn btn--line btn--sm" type="button" onClick={openAddressSheet}>
+                      <button ref={addressBtnRef} className="btn btn--line btn--sm" type="button" onClick={openAddressSheet}>
                         주소 변경
                       </button>
                     </div>
@@ -341,7 +369,8 @@ export function CreatorSettingsPage({
                 ) : null}
               </div>
 
-              <div className={rows.item} id="blocked" data-row="blocked">
+              {/* 0명이면 해제 뒤 초점이 이 줄로 온다 — 누를 것은 없지만 「없음」을 읽어 준다 */}
+              <div className={rows.item} id="blocked" data-row="blocked" ref={blockedRowRef} tabIndex={blocked.length > 0 ? undefined : -1}>
                 <div className={rows.row}>
                   <span className={rows.name}>차단한 팬</span>
                   <span className={blocked.length > 0 ? rows.val : `${rows.val} ${rows.empty}`}>{blocked.length > 0 ? `${blocked.length}명` : "없음"}</span>
@@ -364,7 +393,7 @@ export function CreatorSettingsPage({
                 </div>
                 {blocked.length > 0 && open === "blocked" ? (
                   <div className={rows.panel} id={f("blocked")}>
-                    <ul className={s.fans}>
+                    <ul className={s.fans} ref={fansRef}>
                       {blocked.map((fan, i) => (
                         <li key={fan.blockId}>
                           <FaceAvatar index={i} className={s.face} />
@@ -400,7 +429,9 @@ export function CreatorSettingsPage({
           <h2 className={l.secT} id={f("sec")}>
             로그인·보안
           </h2>
-          <div className={`${panel.card} ${l.rowsCard}`}>{security}</div>
+          <div className={`${panel.card} ${l.rowsCard}`}>
+            <SingleOpenProvider value={singleOpen}>{security}</SingleOpenProvider>
+          </div>
         </section>
 
         <div className={l.leave} id="leave">
@@ -453,7 +484,8 @@ export function CreatorSettingsPage({
                 sealingKeyPem={sealingKeyPem}
                 initialLabel={addressOnFile.label}
                 onSaved={(label) => {
-                  // 서버에 저장된 뒤에만 「등록됨」으로 바꾼다
+                  // 서버에 저장된 뒤에만 「등록됨」으로 바꾼다. 타일에서 열었으면 타일이 사라지므로 초점은 줄의 「주소 변경」으로
+                  focusAfter.current = { to: "address" };
                   setAddressMsg(addressRegistered ? "주소가 변경되었습니다." : "주소가 등록되었습니다.");
                   setAddressRegistered(true);
                   setAddressOnFile({ label, updatedAt: new Date().toISOString() });

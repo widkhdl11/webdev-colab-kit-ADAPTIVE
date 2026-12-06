@@ -10,6 +10,7 @@ import type { MyVerification, MyVerificationState } from "@/entities/creator/mod
 import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
 import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
+import { SingleOpenProvider } from "@/shared/lib/single-open/single-open";
 
 // 2026-11-13 재분류(UX 명세 creator-profile): /creator/account 는 「알림 설정」 — 알림 묶음만.
 // 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김 — 2026-12-06부터 「로그인·보안」 카드와 맨 아래 「회원 탈퇴」), 본인 채널 인증은 프로필 수정 「채널」 탭에
@@ -127,6 +128,48 @@ describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13
     act(() => btn.click());
     expect(btn.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(btn.getAttribute("aria-controls")!)).not.toBeNull();
+  });
+
+  it("계정 설정 안에서는 화면이 넘긴 열림 상태를 쓴다 — 다른 칸(탈퇴)이 열려 있으면 둘 다 닫힌 채, 「변경」은 화면의 상태를 바꾼다", () => {
+    const toggle = vi.fn();
+    act(() => {
+      root.render(
+        <SingleOpenProvider value={{ open: "leave", toggle }}>
+          <CreatorSecurityRows phoneMasked="010-****-9999" />
+        </SingleOpenProvider>,
+      );
+    });
+    const [pw, tel] = [...host.querySelectorAll<HTMLButtonElement>("[data-ca-group='security'] button")];
+    expect(pw.getAttribute("aria-expanded")).toBe("false");
+    expect(tel.getAttribute("aria-expanded")).toBe("false");
+    act(() => tel.click());
+    expect(toggle).toHaveBeenCalledWith("phone");
+    act(() => {
+      root.render(
+        <SingleOpenProvider value={{ open: "password", toggle }}>
+          <CreatorSecurityRows phoneMasked="010-****-9999" />
+        </SingleOpenProvider>,
+      );
+    });
+    expect(pw.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("비밀번호 · 휴대폰 번호 칸은 한 번에 하나 — 다른 쪽을 누르면 바뀌고, 같은 쪽을 다시 누르면 닫힌다. 닫힌 칸은 없는 id 를 가리키지 않는다", () => {
+    renderSettingsParts();
+    const [pw, tel] = [...host.querySelectorAll<HTMLButtonElement>("[data-ca-group='security'] button")];
+    expect(pw.getAttribute("aria-label")).toBe("비밀번호 변경");
+    expect(tel.getAttribute("aria-label")).toBe("휴대폰 번호 변경");
+    expect(pw.hasAttribute("aria-controls")).toBe(false);
+    expect(tel.hasAttribute("aria-controls")).toBe(false);
+    act(() => tel.click());
+    expect(tel.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(tel.getAttribute("aria-controls")!)).not.toBeNull();
+    act(() => pw.click());
+    expect(pw.getAttribute("aria-expanded")).toBe("true");
+    expect(tel.getAttribute("aria-expanded")).toBe("false");
+    expect(tel.hasAttribute("aria-controls")).toBe(false);
+    act(() => pw.click());
+    expect(pw.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("INV-A17: 회원 탈퇴 칸 안쪽은 본인 탈퇴 칸(현재 비밀번호·「탈퇴」) — 계정 설정 맨 아래 「회원 탈퇴」 글자 버튼이 옛 「탈퇴 안내」 버튼을 대신한다", () => {

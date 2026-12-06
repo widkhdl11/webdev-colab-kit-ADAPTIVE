@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CREATOR_SIGNATURE_LINK } from "@/entities/session/model/home-path";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
 import { creatorActionHref } from "@/entities/action-item/model/creator-action-items";
-import { readCreatorActionItems, readCreatorActionItemsOrNull } from "./read-creator-action-items";
+import { readCreatorActionItems, readCreatorActionItemsOrNull, readMyChannelTodo } from "./read-creator-action-items";
 
 // 크리에이터 처리할 일 읽기 — 승인 서명 연결 줄(signup INV-U20 「크리에이터 홈 할 일」·approval-signature INV-S16, action-center INV-J5·J6).
 // 줄은 이 읽기 한 번의 결과에 들어가야 사이드바 숫자·홈 한 줄·처리할 일 목록이 같은 수를 말한다(J6).
@@ -155,5 +155,39 @@ describe("INV-U23: 채널 확인 요청 줄(읽기)", () => {
   it("INV-U23 (실패경로): 확인 상태를 못 읽으면 줄을 지어내지도 빼지도 않고 전체가 실패한다", async () => {
     await expect(read({ data: null, error: { code: "PGRST202" } })).rejects.toThrow();
     await expect(read(UNVERIFIED, { data: null, error: { code: "PGRST202" } })).rejects.toThrow();
+  });
+});
+
+describe("INV-U21·U23: 계정 설정 채널 타일(readMyChannelTodo)은 처리할 일의 채널 줄과 같다", () => {
+  // 2026-12-06 코드 리뷰: 같은 판정을 두 읽기에 따로 적어 한쪽만 고쳐도 잡을 시험이 없었다 — 같은 대역으로 둘을 돌려 경우마다 대조한다
+  const LINKED: Reply = { data: [{ linked: true, linked_at: "2026-11-10T01:00:00Z" }], error: null };
+  const NO_CHANNEL: Reply = { data: [{ role: "creator", nickname: null, login_id: "starlight" }], error: null };
+  const NONE: Reply = { data: [], error: null };
+  const both = async (verification: Reply, applications: Reply = NONE, profile?: Reply) => {
+    const list = await readCreatorActionItems(client(LINKED, undefined, profile, ADDRESS_ON, verification, applications) as never);
+    const line = list.find((i) => i.kind === "channel_create" || i.kind === "channel_verify") ?? null;
+    const tile = await readMyChannelTodo(client(LINKED, undefined, profile, ADDRESS_ON, verification, applications) as never);
+    return { line, tile };
+  };
+  const CASES: [string, () => ReturnType<typeof both>, unknown][] = [
+    ["INV-U21: 채널이 없으면 만들기", () => both(UNVERIFIED, NONE, NO_CHANNEL), { kind: "channel_create" }],
+    ["INV-U21: 채널이 없으면 확인 상태가 확인됨이어도 만들기", () => both(VERIFIED, NONE, NO_CHANNEL), { kind: "channel_create" }],
+    ["INV-U23: 확인 전이면 인증", () => both(UNVERIFIED), { kind: "channel_verify", stage: "idle" }],
+    ["INV-U23: 반려면 반려 표시가 붙은 인증", () => both(UNVERIFIED, { data: [{ ...APP, status: "rejected", reason_code: "link_not_found" }], error: null }), { kind: "channel_verify", stage: "rejected" }],
+    ["INV-U23: 확인 대기면 확인 중", () => both(UNVERIFIED, { data: [{ ...APP, status: "posted" }], error: null }), { kind: "channel_verify", stage: "waiting" }],
+    ["INV-U23 (실패경로): 확인됐으면 없다", () => both(VERIFIED), null],
+    ["INV-U23 (실패경로): 크리에이터 확인 줄이 없으면 없다", () => both(NONE), null],
+  ];
+  for (const [name, run, want] of CASES) {
+    it(name, async () => {
+      const { line, tile } = await run();
+      expect(tile).toEqual(want);
+      expect(line).toEqual(want);
+    });
+  }
+
+  it("INV-U23 (실패경로): 확인 상태나 신청 목록을 못 읽으면 타일을 지어내지 않고 실패한다", async () => {
+    await expect(readMyChannelTodo(client(LINKED, undefined, undefined, ADDRESS_ON, { data: null, error: { code: "PGRST202" } }) as never)).rejects.toThrow();
+    await expect(readMyChannelTodo(client(LINKED, undefined, undefined, ADDRESS_ON, UNVERIFIED, { data: null, error: { code: "PGRST202" } }) as never)).rejects.toThrow();
   });
 });

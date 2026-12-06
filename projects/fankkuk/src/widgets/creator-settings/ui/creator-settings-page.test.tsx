@@ -3,9 +3,19 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+// 차단 해제는 서버에 저장됐다고 답하고, 주소 창은 「저장됨」만 부르는 버튼 하나로 세운다 — 창이 닫힌 뒤 초점만 본다
+vi.mock("@/features/creator-unblock/api/send-unblock", () => ({ sendUnblock: vi.fn(async () => ({ kind: "ok" })) }));
+vi.mock("@/features/creator-address/ui/address-change-form", async () => {
+  const { createElement } = await import("react");
+  return {
+    AddressChangeForm: ({ onSaved }: { onSaved: (label: string | null) => void }) =>
+      createElement("button", { type: "button", "data-x": "save-address", onClick: () => onSaved("home") }, "저장 대역"),
+  };
+});
 
 import { CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
 import { CREATOR_SIGNATURE_LINK } from "@/entities/session/model/home-path";
+import { useSingleOpen } from "@/shared/lib/single-open/single-open";
 import { CreatorSettingsPage } from "./creator-settings-page";
 
 // 계정 설정 /creator/settings — 2026-12-06 사용자 지시로 배치를 다시 짰다(UX 명세 docs/ux/pages/creator-settings.md).
@@ -16,6 +26,12 @@ import { CreatorSettingsPage } from "./creator-settings-page";
 if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.setAttribute("open", "");
+  };
+}
+if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.close) {
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
   };
 }
 
@@ -288,5 +304,104 @@ describe("옛 주소 #이름", () => {
   it("카카오톡 연결 화면이 돌아오는 #more 자리가 있다", () => {
     render();
     expect(host.querySelector("#more")).not.toBeNull();
+  });
+});
+
+describe("#address — 처리할 일 「배송지 등록」·홈 한 줄이 여는 주소 (2026-12-06 리뷰)", () => {
+  const scrolledTo = () => {
+    const seen: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      seen.push(this);
+    });
+    return seen;
+  };
+
+  it("등록 전에는 「주소 등록」 타일로 내려간다 — 줄에는 버튼이 없어 그 자리가 아니다", () => {
+    window.location.hash = "#address";
+    const seen = scrolledTo();
+    render();
+    const tile = host.querySelector("[data-todo='address']");
+    expect(seen.length).toBeGreaterThan(0);
+    for (const el of seen) expect(el).toBe(tile);
+    expect(rowOf("주소").id).toBe("");
+  });
+
+  it("등록한 뒤에는 「주소」 줄(「주소 변경」이 있는 자리)로 내려간다", () => {
+    window.location.hash = "#address";
+    const seen = scrolledTo();
+    render(done);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const el of seen) expect(el).toBe(rowOf("주소"));
+  });
+
+  it("#blocked 로 오면 1명 이상이면 목록이 열리고, 0명이면 열 것 없이 그 줄만 보인다", () => {
+    window.location.hash = "#blocked";
+    scrolledTo();
+    render({ blockedFans: [fan] });
+    expect(rowOf("차단한 팬").querySelector("button[aria-label='별빛님 차단 해제']")).not.toBeNull();
+    act(() => root.unmount());
+    root = createRoot(host);
+    render();
+    expect(rowOf("차단한 팬").querySelector("button")).toBeNull();
+  });
+});
+
+/** 「로그인·보안」 줄 대역 — 앱 레이어가 넘기는 보안 줄처럼 화면이 넘긴 열림 상태를 쓴다 */
+function FakeSecurity() {
+  const { open, toggle } = useSingleOpen();
+  return (
+    <button type="button" data-x="pw" aria-expanded={open === "password"} onClick={() => toggle("password")}>
+      비밀번호 변경
+    </button>
+  );
+}
+
+describe("한 번에 하나만 — 「로그인·보안」 줄의 칸도 같은 상태 (2026-12-06 리뷰)", () => {
+  it("보안 줄 칸을 열면 받기 설정이 닫히고, 회원 탈퇴를 열면 보안 줄 칸이 닫힌다", () => {
+    render({ security: <FakeSecurity /> });
+    const pw = () => host.querySelector("[data-x='pw']")!;
+    const recvBtn = () => rowOf("받기 설정").querySelector("button")!;
+    click(recvBtn());
+    expect(recvBtn().getAttribute("aria-expanded")).toBe("true");
+    click(pw());
+    expect(pw().getAttribute("aria-expanded")).toBe("true");
+    expect(recvBtn().getAttribute("aria-expanded")).toBe("false");
+    click(button(host.querySelector("#leave")!, "회원 탈퇴"));
+    expect(host.querySelector("#leave [data-x='leave']")).not.toBeNull();
+    expect(pw().getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("창을 닫은 뒤 초점 — 창을 연 버튼이 사라졌을 때 (2026-12-06 리뷰)", () => {
+  it("타일에서 주소를 등록하면 타일이 사라지고 초점은 「주소」 줄의 「주소 변경」으로 간다", async () => {
+    render({ sealingKeyPem: "PEM" });
+    click(host.querySelector("[data-todo='address'] button"));
+    await act(async () => {
+      host.querySelector<HTMLElement>("[data-x='save-address']")!.click();
+    });
+    expect(host.querySelector("[data-todo='address']")).toBeNull();
+    expect(document.activeElement).toBe(button(rowOf("주소"), "주소 변경"));
+  });
+
+  it("차단을 해제하면 다음 팬의 「차단 해제」로(맨 끝이었으면 그 앞 팬), 마지막 한 명이면 목록이 닫히고 「차단한 팬 — 없음」 줄로 간다", async () => {
+    const fan2 = { ...fan, blockId: "b2", fanNickname: "달빛" };
+    const fan3 = { ...fan, blockId: "b3", fanNickname: "해빛" };
+    render({ blockedFans: [fan, fan2, fan3] });
+    click(button(rowOf("차단한 팬"), "목록 보기"));
+    const unblock = async (name: string) => {
+      click(host.querySelector(`button[aria-label='${name}님 차단 해제']`));
+      await act(async () => {
+        button(host.querySelector("dialog")!, "차단 해제")!.click();
+      });
+    };
+    const focused = (name: string) => host.querySelector(`button[aria-label='${name}님 차단 해제']`);
+    await unblock("달빛"); // 가운데 → 다음 사람
+    expect(document.activeElement).toBe(focused("해빛"));
+    await unblock("해빛"); // 맨 끝 → 그 앞 사람
+    expect(document.activeElement).toBe(focused("별빛"));
+    await unblock("별빛"); // 마지막 한 명
+    expect(rowOf("차단한 팬").textContent).toContain("없음");
+    expect(rowOf("차단한 팬").querySelector("button")).toBeNull();
+    expect(document.activeElement).toBe(rowOf("차단한 팬"));
   });
 });

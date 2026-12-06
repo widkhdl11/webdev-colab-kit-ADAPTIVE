@@ -11,7 +11,7 @@
 .swCard { overflow: hidden; border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
 .swCard + .must { margin-top: var(--space-4); } /* 카드와 하늘 상자 사이 32(묶음 간격 16 + 16) */
 
-/* 줄 — 최소 높이 64, 버튼은 줄 오른쪽. 줄 사이 1px. 펼쳐지는 칸은 그 줄 아래(.panel) (my-info .item·.row) */
+/* 줄 — 최소 높이 64, 버튼은 줄 오른쪽. 줄 사이 1px (my-info .item·.row). 2026-12-06부터 보안 줄은 공용 shared/ui/setting-rows 를 쓴다 */
 .item { min-width: 0; }
 .item + .item { border-top: 1px solid var(--line-on-white); }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 64px; margin: 0; padding: var(--space-2) 0; }
@@ -19,7 +19,6 @@
 .k { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
 .v { margin: 0; font-size: var(--fs-body); font-weight: 400; line-height: 1.5; }
 .sub { margin: 0; color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: var(--lh-caption); overflow-wrap: anywhere; }
-.panel { min-width: 0; margin-bottom: var(--space-4); padding: var(--space-6); border-radius: var(--r-btn); background: var(--white); } /* 계정 설정 「보안」 칸 안 — 펼친 칸 옅은 면 위 흰 상자(시안 .panel) */
 /* 알림 스위치 — 줄 전체가 누르는 칸(80, 시안 .sw), 줄 사이 가는 줄. 막대 52×32 — 꺼짐은 흰 손잡이 + 회색 테, 켜짐은 하늘 면 + 짙은 손잡이(41절) */
 .swItem + .swItem { border-top: 0; box-shadow: inset 0 1px 0 var(--divider); }
 .swBtn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 80px; padding: var(--space-4) var(--space-6); border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out); }
@@ -59,16 +58,8 @@
   .swBtn { padding-inline: var(--space-4); }
   .msgs { padding-inline: var(--space-4); }
   .must { padding: var(--space-4); }
-  .panel { padding: var(--space-4); }
 }
 
-/* 프로필 수정 채널 탭의 본인 채널 인증 판 안(공용 settings-panel) — 줄 묶음은 판 안쪽 좌우 32(휴대폰 24). 줄 높이·줄 사이 선은 위 .row·.item 그대로.
-   제목(h2) 바로 다음이면 판 규칙(.panel > .title + *)이 위 여백을 16 으로 둔다 — 줄이 제목인 판(본인 채널 인증)은 위 16 */
-/* 아래 여백: 판 안쪽 24 + 마지막 줄(.row) 아래 8 = 32 — 다른 판의 아래 32(휴대폰 16 + 8 = 24)와 같다 */
-.inPanel { min-width: 0; padding: var(--space-4) var(--space-8) var(--space-6); }
-@media (max-width: 767px) {
-  .inPanel { padding: var(--space-4) var(--space-6); }
-}
 
 /* 2026-11-22 누름 반응(design-prompt 12-5) — 알림 스위치 줄은 줄이라 크기는 그대로, 누르는 동안 마우스 올림(--gray-50)보다 한 단계 진한 --gray-100. 저장하는 동안(aria-disabled)은 뺀다 */
 .swBtn:active:not([aria-disabled="true"]) { background: var(--gray-100); }
