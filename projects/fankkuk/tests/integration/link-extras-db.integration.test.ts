@@ -138,13 +138,15 @@ describe("확인된 채널의 공개 읽기 — creator_link_extras (추가분 4
     expect(await readCreatorLinkExtras(anonClient(), A.creatorId)).toEqual({ fanName: null, channel: null, look: NO_LOOK });
   });
 
-  it("링크 페이지: 감사 문장에 팬덤 이름, 닉네임 아래 채널 아이콘(새 탭·풀이) — 확인 요청 식별값은 응답·화면 어디에도 없다", async () => {
+  // 감사 문장 「{팬덤 이름} 여러분의 마음 늘 감사해요」는 2026-12-04 사용자 지시로 뺐다(8347f09f) — 팬덤 이름은 이름 줄의 팬덤 뱃지에만 나온다
+  it("링크 페이지: 팬덤 이름은 이름 줄의 뱃지에, 닉네임 아래 채널 아이콘(새 탭·풀이) — 확인 요청 식별값은 응답·화면 어디에도 없다", async () => {
     const issued = await verifyVia("haru", `https://www.youtube.com/@${YT_KEY}`);
     await saveProfile(A.login, "꿀벌단");
     const page = await loadCreatorLinkPage({ client: anonClient(), viewer: null, creatorId: A.creatorId, photoBase: "http://photo.test" });
     expect(page).not.toBeNull();
     const html = renderToStaticMarkup(createElement(CreatorProfilePage, page!.props));
-    expect(html).toContain("꿀벌단 여러분의 마음 늘 감사해요");
+    expect(html).toMatch(/data-fandom-badge="">(?:(?!<\/span><\/span>).)*>꿀벌단<\/span>/);
+    expect(html).not.toContain("여러분의 마음 늘 감사해요");
     expect(html).toContain(`href="https://www.youtube.com/@${YT_KEY}" target="_blank" rel="noopener noreferrer"`);
     expect(html).toMatch(new RegExp(`title="@${YT_KEY} · \\d{4}\\.\\d{2}\\.\\d{2} 확인"`));
     for (const text of [html, JSON.stringify(page)]) expect(text.includes(issued.application_id)).toBe(false);

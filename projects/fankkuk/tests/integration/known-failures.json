@@ -1,4 +1,155 @@
 {
   "//": "아직 못 고친 통합 시험 실패. 시험마다 실패 이유·처음 발견한 날(found)·고칠 기한(due, found + 14일 이내). 기한이 지나면 사인오프가 실패한다 — scripts/integration-baseline.mjs (DECISIONS 2026-10-30 카드 d2)",
-  "entries": []
+  "entries": [
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 탈퇴 처리 — 가명 처리 (my-account INV-A15) signup INV-U6 (실패경로): 탈퇴하지 않은 계정은 아이디를 withdrawn_ 로 시작하게 바꿀 수 없다(FKU03). 이미 그런 아이디인 줄도 닉네임은 고칠 수 있고, 탈퇴 처리는 가명 아이디를 만든다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 탈퇴 처리 — 가명 처리 (my-account INV-A15) INV-A15 (S15d, 실패경로): 받지 않음이 된 역조공 몫의 환불이 끝나지 않았으면 받는 팬도 보낸 크리에이터도 탈퇴되지 않는다. 완료되면 둘 다 탈퇴된다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 탈퇴한 크리에이터 (approval-signature INV-S14·S15) INV-S14 (S14b, 실패경로): 탈퇴 처리된 서명 기록은 그 뒤에도 고치거나 지울 수 없고, 가명 계정으로 탈퇴를 다시 부르면 거부된다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 기간 지난 주문 기록 자동 삭제 (my-account INV-A16, 카드 d123) INV-A16 (d123): 팬만 탈퇴한 5년 1일 된 주문은 남고, 팬 칸은 가명 식별자 대신 같이 쓰는 「탈퇴한 회원」이 된다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 기간 지난 역조공 기록 자동 삭제 (my-account INV-A16, 카드 d123) INV-A16 (d123): 팬만 탈퇴한 5년 1일 된 보내기 — 몫과 사무실 상자는 남고, 몫의 팬 칸과 상자 기록의 닉네임 일치 칸이 같이 쓰는 「탈퇴한 회원」이 된다. 크리에이터 칸은 그대로다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/account-withdrawal-db.integration.test.ts > 본인 탈퇴 — 일회용 허가 (my-account INV-A17 S17f) INV-A17 (S17f, 실패경로): 허가 없이 로그인 키로 바로 부르면 거부(28000)되고 아무것도 지워지지 않는다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-channel-create-db.integration.test.ts > INV-U21 (S21c): 채널 만들기 INV-U21 INV-CN1 (S21c): 닉네임·팬덤 이름·태그 둘을 한 번에 저장 — 크리에이터 이름도 닉네임, 처음 정한 이름은 바꾼 기록에 남지 않는다. 이제 선물함·팬꾹 링크를 만든다",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-channel-create-db.integration.test.ts > INV-U21 (S21e): 채널 만들기는 한 번, 닉네임은 다시 비우지 못한다 INV-U21 (S21e, 실패경로): 두 번째 채널 만들기는 FKN02 — 닉네임 그대로",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-channel-create-db.integration.test.ts > INV-U21 (S21e): 채널 만들기는 한 번, 닉네임은 다시 비우지 못한다 INV-U21 (S21e, 실패경로): 만든 닉네임을 비우려 하면 거부(표를 직접 고쳐도) — 닉네임 그대로",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-channel-create-db.integration.test.ts > INV-U21: 채널 없는 크리에이터의 계정 삭제 INV-U21 INV-CN1: 채널 없는 크리에이터의 로그인 계정을 지워도 실패하지 않는다 — 끊긴 크리에이터 줄은 「탈퇴한 크리에이터」 이름을 갖는다(가입 실패 정리 길)",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-link-db.integration.test.ts > INV-E2: 아이디 꼴·예약어·본인 로그인 아이디 INV-E2 S2c: 사이트의 첫 단계 주소(src/app·public 아래 이름)가 예약어 목록에 모두 들어 있다",
+      "reason": "로컬 DB 에 마이그레이션 20261205000030(예약어 fan-send)이 적용되지 않았다 — 파일은 35c27c0d 에 있다. 로컬 적용(npx supabase migration up --local)은 사람이 한다(2026-12-06 에이전트 실행이 권한에서 거부됨)",
+      "found": "2026-12-06",
+      "due": "2026-12-20"
+    },
+    {
+      "test": "tests/integration/creator-signup-db.integration.test.ts > 크리에이터 가입 때 공개 정보 (INV-V1 · signup INV-U5) INV-V1 INV-T3 · INV-CN1 · INV-CN4 (S2b) · INV-U21 (manual/0039 뒤): 크리에이터로 가입하면 닉네임·이름이 빈(채널 없음) 공개 정보 행이 확인 안 됨으로 생기고, slug 는 서버가 정한다. 채널 만들기에서 정한 닉네임이 이름이 되고 태그가 붙는다",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-signup-db.integration.test.ts > 크리에이터 가입 때 공개 정보 (INV-V1 · signup INV-U5) INV-V1·INV-V17 · INV-U21 (manual/0039 뒤): 가입한 크리에이터는 채널을 만들고 팬꾹 링크를 만든 뒤 바로 채널 확인을 요청할 수 있다 — 링크 전에는 거부",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-signup-stops.integration.test.ts > INV-V23: 크리에이터 멈춤 기록 INV-V23 (S23a, 실패경로): 팬·로그인하지 않음은 거부되고 줄이 없다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/creator-verification-db.integration.test.ts > 한 채널 한 계정 (INV-V8) INV-V8: 시드의 확인된 크리에이터 채널도 점유돼 있다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/member-admin-db.integration.test.ts > 탈퇴한 회원 (member-admin INV-MA4) INV-MA4 (S4): 탈퇴 처리된 팬은 「정상」에 없고, 「탈퇴」로 거르면 「탈퇴한 회원」·팬·탈퇴일만 오며 아이디는 비어 있다. 상세는 빈 결과",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/my-account-mail.integration.test.ts > INV-A7: 이메일을 바꾸면 바로 바뀌고, 예전 주소로 변경 안내가 한 통 간다 INV-A7: 저장 → 확인된 이메일이 바로 새 주소 · 예전 주소 메일함에 변경 안내 한 통(새 주소는 적지 않음) · 새 주소로는 아무것도 가지 않는다",
+      "reason": "로컬 DB 에 수동 SQL manual/0044(이메일 확인 절차 없애기, pii 구역)가 적용되지 않았다 — 사람이 적용한다 · BACKLOG 같은 항목 ④",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/pii-exposure-check.integration.test.ts > INV-P9 S9: 배포 전 개인정보 노출 검사 — 응답 INV-P9 S9: 지금 로컬 DB 는 익명·팬·크리에이터 어느 권한으로 열린 표·함수를 모두 불러도 개인정보 꼴이 0건이고, 구조 검사도 통과한다",
+      "reason": "사무실 주소(office_address·admin_office_address 함수, office_address_setting·office_address_changes 표)를 주소 꼴로 잡는다 — 팬이 선물을 보내는 회사 사무실 주소라 공개 값이지만 검사 허용 목록에 없다. 허용 목록에 넣는 것은 보안 판단이라 security-reviewer 와 함께 · BACKLOG 같은 항목 ④",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/revgift-box-apply-db.integration.test.ts > INV-GB5 · INV-GB8: 마지막 자리·마감과 신청이 겹쳐도 하나만 (manual/0031 뒤) INV-GB8 S8: 마감과 신청이 겹침 — 마감이 먼저면 신청은 P0022, 신청이 먼저면 담길 차례 목록에 있다",
+      "reason": "원인 미확인 — 2026-12-06 이 파일만 따로 돌려도 실패한다(12-04 에 적은 「동시 실행 타이밍」이 아니다). 마감이 선물함 줄 잠금을 기다리는 동안 뒤에 온 신청이 P0022 없이 통과한다. 동시성 표면이라 원인을 찾을 때 사용자에게 먼저 보고한다 · BACKLOG 같은 항목 ④",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/revgift-box-settle-db.integration.test.ts > INV-GB15 Q15: 300원 줄 건수 — 결제 없이 반송된 명세서·환불된 줄은 그 달 안이면 돌려준다 INV-GB15 (manual/0034 뒤): 미결제 반송 — 그 명세서의 300원 줄 수만큼 그 달 사용이 줄어든다",
+      "reason": "날짜에 따라 실패하는 시험 — 미결제 반송 기한(pay·unpaid 168시간)만큼 명세서를 과거로 당기는데, 매달 1~7일(한국 시각)에는 그 시각이 지난달이 되어 「그 달 안이면 돌려준다」 규칙대로 돌려주지 않는다. 제품은 규칙대로이고 시험이 날짜에 기대고 있다 — 12-08 부터는 통과하므로 그때 이 항목을 지우고, 시험은 그 달 첫 7일에도 성립하게 고친다 · BACKLOG 같은 항목 ④",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/signup-db.integration.test.ts > INV-U5·U6: 역할과 입력 경계는 DB 도 다시 본다 INV-U5 (S5b)·creator-verification INV-V1·creator-tags INV-T3 · INV-CN1 · INV-U21 (manual/0039 뒤): 크리에이터로 가입하면 확인 안 된 공개 정보 행(닉네임·이름 빈 값 = 채널 없음, 채널 이름 빈 값)이 생기고, 크리에이터 찾기에는 나오지 않는다. 채널 만들기에서 닉네임이 이름이 되고 태그가 붙는다",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/signup-kakao-sign-db.integration.test.ts > (manual/0037 뒤) INV-U20: 장애 대비 6자리 길 INV-U20 (S20) · INV-U21 (manual/0039 뒤): 창구 장애가 확인된 번호표를 넘겨 받은 인증번호로 가입하면 계정은 생기고 연결 기록은 없다",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/signup-nickname-db.integration.test.ts > INV-U13: 가입 때 받은 닉네임으로 계정이 생긴다 INV-U13 (실패경로): 영문 대소문자·앞뒤 공백만 다른 닉네임은 같은 닉네임으로 거부(FKU04), 번호표는 쓰지 않은 채",
+      "reason": "12-04 에 중간에 끊긴 실행이 남긴 시험 데이터 — 로그인 줄(auth.users) 없이 profiles 만 남은 시험 계정 8개(it_wd*·it_sl*·withdrawn_legacy7493)와 그 번호 기록. 정리 함수는 auth.users 이메일로만 시험 계정을 찾아 이들을 못 지운다 · BACKLOG 같은 항목 ②",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/signup-nickname-db.integration.test.ts > INV-U13: 가입 때 받은 닉네임으로 계정이 생긴다 INV-U13·추가 요청 3 · INV-CN1 · INV-U21 (manual/0039 뒤): 크리에이터 가입 — 가입 직후 닉네임·이름은 비어 있고, 채널 만들기에서 적은 닉네임(앞뒤 공백 뺌)이 크리에이터 이름도 되며, 팬덤 이름은 선택으로 저장",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    },
+    {
+      "test": "tests/integration/signup-nickname-db.integration.test.ts > INV-U13: 가입 때 받은 닉네임으로 계정이 생긴다 INV-U13 · INV-CN2 (S2, 실패경로) · INV-U21 (manual/0039 뒤): 가입하고 채널을 만든 크리에이터가 프로필 저장으로 다른 사람이 쓰는 닉네임(별빛)으로 바꾸면 FKU04 — 닉네임·크리에이터 이름·소개 모두 그대로",
+      "reason": "로컬 DB 에서 채널 만들기·가입 때 이름 바뀜 기록에 이전 이름 없이 쓰다 막히고(23502 before_name), 채널 없는 크리에이터의 계정 삭제가 이름·프로필 칸 검사(creators_name_or_profile_check)에 걸린다. 12-04 에 「로컬 DB 옛 판」으로 분류했고 어느 SQL 이 어긋났는지는 아직 확인하지 않았다 — 마이그레이션은 예약어 fan-send 하나 빼고 모두 적용돼 있으니 수동 SQL(사람이 적용) 쪽을 먼저 본다 · BACKLOG 「로컬 통합 시험 전체에서 원래 있던 실패 30건」 ①",
+      "found": "2026-12-04",
+      "due": "2026-12-18"
+    }
+  ]
 }

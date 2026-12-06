@@ -61,7 +61,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(mine[0]!.text).not.toContain(g.orderNo);
     expect(mine[0]!.text).toMatch(/승인 대기: 총 \d+건/);
     // 보낸 팬(별빛) 이름이 DB 에서 와서 본문에 들어간다(2026-11-04 카카오 검수 반려)
-    expect(mine[0]!.text).toContain("별빛님이 선물을 보내려고 승인을 요청했습니다.");
+    expect(mine[0]!.text).toContain("별빛님이 선물을 보내기 위해 승인을 요청했습니다."); // 문구는 2026-12-03 메일 다듬기(20d36f77) 판
     expect(mine[0]!.text).toContain("http://127.0.0.1:3311/creator/actions\n");
     expect(statusOf(g.orderId, "approval_request")).toBe("sent");
   });
@@ -107,7 +107,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(email.sent.some((m) => m.outboxId === idOf(approved.orderId, "approval_reminder", "email", 1))).toBe(false);
     const sent = email.sent.find((m) => m.outboxId === idOf(waiting.orderId, "approval_reminder", "email", 1))!;
     expect(sent.subject).toBe("[팬꾹] 선물 승인 기한 안내");
-    expect(sent.text).toMatch(/별빛님이 요청한 선물 승인이 아직 대기 중입니다\.\n승인 대기: 총 \d+건\n\d+일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다\./);
+    expect(sent.text).toMatch(/별빛님의 선물 요청이 아직 승인 대기 중입니다\.\n\d+일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다\.\n선물 내용을 확인한 뒤 승인하거나 거절해 주세요\.\n\n승인 대기: 총 \d+건\n/);
   });
 
   it("INV-NB1 (S1): 일꾼이 끝난 창의 끝 통을 만들어 보낸다 — 건수는 보내는 순간의 대기 전체", async () => {
@@ -122,7 +122,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const last = email.sent.find((m) => m.outboxId === idOf(second.orderId, "approval_request", "email", 2))!;
     expect(last.text).toContain(`승인 대기: 총 ${count}건`);
     // 끝 통의 보낸 팬은 창 안에 쌓인 요청(second, 별빛)뿐 — 한 명
-    expect(last.text).toContain("별빛님이 선물을 보내려고 승인을 요청했습니다.");
+    expect(last.text).toContain("별빛님이 선물을 보내기 위해 승인을 요청했습니다.");
   });
 
   it("INV-N7 · INV-NB1: 템플릿 코드가 있으면 승인 요청은 카카오 줄도 보낸다 — 변수는 받는 사람·보낸 팬·승인 대기 건수. 이메일 줄도 간다", async () => {
@@ -164,7 +164,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const mine = email.sent.filter((m) => m.outboxId === idOf(g.orderId, "difference_due"));
     expect(mine).toHaveLength(1);
     expect(mine[0]!.to).toBe(psql(`select c.email from pii.account_contacts c join public.profiles p on p.id = c.account_id where p.login_id = 'byeolbit_fan'`));
-    expect(mine[0]!.text).toContain("추가 결제가 필요해요");
+    expect(mine[0]!.text).toContain("보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.");
     expect(mine[0]!.text).toContain(`http://127.0.0.1:3311/gifts/${g.orderNo}`);
     expect(mine[0]!.text).not.toMatch(/2,?000/);
     expect(statusOf(g.orderId, "difference_due")).toBe("sent");
@@ -198,9 +198,10 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       await dispatchNotifications(depsWith(email));
       const mine = email.sent.filter((m) => m.outboxId === idOf(g.orderId, "gift_undelivered"));
       expect(mine).toHaveLength(1);
-      // 거절했다는 뜻은 전하되(2026-10-12 (2) D11 — 화면과 같은 문구, 2026-10-29 문구 4 「선물 수령을 거절했습니다」) 차단·크리에이터 닉네임은 없다
-      expect(mine[0]!.subject).toBe("[팬꾹] 크리에이터가 선물 수령을 거절했습니다");
-      expect(mine[0]!.text).toContain("결제 금액은 돌려드려요.");
+      // 거절했다는 뜻은 전하되(2026-10-12 (2) D11 — 화면과 같은 문구, 2026-10-29 문구 4 「선물 수령을 거절했습니다」, 2026-12-03 제목은 「선물 수령 거절 안내」) 차단·크리에이터 닉네임은 없다
+      expect(mine[0]!.subject).toBe("[팬꾹] 선물 수령 거절 안내");
+      expect(mine[0]!.text).toContain("크리에이터가 선물 수령을 거절했습니다.");
+      expect(mine[0]!.text).toContain("결제 금액은 환불해 드립니다.");
       expect(mine[0]!.text).toContain(`http://127.0.0.1:3311/gifts/${g.orderNo}`);
       for (const word of ["차단", "반려", "하루"]) expect(mine[0]!.text).not.toContain(word);
       expect(statusOf(g.orderId, "gift_undelivered")).toBe("sent");
