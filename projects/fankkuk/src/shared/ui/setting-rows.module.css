@@ -3,7 +3,9 @@
    - 이름 칸 폭은 숫자로 정하지 않는다: 맞는 폭 토큰이 없어(tokens.md 3절은 본문 폭뿐) 카드 안 가장 긴 이름에 맞춘다(subgrid) — 값이 한 세로선에서 시작한다.
    - 줄 사이 옅은 1px 선(--line-on-white, design-rules 58절 「카드 안은 옅은 구분선으로 나눈다」).
    - 열리는 칸(.panel)은 그 줄 바로 아래, 줄 폭 전체, 옅은 면(H8 · 58절 「여는 칸의 옅은 면」).
-   - 휴대폰(767 이하): 이름 아래 값, 조작은 오른쪽(사용자 제안 — H3 「조작은 줄 오른쪽 끝」과 같다). */
+   - 좁은 칸(본문 칸 559 이하 — 화면 폭이 아니라 base.css .page-pane 의 container: pane 기준): 이름 아래 값, 조작은 오른쪽(사용자 제안 — H3 「조작은 줄 오른쪽 끝」과 같다).
+     화면 폭 768 로 나눴을 때는 왼쪽 메뉴가 생기는 769 부터 값 칸이 95 까지 좁아져 「010- / ****-9999」처럼 깨졌다(2026-12-06 ui 리뷰).
+     560 은 값 칸이 가장 긴 값(약 185)을 한 줄에 담는 칸 폭이다 — 쓰는 화면의 배치 CSS(account-layout.module.css)와 같은 값이어야 한다. */
 .list { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: var(--space-8); min-width: 0; }
 .item { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-width: 0; }
 .item + .item { border-top: 1px solid var(--line-on-white); }
@@ -24,7 +26,7 @@
 /* 비었을 때는 공용 .okmsg:empty 가 자리를 비운다 — 알림 자리(role=status)는 늘 남겨 둔다 */
 .after:not(:empty) { margin-bottom: var(--space-4); }
 
-@media (max-width: 767px) {
+@container pane (max-width: 559px) {
   .list { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); }
   .row { row-gap: var(--space-1); min-height: 64px; }
   .name { grid-column: 1; grid-row: 1; }

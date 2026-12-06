@@ -15,7 +15,8 @@ type Notice = { kind: "ok"; text: string } | { kind: "error"; field: ChangePassw
 
 const EMPTY: Values = { currentPassword: "", newPassword: "", newPasswordConfirm: "" };
 
-export function PasswordChangePanel({ id, onLoginExpired }: { id: string; onLoginExpired: () => void }) {
+/** flat: 판(면·그림자·안쪽 여백) 없이 놓는다 — 감싼 쪽이 이미 면을 깐 자리(계정 설정(크리에이터)의 보안 줄 열린 칸). 팬 내 정보는 판 그대로 */
+export function PasswordChangePanel({ id, onLoginExpired, flat = false }: { id: string; onLoginExpired: () => void; flat?: boolean }) {
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;
   const [values, setValues] = useState<Values>(EMPTY);
@@ -77,7 +78,7 @@ export function PasswordChangePanel({ id, onLoginExpired }: { id: string; onLogi
   };
 
   return (
-    <div className={s.panel} id={id} role="group" aria-label="비밀번호 변경">
+    <div className={flat ? `${s.panel} ${s.flat}` : s.panel} id={id} role="group" aria-label="비밀번호 변경">
       {field("currentPassword", "현재 비밀번호", "current-password")}
       {field("newPassword", "새 비밀번호", "new-password", <>
           {PASSWORD_HINT}

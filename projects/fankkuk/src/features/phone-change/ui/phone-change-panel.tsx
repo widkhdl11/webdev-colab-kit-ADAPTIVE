@@ -23,7 +23,8 @@ const inputOf = (field: PhoneChangeField | null, stage: Stage): InputKey => {
   return "phone";
 };
 
-export function PhoneChangePanel({ id, onLoginExpired, onChanged }: { id: string; onLoginExpired: () => void; onChanged: () => void }) {
+/** flat: 판 없이 놓는다 — 비밀번호 변경 칸(PasswordChangePanel)의 flat 과 같다. 팬 내 정보는 판 그대로 */
+export function PhoneChangePanel({ id, onLoginExpired, onChanged, flat = false }: { id: string; onLoginExpired: () => void; onChanged: () => void; flat?: boolean }) {
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;
   const [phone, setPhone] = useState("");
@@ -128,7 +129,7 @@ export function PhoneChangePanel({ id, onLoginExpired, onChanged }: { id: string
   const action = stage === "phone" ? requestCode : stage === "code" ? confirmCode : change;
 
   return (
-    <div className={s.panel} id={id} role="group" aria-label="휴대폰 번호 변경">
+    <div className={flat ? `${s.panel} ${s.flat}` : s.panel} id={id} role="group" aria-label="휴대폰 번호 변경">
       <div className="field">
         <label htmlFor={f("phone")}>새 휴대폰 번호</label>
         <input

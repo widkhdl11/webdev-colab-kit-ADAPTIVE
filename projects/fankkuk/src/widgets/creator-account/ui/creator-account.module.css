@@ -73,4 +73,5 @@
 .doneLine b { font-weight: var(--fw-bold); }
 .doneLine :global(.btn--text) { color: var(--success); }
 .doneBody { margin-top: var(--space-3); }
-.verifyBox { background: var(--notice-sky); box-shadow: inset 0 0 0 1px var(--notice-sky-line); }
+/* 하늘 면만 — 면 위에 1px 선을 겹치지 않는다(경계는 하나면 된다, design-prompt 16절 · 2026-12-06 ui 리뷰) */
+.verifyBox { background: var(--notice-sky); box-shadow: none; }

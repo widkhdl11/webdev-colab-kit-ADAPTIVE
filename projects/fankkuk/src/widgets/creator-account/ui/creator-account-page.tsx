@@ -115,7 +115,7 @@ export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | nul
         </div>
         {open === "password" && (
           <div className={rows.panel}>
-            <PasswordChangePanel id={f("pw-panel")} onLoginExpired={toLogin} />
+            <PasswordChangePanel id={f("pw-panel")} onLoginExpired={toLogin} flat />
           </div>
         )}
       </div>
@@ -138,7 +138,7 @@ export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | nul
         </div>
         {open === "phone" && (
           <div className={rows.panel}>
-            <PhoneChangePanel id={f("tel-panel")} onLoginExpired={toLogin} onChanged={() => router.refresh()} />
+            <PhoneChangePanel id={f("tel-panel")} onLoginExpired={toLogin} onChanged={() => router.refresh()} flat />
           </div>
         )}
       </div>
