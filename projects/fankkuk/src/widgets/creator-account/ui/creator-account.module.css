@@ -37,7 +37,8 @@
 .mustIco { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--white); color: var(--ink); }
 .mustIco svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mustP { min-width: 0; margin: 0; }
-.mustT { display: block; color: var(--ink); font-weight: 400; line-height: 1.6; }
+/* 제목 뒤 줄바꿈은 부품(MustDeliverNotice)의 <br> 이 맡는다 — 블록으로 두면 빈 줄이 하나 더 생겼다(2026-12-06, 팬 계정 설정과 같은 원인) */
+.mustT { color: var(--ink); font-weight: 400; line-height: 1.6; }
 .mustL { display: block; margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: 1.6; }
 
 /* 저장 결과 — 스위치 카드 안 아래 한 줄(시안 .sw-msg). 늘 두고 글자가 있을 때만 판이 보인다(공통 .err:empty·.okmsg:empty) */

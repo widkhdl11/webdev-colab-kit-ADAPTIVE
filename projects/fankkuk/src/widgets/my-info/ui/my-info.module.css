@@ -1,39 +1,27 @@
-/* 팬 계정 설정 — 시안 docs/design/mockups/site/pilot-2026-10-22/me.html, 값의 정본은 같은 폴더 pilot.css 「계정 설정(팬)」(.me-*).
-   폭은 틀(MyShell list 880)이 정하고, 안에서 카드 없이 12열 4 + 8 묶음(--grid-gap). 줄·묶음 사이는 낮은 대비 1px 실선(--line-on-white). */
+/* 팬 계정 설정 — 2026-12-06 재배치(사용자 지시 20항): 회색 바탕(MyShell backdrop form) 위 구역 셋, 구역마다 흰 카드 한 장.
+   구역 · 카드 · 맨 아래 회원 탈퇴 배치는 크리에이터 계정 설정과 같은 공용 배치(shared/ui/settings-sections), 줄은 공용 설정 줄(shared/ui/setting-rows),
+   저장 줄은 공용 SaveBar(shared/ui/settings-panel .bar). 여기에는 이 화면에만 있는 것 — 이메일 칸 · 알림 스위치 · 필수 알림 글자 · 이 화면 범위의 선 버튼 — 만 둔다.
+   (전: 카드 없이 880 기둥 안 12열 4 + 8 묶음 넷, 시안 docs/design/mockups/site/pilot-2026-10-22/me.html) */
 .wrap { min-width: 0; }
 
-/* 묶음 — 왼쪽 구간 이름(20 / 800) 4열, 오른쪽 줄 8열. 묶음 사이 구분선 + 위아래 48 */
-.grp { display: grid; grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); column-gap: var(--grid-gap); align-items: start; }
-.grp + .grp { margin-top: var(--space-12); padding-top: var(--space-12); border-top: 1px solid var(--line-on-white); }
-.nm { grid-column: span 4; min-width: 0; margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
-.rows { grid-column: span 8; min-width: 0; }
-/* 구간 이름 글줄(28) 가운데를 오른쪽 첫 줄 글자(24) 가운데에 맞춘다(design-rules 41절) — 한 줄짜리 첫 줄(높이 64 가운데 32) 18, 이름 + 설명 두 줄짜리 첫 줄(위 8 + 12) 6 */
-.nmLine { padding-top: 18px; }
-.nmTwo { padding-top: 6px; }
-
-/* 줄 — 최소 높이 64, 버튼은 줄 오른쪽. 줄 사이 1px */
+/* 알림 스위치 줄 — 줄 사이 옅은 1px 선(설정 줄과 같은 --line-on-white) */
 .item { min-width: 0; }
 .item + .item { border-top: 1px solid var(--line-on-white); }
-.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 64px; margin: 0; padding: var(--space-2) 0; }
-.txt { display: flex; flex: 1 1 160px; flex-direction: column; align-items: flex-start; /* .row 와 함께 쓰면 세로 쌓기에서 center 가 가로 가운데로 작동한다 */ gap: 2px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.txt { display: flex; flex: 1 1 160px; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .k { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
-.v { margin: 0; font-size: var(--fs-body); font-weight: 400; line-height: 1.5; }
 .sub { margin: 0; color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: var(--lh-caption); overflow-wrap: anywhere; } /* 새 이메일 주소(최대 254자)가 그대로 들어간다 */
-.act { display: flex; flex: none; flex-wrap: wrap; gap: var(--space-2); }
-.panel { padding-bottom: var(--space-4); }
-.panelBtns { margin-top: var(--space-4); }
 
-/* 입력 줄(이메일) — 이름 위 · 칸 · 보조 글 아래 */
-.fieldRow { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) 0; }
-.fieldRow :global(.field) { width: 100%; }
+/* 이메일 줄 — 이름 · 입력 칸(값 칸과 조작 칸에 걸쳐 놓는다, 조작이 없는 줄). 이름은 칸 안 글자와 같은 기준선에 둔다(첫 기준선) */
+.mailRow.mailRow { align-items: first baseline; }
+.mailVal { grid-column: 2 / -1; display: grid; gap: var(--space-2); min-width: 0; }
 /* 이메일 — 가입(signup.module.css .email · .at · .email-custom)과 같은 「앞부분 @ 도메인」, 묶음 416(칸 약 196 · 8 · @ · 8 · 칸). 「직접 입력」 칸은 아래 416 한 칸(41절) */
 .emailBox { width: 100%; max-width: 416px; }
 .email { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .at { font-weight: var(--fw-btn); color: var(--gray-600); }
 .emailCustom { margin-top: var(--space-2); }
 
-/* 알림 스위치 — 줄 전체가 누르는 칸(64). 막대는 시안 pilot .me-trk 값 */
-.swBtn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 64px; padding: var(--space-2) 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+/* 알림 스위치 — 줄 전체가 누르는 칸. 높이는 설정 줄과 같은 72(위아래 12). 막대는 시안 pilot .me-trk 값 */
+.swBtn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-3) 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .swBtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .trk { position: relative; flex: none; width: 52px; height: 32px; border: 1px solid var(--sub); border-radius: var(--r-pill); background: var(--gray-200); transition: background .15s; } /* 시안 pilot .me-trk — 테두리·짙은 동그라미로 켜짐을 흰 바탕에서 알아보게(옅은 하늘 막대 + 흰 동그라미는 1.75:1) */
 .trk::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: transform .15s; } /* 3 = 테두리 안 30 에서 24 를 가운데로(보정) */
@@ -41,46 +29,40 @@
 .swBtn[aria-checked="true"] .trk::after { transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .trk::after { transition: none; } }
 
-/* 끌 수 없는 알림 — 접지 않고 늘 보인다(my-account INV-A11). 제목 줄 14 / 600 + 목록 문장 14 / 400 */
-.must { margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--line-on-white); }
-.mustT { display: block; color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; }
+/* 끌 수 없는 알림 — 스위치 카드 바로 아래 작은 글(공용 .note), 접지 않고 늘 보인다(my-account INV-A11). 제목 줄 14 / 600 + 목록 문장 14 / 400 */
+/* 제목 뒤 줄바꿈은 부품(MustDeliverNotice)의 <br> 이 맡는다 — 제목을 블록으로 두면 빈 줄이 하나 더 생겨 제목과 목록 사이가 약 24 로 벌어졌다(2026-12-06) */
+.mustT { color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; }
 .mustL { display: block; margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: 1.6; }
 
 /* 선 버튼 짙은 선(--gray-500, 이 화면 안에서만 — 공용 .btn--line 은 그대로, 41절) */
 .wrap.wrap :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
 .wrap.wrap :global(.btn--line):is(:hover, :active) { background: var(--gray-50); }
 
-/* 결과 상자 앞 「!」·「✓」 원 — 색만으로 알리지 않는다(37절 오류 상자와 같은 모양, 장식이라 읽지 않음) */
+/* 결과 상자 앞 「!」·「✓」 원 — 색만으로 알리지 않는다(37절 오류 상자와 같은 모양, 장식이라 읽지 않음) — 비밀번호·탈퇴 칸 안의 결과 상자 */
 .wrap :global(:is(.err, .okmsg)):not(:empty) { display: flex; align-items: flex-start; gap: var(--space-3); }
 .wrap :global(:is(.err, .okmsg)):not(:empty)::before { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; font-size: var(--fs-small); font-weight: var(--fw-title); line-height: 1; }
 .wrap :global(.err):not(:empty)::before { content: "!" / ""; }
 .wrap :global(.okmsg):not(:empty)::before { content: "✓" / ""; }
 
-/* 저장 줄 — 결과 안내(늘 두고 글자가 있을 때만 판이 보인다, 공통 .err:empty·.okmsg:empty) + 되돌리기(선 버튼 48 — 저장과 같은 높이, 41절)·저장 */
-.end { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
-.msg { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
-.msg:not(:empty) { margin-top: var(--space-2); } /* 받을 주소 결과 안내가 생기면 위 줄에 붙지 않게 */
-.btns { display: flex; gap: var(--space-2); }
-
-/* 회원 탈퇴 — 저장 줄 뒤, 구분선 아래 */
-.quit { margin-top: var(--space-12); padding-top: var(--space-6); border-top: 1px solid var(--line-on-white); }
-.danger { background: var(--white); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
-/* 마우스 없이 누를 때(키보드·터치)는 지금까지 공용 .btn:active 의 하늘 면이 나왔다 — 그대로 둔다. :hover 보다 앞에 두어 마우스로 누를 때는 아래 회색이 이긴다 */
-.danger:active { background: var(--brand-active); }
-.danger:hover { background: var(--gray-50); }
-/* 마우스를 올리면 지금까지 공용 주 버튼의 하늘 그림자가 나왔다 — 그 모양을 그대로 둔다(빨간 테두리 유지 여부는 따로 정한다).
-   빛만 쓴다 — 주 버튼 그림자(--btn-fill-shadow-hover)는 2026-12-06 부터 하늘 가장자리선을 품어, 그대로 쓰면 위험 버튼에 주 버튼 표시가 붙는다(ui 리뷰) */
-@media (hover: hover) { .danger:hover { box-shadow: var(--btn-fill-glow-hover); } }
-
-/* 휴대폰 — 한 기둥, 저장 줄은 화면 아래에 붙는다(틀 안쪽 여백 16 만큼 밖으로) */
+/* 저장 줄(공용 SaveBar) — 카드 밖, 알림 구역 아래. 회색 바탕과 같은 회색 면이면 상자가 안 보여 흰 면(내 팬꾹 설정 .cards > .bar 와 같다).
+   화면 아래에 붙어 흰 카드 위로 뜨면 흰 면만으로는 경계가 없어 버튼만 카드 안에 떠 보였다(2026-12-06 실측 — 방금 누른 스위치 줄을 가렸다).
+   붙어 있는 동안(data-stuck)만 다른 층이라 그림자로 나눈다(design-prompt 16-2의 5)) — 말풍선·메뉴·아래 시트와 같은 --float.
+   제자리에서는 흰 면 하나로 바탕과 갈린다(그림자를 겹치지 않는다 — 2026-12-06 ui 리뷰).
+   카드 안이 아니라 좌우 여백 없이 카드와 같은 폭. 안쪽 좌우는 카드(settings-panel .card 32 · 휴대폰 20)와 같게 — 「저장」 오른쪽 끝이
+   카드 안 「변경」 오른쪽 끝과 한 줄에 선다(2-9, ui 리뷰). 저장한 뒤 남는 결과 한 줄도 같은 자리 */
+.wrap [data-me-save] > [data-save-bar] { margin: var(--space-6) 0 0; padding-inline: var(--space-8); background: var(--white); }
+.wrap [data-me-save] > [data-save-bar][data-stuck] { box-shadow: var(--float); }
 @media (max-width: 767px) {
-  .grp { display: block; }
-  .grp + .grp { padding-top: var(--space-8); } /* 위 간격은 공용 구간 간격 48 그대로 */
-  .rows { margin-top: var(--space-4); }
-  .nmLine, .nmTwo { padding-top: 0; }
+  .wrap [data-me-save] > [data-save-bar] { padding-inline: 20px; }
+}
+.wrap [data-me-save] > [role="status"] { padding: 0; }
+.wrap [data-me-save] > [role="status"]:not(:empty) { margin-top: var(--space-6); }
+
+/* 좁은 칸(본문 칸 559 이하 — 설정 줄과 같은 경계, settings-sections · setting-rows): 이메일 칸은 이름 아래 폭 전체 */
+@container pane (width < 560px) {
+  .mailRow.mailRow { row-gap: var(--space-2); }
+  .mailVal { grid-column: 1 / -1; grid-row: 2; }
   .emailBox { max-width: none; }
-  .end { position: sticky; bottom: 0; z-index: 4; align-items: stretch; margin: var(--space-6) calc(-1 * var(--space-4)) 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line-on-white); background: var(--white); }
-  .btns :global(.btn) { flex: 1; }
 }
 
 /* 2026-11-22 누름 반응(design-prompt 12-5) — 알림 스위치 줄은 줄이라 크기는 그대로, 누르는 동안 바탕 --gray-100. 저장하는 동안(aria-disabled)은 뺀다 */

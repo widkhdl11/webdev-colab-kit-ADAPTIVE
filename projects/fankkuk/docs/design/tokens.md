@@ -231,7 +231,7 @@ status: approved
 | `--btn-fill-edge` · `--btn-fill-edge-hover` | #5fa9cf · #4f9cc4 | 가장자리선 1px(기본·올림) |
 | `--btn-fill-shadow` | inset 0 0 0 1px `--btn-fill-edge`, inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(24 62 82 / 0.045) | 기본 — 가장자리선 + 위 반사선 + 옅은 그림자 |
 | `--btn-fill-shadow-hover` | inset 0 0 0 1px `--btn-fill-edge-hover`, inset 0 1px 0 rgb(255 255 255 / 0.3), `--btn-fill-glow-hover` | 마우스 올림 |
-| `--btn-fill-glow-hover` | 0 4px 12px rgb(137 207 240 / 0.45) | 하늘빛 그림자만(2026-12-02 부터 같은 값). 가장자리선 없이 빛만 빌려 쓰는 버튼 — 팬 계정 설정 「회원 탈퇴」 마우스 올림 |
+| `--btn-fill-glow-hover` | 0 4px 12px rgb(137 207 240 / 0.45) | 하늘빛 그림자만(2026-12-02 부터 같은 값). 지금은 위 `--btn-fill-shadow-hover` 의 한 조각으로만 쓴다 — 따로 쓰던 팬 계정 설정 「회원 탈퇴」는 2026-12-06 밑줄 글자 버튼으로 바뀌었다(design-rules 59절 끝). (바뀌기 전: 「가장자리선 없이 빛만 빌려 쓰는 버튼 — 팬 계정 설정 「회원 탈퇴」 마우스 올림」) |
 
 ## 5-3. 화면 바탕
 

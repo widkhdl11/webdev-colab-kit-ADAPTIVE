@@ -26,6 +26,7 @@ import type { MyHardItems } from "@/entities/gift-item/model/hard-items";
 import { SettingsIconSvg, type SettingsIcon } from "./settings-icons";
 import panel from "@/shared/ui/settings-panel.module.css";
 import rows from "@/shared/ui/setting-rows.module.css";
+import secs from "@/shared/ui/settings-sections.module.css";
 import l from "./account-layout.module.css";
 import s from "./creator-settings.module.css";
 
@@ -284,12 +285,12 @@ export function CreatorSettingsPage({
       </header>
 
       {/* #more — 카카오톡 인증 알림 연결 화면의 「이전」·「확인」이 돌아오는 자리 */}
-      <div className={l.page} id="more">
+      <div className={secs.page} id="more">
         {tiles.length > 0 ? (
-          <section className={l.sec} aria-labelledby={f("todo")} data-settings-todo="">
+          <section className={secs.sec} aria-labelledby={f("todo")} data-settings-todo="">
             <div className={l.secHead}>
               {/* 남은 일이 없고 확인 대기만 있으면 할 일을 시키지 않는다 — 제목이 기다리는 일을 말한다 */}
-              <h2 className={l.secT} id={f("todo")}>
+              <h2 className={secs.secT} id={f("todo")}>
                 {left > 0 ? "선물을 받으려면 먼저 해 주세요" : channelTodo?.kind === "channel_locked" ? "채널 인증을 마쳐야 선물을 받을 수 있어요" : "본인 채널 인증만 남았어요"}
               </h2>
               {left > 0 ? <span className={l.left}>{left}개 남음</span> : null}
@@ -310,11 +311,11 @@ export function CreatorSettingsPage({
           </section>
         ) : null}
 
-        <section className={`${l.sec} ${l.secRows}`} aria-labelledby={f("gift")}>
-          <h2 className={l.secT} id={f("gift")}>
+        <section className={`${secs.sec} ${secs.secRows}`} aria-labelledby={f("gift")}>
+          <h2 className={secs.secT} id={f("gift")}>
             선물 받기
           </h2>
-          <div className={`${panel.card} ${l.rowsCard}`}>
+          <div className={`${panel.card} ${secs.rowsCard}`}>
             <div className={rows.list}>
               <div className={rows.item} data-row="signature" data-signature-link={signatureLink.linked ? "linked" : "unlinked"}>
                 <div className={rows.row}>
@@ -432,25 +433,25 @@ export function CreatorSettingsPage({
             </div>
           </div>
           {/* 늘 보이는 사칭 연락 안내(사용자 지시 — 카드 아래 작은 글) */}
-          <p className={l.note}>팬꾹은 채팅·이메일·전화로 주소를 요청하지 않아요. 주소를 다시 입력하라는 연락에는 응답하지 마세요.</p>
+          <p className={secs.note}>팬꾹은 채팅·이메일·전화로 주소를 요청하지 않아요. 주소를 다시 입력하라는 연락에는 응답하지 마세요.</p>
         </section>
 
-        <section className={`${l.sec} ${l.secRows}`} id="security" aria-labelledby={f("sec")}>
-          <h2 className={l.secT} id={f("sec")}>
+        <section className={`${secs.sec} ${secs.secRows}`} id="security" aria-labelledby={f("sec")}>
+          <h2 className={secs.secT} id={f("sec")}>
             로그인·보안
           </h2>
-          <div className={`${panel.card} ${l.rowsCard}`}>
+          <div className={`${panel.card} ${secs.rowsCard}`}>
             <SingleOpenProvider value={singleOpen}>{security}</SingleOpenProvider>
           </div>
         </section>
 
-        <div className={l.leave} id="leave">
+        <div className={secs.leave} id="leave">
           <button className="btn btn--text btn--sm" type="button" aria-expanded={open === "leave"} aria-controls={open === "leave" ? f("leave") : undefined} onClick={() => toggle("leave")}>
             회원 탈퇴
           </button>
           {/* 닫으면 칸을 지운다 — 입력한 비밀번호가 화면에 남지 않는다 */}
           {open === "leave" ? (
-            <div className={l.leaveBody} id={f("leave")}>
+            <div className={secs.leaveBody} id={f("leave")}>
               {leave}
             </div>
           ) : null}

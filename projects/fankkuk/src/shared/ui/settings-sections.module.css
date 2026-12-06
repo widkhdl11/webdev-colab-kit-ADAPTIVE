@@ -1,0 +1,42 @@
+/* 계정 설정 배치 — 구역 제목 + 흰 카드 한 장(설정 줄, shared/ui/setting-rows) · 카드 아래 작은 글 · 맨 아래 밑줄 글자 버튼과 그 자리에 열리는 칸.
+   2026-12-06 계정 설정 재배치(사용자 지시 — 접이식 묶음을 없애고 카드 안 줄로)에서 크리에이터 계정 설정(widgets/creator-settings account-layout)에 만들었고,
+   같은 날 팬 계정 설정(/me, 지시 20항 「카드 셋으로 나누고 회원 탈퇴는 맨 아래 글자 버튼」)이 같은 배치를 쓰게 되어 여기로 옮겼다(design-prompt 2-22·2-27).
+   크리에이터만 쓰는 「선물을 받으려면 먼저 해 주세요」 타일은 account-layout 에 남는다. 값은 토큰만. 카드는 공용 설정 카드(settings-panel .card)를 쓴다. */
+/* 구역 사이는 사이트 공용 규칙(base.css 15절 「화면 안 구간 사이」 48)이 이웃 section 에 준다 — 여기서 gap 을 더하지 않는다 */
+.page { display: grid; max-width: var(--col-form); min-width: 0; }
+.page > * { grid-column: 1 / -1; min-width: 0; }
+.sec { display: grid; gap: var(--space-3); min-width: 0; }
+/* 구역 제목 — 로그인 후 구간 제목(--fs-card, tokens.md) */
+.secT { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+
+/* 줄 카드 — 위아래 여백은 줄이 맡는다(줄 높이 72 + 위아래 12) */
+.rowsCard.rowsCard { padding-block: var(--space-2); }
+/* 카드 아래 늘 보이는 작은 글 */
+.note { margin: 0; padding-inline: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+
+/* 회원 탈퇴 — 카드 밖, 맨 아래 구분선 밑. 위 간격은 구역 사이와 같은 48 */
+.leave { display: grid; justify-items: start; gap: var(--space-4); margin-top: var(--space-12); padding-top: var(--space-8); border-top: 1px solid var(--line-on-white); }
+.leave > :global(.btn--text) { padding-inline: 0; color: var(--sub); }
+.leaveBody { justify-self: stretch; min-width: 0; }
+
+/* 구역을 한 겹 더 감싸는 묶음 — 감싼 구역끼리는 공용 구간 간격(이웃 section)을 그대로 받는다.
+   묶음 자신은 section 이 아니라 그 규칙이 닿지 않으므로 앞 구역과의 48 을 여기서 준다 */
+.nest { display: grid; min-width: 0; }
+.nest > * { min-width: 0; }
+.page > * + .nest { margin-top: var(--space-12); }
+
+/* 배치는 화면 폭이 아니라 본문 칸 폭으로 나눈다 — base.css .page-pane 의 container: pane(design-rules 40절 「중간 폭」).
+   560: 설정 줄 값 칸(= 본문 칸 − 354)이 가장 긴 값 「작업실 · 12월 17일 (화) 등록」(약 185)을 한 줄에 담는 칸 폭.
+   setting-rows.module.css 의 경계와 같은 값이어야 한다 — 다르면 이 파일의 이어받기(subgrid)와 그 파일의 휴대폰 줄이 함께 걸린다.
+   (화면 폭 768 로 나눴을 때는 왼쪽 메뉴 240 · 틀 여백 80 이 생기는 769 부터 본문 칸이 449 까지 좁아져 설정 줄 값 칸이 95 가 됐다 — 2026-12-06 ui 리뷰, 실측)
+
+   줄 카드들의 값이 같은 세로선에서 시작하게 — 화면 격자(이름 · 값 · 조작)를 카드 안 줄까지 이어받는다(subgrid).
+   이름 칸 폭은 카드들을 통틀어 가장 긴 이름에 맞춘다 — 폭 숫자를 새로 정하지 않는다(맞는 폭 토큰이 없다). 좁은 칸은 이름 아래 값이라 잇지 않는다.
+   구역을 한 겹 더 감싸는 묶음(.nest — 팬 계정 설정의 저장 폼)도 같은 격자를 이어받는다 */
+@container pane (width >= 560px) {
+  .page { grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: var(--space-8); }
+  .nest, .secRows { grid-template-columns: subgrid; }
+  .nest > *, .secRows > * { grid-column: 1 / -1; }
+  .rowsCard.rowsCard { grid-template-columns: subgrid; }
+  .rowsCard.rowsCard > * { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}

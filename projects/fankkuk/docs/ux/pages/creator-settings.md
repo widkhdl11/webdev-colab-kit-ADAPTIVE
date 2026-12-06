@@ -1,11 +1,11 @@
 ---
-status: draft
+status: approved
 ---
 # 계정 설정(크리에이터) UX 명세 — `/creator/settings`
 
 2026-12-06 사용자 지시 「계정 설정 화면의 배치를 다시 짠다」(설정·수정 화면 배치 규칙 20항을 따른다)로 처음 쓴다.
 이 화면은 그동안 creator-profile.md 의 「함께 바뀌는 곳」으로만 적혀 있었다. 지금 모습은 코드(커밋 e7032804 시점)를 읽고 적었다.
-사용자가 바뀐 화면(캡처 `docs/design/audits/account-settings-20261206/`)을 승인하면 `status: approved` 로 바꾼다.
+사용자가 바뀐 화면(캡처 `docs/design/audits/account-settings-20261206/`)을 승인하면 `status: approved` 로 바꾼다 — 2026-12-06 사용자 「좋다」(769·900 폭 새 배치를 본 뒤)로 승인.
 
 ## 페이지 브리프
 

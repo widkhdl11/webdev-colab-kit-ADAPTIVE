@@ -333,7 +333,6 @@ export function LookForm(p: LookFormProps) {
   const [animate, setAnimate] = useState(false);
   // 「되돌리기」마다 테마 색 칸을 새로 연다 — 칸 안의 고른 색·「옅게 맞추기」를 저장된 값에서 다시 시작한다
   const [themeKey, setThemeKey] = useState(0);
-  const line = useSaveLine();
 
   useDismiss(tagsOpen, "fd-tags", () => setTagsOpen(false), false);
 
@@ -342,6 +341,7 @@ export function LookForm(p: LookFormProps) {
   const tagsDirty = !sameIds(tagIds, saved.tagIds) || customTag.trim() !== saved.customTag.trim();
   const dirty = profileDirty || tagsDirty;
   const snapshot = JSON.stringify([name, theme, visible, [...tagIds].sort(), customTag.trim()]);
+  const line = useSaveLine(snapshot);
 
   const bgUrl = creatorBackgroundUrl(p.photoBase, bgPath);
   // 저장 줄의 오류 — 태그 까닭은 태그 칸이 열린 동안 칸 옆에만(두 번 읽히지 않게)
@@ -613,7 +613,7 @@ export function LookForm(p: LookFormProps) {
       </section>
 
       {/* 저장 줄 — 탭에 하나. 열린 태그 칸에서 고른 것은 닫힌 뒤에 뜬다(9-5의 4)) */}
-      <SaveBar id="lk" show={dirty && !tagsOpen} saving={line.saving} error={barError} saved={line.savedFor(snapshot)} onRevert={revert} onSave={() => void save()} />
+      <SaveBar id="lk" show={dirty && !tagsOpen} saving={line.saving} error={barError} saved={line.saved} onRevert={revert} onSave={() => void save()} />
     </>
   );
 }

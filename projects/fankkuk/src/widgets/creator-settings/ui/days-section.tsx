@@ -103,12 +103,12 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
   const [bOpen, setBOpen] = useHashOpen(["days"]);
   const [aOpen, setAOpen] = useHashOpen(["days"]);
   const [animate, setAnimate] = useState(false);
-  const bLine = useSaveLine();
-  const aLine = useSaveLine();
 
   const birthday: Birthday = bMonth !== null && bDay !== null ? { month: bMonth, day: bDay } : null;
   const bSnap = JSON.stringify([bMonth, bDay]);
   const aSnap = JSON.stringify(cleanAnniversaries(anniversaries));
+  const bLine = useSaveLine(bSnap);
+  const aLine = useSaveLine(aSnap);
   const b = useSaveBaseline(bSnap);
   const a = useSaveBaseline(aSnap);
 
@@ -212,7 +212,7 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
           {/* 비었을 때는 줄의 빈 칸 문장이 같은 사실을 이미 말한다 — 값이 있을 때만 칸 안에 둔다 */}
           {saved.birthday ? <p className={panel.hint}>{`크리에이터 페이지에 ${DDAY_WINDOW_DAYS}일 전부터 D-day 표시 · 월·일만 입력`}</p> : null}
         </FoldRow>
-        <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
+        <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.saved} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
         <FoldRow
           id="ann"
           name="기념일"
@@ -292,7 +292,7 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
             기념일 7일 전부터 팬이 ‘기념일 선물’ 표시를 선택할 수 있습니다.
           </p>
         </FoldRow>
-        <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.savedFor(aSnap)} onRevert={() => revert("anniversaries")} onSave={() => save("anniversaries")} />
+        <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.saved} onRevert={() => revert("anniversaries")} onSave={() => save("anniversaries")} />
       </div>
     </section>
   );

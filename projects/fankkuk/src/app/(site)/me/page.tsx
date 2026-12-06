@@ -23,7 +23,8 @@ export default async function Page() {
   return (
     <>
       <SiteHeader {...header} />
-      <MyShell width="list">
+      {/* 2026-12-06 재배치: 크리에이터 계정 설정과 같은 틀 — 입력·설정형 720 · 회색 바탕 + 흰 카드(전: 목록형 880 · 흰 바탕) */}
+      <MyShell width="form" backdrop="form">
         <MyInfoPanel account={account} />
       </MyShell>
       <SiteFooter />

@@ -106,8 +106,8 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
   const [intro, setIntro] = useState(p.intro);
   const [saved, setSaved] = useState({ name: p.name, intro: p.intro });
   const [photoPath, setPhotoPath] = useState(p.photoPath);
-  const line = useSaveLine();
   const snapshot = JSON.stringify([name, intro]);
+  const line = useSaveLine(snapshot);
   const { dirty, markSaved } = useSaveBaseline(snapshot);
 
   const toLogin = () => router.push(`/login?next=${encodeURIComponent(creatorProfileTabHref(tab))}`);
@@ -245,7 +245,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                         onChange={(e) => setIntro(clipChars(oneLine(e.currentTarget.value), INTRO_MAX))}
                       />
                     </div>
-                    <SaveBar id="pe" show={dirty} saving={line.saving} error={line.error} saved={line.savedFor(snapshot)} onRevert={revert} />
+                    <SaveBar id="pe" show={dirty} saving={line.saving} error={line.error} saved={line.saved} onRevert={revert} />
                   </form>
                 </div>
               </section>
