@@ -11,17 +11,6 @@
     ]
   },
   {
-    "file": "02-three-2plus1-1440.png",
-    "over": 0,
-    "minHit": 44,
-    "minWho": "인증",
-    "filled": [
-      "타일",
-      "타일",
-      "타일"
-    ]
-  },
-  {
     "file": "03-two-left-1440.png",
     "over": 0,
     "minHit": 44,
@@ -88,26 +77,6 @@
     "minWho": "다시 연결",
     "filled": [
       "타일 밖:탈퇴"
-    ]
-  },
-  {
-    "file": "11-dup-keep-both-1440.png",
-    "over": 0,
-    "minHit": 44,
-    "minWho": "연결",
-    "filled": [
-      "타일",
-      "타일"
-    ]
-  },
-  {
-    "file": "12-dup-hide-row-1440.png",
-    "over": 0,
-    "minHit": 44,
-    "minWho": "연결",
-    "filled": [
-      "타일",
-      "타일"
     ]
   },
   {
@@ -188,26 +157,6 @@
     "minWho": "다시 연결",
     "filled": [
       "타일 밖:탈퇴"
-    ]
-  },
-  {
-    "file": "11-dup-keep-both-390.png",
-    "over": 0,
-    "minHit": 44,
-    "minWho": "연결",
-    "filled": [
-      "타일",
-      "타일"
-    ]
-  },
-  {
-    "file": "12-dup-hide-row-390.png",
-    "over": 0,
-    "minHit": 44,
-    "minWho": "연결",
-    "filled": [
-      "타일",
-      "타일"
     ]
   },
   {

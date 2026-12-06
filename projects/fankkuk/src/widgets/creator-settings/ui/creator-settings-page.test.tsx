@@ -161,13 +161,25 @@ describe("구역 2 — 선물 받기 줄", () => {
     expect(host.querySelector("[aria-expanded='true']")).toBeNull();
   });
 
-  it("값이 없을 때: 연결 전 · 등록 전 · 없음, 조작은 연결 · 주소 등록", () => {
+  it("값이 없을 때: 연결 전 · 등록 전 · 없음 — 타일이 보이는 동안 줄에는 같은 버튼을 두지 않는다(2026-12-06 「추천대로」)", () => {
     render();
     expect(rowOf("카카오톡 인증 알림").textContent).toContain("연결 전");
-    expect(rowOf("카카오톡 인증 알림").querySelector("a")?.textContent).toBe("연결");
+    expect(rowOf("카카오톡 인증 알림").querySelector("a, button")).toBeNull();
     expect(rowOf("주소").textContent).toContain("등록 전");
-    expect(button(rowOf("주소"), "주소 등록")).toBeTruthy();
+    expect(rowOf("주소").querySelector("a, button")).toBeNull();
     expect(rowOf("차단한 팬").textContent).toContain("없음");
+    // 버튼은 위 타일에 하나씩
+    expect(host.querySelector("[data-todo='signature'] a")?.textContent).toBe("연결");
+    expect(button(host.querySelector<HTMLElement>("[data-todo='address']")!, "주소 등록")).toBeTruthy();
+  });
+
+  it("연결됐고 등록됐으면 타일 없이 줄에 「다시 연결」 · 「주소 변경」", () => {
+    render(done);
+    expect(host.querySelector("[data-todo]")).toBeNull();
+    const link = rowOf("카카오톡 인증 알림").querySelector("a");
+    expect(link?.textContent).toBe("다시 연결");
+    expect(link?.getAttribute("href")).toBe(CREATOR_SIGNATURE_LINK);
+    expect(button(rowOf("주소"), "주소 변경")).toBeTruthy();
   });
 
   it("줄의 조작은 모두 선 버튼이다", () => {

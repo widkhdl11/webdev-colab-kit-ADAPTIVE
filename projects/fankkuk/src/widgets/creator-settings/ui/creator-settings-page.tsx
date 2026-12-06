@@ -284,11 +284,14 @@ export function CreatorSettingsPage({
                   <span className={signatureLink.linked ? rows.val : `${rows.val} ${rows.empty}`}>
                     {signatureLink.linked ? `연결됨${signatureLink.linkedAt ? ` · ${formatDate(signatureLink.linkedAt)}` : ""}` : "연결 전"}
                   </span>
-                  <div className={rows.act}>
-                    <Link className="btn btn--line btn--sm" href={CREATOR_SIGNATURE_LINK} aria-label={signatureLink.linked ? "카카오톡 인증 알림 다시 연결" : "카카오톡 인증 알림 연결"}>
-                      {signatureLink.linked ? "다시 연결" : "연결"}
-                    </Link>
-                  </div>
+                  {/* 연결 전이면 버튼은 위 타일에만 — 같은 일을 하는 버튼을 한 화면에 두 번 두지 않는다(2026-12-06 사용자 「추천대로」, design-prompt 9-4·1-2) */}
+                  {signatureLink.linked ? (
+                    <div className={rows.act}>
+                      <Link className="btn btn--line btn--sm" href={CREATOR_SIGNATURE_LINK} aria-label="카카오톡 인증 알림 다시 연결">
+                        다시 연결
+                      </Link>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -298,11 +301,14 @@ export function CreatorSettingsPage({
                   <span className={addressRegistered ? rows.val : `${rows.val} ${rows.empty}`} data-address-on-file={addressRegistered ? "" : undefined}>
                     {addressRegistered ? addressOnFileText(addressOnFile) : "등록 전"}
                   </span>
-                  <div className={rows.act}>
-                    <button className="btn btn--line btn--sm" type="button" onClick={openAddressSheet}>
-                      {addressRegistered ? "주소 변경" : "주소 등록"}
-                    </button>
-                  </div>
+                  {/* 등록 전이면 버튼은 위 타일에만(위 카카오톡 줄과 같은 까닭) */}
+                  {addressRegistered ? (
+                    <div className={rows.act}>
+                      <button className="btn btn--line btn--sm" type="button" onClick={openAddressSheet}>
+                        주소 변경
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
                 <p className={`okmsg ${rows.after}`} role="status">
                   {addressMsg ?? ""}
