@@ -16,33 +16,35 @@
 /* ---------- 프로필 카드(2026-12-06 재배치): 배경 아래쪽에 걸친 흰 카드 하나. 윗줄 프로필 | 버튼 세로 묶음 + 요금 줄, 구분선 아래 진행 중인 선물함(카드 전체 폭) ----------
    가장자리 = 1px --divider 하나(design-prompt 16-3의 4: 위쪽은 배경 위라 바탕 차이가 통하지만 아래쪽은 흰 화면 위 흰 카드 — 위아래 모두에 통하는 수단 하나).
    그림자 없음(design-rules 50절 「프로필 머리는 카드로 남기되 그림자는 뺀다」 · 16-2의 5). 배경 위로 64(--row) 걸친다 */
-.head { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "id act" "boxes boxes"; column-gap: var(--space-8); row-gap: var(--inner); align-items: start; margin-top: calc(-1 * var(--row)); padding: var(--inner); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--white); }
+/* 2026-12-06 비율 재조정(사용자 「프사 크기도 큰 거 같고, 텍스트 비율도 안 맞는 거 같다. 버튼 길이도 너무 긴 거 같다」): 이름은 보조 구역 단계 24(휴대폰 20), 소개는 본문 16(design-prompt 3-2),
+   사진 184 → 128 은 카드 위로 40 만 걸친다, 버튼 칸은 폭 288 고정(진행 중인 선물함 줄과 같은 값). 전: 이름 32 · 소개 20 · 사진 184(절반 걸침) · 버튼 칸 = 카드의 1/3 */
+.head { --name-fs: var(--fs-page); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 288px; grid-template-areas: "id act" "boxes boxes"; column-gap: var(--space-8); row-gap: var(--inner); align-items: start; margin-top: calc(-1 * var(--row)); padding: var(--inner); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--white); }
 .head:not(:has(.boxes)) { grid-template-areas: "id act"; } /* 선물함이 없으면 빈 아랫줄과 줄 사이 간격을 남기지 않는다 */
 /* 사진 칸 = 사진 184. 카드 안쪽 여백(32)이 왼쪽 여백을 맡는다 */
-.id { grid-area: id; display: grid; grid-template-columns: 184px minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
+.id { grid-area: id; display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
 /* 사진 겉지름 184 · 흰 테두리 6 · 테마 색 안쪽 선 3 · 카드 윗변 위로 반(92) 걸침 — 카드 안쪽 여백만큼 더 올린다 */
-.photo:global(.face) { position: relative; box-sizing: border-box; width: 184px; height: 184px; margin: calc(-92px - var(--inner)) 0 0; border: 6px solid var(--white); font-size: var(--fs-title); font-weight: var(--fw-title); font-family: var(--font-round); object-fit: cover; }
+.photo:global(.face) { position: relative; box-sizing: border-box; width: 128px; height: 128px; margin: calc(-1 * var(--space-10) - var(--inner)) 0 0; border: 6px solid var(--white); font-size: var(--fs-title); font-weight: var(--fw-title); font-family: var(--font-round); object-fit: cover; }
 .ringed .photo:global(.face) { outline: 3px solid var(--personal); outline-offset: -9px; }
 /* 글 묶음 최소 높이 = 위 여백 + 이름 줄 + 팬 수 줄 + 태그 줄 + 소개 2줄(2026-12-06 사용자 「메인 카드가 기본 높이가 보장이 안돼 있네. 내용이 없으면 되게 이상해진다」).
    팬 수·태그·소개가 없어도 카드가 납작한 띠가 되지 않고, 소개 2줄까지는 크리에이터마다 카드 높이가 같다. 빈 높이는 글 아래에 남는다.
-   값은 아래 줄들의 글자 크기·줄 높이·간격 토큰으로만 계산한다 — 휴대폰은 --fs-title 이 24 로 바뀌어 저절로 맞는다 */
+   값은 아래 줄들의 글자 크기·줄 높이·간격 토큰으로만 계산한다 — 이름 줄은 이름 글자 줄 높이와 채널 바로가기(누르는 칸 44) 중 큰 쪽. 휴대폰은 --name-fs 가 20 으로 바뀌어 저절로 맞는다 */
 .idText {
   min-width: 0;
-  min-height: calc(var(--space-4) + 1.35 * var(--fs-title) + var(--space-1) + 1.6 * var(--fs-small) + var(--space-3) + var(--tag-h) + var(--space-4) + 2 * 1.6 * var(--fs-card));
+  min-height: calc(var(--space-4) + max(1.35 * var(--name-fs), var(--hit)) + var(--space-1) + 1.6 * var(--fs-small) + var(--space-3) + var(--tag-h) + var(--space-4) + 2 * 1.6 * var(--fs-body));
   padding-top: var(--space-4);
 }
 .nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 /* 이름 옆 인증 표시 — 찾기 카드·추천 카드와 같은 원(20)에 체크(14) */
 .verifiedMark { flex: none; width: 20px; height: 20px; }
 .verifiedMark svg { width: 14px; height: 14px; }
-.name { min-width: 0; font-size: var(--fs-title); line-height: 1.35; overflow-wrap: anywhere; }
+.name { min-width: 0; font-size: var(--name-fs); line-height: 1.35; overflow-wrap: anywhere; }
 .channel { margin: 0; }
 /* 팬 수·기념일: 이름 바로 아래 14/600 보조 글자 + 16 아이콘 */
 .metaLine { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.6; }
 .metaLine svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .countdown { display: inline-flex; align-items: center; margin-left: var(--space-1); padding: 0 var(--space-2); border-radius: var(--r-icon); background: var(--gray-100); color: var(--ink); white-space: nowrap; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.intro { margin-top: var(--space-4); font-size: var(--fs-card); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+.intro { margin-top: var(--space-4); color: var(--sub); font-size: var(--fs-body); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 .symbol { display: block; width: 56px; height: 56px; margin-top: var(--space-4); border-radius: var(--r-btn); object-fit: cover; }
 /* 감사 문장은 소개·팬마크와 한 묶음(8), 소개가 없으면 태그 줄과 다른 묶음(16) — 2026-12-02 사용자 「상단이 따닥따닥」: 소개가 빈 크리에이터에서 태그 줄에 4 로 붙어 있었다(design-prompt 2-1·2-2) */
 /* 소개·팬마크·감사 문장 묶음. 묶음 위 16, 묶음 안 첫 줄은 위 간격 없음 — PC 배치는 묶기 전과 같다 */
@@ -106,6 +108,8 @@
 .sendInfo > div { display: flex; gap: var(--space-1); }
 .sendInfo > div + div::before { content: "·"; margin-right: var(--space-2); }
 .sendInfo dd { margin: 0; color: var(--ink); font-weight: var(--fw-btn); }
+/* 두 칸 배치의 버튼 칸(288)에는 한 줄이 들어가지 않는다 — 꺾인 줄 앞에 「·」가 매달리지 않게 처음부터 두 줄로 쌓는다(2026-12-06). 한 열(879 이하)은 한 줄 그대로 */
+@container (min-width: 880px) { .sendInfo { flex-direction: column; align-items: center; } .sendInfo > div + div::before { content: none; } }
 /* 받기 어려운 선물 — 누르는 것이 아니라 상자 없이 얇은 구분선 아래 글 묶음(16-1의 1 · 16-2의 3). 2026-12-06 ui 리뷰: 하늘 면이면 바로 아래 누르는 선물함 줄과 같은 모양이 된다 */
 .alert { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--divider); }
 .alert h2 { font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-btn); letter-spacing: 0; line-height: 1.6; }
@@ -206,7 +210,7 @@
   .boxes { padding-top: var(--space-6); }
   .head:not(:has(.boxes)) { grid-template-areas: "id" "act"; }
   /* 한 열이면 버튼 칸을 글 묶음 왼쪽 선에서 시작한다 — 버튼은 칸 폭, 요금 줄은 버튼 아래 가운데(넓은 칸과 같다) */
-  .actions { padding-left: calc(184px + var(--space-6)); } /* 글 묶음(이름 줄) 왼쪽 선에 맞춘다(2-20) — 사진 184 + 칸 사이 24 = 208 */
+  .actions { padding-left: calc(128px + var(--space-6)); } /* 글 묶음(이름 줄) 왼쪽 선에 맞춘다(2-20) — 사진 128 + 칸 사이 24 = 152 */
   .actions { padding-top: 0; }
   .detail, .dbody { margin-top: var(--space-6); }
   .similar { margin-top: var(--space-12); }
@@ -214,12 +218,12 @@
 }
 @container (max-width: 719px) {
   .id { grid-template-columns: minmax(0, 1fr); }
-  /* 휴대폰: 카드는 배경 위로 32, 안쪽 여백 16. 사진 128 은 카드 윗변 위로 반(64) 걸친다 */
-  .head { --inner: var(--space-4); margin-top: calc(-1 * var(--space-8)); }
-  .photo:global(.face) { width: 128px; height: 128px; margin: calc(-64px - var(--inner)) 0 0; }
+  /* 휴대폰: 카드는 배경 위로 32, 안쪽 여백 16. 사진 96 은 카드 윗변 위로 32 걸친다. 이름은 휴대폰 보조 구역 단계 20(design-prompt 3-2) */
+  .head { --inner: var(--space-4); --name-fs: var(--fs-card); margin-top: calc(-1 * var(--space-8)); }
+  .photo:global(.face) { width: 96px; height: 96px; margin: calc(-1 * var(--space-8) - var(--inner)) 0 0; font-size: var(--fs-page); }
   /* 휴대폰: 소개 묶음을 「소개 2줄」 높이로 확보한다(2026-12-02 사용자 「C로가자」, 시안 mockups/creator-intro-height-20261202/ C — 2026-12-04 감사 문장을 빼며 그 한 줄 몫을 덜었다).
      소개가 짧거나 없으면 남는 높이가 묶음 아래(버튼 위)로 간다 — 크리에이터마다 버튼 자리가 같다 */
-  .about { min-height: calc(2 * 1.6 * var(--fs-card)); }
+  .about { min-height: calc(2 * 1.6 * var(--fs-body)); }
   .ringed .photo:global(.face) { outline-offset: -8px; }
   .actions { padding-left: 0; }
   .flow { grid-template-columns: minmax(0, 1fr); }
