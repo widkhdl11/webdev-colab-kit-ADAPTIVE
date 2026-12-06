@@ -1,21 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { BOX_CAPACITY_MAX, BOX_DESCRIPTION_MAX, BOX_NAME_MAX } from "@/entities/revgift-box/model/box-rules";
 import { charCount } from "@/shared/lib/validation/char-count";
-import { HIDDEN_CHAR, LINE_BREAK } from "@/shared/lib/validation/hidden-char";
 import { ConfirmDialog, StepDialog } from "@/shared/ui/step-dialog";
 import { sendCreateBox } from "../api/box-requests";
+import {
+  BOX_CAPACITY_QUICK,
+  capacityDigits,
+  clampCapacity,
+  firstErrorField,
+  isCapacityInRange,
+  parseCapacity,
+  stepCapacity,
+  validateBoxCreateInput,
+  type BoxCreateErrors,
+  type BoxCreateField,
+} from "../model/box-create-input";
 import s from "./box-manage.module.css";
 
-// 선물함 만들기 모달 (revgift-box INV-GB3 · UX 명세 creator-revgifts-new 「만들기 모달 — 상태표」 · design-rules 43절).
-// 1/3 이름(+ 간단한 설명, 선택) → 2/3 받을 인원(1~100) → 3/3 공개 범위(공개 미리 선택) → 만들었습니다. 값 검사는 「다음」을 누를 때 그 칸 아래 한 줄.
+// 선물함 만들기 모달 (revgift-box INV-GB3 · UX 명세 creator-revgifts-new 「만들기 모달 — 상태표」 · design-prompt 17절).
+// 한 화면 폼(2026-12-06 단계 셋에서 합침 — 입력 넷, 17-2 의 나눌 조건 없음): 요약 줄 → 이름 → 간단한 설명(선택) → 받을 인원 → 공개 범위 → 「선물함 만들기」.
+// 오류 판정은 제출할 때, 안내는 그 칸 아래, 초점은 첫 오류 칸으로(17-3 4)). 입력하는 동안에는 글자 수와 요약 줄만 바뀐다.
 // 입력이 있는데 닫기·Esc·바깥을 누르면 「입력한 내용을 지울까요?」. 만든 뒤 신청 관리로 갈지는 크리에이터가 고른다(바로 이동하지 않는다).
-
-type Step = 1 | 2 | 3 | "done";
-const STEP_NAME = { 1: "이름", 2: "받을 인원", 3: "공개 범위" } as const;
-const STEP_NEXT = { 1: "다음: 받을 인원", 2: "다음: 공개 범위", 3: "다음: 신청 링크 받기" } as const;
 
 export function BoxCreateDialog({
   open,
@@ -33,34 +41,29 @@ export function BoxCreateDialog({
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(1);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [descError, setDescError] = useState<string | null>(null);
   const [capacity, setCapacity] = useState("");
   const [isPublic, setIsPublic] = useState(true);
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<BoxCreateErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [copyMsg, setCopyMsg] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const descRef = useRef<HTMLInputElement>(null);
-
-  // 단계가 바뀌면 그 단계의 입력 칸으로 초점을 옮긴다(누른 「다음」이 사라지는 자리)
-  useEffect(() => {
-    if (open && (step === 1 || step === 2)) inputRef.current?.focus();
-  }, [open, step]);
+  const capRef = useRef<HTMLInputElement>(null);
+  const saveErrRef = useRef<HTMLParagraphElement>(null);
+  const sendingRef = useRef(false);
+  const fieldRef: Record<BoxCreateField, RefObject<HTMLInputElement | null>> = { name: nameRef, description: descRef, capacity: capRef };
 
   const reset = () => {
-    setStep(1);
     setName("");
     setDescription("");
-    setDescError(null);
     setCapacity("");
     setIsPublic(true);
-    setFieldError(null);
+    setErrors({});
     setSaveError(null);
     setDiscard(false);
     setCreatedId(null);
@@ -72,53 +75,38 @@ export function BoxCreateDialog({
   };
   const requestClose = () => {
     if (busy) return;
-    if (step !== "done" && (name.trim() !== "" || description.trim() !== "" || capacity.trim() !== "")) setDiscard(true);
+    // 공개 범위를 바꾼 것도 입력이다(기본값 공개)
+    if (createdId === null && (name.trim() !== "" || description.trim() !== "" || capacity.trim() !== "" || !isPublic)) setDiscard(true);
     else close();
   };
 
-  const next = (e?: FormEvent) => {
-    e?.preventDefault();
-    if (step === 1) {
-      if (!name.trim()) {
-        setFieldError("선물함 이름을 입력해 주세요.");
-        inputRef.current?.focus();
-        return;
-      }
-      setFieldError(null);
-      // 간단한 설명 — 한 줄 100자, 줄바꿈·보이지 않는 글자 없음. 금칙어 등 필터는 서버(DB)가 팬덤 이름과 같은 기준으로 본다
-      const d = description.trim();
-      if (charCount(d) > BOX_DESCRIPTION_MAX || HIDDEN_CHAR.test(d) || LINE_BREAK.test(d)) {
-        setDescError(`간단한 설명은 한 줄로 ${BOX_DESCRIPTION_MAX}자까지 입력할 수 있습니다.`);
-        descRef.current?.focus();
-        return;
-      }
-      setDescError(null);
-      setStep(2);
-      return;
-    }
-    if (step === 2) {
-      const n = Number(capacity);
-      if (!Number.isInteger(n) || n < 1 || n > BOX_CAPACITY_MAX) {
-        setFieldError(`받을 인원을 1~${BOX_CAPACITY_MAX}명으로 입력해 주세요.`);
-        inputRef.current?.focus();
-        return;
-      }
-      setFieldError(null);
-      setStep(3);
-      return;
-    }
-    if (step === 3) void create();
+  // 칸 하나를 고치면 그 칸의 안내만 지운다 — 다른 칸의 안내는 다시 제출할 때까지 남는다
+  const clearError = (f: BoxCreateField) => setErrors((e) => (e[f] ? { ...e, [f]: undefined } : e));
+  const setCap = (v: string) => {
+    setCapacity(v);
+    clearError("capacity");
   };
 
-  const create = async () => {
-    if (busy) return;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    // 같은 틈에 두 번 눌러도 한 번만 보낸다 — 상태(busy)는 다음 그리기 전까지 옛 값이라 ref 로 막는다
+    if (sendingRef.current) return;
+    setSaveError(null); // 다시 누르면 옛 저장 실패 문구는 지운다 — 칸 안내와 섞이지 않게
+    const checked = validateBoxCreateInput({ name, description, capacity });
+    if (!checked.ok) {
+      setErrors(checked.errors);
+      const first = firstErrorField(checked.errors);
+      if (first) fieldRef[first].current?.focus();
+      return;
+    }
+    setErrors({});
+    sendingRef.current = true;
     setBusy(true);
-    setSaveError(null);
-    const o = await sendCreateBox({ name: name.trim(), description: description.trim() || null, capacity: Number(capacity), isPublic });
+    const o = await sendCreateBox({ ...checked.payload, isPublic });
+    sendingRef.current = false;
     setBusy(false);
     if (o.kind === "ok") {
       setCreatedId(o.data);
-      setStep("done");
       onCreated(o.data);
       return;
     }
@@ -127,13 +115,16 @@ export function BoxCreateDialog({
       return;
     }
     setSaveError(o.kind === "refused" ? o.message : "선물함을 만들지 못했습니다. 입력한 내용은 그대로 있습니다.");
+    // 휴대폰에서는 본문이 넘어가 있을 수 있다 — 버튼 바로 위 안내가 보이게
+    requestAnimationFrame(() => saveErrRef.current?.scrollIntoView?.({ block: "nearest" }));
   };
 
   const link = createdId ? linkFor(createdId) : null;
+  const capNumber = parseCapacity(capacity);
 
-  const errorLine = (id: string, text: string | null) =>
+  const errorLine = (id: string, text: string | undefined) =>
     text ? (
-      <p className={s.ferr} id={id} role="alert">
+      <p className={s.ferr} id={id}>
         <ErrorIcon />
         <span>{text}</span>
       </p>
@@ -141,7 +132,7 @@ export function BoxCreateDialog({
 
   let body: ReactNode;
   let footer: ReactNode;
-  if (step === "done") {
+  if (createdId !== null) {
     body = (
       <>
         <div className={s.made}>
@@ -188,163 +179,152 @@ export function BoxCreateDialog({
       </button>
     );
   } else {
+    const nameShown = name.trim();
+    const meta = [isCapacityInRange(capNumber) ? `${capNumber}명` : null, isPublic ? "공개" : "비공개"]
+      .filter(Boolean)
+      .join(" · ");
     body = (
-      <form id="bc-form" className={s.stepForm} onSubmit={next} noValidate>
-        {step === 1 ? (
-          <div className="field">
-            <div className={s.fieldHead}>
-              <label htmlFor="bc-name">선물함 이름</label>
-              <CharCount id="bc-name-count" value={name} max={BOX_NAME_MAX} />
-            </div>
-            <div className={fieldError ? `${s.ulField} ${s.ulErr}` : s.ulField}>
-              <span className={s.ulMirror} aria-hidden="true">
-                {name}
-              </span>
-              <input
-                ref={inputRef}
-                id="bc-name"
-                className={s.ulInput}
-                type="text"
-                autoComplete="off"
-                maxLength={BOX_NAME_MAX}
-                value={name}
-                aria-invalid={fieldError ? true : undefined}
-                aria-describedby={fieldError ? "bc-err bc-name-count" : "bc-name-count"}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setFieldError(null);
-                }}
-              />
-            </div>
-            {errorLine("bc-err", fieldError)}
+      <form id="bc-form" className={s.createForm} onSubmit={submit} noValidate>
+        {/* 만들어질 선물함 요약 — 입력에 따라 바로 바뀐다(17-3 2)). 옅은 채움 하나, 테두리 없음(16-2 2)·16-4).
+            이름 전에는 흐린 「새 선물함」 — 아래 칸 이름(「선물함 이름」)과 글자가 달라 입력된 값으로 읽히지 않고, 줄 높이가 그대로다(2026-12-06 사용자 「추천대로」 안 1).
+            낭독기에는 칸을 지날 때 같은 값을 이미 들으므로 숨긴다 */}
+        <div className={s.preview} aria-hidden="true">
+          <span className={s.previewIco}>
+            <GiftIcon />
+          </span>
+          <span className={s.previewText}>
+            <span className={nameShown ? s.previewName : `${s.previewName} ${s.previewEmpty}`}>{nameShown || "새 선물함"}</span>
+            <span className={s.previewMeta}>{meta}</span>
+          </span>
+        </div>
+
+        <div>
+          <div className={s.fieldHead}>
+            <label htmlFor="bc-name">선물함 이름</label>
+            <CharCount id="bc-name-count" value={name} max={BOX_NAME_MAX} />
           </div>
-        ) : null}
-        {step === 1 ? (
-          <div className="field">
-            <div className={s.fieldHead}>
-              <label htmlFor="bc-desc">간단한 설명 (선택)</label>
-              <CharCount id="bc-desc-count" value={description} max={BOX_DESCRIPTION_MAX} />
-            </div>
-            <div className={descError ? `${s.ulField} ${s.ulErr}` : s.ulField}>
-              <span className={s.ulMirror} aria-hidden="true">
-                {description}
-              </span>
-              <input
-                ref={descRef}
-                id="bc-desc"
-                className={s.ulInput}
-                type="text"
-                autoComplete="off"
-                maxLength={BOX_DESCRIPTION_MAX}
-                value={description}
-                aria-invalid={descError ? true : undefined}
-                aria-describedby={descError ? "bc-desc-err bc-desc-count" : "bc-desc-count"}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  setDescError(null);
-                }}
-              />
-            </div>
-            {errorLine("bc-desc-err", descError)}
+          <input
+            ref={nameRef}
+            id="bc-name"
+            className={errors.name ? `input ${s.inputErr}` : "input"}
+            type="text"
+            autoComplete="off"
+            maxLength={BOX_NAME_MAX}
+            value={name}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? "bc-name-err bc-name-count" : "bc-name-count"}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearError("name");
+            }}
+          />
+          {errorLine("bc-name-err", errors.name)}
+        </div>
+
+        <div>
+          <div className={s.fieldHead}>
+            <label htmlFor="bc-desc">
+              간단한 설명 <span className={s.optional}>(선택)</span>
+            </label>
+            <CharCount id="bc-desc-count" value={description} max={BOX_DESCRIPTION_MAX} />
           </div>
-        ) : step === 2 ? (
-          <div className="field">
-            <label htmlFor="bc-count">받을 인원</label>
-            {/* 칸 전체가 이 입력칸의 라벨이다 — 입력칸이 글자 폭만큼만 넓어 빈 곳을 눌러도 입력이 시작되게. 안의 글자는 모두 aria-hidden 이라 이름은 위 「받을 인원」 그대로 */}
-            <label htmlFor="bc-count" className={fieldError ? `${s.ulField} ${s.ulErr}` : s.ulField}>
-              <span className={s.ulSizer}>
-                <span aria-hidden="true">{capacity}</span>
-                <input
-                  ref={inputRef}
-                  id="bc-count"
-                  className={s.ulInput}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={BOX_CAPACITY_MAX}
-                  step={1}
-                  value={capacity}
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={fieldError ? "bc-err bc-count-hint" : "bc-count-hint"}
-                  onChange={(e) => {
-                    setCapacity(e.target.value);
-                    setFieldError(null);
-                  }}
-                />
-              </span>
-              <span className={s.ulUnit} aria-hidden="true">
+          <input
+            ref={descRef}
+            id="bc-desc"
+            className={errors.description ? `input ${s.inputErr}` : "input"}
+            type="text"
+            autoComplete="off"
+            maxLength={BOX_DESCRIPTION_MAX}
+            value={description}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby={errors.description ? "bc-desc-err bc-desc-count" : "bc-desc-count"}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              clearError("description");
+            }}
+          />
+          {errorLine("bc-desc-err", errors.description)}
+        </div>
+
+        <div>
+          <div className={s.fieldHead}>
+            <label htmlFor="bc-count">
+              받을 인원<span className={s.range}>{`1~${BOX_CAPACITY_MAX}명`}</span>
+            </label>
+          </div>
+          {/* 숫자 칸(− / +)과 빠른 선택 칩이 한 줄 — 안 들어가면 칩이 아래 줄로(17-5 2)) */}
+          <div className={s.capRow}>
+            <div className={errors.capacity ? `${s.stepper} ${s.stepperErr}` : s.stepper}>
+              <button type="button" className={s.stepBtn} aria-label="1명 줄이기" onClick={() => setCap(stepCapacity(capacity, -1))}>
+                <MinusIcon />
+              </button>
+              <input
+                ref={capRef}
+                id="bc-count"
+                className={s.stepInput}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={capacity}
+                aria-invalid={errors.capacity ? true : undefined}
+                aria-describedby={errors.capacity ? "bc-count-err" : undefined}
+                onChange={(e) => setCap(capacityDigits(e.target.value))}
+                onBlur={() => setCapacity((v) => clampCapacity(v))}
+              />
+              <span className={s.stepUnit} aria-hidden="true">
                 명
               </span>
-            </label>
-            <p className="hint" id="bc-count-hint">{`1~${BOX_CAPACITY_MAX}명`}</p>
-            {errorLine("bc-err", fieldError)}
+              <button type="button" className={s.stepBtn} aria-label="1명 늘리기" onClick={() => setCap(stepCapacity(capacity, 1))}>
+                <PlusIcon />
+              </button>
+            </div>
+            <div className={s.quick} role="group" aria-label="받을 인원 빠른 선택">
+              {BOX_CAPACITY_QUICK.map((n) => (
+                <button key={n} type="button" className="chip" aria-pressed={capNumber === n} onClick={() => setCap(String(n))}>
+                  {capNumber === n ? <CheckIcon /> : null}
+                  {`${n}명`}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : (
-          <>
-            {/* 만들 선물함을 먼저 보고 공개 범위를 고르게 — 요약이 위(2026-11-11 사용자 「만들어진 선물함을 보고 선택하는게 더 자연스러워」) */}
-            <dl className={s.sum}>
-              <div>
-                <dt>선물함 이름</dt>
-                <dd>{name.trim()}</dd>
-              </div>
-              {description.trim() ? (
-                <div>
-                  <dt>간단한 설명</dt>
-                  <dd>{description.trim()}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>받을 인원</dt>
-                <dd>{`${Number(capacity)}명`}</dd>
-              </div>
-            </dl>
-            <fieldset className={s.scope} disabled={busy}>
-              <legend>공개 범위</legend>
-              <label className={s.scopeOpt}>
-                <input type="radio" name="bc-scope" checked={isPublic} onChange={() => setIsPublic(true)} />
-                <span>
-                  <b>공개</b>
-                  <small>내 크리에이터 페이지에서 신청</small>
-                </span>
-              </label>
-              <label className={s.scopeOpt}>
-                <input type="radio" name="bc-scope" checked={!isPublic} onChange={() => setIsPublic(false)} />
-                <span>
-                  <b>비공개</b>
-                  <small>신청 링크로만 신청</small>
-                </span>
-              </label>
-            </fieldset>
-            {saveError ? (
-              <p className={`${s.ferr} ${s.ferrBox}`} role="alert">
-                <ErrorIcon />
-                <span>{saveError}</span>
-              </p>
-            ) : null}
-          </>
-        )}
+          {errorLine("bc-count-err", errors.capacity)}
+        </div>
+
+        {/* 공개 범위 — 고르는 카드 둘, 카드마다 고르면 어떻게 되는지 한 줄(17-5 3)). 고른 카드는 하늘 면 + 진한 테두리 + 채운 점(16-3 5)) */}
+        <fieldset className={s.scope}>
+          <legend>공개 범위</legend>
+          <div className={s.scopeGrid}>
+            <label className={s.scopeOpt}>
+              <input type="radio" name="bc-scope" checked={isPublic} onChange={() => setIsPublic(true)} />
+              <span>
+                <b>공개</b>
+                <small>내 팬꾹에 보이고, 팬이 거기서 신청합니다.</small>
+              </span>
+            </label>
+            <label className={s.scopeOpt}>
+              <input type="radio" name="bc-scope" checked={!isPublic} onChange={() => setIsPublic(false)} />
+              <span>
+                <b>비공개</b>
+                <small>내 팬꾹에 보이지 않고, 신청 링크로만 신청합니다.</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        {/* 저장 실패 — 서버는 어느 칸 때문인지 알려 주지 않으므로 칸 아래가 아니라 주 버튼 바로 위(2026-12-06 사용자 「추천대로」) */}
+        {saveError ? (
+          <p ref={saveErrRef} className={`${s.ferr} ${s.ferrBox}`} role="alert">
+            <ErrorIcon />
+            <span>{saveError}</span>
+          </p>
+        ) : null}
       </form>
     );
+    // 주 버튼 하나, 폭 전체, 비활성으로 두지 않는다(17-3 3)·5)). 보내는 중에만 aria-disabled
     footer = (
-      <>
-        {step !== 1 ? (
-          <button
-            className="btn btn--line"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setFieldError(null);
-              setSaveError(null);
-              setStep(step === 3 ? 2 : 1);
-            }}
-          >
-            이전
-          </button>
-        ) : null}
-        <button className="btn" type="submit" form="bc-form" aria-busy={busy || undefined} aria-disabled={busy || undefined}>
-          {step === 3 ? (busy ? "만드는 중…" : saveError ? "다시 만들기" : "선물함 만들기") : "다음"}
-        </button>
-      </>
+      <button className={`btn ${s.submitFull}`} type="submit" form="bc-form" aria-busy={busy || undefined} aria-disabled={busy || undefined}>
+        {busy ? "만드는 중…" : saveError ? "다시 만들기" : "선물함 만들기"}
+      </button>
     );
   }
 
@@ -353,7 +333,7 @@ export function BoxCreateDialog({
       <StepDialog
         open={open}
         title={
-          step === "done" ? (
+          createdId !== null ? (
             <span className={s.doneTitle}>
               <DoneIcon />
               <span>선물함을 만들었습니다</span>
@@ -362,8 +342,8 @@ export function BoxCreateDialog({
             "선물함 만들기"
           )
         }
-        progress={step === "done" ? undefined : { step, total: 3, name: STEP_NAME[step], next: STEP_NEXT[step], label: "선물함 만들기 진행" }}
         footer={footer}
+        footerAlign="end"
         busy={busy}
         onRequestClose={requestClose}
         returnFocusRef={returnFocusRef}
@@ -416,6 +396,39 @@ function DoneIcon() {
     <svg data-icon="line" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       <circle data-duo="" cx="12" cy="12" r="9" />
       <path d="m8 12.5 2.8 2.8L16 10" />
+    </svg>
+  );
+}
+
+function GiftIcon() {
+  return (
+    <svg data-icon="line" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <rect x="3.5" y="8" width="17" height="4" rx="1" />
+      <path d="M5 12v7.5h14V12M12 8v11.5M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z" />
+    </svg>
+  );
+}
+
+function MinusIcon() {
+  return (
+    <svg data-icon="line" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg data-icon="line" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M5 12h14M12 5v14" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg data-icon="line" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
   );
 }

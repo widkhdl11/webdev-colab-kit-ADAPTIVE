@@ -48,54 +48,61 @@
 .cardPick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .cardPick select { min-width: 160px; max-width: 100%; min-height: var(--field-h); }
 
-/* ── 만들기 모달 단계 칸 (design-rules 43절 · 시안 .field·.suffix·.scope·.opt·.sum·.made·.linkbox) ── */
-.stepForm { display: grid; gap: var(--space-6); }
+/* ── 만들기 모달 한 화면 폼 (design-prompt 16·17절 · 2026-12-06 단계 셋에서 합침 · 시안 mockups/box-create-one-screen-20261206) ── */
+.createForm { display: grid; gap: var(--space-6); }
+/* 요약 줄 — 옅은 하늘 채움 하나, 테두리 없음(16-2 2)·16-4). 이름 전에는 흐린 「새 선물함」 */
+.preview { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-4); border-radius: var(--r-card); background: var(--surface-brand); }
+.previewIco { display: grid; place-items: center; flex: none; width: 40px; height: 40px; /* 그림 상자 — 누르는 칸이 아니라 --btn-h 와 따로 둔다 */ border-radius: var(--r-btn); background: var(--white); color: var(--ink); }
+.previewText { display: grid; gap: 2px; min-width: 0; }
+.previewName { overflow: hidden; font-weight: var(--fw-bold); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; } /* 이름 14자는 PC·390 모두 한 줄에 들어간다 — 말줄임은 대비용 */
+.previewEmpty { color: var(--faint); font-weight: var(--fw-btn); }
+.previewMeta { color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
 /* 라벨 줄 — 라벨 왼쪽 · 글자 수 오른쪽(선물 보내기 .field-head · .char-count 와 같은 모양). 한도에 닿으면 글자 수를 진하게 */
 .fieldHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-2); }
-.fieldHead label { min-width: 0; margin-bottom: 0; font-weight: var(--fw-bold); } /* 공용 .field > label 이 한 겹 안이라 닿지 않는다 — 굵기만 같게 */
+.fieldHead label { min-width: 0; margin-bottom: 0; font-weight: var(--fw-bold); }
+.optional { color: var(--sub); font-weight: 400; }
+.range { margin-left: var(--space-2); color: var(--sub); font-size: var(--fs-small); font-weight: 400; } /* 범위는 이름 옆(17-5 2)) */
 .charCount { font-size: var(--fs-small); color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .charCount[data-full] { color: var(--ink); font-weight: var(--fw-bold); }
-/* 만들기 모달 입력칸 — 테두리 없는 회색 칸 + 입력한 글자 폭만큼만 밑줄(시안 box-name-input-20261110, 2026-11-11 사용자 「적용해줘」).
-   밑줄은 입력값을 그대로 담은 보이지 않는 복사본(.ulMirror)의 아래 선이다 — field-sizing 은 일부 브라우저가 몰라 쓰지 않는다.
-   초점 표시는 하늘색 커서와 밑줄이 맡는다(칸 바깥 고리를 두면 결국 테두리로 보인다). 회색 면은 흰 모달과 3:1 이 안 돼
-   라벨·커서·밑줄로 입력칸임을 보인다(시안 기록에 적은 벗어남). 값은 토큰만. */
-.ulField { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 var(--space-4); border-radius: var(--r-btn); background: var(--gray-100); transition: background 0.15s; }
-.ulField:hover { background: var(--gray-200); }
-.ulErr, .ulErr:hover { background: var(--danger-soft); }
-.ulInput { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; height: 56px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-card); font-weight: var(--fw-bold); caret-color: var(--field-focus); }
-.ulInput:focus { outline: 2px solid transparent; }
-.ulInput::-webkit-inner-spin-button, .ulInput::-webkit-outer-spin-button { margin: 0; appearance: none; }
-.ulInput[type="number"] { appearance: textfield; }
-/* 이름 칸: 칸 폭 전체를 누를 수 있고, 복사본은 왼쪽 안쪽에 겹쳐 놓는다. 긴 이름이면 칸 안쪽 폭에서 멈춘다 */
-.ulMirror { position: absolute; left: var(--space-4); top: 50%; max-width: calc(100% - var(--space-8)); padding-bottom: 2px; border-bottom: 2px solid var(--field-focus); transform: translateY(calc(-50% + 2px)); overflow: hidden; color: transparent; font-size: var(--fs-card); font-weight: var(--fw-bold); white-space: pre; pointer-events: none; }
-.ulMirror:empty { display: none; }
-.ulErr .ulMirror, .ulErr .ulSizer > span { border-bottom-color: var(--danger-line); }
-/* 숫자 칸: 복사본과 입력칸이 같은 격자 칸에 겹쳐, 입력칸 폭 = 글자 폭 → 「명」이 숫자 바로 뒤에 붙는다 */
-.ulSizer { display: inline-grid; min-width: 2ch; }
-.ulSizer > span, .ulSizer > .ulInput { grid-area: 1 / 1; }
-.ulSizer > span { align-self: center; justify-self: start; padding-bottom: 2px; border-bottom: 2px solid var(--field-focus); color: transparent; font-size: var(--fs-card); font-weight: var(--fw-bold); white-space: pre; pointer-events: none; }
-.ulSizer > span:empty { border-bottom-color: transparent; }
-/* 입력칸의 기본 폭(브라우저가 정하는 약 20글자)이 칸 폭을 정하지 않게 0 에서 시작해 복사본 폭까지만 늘린다 */
-.ulSizer > .ulInput { width: 0; min-width: 100%; }
-.ulUnit { position: relative; z-index: 1; flex: none; margin-left: var(--space-2); color: var(--sub); }
+/* 오류 칸 — 공용 입력칸의 오류 테두리(design-rules 입력칸 초점·오류 절) */
+.inputErr:global(.input), .inputErr:global(.input):focus { box-shadow: inset 0 0 0 var(--field-ring) var(--danger-line); }
+/* 받을 인원 — 숫자 칸(− / +)과 빠른 선택 칩 한 줄, 안 들어가면 칩이 아래 줄로 */
+.capRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.stepper { display: inline-flex; flex: none; align-items: center; min-height: var(--field-h); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); }
+/* 칸 테두리 초점은 숫자를 칠 때만 — − / + 에 초점이 가면 그 버튼만 표시한다(초점 두 겹 방지) */
+.stepper:has(.stepInput:focus) { box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus); }
+.stepperErr, .stepperErr:has(.stepInput:focus) { box-shadow: inset 0 0 0 var(--field-ring) var(--danger-line); }
+.stepBtn { display: grid; place-items: center; flex: none; width: var(--hit); height: var(--hit); margin: 2px; padding: 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); cursor: pointer; }
+.stepBtn:hover { background: var(--surface-hover); }
+.stepBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.stepInput { width: 3ch; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-body); font-weight: var(--fw-bold); text-align: right; font-variant-numeric: tabular-nums; }
+.stepInput:focus { outline: 2px solid transparent; }
+.stepUnit { margin-left: var(--space-1); color: var(--sub); }
+/* 빠른 선택 칩 — 고르기 칩 모양(태그 고르기 tag-picker 와 같다): 흰 면 + 1px --gray-300, 고른 칩은 옅은 하늘 면 + 짙은 선 + 체크. 보이는 36 · 누르는 칸 44 */
+.quick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.quick :global(.chip) { position: relative; gap: 6px; min-height: var(--btn-h-sm); padding: 0 var(--space-4); border: 0; background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-300); color: var(--gray-900); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+.quick :global(.chip)::before { content: ""; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+.quick :global(.chip):hover { background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-500); }
+.quick :global(.chip)[aria-pressed="true"] { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); color: var(--brand-ink); font-weight: var(--fw-btn); }
 .ferr { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); color: var(--danger); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; }
 .ferr :global(.ico) { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.ferrBox { margin-top: 0; padding: var(--space-4); border-radius: var(--r-btn); background: var(--danger-soft); font-size: var(--fs-body); }
-.ferrBox :global(.ico) { width: 20px; height: 20px; }
-.scope { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
-.scope legend { float: left; width: 100%; margin-bottom: var(--space-2); padding: 0; font-weight: var(--fw-btn); }
-.scope legend + * { clear: both; }
-.scopeOpt { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); cursor: pointer; }
-.scopeOpt input { flex: none; width: var(--icon-xs); height: var(--icon-xs); margin: 0; accent-color: var(--brand-line); }
-.scopeOpt span { display: grid; line-height: 1.5; }
-.scopeOpt b { font-weight: var(--fw-btn); }
+.ferrBox { margin-top: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--danger-soft); }
+/* 공개 범위 — 고르는 카드 둘, 좁으면 세로로(17-5 3)). 고른 카드 = 하늘 면 + 진한 2px 테두리 + 채운 점(16-3 5)) */
+.scope { min-width: 0; margin: 0; padding: 0; border: 0; }
+.scope legend { padding: 0; margin-bottom: var(--space-2); font-weight: var(--fw-bold); }
+.scopeGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); }
+.scopeOpt { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; padding: var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); cursor: pointer; }
+.scopeOpt input { flex: none; width: var(--icon-xs); height: var(--icon-xs); margin: 2px 0 0; accent-color: var(--brand-line); }
+.scopeOpt span { display: grid; gap: var(--space-1); min-width: 0; line-height: 1.5; }
+.scopeOpt b { font-weight: var(--fw-bold); }
 .scopeOpt small { color: var(--sub); font-size: var(--fs-small); }
-.scopeOpt:has(input:checked) { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); }
+.scopeOpt:has(input:checked) { background: var(--surface-selected); box-shadow: inset 0 0 0 2px var(--brand-line); }
 .scopeOpt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.sum { display: grid; gap: var(--space-1); margin: 0; padding: var(--space-4); border-radius: var(--r-btn); background: var(--muted-fx); box-shadow: var(--muted-shadow); }
-.sum > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-4); font-size: var(--fs-small); }
-.sum dt { color: var(--sub); }
-.sum dd { margin: 0; min-width: 0; font-weight: var(--fw-bold); text-align: right; overflow-wrap: anywhere; }
+/* 주 버튼 — 맨 아래 하나, 폭 전체(17-3 3)) */
+.submitFull:global(.btn) { width: 100%; }
+/* 선 아이콘(선물·− / +·체크) — 채움 없이 글자색 선 */
+.previewIco svg, .stepBtn svg, .quick :global(.chip) svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.previewIco svg { stroke-width: 1.8; }
 .doneTitle { display: flex; align-items: center; gap: var(--space-2); }
 .doneTitle svg { flex: none; width: 24px; height: 24px; color: var(--success); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .made { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>선물함 만들기 — 한 화면으로 (2026-12-06)</title>
+<!-- 사용자 「선물함 만들기 창을 단계 방식에서 한 화면으로」 「시안으로 보여줘」(2026-12-06).
+     사용자가 준 그림(docs/design/previews/선물함 만들기 모달…png)은 배치 방향 참고만 — 값·문구는 옮기지 않았다.
+     값은 tokens.css·base.css 에서만. 원칙: design-prompt 16-2·16-3 1)5)·16-4, 17-1·17-3·17-5. 서버는 projects/fankkuk 를 루트로 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/tokens.css">
+<link rel="stylesheet" href="../../../../src/shared/ui/base.css">
+<style>
+body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--font); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: var(--space-12) var(--space-6) 120px; display: grid; gap: var(--space-16); }
+.wrap > header h1 { margin: 0 0 var(--space-2); font-size: var(--fs-title); font-weight: var(--fw-title); line-height: 1.25; }
+.lead { margin: 0; color: var(--sub); font-size: var(--fs-body); line-height: 1.7; max-width: 760px; }
+.sec h2 { margin: 0 0 var(--space-2); font-size: var(--fs-page); font-weight: var(--fw-title); line-height: 1.3; }
+.sec > p { margin: 0 0 var(--space-6); color: var(--sub); line-height: 1.7; max-width: 760px; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-8); align-items: flex-start; }
+.cap { margin: 0 0 var(--space-3); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--sub); }
+.cap b { color: var(--ink); }
+.rec { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-2); margin-left: var(--space-2); border-radius: var(--r-pill); background: var(--surface-selected); color: var(--ink); font-size: var(--fs-badge); font-weight: var(--fw-bold); vertical-align: middle; }
+
+/* 화면 뒤 판 — 모달이 뜬 상태를 보이려고 어둡게 */
+.stage { padding: var(--space-8); border-radius: var(--r-card); background: var(--scrim); }
+.stage--phone { padding: 0; width: 390px; border-radius: var(--r-card); overflow: hidden; background: var(--white); box-shadow: var(--hair); }
+
+/* 모달 — step-dialog 틀 값(폭 520 · 큰 판 반경 · --panel-pad · --float) */
+.dlg { width: 520px; max-width: 100%; box-sizing: border-box; padding: var(--panel-pad); border-radius: var(--r-panel); background: var(--white); box-shadow: var(--float); word-break: keep-all; overflow-wrap: anywhere; }
+.stage--phone .dlg { width: 100%; border-radius: 0; box-shadow: none; padding: var(--space-6) var(--space-4) var(--space-8); }
+.dlg-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
+.dlg-head h3 { flex: 1 1 0; margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+.x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: calc(-1 * var(--space-2)); padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); cursor: pointer; }
+.x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.stage--phone .dlg-head { margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-4)) var(--space-6); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); min-height: 56px; border-bottom: 1px solid var(--gray-200); }
+
+.form { display: grid; gap: var(--space-6); }
+
+/* 요약 줄 — 옅은 채움 하나, 테두리 없음(16-2 2)·16-4) */
+.sum { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-card); background: var(--surface-brand); }
+.sum-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-btn); background: var(--white); }
+.sum-ico svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sum-t { min-width: 0; display: grid; gap: 2px; }
+.sum-name { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-name.is-empty { color: var(--faint); font-weight: var(--fw-btn); }
+.sum-desc { margin: 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-meta { margin: 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+
+/* 칸 머리 — 이름 + 글자 수 / 범위 */
+.fhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.fhead label, .fhead .lbl { font-weight: var(--fw-bold); }
+.fhead .optional { font-weight: 400; color: var(--sub); }
+.fhead .range { margin-left: var(--space-2); font-size: var(--fs-small); font-weight: 400; color: var(--sub); }
+.count { flex: none; font-size: var(--fs-small); color: var(--sub); font-variant-numeric: tabular-nums; }
+.count.is-full { color: var(--ink); font-weight: var(--fw-bold); }
+.ferr { display: flex; gap: var(--space-1); align-items: flex-start; margin: var(--space-2) 0 0; font-size: var(--fs-small); color: var(--danger); line-height: 1.5; }
+.ferr svg { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.input.is-err { box-shadow: inset 0 0 0 var(--field-ring) var(--danger-line); }
+
+/* 받을 인원 — −/+ 숫자 칸 + 빠른 선택 칩, 안 들어가면 칩이 아래 줄로 */
+.cap-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.stepper { display: inline-flex; align-items: center; flex: none; min-height: var(--field-h); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); }
+.stepper.is-err { box-shadow: inset 0 0 0 var(--field-ring) var(--danger-line); }
+.stepper button { display: grid; place-items: center; width: 44px; height: 44px; margin: 2px; padding: 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); cursor: pointer; }
+.stepper button:hover { background: var(--surface-hover); }
+.stepper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.stepper input { width: 3ch; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-body); font-weight: var(--fw-bold); text-align: right; color: var(--ink); -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper input::placeholder { color: var(--faint); font-weight: 400; }
+.stepper .unit { margin: 0 var(--space-1) 0 var(--space-1); color: var(--sub); }
+.pick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pick button { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--btn-h-sm); padding: 0 var(--space-4); border: 0; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-300); color: var(--ink); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+.pick button::before { content: ""; position: absolute; inset: -4px 0; }
+.pick button[aria-pressed="true"] { background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--brand-line); font-weight: var(--fw-bold); }
+.pick button svg { display: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pick button[aria-pressed="true"] svg { display: block; }
+
+/* 공개 범위 — 고르는 카드 둘(17-5 3)), 고른 카드는 바탕 + 진한 테두리 + 채운 점(16-3 5)) */
+.scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; border: 0; }
+.scope legend { padding: 0; margin-bottom: var(--space-2); font-weight: var(--fw-bold); }
+.scard { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); align-content: start; padding: var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); cursor: pointer; }
+.scard input { position: absolute; opacity: 0; pointer-events: none; }
+.scard .dot { width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--gray-500); background: var(--white); }
+.scard b { font-weight: var(--fw-bold); line-height: 1.5; }
+.scard small { grid-column: 2; font-size: var(--fs-small); color: var(--sub); line-height: 1.5; }
+.scard.is-on { background: var(--surface-selected); box-shadow: inset 0 0 0 2px var(--brand-line); }
+.scard.is-on .dot { box-shadow: inset 0 0 0 6px var(--ink); }
+.scard:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stage--phone .scope { grid-template-columns: minmax(0, 1fr); }
+
+.save-err { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-small); line-height: 1.5; }
+.save-err svg { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.submit { width: 100%; }
+
+/* 비교 카드(결정 ①②③) */
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.cmp > div { min-width: 0; }
+.cmp .mini { width: 100%; max-width: 456px; display: grid; gap: var(--space-3); }
+.cmp .note { margin: var(--space-3) 0 0; font-size: var(--fs-small); color: var(--sub); line-height: 1.6; max-width: 456px; }
+.arrow { margin: 0; font-size: var(--fs-small); color: var(--faint); }
+@media (max-width: 1000px) { .cmp { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>선물함 만들기 — 한 화면으로</h1>
+    <p class="lead">단계 셋(이름 → 받을 인원 → 공개 범위)을 한 화면으로 합친 모습입니다. 입력이 넷이고 나눌 조건(17-2)에 해당하는 것이 없습니다. 맨 위 두 창은 눌러 볼 수 있습니다 — 글자를 넣으면 요약 줄이 바뀌고, 「선물함 만들기」를 누르면 비어 있는 칸 아래에 안내가 뜹니다. 아래 세 묶음이 정해 주실 것입니다.</p>
+  </header>
+
+  <section class="sec">
+    <h2>합친 창 — 추천 조합</h2>
+    <p>①은 안 1, ②는 「~습니다」, ③은 주 버튼 바로 위로 둔 모습입니다. 받을 인원은 지금 코드대로 빈 칸에서 시작합니다(칩도 선택 없음).</p>
+    <div class="row">
+      <div><p class="cap"><b>PC</b> · 처음 연 상태</p><div class="stage"><div id="m-pc"></div></div></div>
+      <div><p class="cap"><b>휴대폰 390</b> · 화면 전체 시트, 창 안에서 세로로 넘김</p><div class="stage--phone"><div id="m-phone"></div></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>① 이름을 넣기 전 요약 줄</h2>
+    <p>아래 칸 이름이 「선물함 이름」이라, 요약 줄에 같은 글자를 두면 이미 입력된 값처럼 보입니다.</p>
+    <div class="cmp">
+      <div>
+        <p class="cap"><b>안 1</b> 흐린 글자로 「새 선물함」<span class="rec">추천</span></p>
+        <div class="mini" id="s1"></div>
+        <p class="note">입력하면 진한 글자로 바뀝니다. 줄 높이가 그대로라 아래 칸이 움직이지 않습니다.</p>
+      </div>
+      <div>
+        <p class="cap"><b>안 2</b> 이름 자리를 비움</p>
+        <div class="mini" id="s2"></div>
+        <p class="note">덧붙는 글자가 없습니다. 첫 글자를 치는 순간 요약 줄이 한 줄 높아져 아래 칸이 밀립니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>② 공개 범위 카드의 설명</h2>
+    <p>화면 문구 규칙은 사실을 설명하는 문장에 「~습니다」를 기본으로 씁니다. 이 창의 다른 문장(오류 안내, 「선물함을 만들었습니다」)도 「~습니다」입니다. 공개이면서 신청 받는 중인 선물함은 내 팬꾹 목록에 나오고, 비공개는 신청 링크로만 열립니다.</p>
+    <div class="cmp">
+      <div><p class="cap"><b>~습니다</b><span class="rec">추천</span></p><div class="mini" id="c1"></div></div>
+      <div><p class="cap"><b>~해요</b> 지시하신 말투</p><div class="mini" id="c2"></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>③ 저장 실패 안내와 간단한 설명의 자리</h2>
+    <p>서버가 저장을 거부하면(쓸 수 없는 말이 든 설명 등) 어느 칸 때문인지 알려 주지 않아 특정 칸 아래에 붙일 수 없습니다. 간단한 설명은 지금 3단계 요약에 들어 있습니다.</p>
+    <div class="cmp">
+      <div>
+        <p class="cap"><b>저장 실패: 주 버튼 바로 위</b> · 설명은 요약 줄에 넣지 않음<span class="rec">추천</span></p>
+        <div class="stage"><div id="e1"></div></div>
+        <p class="note">누른 버튼 바로 위라 눈에 들어옵니다. 휴대폰에서도 버튼과 함께 보입니다.</p>
+      </div>
+      <div>
+        <p class="cap"><b>저장 실패: 맨 위 요약 줄 아래</b> · 설명을 요약 줄에 넣음</p>
+        <div class="stage"><div id="e2"></div></div>
+        <p class="note">요약 줄에 설명이 한 줄 더 생겨, 설명을 넣고 지울 때마다 요약 줄 높이가 바뀝니다. 휴대폰에서는 창을 아래로 넘긴 상태라 맨 위 안내가 화면 밖에 있을 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const NAME_MAX = 14, DESC_MAX = 30, CAP_MAX = 100, QUICK = [10, 30, 50, 100];
+const COPY = {
+  formal: { pub: "내 팬꾹에 보이고, 팬이 거기서 신청합니다.", priv: "내 팬꾹에 보이지 않고, 신청 링크로만 신청합니다." },
+  haeyo: { pub: "내 팬꾹에 보이고, 팬이 거기서 신청해요.", priv: "내 팬꾹에 보이지 않고, 신청 링크로만 신청해요." },
+};
+const ICO = {
+  gift: '<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5h14V12M12 8v11.5M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zM12 8c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  minus: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  err: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>',
+};
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const len = (t) => [...t].length;
+
+function summary(st, o) {
+  const name = st.name.trim();
+  const meta = [st.cap ? `${st.cap}명` : null, st.pub ? "공개" : "비공개"].filter(Boolean).join(" · ");
+  let nameLine = "";
+  if (name) nameLine = `<p class="sum-name">${esc(name)}</p>`;
+  else if (o.empty === "faint") nameLine = `<p class="sum-name is-empty">새 선물함</p>`;
+  const desc = o.descInSum && st.desc.trim() ? `<p class="sum-desc">${esc(st.desc.trim())}</p>` : "";
+  return `<div class="sum" aria-live="polite"><span class="sum-ico" aria-hidden="true">${ICO.gift}</span><div class="sum-t">${nameLine}${desc}<p class="sum-meta">${meta}</p></div></div>`;
+}
+
+function errLine(id, t) { return t ? `<p class="ferr" id="${id}">${ICO.err}<span>${t}</span></p>` : ""; }
+
+function modal(st, o) {
+  const id = o.id, copy = COPY[o.copy || "formal"];
+  const nlen = len(st.name), dlen = len(st.desc);
+  const saveErr = st.saveErr ? `<p class="save-err" role="alert">${ICO.err}<span>${st.saveErr}</span></p>` : "";
+  return `<div class="dlg" role="dialog" aria-labelledby="${id}-t">
+    <div class="dlg-head"><h3 id="${id}-t">선물함 만들기</h3><button class="x" type="button" aria-label="닫기">${ICO.x}</button></div>
+    <form class="form" novalidate data-id="${id}">
+      ${summary(st, o)}
+      ${o.errPos === "top" ? saveErr : ""}
+      <div>
+        <div class="fhead"><label for="${id}-name">선물함 이름</label><span class="count${nlen >= NAME_MAX ? " is-full" : ""}" id="${id}-nc">${nlen} / ${NAME_MAX}자</span></div>
+        <input class="input${st.e.name ? " is-err" : ""}" id="${id}-name" name="name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(st.name)}" aria-describedby="${id}-nc">
+        ${errLine(id + "-ne", st.e.name)}
+      </div>
+      <div>
+        <div class="fhead"><label for="${id}-desc">간단한 설명 <span class="optional">(선택)</span></label><span class="count${dlen >= DESC_MAX ? " is-full" : ""}" id="${id}-dc">${dlen} / ${DESC_MAX}자</span></div>
+        <input class="input${st.e.desc ? " is-err" : ""}" id="${id}-desc" name="desc" maxlength="${DESC_MAX}" autocomplete="off" value="${esc(st.desc)}" aria-describedby="${id}-dc">
+        ${errLine(id + "-de", st.e.desc)}
+      </div>
+      <div>
+        <div class="fhead"><span class="lbl" id="${id}-cl">받을 인원<span class="range">1~${CAP_MAX}명</span></span></div>
+        <div class="cap-row">
+          <span class="stepper${st.e.cap ? " is-err" : ""}">
+            <button type="button" data-step="-1" aria-label="1명 줄이기">${ICO.minus}</button>
+            <input id="${id}-cap" name="cap" type="number" inputmode="numeric" min="1" max="${CAP_MAX}" value="${st.cap ?? ""}" aria-labelledby="${id}-cl"><span class="unit" aria-hidden="true">명</span>
+            <button type="button" data-step="1" aria-label="1명 늘리기">${ICO.plus}</button>
+          </span>
+          <span class="pick" role="group" aria-label="빠른 선택">${QUICK.map((n) => `<button type="button" data-quick="${n}" aria-pressed="${st.cap === n}">${ICO.check}${n}명</button>`).join("")}</span>
+        </div>
+        ${errLine(id + "-ce", st.e.cap)}
+      </div>
+      <fieldset class="scope">
+        <legend>공개 범위</legend>
+        <label class="scard${st.pub ? " is-on" : ""}"><input type="radio" name="${id}-scope" value="pub"${st.pub ? " checked" : ""}><span class="dot" aria-hidden="true"></span><b>공개</b><small>${copy.pub}</small></label>
+        <label class="scard${!st.pub ? " is-on" : ""}"><input type="radio" name="${id}-scope" value="priv"${!st.pub ? " checked" : ""}><span class="dot" aria-hidden="true"></span><b>비공개</b><small>${copy.priv}</small></label>
+      </fieldset>
+      ${o.errPos !== "top" ? saveErr : ""}
+      <button class="btn submit" type="submit">선물함 만들기</button>
+    </form>
+  </div>`;
+}
+
+const base = () => ({ name: "", desc: "", cap: null, pub: true, e: {}, saveErr: "" });
+
+// 눌러 볼 수 있는 창 — 값이 바뀌면 다시 그리고 초점을 같은 칸에 돌려놓는다
+function live(el, o) {
+  const st = base();
+  const draw = (focusName) => {
+    el.innerHTML = modal(st, o);
+    const f = el.querySelector("form");
+    if (focusName) {
+      const t = f.querySelector(`[name="${focusName}"]`);
+      if (t) { t.focus(); if (t.setSelectionRange && t.type === "text") t.setSelectionRange(t.value.length, t.value.length); }
+    }
+    f.addEventListener("input", (ev) => {
+      const t = ev.target;
+      if (t.name === "name") { st.name = t.value; delete st.e.name; }
+      if (t.name === "desc") { st.desc = t.value; delete st.e.desc; }
+      if (t.name === "cap") { const n = parseInt(t.value, 10); st.cap = Number.isNaN(n) ? null : n; }
+      if (t.name === "name" || t.name === "desc") draw(t.name);
+    });
+    f.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t.name === "cap") { if (st.cap != null) st.cap = Math.min(CAP_MAX, Math.max(1, st.cap)); draw(); }
+      if (t.type === "radio") { st.pub = t.value === "pub"; draw(); }
+    });
+    f.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      const again = (sel) => el.querySelector(sel)?.focus();
+      if (b.dataset.step) { st.cap = Math.min(CAP_MAX, Math.max(1, (st.cap ?? 0) + Number(b.dataset.step))); delete st.e.cap; draw(); again(`[data-step="${b.dataset.step}"]`); }
+      if (b.dataset.quick) { st.cap = Number(b.dataset.quick); delete st.e.cap; draw(); again(`[data-quick="${b.dataset.quick}"]`); }
+    });
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      st.e = {};
+      if (!st.name.trim()) st.e.name = "선물함 이름을 입력해 주세요.";
+      if (st.cap == null) st.e.cap = `받을 인원을 1~${CAP_MAX}명으로 입력해 주세요.`;
+      draw();
+      const first = el.querySelector(".is-err");
+      if (first) (first.matches("input") ? first : first.querySelector("input")).focus();
+    });
+  };
+  draw();
+}
+
+live(document.getElementById("m-pc"), { id: "pc", empty: "faint" });
+live(document.getElementById("m-phone"), { id: "ph", empty: "faint" });
+
+// ① 요약 줄 — 비었을 때 → 입력한 뒤
+const sumBox = (st, o) => summary({ ...base(), ...st }, o);
+document.getElementById("s1").innerHTML = sumBox({}, { empty: "faint" }) + '<p class="arrow">이름을 넣으면 ↓</p>' + sumBox({ name: "하루의 겨울 선물", cap: 30 }, { empty: "faint" });
+document.getElementById("s2").innerHTML = sumBox({}, { empty: "none" }) + '<p class="arrow">이름을 넣으면 ↓</p>' + sumBox({ name: "하루의 겨울 선물", cap: 30 }, { empty: "none" });
+
+// ② 공개 범위 카드만
+const scopeOnly = (copy, pub) => modal({ ...base(), pub }, { id: "c" + copy + pub, copy }).match(/<fieldset[\s\S]*?<\/fieldset>/)[0];
+document.getElementById("c1").innerHTML = scopeOnly("formal", true) + scopeOnly("formal", false);
+document.getElementById("c2").innerHTML = scopeOnly("haeyo", true) + scopeOnly("haeyo", false);
+
+// ③ 저장 실패 자리
+const failed = { ...base(), name: "하루의 겨울 선물", desc: "010-1234-5678 로 연락 주세요", cap: 30, saveErr: "간단한 설명에 전화번호·이메일·인터넷 주소는 입력할 수 없습니다." };
+document.getElementById("e1").innerHTML = modal(failed, { id: "e1", empty: "faint", errPos: "bottom" });
+document.getElementById("e2").innerHTML = modal(failed, { id: "e2", empty: "faint", errPos: "top", descInSum: true });
+</script>
+</body>
+</html>

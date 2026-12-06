@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { CHANNEL_REQUIRED_CODE, CHANNEL_REQUIRED_MESSAGE } from "@/entities/creator/model/channel-profile";
-import { BOX_CAPACITY_MAX, BOX_DESCRIPTION_MAX, BOX_NAME_MAX } from "@/entities/revgift-box/model/box-rules";
-import { charCount } from "@/shared/lib/validation/char-count";
-import { HIDDEN_CHAR, LINE_BREAK } from "@/shared/lib/validation/hidden-char";
+import { BOX_CAPACITY_MAX, BOX_NAME_MAX } from "@/entities/revgift-box/model/box-rules";
 import type { Viewer } from "@/entities/session/model/viewer";
+import { BOX_DESCRIPTION_INVALID, normalizeBoxDescription } from "./box-create-input";
+
+export { normalizeBoxDescription };
 
 // 선물함 만들기·신청 관리 (revgift-box INV-GB1·GB3·GB5·GB7·GB8). 크리에이터가 부른다.
 // 마감 때 넣을 대기 신청 목록을 받는다(2026-11-09 개정 — 정원과 무관, 0명이어도 마감).
@@ -18,7 +19,7 @@ const LOGIN: Refusal = { ok: false, status: 401, message: "로그인이 필요�
 const CREATOR_ONLY: Refusal = { ok: false, status: 403, message: "크리에이터 계정만 이용할 수 있습니다." };
 const NOT_FOUND: Refusal = { ok: false, status: 404, message: "선물함을 찾을 수 없습니다." };
 const BAD_INPUT: Refusal = { ok: false, status: 400, message: `선물함 이름은 1~${BOX_NAME_MAX}자, 받을 인원은 1~${BOX_CAPACITY_MAX}명으로 입력해 주세요.` };
-const BAD_DESCRIPTION: Refusal = { ok: false, status: 400, message: `간단한 설명은 한 줄로 ${BOX_DESCRIPTION_MAX}자까지 입력할 수 있습니다.` };
+const BAD_DESCRIPTION: Refusal = { ok: false, status: 400, message: BOX_DESCRIPTION_INVALID };
 // 간단한 설명의 글자 검사 — 팬덤 이름과 같은 필터를 DB 가 돌린다(금칙어 · 연락처 꼴 · 기호만)
 const DESCRIPTION_REFUSAL: Record<string, string> = {
   P0087: "간단한 설명에 사용할 수 없는 표현이 포함되어 있습니다.",
@@ -54,13 +55,6 @@ const createBody = z.object({
   description: z.string().trim().nullish(),
 });
 
-/** 간단한 설명 — 빈 값은 null, 줄바꿈·보이지 않는 글자·100자 초과는 거부(undefined). DB 가 같은 규칙에 금칙어 필터까지 다시 본다 */
-export function normalizeBoxDescription(raw: string | null | undefined): string | null | undefined {
-  const s = raw ?? "";
-  if (s === "") return null;
-  if (charCount(s) > BOX_DESCRIPTION_MAX || HIDDEN_CHAR.test(s) || LINE_BREAK.test(s)) return undefined;
-  return s;
-}
 
 export async function createBox(deps: Deps, body: unknown): Promise<{ ok: true; boxId: string } | Refusal> {
   const refused = gate(deps.viewer);
