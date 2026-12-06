@@ -3,7 +3,7 @@
 ## 현재 상태
 
 - **오늘의 목표**: (12-06) 크리에이터 「내 팬꾹 설정」(탭 프로필 · 꾸미기 · 채널 인증) 이름 다시 정함 · 회색 바탕 + 흰 카드 · 배경 카드 · 팬마크 안내 · 계정 설정 접힌 칸 하나씩 · 「내 팬꾹」 아이콘 — 운영 배포까지
-- **완료**: review 61절 사인오프 3cb7b06c(basis 8e56dc162e34) → push 547eedaf..f3a407ac 운영(-xqne) 성공 16:37 · fankkuk.com 200 · deploy.md (3) aea4ec9b(문서라 push 안 함) · 그래프 전부 clean
+- **완료**: review 61절 사인오프 3cb7b06c(basis 8e56dc162e34) → push 547eedaf..f3a407ac 운영(-xqne) 성공 16:37 · fankkuk.com 200 · deploy.md (3) aea4ec9b(문서라 push 안 함) · 배포 때는 그래프 전부 clean, 지금 review·deploy dirty 는 다른 세션의 커밋 안 된 코드(/creator/settings·settings-panel.module.css) 때문 — 그 세션이 커밋한 뒤 재리뷰
 - **멈춘 지점**: 배포 끝, 운영 화면은 로그인이 필요해 사용자 확인 대기(https://fankkuk.com/creator/profile?tab=look). 다른 세션들이 design-rules·settings-panel.module.css·/creator/settings 를 고치는 중(미커밋)
 - **다음 할 일**: `src/widgets/legal/model/guide-creator-doc.ts:59` 를 「「지금 할 일」의 채널 인증 줄을 누르거나, 「내 팬꾹 설정」의 「채널 인증」 탭을 열어 주세요.」로 고치기(사용자 승인, 문구라 자동 게이트만) → 다음 배포에 같이
 - **대기 중인 결정**: 출고 마감 시각(사용자가 기사님께 듣고 알려 줌, 요일은 월~금으로 정함)
