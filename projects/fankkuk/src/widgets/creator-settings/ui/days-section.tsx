@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ANNIVERSARY_MAX, ANNIVERSARY_NAME_MAX, DDAY_WINDOW_DAYS, daysInMonth, type CalendarDate, type MyCreatorReceiving } from "@/entities/creator/model/receiving";
 import { sendCreatorDays } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars } from "@/features/creator-settings-save/model/creator-settings-input";
@@ -157,6 +157,19 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
     }
   };
 
+  // 기념일 초안 한 줄을 더하고 그 이름 칸으로 초점을 옮긴다 — 비었을 때 「+ 기념일 추가」 한 번으로 바로 입력하게(2026-12-06 ux 리뷰)
+  const [focusKey, setFocusKey] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusKey === null) return;
+    document.getElementById(`ann-${focusKey}-name`)?.focus();
+    setFocusKey(null);
+  }, [focusKey]);
+  const addAnniversary = () => {
+    setAnniversaries((list) => [...list, { key: nextKey, name: "", month: today.month, day: today.day }]);
+    setFocusKey(nextKey);
+    setNextKey((k) => k + 1);
+  };
+
   const updateAnniversary = (key: number, patch: Partial<AnniversaryDraft>) => setAnniversaries((list) => list.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
   return (
@@ -196,7 +209,8 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
               setBDay(d);
             }}
           />
-          <p className={panel.hint}>{`크리에이터 페이지에 ${DDAY_WINDOW_DAYS}일 전부터 D-day 표시 · 월·일만 입력`}</p>
+          {/* 비었을 때는 줄의 빈 칸 문장이 같은 사실을 이미 말한다 — 값이 있을 때만 칸 안에 둔다 */}
+          {saved.birthday ? <p className={panel.hint}>{`크리에이터 페이지에 ${DDAY_WINDOW_DAYS}일 전부터 D-day 표시 · 월·일만 입력`}</p> : null}
         </FoldRow>
         <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
         <FoldRow
@@ -218,10 +232,11 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
           animate={animate}
           onToggle={() => {
             setAnimate(true);
+            // 비었을 때 「+ 기념일 추가」는 열면서 초안 한 줄을 바로 넣는다
+            if (!aOpen && anniversaries.length === 0) addAnniversary();
             setAOpen(!aOpen);
           }}
         >
-          {anniversaries.length === 0 ? <p className={panel.hint}>등록된 기념일이 없습니다.</p> : null}
           {anniversaries.length > 0 ? (
             <ul className={s.annList}>
               {anniversaries.map((x, i) => (
@@ -265,18 +280,7 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
               <button
                 className="btn btn--line btn--sm"
                 type="button"
-                onClick={() => {
-                  setAnniversaries((list) => [
-                    ...list,
-                    {
-                      key: nextKey,
-                      name: "",
-                      month: today.month,
-                      day: today.day,
-                    },
-                  ]);
-                  setNextKey((k) => k + 1);
-                }}
+                onClick={addAnniversary}
               >
                 기념일 추가
               </button>

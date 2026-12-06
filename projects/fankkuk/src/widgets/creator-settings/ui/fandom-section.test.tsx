@@ -408,6 +408,8 @@ describe("태그 — 고른 칩만, 「태그 편집」으로 전체 목록·직
     expect(bar()).toBeNull();
     await click(button("완료")!);
     expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("false");
+    // 사라진 「완료」 대신 칸을 연 「태그 편집」으로 초점(Esc 와 같다, 2026-12-06 ux 리뷰)
+    expect(document.activeElement).toBe(toggle("fd-tags"));
     expect(fold("fd-tags").textContent).toBe("노래게임태그 편집");
     expect(bar()).not.toBeNull();
   });

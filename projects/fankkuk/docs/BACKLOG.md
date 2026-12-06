@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **프로필 수정 미리보기 틀이 두 벌** (2026-12-06 code-reviewer 낮음, 66b203e8) — `src/widgets/creator-profile-edit/ui/creator-profile-edit-page.tsx` 의 `<aside s.pv>미리보기 + CreatorCardPreview>` 와 `src/widgets/creator-settings/ui/fandom-section.tsx` 의 같은 틀, CSS 도 두 모듈(`creator-profile-edit.module.css`·`fandom-section.module.css` `.pv`)에 같은 값. 위젯끼리 import 할 수 없어 aside 까지 `entities/creator/ui` 쪽 한 부품으로 묶어야 한다 · 되살릴 조건: 미리보기 모양을 또 바꿀 때
 - [ ] **사진 자르기 창 ui 리뷰 낮음 둘 + 가로 휴대폰** (2026-12-06 ui-reviewer — 높음 1·중간 3 은 22e08bff 에서 고침) — ① 확대 막대 켜짐 색이 `--gray-900` 이다 → 선택 표시 토큰 `--brand-line`(지금은 같은 값이라 보이는 차이는 없다) ② `cropMaxLongSide` 가 `src/shared/ui/photo-crop-dialog.tsx` 에 있다 → 올리기 크기 값과 함께 `src/shared/lib/image/` 로 ③ 가로 휴대폰(844×390)에서 창 본문이 보이는 높이 146 인데 사진 칸·막대 묶음이 배경 307·프로필 247 이라 본문을 스크롤해야 막대가 보인다(12-06 브라우저로 잼, 고치기 전부터 있던 일) · 되살릴 조건: 자르기 창을 다시 고칠 때, 또는 가로 화면 사용 문의가 올 때
 - [ ] **사진 자르기 창 ux 리뷰 낮음** (2026-12-06 ux-reviewer — 높음·중간은 9b5a38d3) — `docs/ux/pages/creator-profile.md` 상태표에 「자르는 중」「자르기 실패」 상태가 없다(코드에는 있다: 자르는 중에는 「저장 중…」·취소 막힘, 사진을 못 열거나 자르지 못하면 실패를 부르는 쪽에 넘긴다) · 자르기 구역 낭독기 안내는 22e08bff 에서 고침 · 되살릴 조건: 프로필 수정 명세를 고칠 때(v4)
 - [ ] **선물함 정산 시험 INV-GB15 Q15 가 매달 1~7일에 실패한다** (2026-12-06, 통합 전체 실행) — 미결제 반송 기한(168시간)만큼 명세서를 과거로 당기는데, 매달 1~7일(한국 시각)에는 그 시각이 지난달이 돼 「그 달 안이면 돌려준다」 규칙대로 돌려주지 않는다. 제품은 규칙대로이고 시험이 날짜에 기댄다 · 기준선에 12-18 까지 올려 둠. 12-08 부터는 저절로 통과해 기준선 검사가 「낡은 항목」으로 실패하므로 그 전에 고친다: 시험의 기준 시각을 그 달 안에 들게 고정하고, 기한은 숫자 대신 정한 함수에서 받는다

@@ -49,7 +49,7 @@ export function ImageField({
   view?: ReactNode;
   hasImage: boolean;
   pickLabel: string;
-  /** 지우기 버튼 글자 — 지우기(remove)를 넘긴 칸에만 있다(프로필 사진·배경 사진은 2026-11-13 시안에서 지우기를 뺐다) */
+  /** 지우기 버튼 글자 — 지우기(remove)를 넘긴 칸에만 있다(프로필 사진은 지우기가 없다. 배경 사진·팬덤 마크는 「사진 삭제」·「삭제」가 있다 — 2026-12-06 v4) */
   removeLabel?: string;
   /** 버튼 아래 안내 목록 한 줄씩(크기·용량·형식 …) — 시안 upload-hint-list-20261204 */
   help: readonly string[];

@@ -69,6 +69,22 @@ describe("INV-E4: 아이디 잠금 남은 날", () => {
     expect(handleInput()).not.toBeNull();
   });
 
+  it("v4 (실패경로): 고치다 「닫기」를 누르면 입력값과 안내를 버린다 — 다시 열면 지금 주소, 안내 없음", async () => {
+    await render({ initial: { handle: "haru", lockedDays: 0, photoPath: null } });
+    await openEditor();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    act(() => {
+      setValue.call(handleInput(), "HARU ");
+      handleInput()!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button("링크 주소 변경")!.click());
+    expect(host.textContent).toContain("현재 링크 주소와 같습니다.");
+    await openEditor(); // 닫기
+    await openEditor(); // 다시 열기
+    expect(handleInput()!.value).toBe("haru");
+    expect(host.textContent).not.toContain("현재 링크 주소와 같습니다.");
+  });
+
   it("v4: 주소가 없으면 입력칸이 처음부터 열려 있다 — 「링크 주소 등록」", async () => {
     await render({ initial: { handle: null, lockedDays: 0, photoPath: null } });
     expect(handleInput()).not.toBeNull();

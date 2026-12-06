@@ -13,7 +13,7 @@ import {
   movedCreatorSectionHref,
 } from "@/entities/session/model/home-path";
 import { sendCreatorNotify } from "@/features/creator-settings-save/api/send-creator-settings";
-import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
+import { VerificationPanel, VerificationStageTag } from "@/features/creator-verify/ui/verification-panel";
 import { WithdrawSelfPanel } from "@/features/account-withdraw-self/ui/withdraw-self-panel";
 import { PasswordChangePanel } from "@/features/password-change/ui/password-change-panel";
 import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel";
@@ -152,7 +152,8 @@ export type CreatorVerificationProps = {
  *  - 인증 완료(verified)면 초록 한 줄 「✓ 본인 채널 인증 완료 · 보기」 — 「보기」를 누르면 지금 안내(VerificationPanel)가 그 아래 열린다. 주소가 #verify 면 펼친 채 연다(옛 안내 링크)
  *  - 아니면(인증 전 · 링크 없음 · 확인 중 · 반려 · 신청 마감 · 재확인 유예) 지금 안내 판이 그 자리에 펼친 채로 — 할 일이 남은 상태라 접지 않는다
  *  - 채널이 없으면(signup INV-U21) 「내 팬꾹 만들기」 한 줄
- *  안내 판 안쪽은 고치지 않고 제목 · 뱃지 줄만 뺀다(nameless). */
+ *  안내 판 안쪽은 고치지 않고 제목 · 뱃지 줄만 뺀다(nameless) — 지금 상태 뱃지(인증 전 · 확인 중 · 반려 · 링크 확인 필요 …)는 판 제목 옆에 한 번.
+ *  판 이름은 늘 h2 「본인 채널 인증」 — 완료 한 줄에서는 화면 낭독기용으로만 둔다(채널 탭의 다른 카드와 같은 제목 단계). */
 export function CreatorChannelOwnerRow({ verification }: { verification: CreatorVerificationProps }) {
   const id = useId();
   const [open, setOpen] = useHashOpen(["verify"]);
@@ -163,9 +164,12 @@ export function CreatorChannelOwnerRow({ verification }: { verification: Creator
     const bodyId = `${id}-body`;
     return (
       <section className={s.wrap} id="verify" aria-labelledby={`${id}-h`} data-ca-group="channel" data-verify="done">
+        <div className="sr-only">
+          <h2 id={`${id}-h`}>본인 채널 인증</h2>
+        </div>
         <p className={s.doneLine}>
           <span aria-hidden="true">✓</span>
-          <b id={`${id}-h`}>본인 채널 인증 완료</b>
+          <b>본인 채널 인증 완료</b>
           <button className="btn btn--text btn--sm" type="button" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => setOpen(!open)}>
             {open ? "닫기" : "보기"}
           </button>
@@ -180,9 +184,12 @@ export function CreatorChannelOwnerRow({ verification }: { verification: Creator
   }
   return (
     <section className={`${s.wrap} ${panel.card} ${s.verifyBox}`} id="verify" aria-labelledby={`${id}-h`} data-ca-group="channel" data-verify="board">
-      <h2 className={panel.cardTitle} id={`${id}-h`}>
-        본인 채널 인증
-      </h2>
+      <div className={panel.cardHead}>
+        <h2 className={panel.cardTitle} id={`${id}-h`}>
+          본인 채널 인증
+        </h2>
+        {state.name === null ? null : <VerificationStageTag state={state} rows={rows} />}
+      </div>
       {state.name === null ? (
         // signup INV-U21: 채널이 없으면 ①②(팬꾹 링크·채널 주소)를 보이지 않고 채널 만들기로 보낸다(UX 명세 「가입 밖에서 바뀌는 것」)
         <div className={s.row}>

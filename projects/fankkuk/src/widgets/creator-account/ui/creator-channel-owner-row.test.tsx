@@ -51,15 +51,15 @@ async function render(patch: Partial<MyVerificationState> = {}) {
   act(() => root.render(<CreatorChannelOwnerRow verification={{ state: { ...base, ...patch }, rows: [], apiPlatforms: [] }} />));
   await act(async () => await new Promise((r) => setTimeout(r, 0)));
 }
-const toggle = () => host.querySelector<HTMLButtonElement>("#verify button[aria-expanded]");
+const toggle = () => host.querySelector<HTMLButtonElement>("#verify > p button[aria-expanded]");
 
 describe("채널 탭 인증 상태 — 완료면 한 줄, 아니면 펼친 안내 판 (2026-12-06 v4)", () => {
-  it("인증 완료면 「✓ 본인 채널 인증 완료」 한 줄 + 밑줄 「보기」 — 안내 판은 접혀 있고 카드 제목도 없다", async () => {
+  it("인증 완료면 「✓ 본인 채널 인증 완료」 한 줄 + 밑줄 「보기」 — 안내 판은 접혀 있고, 판 이름 h2 는 화면 낭독기용으로만", async () => {
     await render({ verified: true, platform: "chzzk", channelUrl: "https://chzzk.naver.com/abc" });
     const sec = host.querySelector("#verify")!;
     expect(sec.getAttribute("data-verify")).toBe("done");
-    expect(sec.textContent).toBe("✓본인 채널 인증 완료보기");
-    expect(sec.querySelector("h2")).toBeNull();
+    expect(sec.querySelector(":scope > p")?.textContent).toBe("✓본인 채널 인증 완료보기");
+    expect(sec.querySelector("h2")?.closest(".sr-only")).not.toBeNull();
     expect(toggle()?.classList.contains("btn--text")).toBe(true);
     expect(host.querySelector("[data-board]")).toBeNull();
   });

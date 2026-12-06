@@ -84,6 +84,37 @@ describe("생일과 기념일 — 카드 안 줄 둘(2026-12-06 v4, design-rules
     expect(fold("ann").textContent).toContain(ANN_EMPTY);
   });
 
+  it("기념일이 비었을 때 「+ 기념일 추가」 한 번이면 초안 한 줄이 들어가고 그 이름 칸에 초점 — 칸 안에 빈 칸 문장을 다시 두지 않는다", async () => {
+    await render({ birthday: null, anniversaries: [] });
+    await click(toggle("ann"));
+    const names = fold("ann").querySelectorAll<HTMLInputElement>("input[id^='ann-'][id$='-name']");
+    expect(names).toHaveLength(1);
+    expect(document.activeElement).toBe(names[0]);
+    expect(fold("ann").querySelector("#ann-body")!.textContent).not.toContain("등록된 기념일이 없습니다");
+    // 닫았다 다시 열면 초안을 또 넣지 않는다(이미 한 줄 있음)
+    await click(toggle("ann"));
+    await click(toggle("ann"));
+    expect(fold("ann").querySelectorAll("input[id^='ann-'][id$='-name']")).toHaveLength(1);
+  });
+
+  it("(실패경로) 기념일이 있으면 「변경」으로 열어도 초안을 더하지 않는다 — 저장된 줄만", async () => {
+    await render({ birthday: null, anniversaries: [{ name: "데뷔", month: 3, day: 1 }] });
+    await click(toggle("ann"));
+    expect(fold("ann").querySelectorAll("input[id^='ann-'][id$='-name']")).toHaveLength(1);
+    expect(host.querySelector("[data-save-bar]")).toBeNull();
+  });
+
+  it("생일 빈 칸을 열면 D-day 안내는 줄의 문장 한 번뿐 — 값이 있으면 칸 안에 안내", async () => {
+    await render({ birthday: null, anniversaries: [] });
+    await click(toggle("bday"));
+    expect(fold("bday").textContent!.split(`${DDAY_WINDOW_DAYS}일 전부터`).length - 1).toBe(1);
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render({ birthday: { month: 5, day: 17 }, anniversaries: [] });
+    await click(toggle("bday"));
+    expect(host.querySelector("#bday-body")!.textContent).toContain(`${DDAY_WINDOW_DAYS}일 전부터 D-day 표시`);
+  });
+
   it("점선 「+ 생일 정하기」를 누르면 줄 아래 입력칸이 열리고 버튼은 밑줄 글자 「닫기」", async () => {
     await render({ birthday: null, anniversaries: [] });
     await click(toggle("bday"));
@@ -178,8 +209,7 @@ describe("생일과 기념일 — 저장 줄은 접는 칸마다, 바꾼 것이 
 
   it("기념일 칸의 저장은 기념일만 바꿔 보낸다 — 생일은 저장된 값", async () => {
     await render({ birthday: { month: 5, day: 17 }, anniversaries: [] });
-    await click(toggle("ann"));
-    await click(btn("기념일 추가")!);
+    await click(toggle("ann")); // 비었을 때 「+ 기념일 추가」는 초안 한 줄을 바로 넣는다
     const name = fold("ann").querySelector<HTMLInputElement>("input")!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     act(() => {
@@ -207,8 +237,7 @@ describe("생일과 기념일 — 저장 줄은 접는 칸마다, 바꾼 것이 
     await click(toggle("bday"));
     pick("bday-m", "5");
     await click(barSave("bday")); // 생일 요청은 아직 끝나지 않았다
-    await click(toggle("ann"));
-    await click(btn("기념일 추가")!);
+    await click(toggle("ann")); // 비었을 때 「+ 기념일 추가」는 초안 한 줄을 바로 넣는다
     await click(barSave("ann"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -229,8 +258,7 @@ describe("생일과 기념일 — 저장 줄은 접는 칸마다, 바꾼 것이 
     await click(toggle("bday"));
     pick("bday-m", "5");
     await click(barSave("bday"));
-    await click(toggle("ann"));
-    await click(btn("기념일 추가")!);
+    await click(toggle("ann")); // 비었을 때 「+ 기념일 추가」는 초안 한 줄을 바로 넣는다
     await click(barSave("ann"));
 
     await act(async () => finishFirst(new Response(JSON.stringify({ message: "날짜를 확인해 주세요." }), { status: 400 })));

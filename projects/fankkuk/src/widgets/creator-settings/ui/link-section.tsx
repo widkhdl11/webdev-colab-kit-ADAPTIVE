@@ -101,7 +101,18 @@ export function LinkSection({
                 aria-controls={editorOpen ? "link-edit" : undefined}
                 aria-describedby={locked ? "link-handle-hint" : "link-now-name"}
                 aria-disabled={locked}
-                onClick={locked ? undefined : () => setEditing(!editing)}
+                onClick={
+                  locked
+                    ? undefined
+                    : () => {
+                        // 「닫기」는 고치던 값과 안내를 버린다 — 다시 열면 지금 주소부터(2026-12-06 code-reviewer)
+                        if (editing) {
+                          setDraft(handle ?? "");
+                          setMsg(null);
+                        }
+                        setEditing(!editing);
+                      }
+                }
               >
                 {editorOpen ? "닫기" : "변경"}
               </button>

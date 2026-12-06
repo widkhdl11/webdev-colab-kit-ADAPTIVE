@@ -29,7 +29,7 @@ import s from "./fandom-section.module.css";
 // 2026-12-06 v3(UX 명세 creator-profile 「2026-12-05 바뀌는 것 — v3」, 시안 profile-edit-20261205-v3, 카드 fankkuk-20261205-11-d1) — 탭 하나가 한 판(LookForm):
 // - 묶음 「카드 꾸미기」: 배경 사진(고르는 즉시 저장) · 팬덤 이름 — 늘 펼침. 팬마크 — 접힌 줄(펼치면 올리기 버튼 + 안내 목록, 즉시 저장).
 //   테마 색 — 칩 · 이름 · 「변경」 → 견본 8색 · 「직접 고르기」 · 「선택 안 함」 칸(하나만 고르는 목록이라 견본을 고르면 닫힌다, Esc · 바깥 누르기로도 닫힌다 — design-prompt 9-5의 2)·12).
-// - 묶음 「태그와 공개 설정」: 태그 — 고른 칩만, 「태그 편집」 → 전체 태그 · 직접 입력 · 개수(여럿 고르는 목록이라 「완료」로 닫는다). 찾기 노출 한 줄.
+// - (v3) 묶음 「태그와 공개 설정」: 태그 — 고른 칩만, 「태그 편집」 → 전체 태그 · 직접 입력 · 개수(여럿 고르는 목록이라 「완료」로 닫는다). 찾기 노출 한 줄.
 // - 링크 미리보기 이미지 구역은 없앴다(미리보기는 늘 프로필 사진 — creator-link INV-E10 S10b).
 // - 저장 줄은 탭에 하나(9-5의 4)) — 바꾼 것이 있고 열린 칸(테마 색 · 태그)이 없을 때만 보인다. 저장하면 바뀐 칸만 지금 보내는 곳에 보낸다:
 //   팬덤 이름 · 테마 색 · 찾기 노출 → /api/creator/profile 한 번(바뀐 칸만 — my-account INV-A9, 서버는 보낸 칸만 바꾼다, 크리에이터 ID 는 보내지 않는다),
@@ -562,7 +562,15 @@ export function LookForm(p: LookFormProps) {
               </p>
             ) : null}
             <div>
-              <button className="btn btn--line btn--sm" type="button" onClick={() => setTagsOpen(false)}>
+              <button
+                className="btn btn--line btn--sm"
+                type="button"
+                onClick={() => {
+                  setTagsOpen(false);
+                  // 「완료」는 닫히며 사라진다 — 초점을 칸을 연 「태그 편집」으로 돌린다(Esc 와 같다, 12)
+                  document.querySelector<HTMLButtonElement>("[data-fold='fd-tags'] button[aria-expanded]")?.focus();
+                }}
+              >
                 완료
               </button>
             </div>
