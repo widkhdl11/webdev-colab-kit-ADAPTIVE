@@ -215,7 +215,7 @@ h3 { font-size: var(--fs-body); }
 .page-pane { --pane-col: var(--col-list); --pane-wide: min(1360px, 100cqi); container: pane / inline-size; width: 100%; min-width: 0; padding: 40px; }
 .page-pane.pane-form { --pane-col: var(--col-form); }
 .page-pane.pane-broad { --pane-col: var(--col-wide); }
-/* 회색 바탕 + 흰 카드(design-rules 58절) — 지금은 내 팬꾹 설정 화면만 켠다(MyShell backdrop="form"). 다른 설정 화면으로 넓힐지는 사용자가 정한다 */
+/* 회색 바탕 + 흰 카드(design-rules 58절 목록 — 내 팬꾹 설정·크리에이터 계정 설정·팬 계정 설정, MyShell backdrop="form") */
 .page-pane.pane-bg-form { background: var(--bg-form); }
 /* 회색 바탕이면 하단(--gray-50)이 조금 밝은 띠로만 남아 경계가 약하다 — 하단 위에 옅은 선 1줄(2026-12-06 사용자 「추천대로」, 결정 fankkuk-20261206-13-d1 안 2) */
 body:has(.pane-bg-form) .site-footer { box-shadow: inset 0 1px 0 var(--line-on-white); }
