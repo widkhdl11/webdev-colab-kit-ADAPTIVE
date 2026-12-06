@@ -1,0 +1,248 @@
+/* 메인 재구성 시안(2026-12-06) — 새로 생기는 부분만. 기존 칸(첫 화면·바로가기·단계·요금 칸·푸터·크리에이터 카드)은
+   captured.css(실제 화면에서 뜬 사이트 CSS)를 그대로 쓴다. 값은 tokens.css 토큰만. 새 토큰 후보는 아래 「(가정)」 둘뿐이다. */
+
+:root {
+  /* (가정) 새 토큰 후보 1 — 옅은 노랑 면. 새 색 값이 아니라 기존 --alert-50 을 「이벤트 판」 용도로 부르는 이름.
+     지금 노랑 계열 토큰(--warn-soft·--alert-50)은 경고·안내 뜻이라, 이벤트 판에 그대로 쓰면 뜻이 섞인다. */
+  --surface-warm: var(--alert-50);
+  /* (가정) 새 토큰 후보 2 — 사진 위 조작 단추의 반투명 짙은 면. --scrim(48%)은 밝은 사진 위 흰 글자 대비가 약 3.3:1 로 모자라,
+     같은 색(--gray-900)의 72% 를 제안한다(흰 사진 위에서 흰 글자 약 7.5:1). */
+  --overlay-dark: rgb(17 24 39 / 0.72);
+
+  /* 시안 안에서만 쓰는 계산값(토큰 아님) — 본문 기둥 폭과 그보다 넓은 넘김 칸 폭 */
+  --mk-col: min(var(--col-list), calc(100vw - 2 * var(--gutter)));
+  --mk-area: min(calc(var(--mk-col) + 320px), 1360px, 100vw);
+  --mk-peek: calc((var(--mk-area) - var(--mk-slide)) / 2);
+  --mk-slide: var(--mk-col);
+  /* 크리에이터 카드 폭 — 지금 화면의 카드 줄과 같은 셈(1024 이상 셋, 768~1023 둘, 767 이하 68%) */
+  --mk-card: calc((var(--mk-col) - 2 * var(--space-6)) / 3);
+  --mk-gap: var(--space-6);
+}
+@media (max-width: 1023px) {
+  :root { --mk-card: calc((var(--mk-col) - var(--space-6)) / 2); }
+}
+@media (max-width: 927px) {
+  :root { --mk-slide: 82vw; --mk-area: 100vw; }
+}
+@media (max-width: 767px) {
+  :root { --mk-card: calc(var(--mk-col) * 0.68); --mk-gap: var(--space-4); }
+}
+
+/* ── 시안 전용 상태 줄(실제 화면에는 없다) ───────────────── */
+.mk-states { background: var(--gray-900); color: var(--white); font-size: var(--fs-small); }
+.mk-states__in { max-width: 1360px; margin: 0 auto; padding: var(--space-2) var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
+.mk-states b { font-weight: var(--fw-bold); }
+.mk-states a { color: var(--white); text-underline-offset: 3px; }
+.mk-states a[aria-current="true"] { font-weight: var(--fw-bold); text-decoration: none; background: var(--white); color: var(--ink); padding: 0 var(--space-2); border-radius: var(--r-pill); }
+.mk-states span.grp { display: inline-flex; gap: var(--space-2); align-items: center; }
+
+/* ── 로그인 후 상단 바 — 로그인·회원가입 자리에 「내 홈」 ── */
+.site-header .auth .mk-member { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* ── ③ A. 배너 넘김 칸 ───────────────────────────── */
+.mk-banner { margin-top: var(--space-12); }
+.mk-banner__area { position: relative; width: var(--mk-area); margin-inline: auto; }
+.mk-banner__viewport {
+  overflow: hidden;
+  /* 바깥 끝 흐림 — 엿보는 장이 잘린 것처럼 보이지 않게. 엿보는 칸의 바깥 절반에서 투명으로 */
+  mask-image: linear-gradient(to right, transparent, var(--white) calc(var(--mk-peek) * 0.6), var(--white) calc(100% - var(--mk-peek) * 0.6), transparent);
+}
+.mk-banner__container { display: flex; touch-action: pan-y pinch-zoom; }
+.mk-banner__slide { flex: 0 0 var(--mk-slide); min-width: 0; margin-right: var(--space-4); transition: opacity 0.3s var(--ease-micro, ease); }
+.mk-banner__slide:not(.is-active) { opacity: 0.45; cursor: pointer; }
+.mk-banner__slide > a { display: block; border-radius: var(--r-panel); color: inherit; text-decoration: none; }
+.mk-banner__slide > a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.mk-banner__slide img.mk-banner__img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; border-radius: var(--r-panel); }
+/* 글자 장 — 실제 글자(왼쪽) + 투명 그림(오른쪽). 1번 장(그림 속 글자)과 같은 3:1 */
+.mk-textslide { aspect-ratio: 3 / 1; border-radius: var(--r-panel); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-items: center; gap: var(--space-6); padding: 0 var(--space-12); overflow: hidden; box-shadow: inset 0 0 0 1px var(--tint-line); }
+.mk-textslide[data-tone="tint"] { background: var(--tint); }
+.mk-textslide[data-tone="soft"] { background: var(--primary-50); }
+.mk-textslide__eyebrow { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); color: var(--gray-600); }
+.mk-textslide__title { margin: var(--space-2) 0 0; font-size: var(--fs-title); font-weight: var(--fw-title); line-height: 1.25; color: var(--ink); }
+.mk-textslide__desc { margin: var(--space-3) 0 0; font-size: var(--fs-body); color: var(--gray-600); }
+.mk-textslide__art { display: block; width: 100%; height: calc(var(--mk-slide) / 3 * 0.84); object-fit: contain; align-self: center; }
+@media (max-width: 767px) {
+  .mk-textslide { padding: 0 var(--space-4); gap: var(--space-3); }
+  .mk-textslide__eyebrow, .mk-textslide__desc { display: none; }
+  .mk-textslide__title { margin: 0; font-size: var(--fs-card); }
+}
+
+/* 큰 화살표 — 짙은 원 + 흰 긴 화살표, 엿보는 칸 한가운데. 크리에이터 줄 화살표보다 크고 진하다 */
+.mk-bigarrow {
+  position: absolute; top: 50%; z-index: 2;
+  width: var(--space-12); height: var(--space-12); border: 0; border-radius: var(--r-pill);
+  background: var(--gray-900); color: var(--white); display: grid; place-items: center; cursor: pointer;
+  transform: translate(-50%, -50%); transition: background 0.15s, color 0.15s;
+}
+.mk-bigarrow--prev { left: calc(var(--mk-peek) / 2); }
+.mk-bigarrow--next { left: calc(100% - var(--mk-peek) / 2); }
+.mk-bigarrow svg { width: 24px; height: 24px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .mk-bigarrow:hover { background: var(--primary); color: var(--ink); } }
+.mk-bigarrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mk-bigarrow:active { transform: translate(-50%, -50%) scale(0.98); }
+
+/* 위치 점 — 가운데 아래, 지금 장은 넓은 알약. 누르는 칸 24×24 */
+.mk-dots { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-4); }
+.mk-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.mk-dots button::before { content: ""; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--gray-500); transition: width 0.2s; }
+.mk-dots button[aria-current="true"] { width: 32px; }
+.mk-dots button[aria-current="true"]::before { width: 24px; background: var(--gray-900); }
+.mk-dots button:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; border-radius: var(--r-pill); }
+
+/* 한 장뿐 — 가운데 한 장, 화살표·점·흐림 없음 */
+.mk-banner.is-single .mk-bigarrow, .mk-banner.is-single .mk-dots { display: none; }
+.mk-banner.is-single .mk-banner__viewport { mask-image: none; }
+.mk-banner.is-single .mk-banner__container { justify-content: center; }
+.mk-banner.is-single .mk-banner__slide { margin-right: 0; }
+@media (max-width: 927px) {
+  .mk-bigarrow { display: none; }
+}
+
+/* ── 구역 머리(기둥 안) ─────────────────────────── */
+.mk-sec { margin-top: var(--section-gap); }
+.mk-col { width: 100%; max-width: calc(var(--col-list) + 2 * var(--gutter)); padding-inline: var(--gutter); margin-inline: auto; }
+.mk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.mk-head h2 { margin: 0; font-size: var(--fs-title); }
+.mk-head .more-link { display: inline-flex; flex-shrink: 0; }
+.mk-headl { display: flex; align-items: flex-end; gap: var(--space-6); flex-wrap: wrap; min-width: 0; }
+
+/* 로그인 후 탭(팔로우·신규) — 선택은 면 색(4-3) */
+.mk-tabs { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--hair); }
+.mk-tabs button { min-height: 36px; padding: 0 var(--space-4); border: 0; border-radius: var(--r-pill); background: none; font: inherit; font-weight: var(--fw-btn); color: var(--gray-600); cursor: pointer; }
+.mk-tabs button[aria-selected="true"] { background: var(--white); color: var(--ink); box-shadow: var(--hair); }
+.mk-tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ── ④ B. 크리에이터 넘김 줄 — 기둥 왼쪽 선에서 시작해 오른쪽으로 기둥 밖까지 ── */
+.mk-rowwrap { position: relative; width: var(--mk-area); margin-inline: auto; }
+.mk-row {
+  list-style: none; margin: 0; display: flex; gap: var(--mk-gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  /* 기둥 왼쪽 선 = 넘김 칸 왼쪽에서 엿보기 폭만큼 안. 카드 그림자·초점 테두리 자리 8 */
+  margin-left: calc((var(--mk-area) - var(--mk-col)) / 2 - var(--space-2));
+  padding: var(--space-2);
+  scroll-padding-inline: var(--space-2);
+  --fade-r: 0px;
+  mask-image: linear-gradient(to right, var(--white), var(--white) calc(100% - var(--fade-r)), transparent);
+}
+.mk-row::-webkit-scrollbar { display: none; }
+.mk-row[data-more-right] { --fade-r: 64px; }
+.mk-row > li { flex: 0 0 var(--mk-card); scroll-snap-align: start; }
+
+/* 조용한 화살표 — 흰 원 + 가는 테두리 + 꺾쇠(지금 카드 줄 화살표와 같은 모양) */
+.mk-chev {
+  position: absolute; top: 50%; z-index: 2; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-pill);
+  background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field-line); display: grid; place-items: center; cursor: pointer;
+  transform: translateY(-50%);
+}
+.mk-chev::after { content: ""; position: absolute; inset: -4px; } /* 누르는 칸 44 */
+.mk-chev svg { width: 18px; height: 18px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .mk-chev:hover { background: var(--gray-50); } }
+.mk-chev:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mk-chev[hidden] { display: none; }
+/* 넘김 줄: 왼쪽 = 첫 카드 왼쪽 선 바로 밖, 오른쪽 = 넘김 칸 오른쪽 끝 근처 */
+.mk-rowwrap > .mk-chev--prev { left: calc((var(--mk-area) - var(--mk-col)) / 2 - 36px - var(--space-3)); }
+.mk-rowwrap > .mk-chev--next { right: var(--space-4); }
+@media (max-width: 767px) {
+  .mk-rowwrap { width: 100%; }
+  .mk-row { margin-left: calc(var(--gutter) - var(--space-2)); }
+  .mk-row[data-more-right] { --fade-r: 0px; }
+  .mk-chev { display: none; }
+}
+
+/* 사진 없는 카드 배너 — 테마 색, 없으면 하늘 옅은 면(회색 면 + 선물 그림 대신) */
+.mk-tintfallback [data-card-head]:not([style*="--personal"]) [data-card-cover] { background: var(--tint); }
+
+/* ── ⑤ B-2. 초기 크리에이터 판 ───────────────────── */
+.mk-early { margin-top: var(--section-gap); border-radius: var(--r-panel); background: var(--surface-warm); box-shadow: inset 0 0 0 1px var(--alert-100); padding: var(--space-10) var(--space-8) var(--space-8); overflow: hidden; }
+.mk-early__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: end; margin-bottom: var(--space-8); }
+.mk-early__chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--space-3); border-radius: var(--r-tag); background: var(--white); box-shadow: inset 0 0 0 1px var(--alert-200); color: var(--alert-800); font-size: var(--fs-badge); font-weight: var(--fw-bold); }
+.mk-early__title { margin: var(--space-3) 0 0; font-size: var(--fs-title); }
+.mk-early__desc { margin: var(--space-2) 0 0; color: var(--gray-600); }
+.mk-early__count { text-align: right; min-width: 200px; }
+.mk-early__num { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); }
+.mk-early__num span { color: var(--gray-600); font-weight: var(--fw-btn); font-size: var(--fs-body); }
+.mk-early__bar { margin-top: var(--space-2); height: 6px; border-radius: var(--r-bar); background: var(--white); box-shadow: inset 0 0 0 1px var(--alert-200); overflow: hidden; }
+.mk-early__bar > span { display: block; height: 100%; background: var(--alert-600); border-radius: var(--r-bar); }
+.mk-early__rowwrap { position: relative; margin-inline: calc(-1 * var(--space-8)); }
+.mk-early__row { list-style: none; margin: 0; display: flex; gap: var(--mk-gap); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: var(--space-2) var(--space-8); scroll-padding-inline: var(--space-8); }
+.mk-early__row::-webkit-scrollbar { display: none; }
+.mk-early__row > li { flex: 0 0 var(--mk-card); scroll-snap-align: start; }
+.mk-early__rowwrap > .mk-chev--prev { left: var(--space-2); }
+.mk-early__rowwrap > .mk-chev--next { right: var(--space-2); }
+/* 카드 배너 위 「초기 크리에이터」 칩 */
+.mk-earlychip { position: absolute; top: var(--space-3); left: var(--space-3); z-index: 1; display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--r-tag); background: var(--white); color: var(--ink); font-size: var(--fs-badge); font-weight: var(--fw-bold); box-shadow: var(--shadow-float); }
+/* 남은 자리 칸 — 누를 수 있는 빈 자리라 점선(9-10의 5) */
+.mk-slot-empty { border-radius: var(--r-card); border: 2px dashed var(--alert-600); background: var(--white); display: flex; flex-direction: column; justify-content: center; gap: var(--space-2); padding: var(--space-6); min-height: 100%; }
+.mk-slot-empty__num { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); }
+.mk-slot-empty__txt { margin: 0; color: var(--gray-600); }
+.mk-slot-empty .btn { margin-top: var(--space-2); align-self: flex-start; }
+@media (max-width: 767px) {
+  .mk-early { padding: var(--space-8) var(--space-4) var(--space-6); border-radius: var(--r-panel-sm); }
+  .mk-early__head { grid-template-columns: minmax(0, 1fr); }
+  .mk-early__count { text-align: left; }
+  .mk-early__rowwrap { margin-inline: calc(-1 * var(--space-4)); }
+  .mk-early__row { padding-inline: var(--space-4); scroll-padding-inline: var(--space-4); }
+}
+
+/* ── ⑦ C. 요금 + 옆 카드 ─────────────────────────── */
+.mk-pricerow { display: grid; grid-template-columns: minmax(0, 1fr) var(--col-aside); gap: var(--space-6); align-items: stretch; }
+.mk-side { border-radius: var(--r-card); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tint-line); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+.mk-side__eyebrow { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-btn); color: var(--gray-600); }
+.mk-side__title { margin: 0; font-size: var(--fs-card); line-height: 1.4; }
+.mk-side__link { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); font-weight: var(--fw-btn); word-break: break-all; }
+.mk-side__help { margin: 0; color: var(--gray-600); font-size: var(--fs-small); }
+.mk-side .btn { margin-top: auto; align-self: stretch; }
+.mk-side__msg { margin: 0; font-size: var(--fs-small); color: var(--success); min-height: 1.5em; }
+@media (max-width: 1023px) { .mk-pricerow { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── ⑧ 팬꾹 소식 — 종류 칩 + 제목 + 날짜 ───────────── */
+.mk-news { list-style: none; margin: 0; padding: 0; border-radius: var(--r-card); background: var(--card-fx); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); overflow: hidden; }
+.mk-news li + li { border-top: 1px solid var(--gray-200); }
+.mk-news a { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; }
+@media (hover: hover) { .mk-news a:hover { background: var(--gray-50); } }
+.mk-news a:active { background: var(--gray-100); }
+.mk-news a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.mk-news__type { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--r-tag); background: var(--surface); box-shadow: var(--hair); font-size: var(--fs-badge); font-weight: var(--fw-bold); color: var(--gray-600); }
+.mk-news b { flex: 1; min-width: 0; font-weight: var(--fw-btn); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-news .t-meta { flex-shrink: 0; }
+
+/* ── E1. 로그인 후 첫 화면 오른쪽 개인 카드 ────────── */
+.mk-hero-member { --hero-art: var(--col-aside); }
+.mk-me { width: var(--col-aside); border-radius: var(--r-card); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); padding: var(--space-6); display: grid; gap: var(--space-4); }
+.mk-me__hi { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+.mk-me__todo { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--r-btn); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tint-line); }
+.mk-me__todohead { display: flex; justify-content: space-between; align-items: center; margin: 0; font-size: var(--fs-small); color: var(--gray-600); }
+.mk-me__todohead a { color: var(--ink); font-weight: var(--fw-btn); text-underline-offset: 3px; }
+.mk-me__todoline { margin: 0; font-weight: var(--fw-btn); }
+.mk-me__todo .btn { justify-self: start; }
+.mk-me__stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.mk-me__stats a { display: grid; gap: 2px; min-height: 64px; padding: var(--space-2); border-radius: var(--r-btn); background: var(--surface); color: inherit; text-decoration: none; }
+@media (hover: hover) { .mk-me__stats a:hover { background: var(--surface-hover); } }
+.mk-me__stats a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mk-me__stats b { font-size: var(--fs-card); line-height: 1.4; }
+.mk-me__stats span { font-size: var(--fs-small); color: var(--gray-600); white-space: nowrap; }
+@media (max-width: 767px) { .mk-me { width: 100%; order: 1; } }
+
+/* ── D. 옆에 떠 있는 세로 배너 ───────────────────── */
+.mk-float { position: fixed; right: var(--space-6); top: 70vh; z-index: 30; width: 148px; aspect-ratio: 2 / 3; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--float); background: var(--tint); transform: translateY(-50%); transition: opacity 0.25s, visibility 0.25s; }
+.mk-float[data-shown="false"] { opacity: 0; visibility: hidden; }
+.mk-float__slide { position: absolute; inset: 0; display: block; }
+.mk-float__slide[hidden] { display: none; }
+.mk-float__slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-float__slide:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--r-card); }
+.mk-float__close { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 2; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--overlay-dark); color: var(--white); display: grid; place-items: center; cursor: pointer; }
+.mk-float__close svg, .mk-float__pill svg { width: 14px; height: 14px; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mk-float__pill { position: absolute; left: 50%; bottom: var(--space-2); z-index: 2; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 var(--space-1); border-radius: var(--r-pill); background: var(--overlay-dark); color: var(--white); font-size: var(--fs-badge); font-weight: var(--fw-btn); white-space: nowrap; }
+.mk-float__pill button { width: 24px; height: 24px; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; border-radius: var(--r-pill); }
+.mk-float__pill .mk-float__count { padding: 0 2px; font-variant-numeric: tabular-nums; }
+.mk-float__pill .mk-float__div { width: 1px; height: 12px; margin: 0 var(--space-1); background: currentcolor; opacity: 0.5; }
+.mk-float button:focus-visible { outline: 2px solid var(--white); outline-offset: 1px; }
+.mk-float.is-single .mk-float__pill { display: none; }
+
+/* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9) */
+@media (prefers-reduced-motion: reduce) {
+  .mk-banner__slide { transition: none; }
+  .mk-dots button::before { transition: none; }
+  .mk-bigarrow { transition: none; }
+  .mk-float { transition: none; }
+  .mk-row, .mk-early__row { scroll-behavior: auto; }
+}

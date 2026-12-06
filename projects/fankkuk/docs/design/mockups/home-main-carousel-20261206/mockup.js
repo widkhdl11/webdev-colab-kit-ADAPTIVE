@@ -1,0 +1,257 @@
+/* 메인 재구성 시안(2026-12-06) — 화면 동작만. 데이터는 아래 목록(실제 구현에서는 코드 안 데이터 목록·DB 읽기). */
+(function () {
+  "use strict";
+  const q = new URLSearchParams(location.search);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const num = (name, def) => (q.has(name) && /^\d+$/.test(q.get(name)) ? Number(q.get(name)) : def);
+
+  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3) ──
+  const S = {
+    role: ["guest", "fan", "creator"].includes(q.get("role")) ? q.get("role") : "guest",
+    early: Math.min(50, num("early", 12)),
+    follow: num("follow", 1) > 0,
+    todo: num("todo", 1) > 0,
+    slides: Math.max(0, Math.min(4, num("slides", 4))),
+    float: Math.max(0, Math.min(3, num("float", 3))),
+  };
+  const member = S.role !== "guest";
+  document.documentElement.dataset.role = S.role;
+
+  /* 상태 줄 링크 — 지금 고른 값 표시 */
+  document.querySelectorAll(".mk-states a[data-k]").forEach((a) => {
+    const k = a.dataset.k, v = a.dataset.v;
+    const next = new URLSearchParams(location.search);
+    next.set(k, v);
+    a.href = "?" + next.toString();
+    if (String(S[k] === true ? 1 : S[k] === false ? 0 : S[k]) === v) a.setAttribute("aria-current", "true");
+  });
+
+  /* ── 로그인 후 세 군데 + 상단 바 ── */
+  document.querySelectorAll("[data-when]").forEach((el) => {
+    const w = el.dataset.when; // guest | member | fan | creator | not-creator
+    const show = w === S.role || (w === "member" && member) || (w === "not-creator" && S.role !== "creator");
+    el.hidden = !show;
+  });
+  const hero = document.querySelector("[data-hero]");
+  if (hero) hero.classList.toggle("mk-hero-member", member);
+  const todo = document.querySelector("[data-todo]");
+  if (todo) todo.hidden = !S.todo;
+
+  /* ── A. 배너 넘김 칸(Embla, loop) ── */
+  const banner = document.querySelector(".mk-banner");
+  if (banner) {
+    const slides = [...banner.querySelectorAll(".mk-banner__slide")];
+    slides.forEach((s, i) => { if (i >= S.slides) s.remove(); });
+    const live = [...banner.querySelectorAll(".mk-banner__slide")];
+    if (live.length === 0) banner.remove();
+    else if (live.length === 1) {
+      banner.classList.add("is-single");
+      live[0].classList.add("is-active");
+    } else {
+      const viewport = banner.querySelector(".mk-banner__viewport");
+      const embla = window.EmblaCarousel(viewport, { loop: true, align: "center", containScroll: false, duration: 28 });
+      const dotsBox = banner.querySelector(".mk-dots");
+      const dots = live.map((s, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", `${i + 1}번째 배너 보기`);
+        b.addEventListener("click", () => embla.scrollTo(i, reduced));
+        dotsBox.append(b);
+        return b;
+      });
+      const sync = () => {
+        const cur = embla.selectedScrollSnap();
+        live.forEach((s, i) => {
+          const on = i === cur;
+          s.classList.toggle("is-active", on);
+          s.setAttribute("aria-label", `${i + 1} / ${live.length}`);
+          s.querySelectorAll("a").forEach((a) => (on ? a.removeAttribute("tabindex") : a.setAttribute("tabindex", "-1")));
+          s.toggleAttribute("aria-hidden", !on);
+        });
+        dots.forEach((d, i) => (i === cur ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
+      };
+      embla.on("select", sync);
+      embla.on("reInit", sync);
+      sync();
+      banner.querySelector(".mk-bigarrow--prev").addEventListener("click", () => embla.scrollPrev(reduced));
+      banner.querySelector(".mk-bigarrow--next").addEventListener("click", () => embla.scrollNext(reduced));
+      // 엿보는 장을 누르면 그 장이 가운데로(링크로 가지 않는다)
+      live.forEach((s, i) => s.addEventListener("click", (e) => {
+        if (s.classList.contains("is-active")) return;
+        if (!embla.clickAllowed()) return;
+        e.preventDefault();
+        embla.scrollTo(i, reduced);
+      }, true));
+    }
+  }
+
+  /* ── 가로 줄 공통: 끝에 닿은 쪽 화살표 숨김, 다 들어가면 둘 다 숨김 ── */
+  function wireRow(wrap) {
+    const row = wrap.querySelector("ul");
+    const prev = wrap.querySelector(".mk-chev--prev");
+    const next = wrap.querySelector(".mk-chev--next");
+    const measure = () => {
+      const canPrev = row.scrollLeft > 1;
+      const canNext = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+      // 끝에 닿아 숨는 화살표에 초점이 있었으면 반대쪽으로 옮긴다
+      if (!canNext && document.activeElement === next && canPrev) prev.hidden = false, prev.focus();
+      if (!canPrev && document.activeElement === prev && canNext) next.hidden = false, next.focus();
+      prev.hidden = !canPrev;
+      next.hidden = !canNext;
+      row.toggleAttribute("data-more-right", canNext);
+    };
+    const step = (dir) => {
+      const li = row.querySelector("li");
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const unit = li ? li.getBoundingClientRect().width + gap : row.clientWidth;
+      const k = Math.max(1, Math.floor((row.clientWidth - 64) / unit));
+      row.scrollBy({ left: dir * unit * k, behavior: reduced ? "auto" : "smooth" });
+    };
+    prev.addEventListener("click", () => step(-1));
+    next.addEventListener("click", () => step(1));
+    row.addEventListener("scroll", measure, { passive: true });
+    new ResizeObserver(measure).observe(row);
+    wrap._measure = measure;
+    measure();
+  }
+
+  /* ── B. 크리에이터 줄 — 로그인 전: 초기 크리에이터 판이 보이고 50명 미만이면 숨김 / 로그인 후: 늘 보임, 팔로우·신규 탭 ── */
+  const creators = document.querySelector("[data-creators]");
+  const earlyShown = true; // 시안: 오픈 이벤트 기간
+  if (creators) {
+    if (!member && earlyShown && S.early < 50) creators.hidden = true;
+    const tabs = creators.querySelector(".mk-tabs");
+    const title = creators.querySelector("h2");
+    const panels = { follow: creators.querySelector("[data-list=follow]"), newest: creators.querySelector("[data-list=newest]") };
+    const show = (key) => {
+      Object.entries(panels).forEach(([k, el]) => (el.hidden = k !== key));
+      tabs.querySelectorAll("[role=tab]").forEach((t) => {
+        const on = t.dataset.tab === key;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      creators.querySelectorAll(".mk-rowwrap").forEach((w) => w._measure && w._measure());
+    };
+    if (member && S.follow) {
+      title.textContent = "크리에이터";
+      tabs.hidden = false;
+      tabs.querySelectorAll("[role=tab]").forEach((t) => {
+        t.addEventListener("click", () => show(t.dataset.tab));
+        t.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          const other = [...tabs.querySelectorAll("[role=tab]")].find((x) => x !== t);
+          other.focus();
+          show(other.dataset.tab);
+        });
+      });
+      show("follow");
+    } else {
+      title.textContent = "신규 크리에이터";
+      tabs.hidden = true;
+      panels.follow.remove();
+      panels.newest.hidden = false;
+    }
+  }
+
+  /* ── B-2. 초기 크리에이터 판 ── */
+  const early = document.querySelector("[data-early]");
+  if (early) {
+    const n = S.early;
+    early.querySelector("[data-count]").textContent = String(n);
+    const bar = early.querySelector("[data-bar]");
+    if (n >= 50) bar.remove();
+    else {
+      bar.setAttribute("aria-valuenow", String(n));
+      bar.setAttribute("aria-valuetext", `50명 중 ${n}명 참여`);
+      bar.querySelector("span").style.width = `${(n / 50) * 100}%`;
+    }
+    const cards = [...early.querySelectorAll("li[data-card]")];
+    cards.forEach((li, i) => { if (i >= n) li.remove(); });
+    const empty = early.querySelector("li[data-empty]");
+    if (n >= 50) empty.remove();
+    else empty.querySelector("[data-left]").textContent = String(50 - n);
+  }
+
+  document.querySelectorAll(".mk-rowwrap, .mk-early__rowwrap").forEach(wireRow);
+
+  /* ── E3. 링크 복사 ── */
+  const copyBtn = document.querySelector("[data-copy]");
+  if (copyBtn) copyBtn.addEventListener("click", () => {
+    const msg = document.querySelector("[data-copy-msg]");
+    const text = "https://" + copyBtn.dataset.copy;
+    const done = () => (msg.textContent = "링크를 복사했습니다.");
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => (msg.textContent = "복사하지 못했습니다. 링크를 길게 눌러 복사해 주세요."));
+    else done();
+  });
+
+  /* ── D. 옆에 떠 있는 세로 배너 ── */
+  const FLOAT = [
+    { img: "/public/images/banners/gift-cat-v1.png", title: "처음 선물을 보내는 방법 보기", href: "/guide/fan" },
+    { img: "/public/images/home/revgift-pack.png", title: "크리에이터가 팬에게 보내는 선물 알아보기", href: "/fan-send" },
+    { img: "/public/images/home/parcel-boxes.png", title: "상자 크기별 요금 보기", href: "/pricing" },
+  ].slice(0, S.float);
+  const KEY = "fankkuk:float-banner-closed";
+  const WIDE = window.matchMedia("(min-width: 1381px)");
+  let floatEl = null, timer = null, idx = 0, paused = reduced, hover = false;
+  const anchor = () => (early && !early.hidden ? early : creators && !creators.hidden ? creators : null);
+
+  function mountFloat() {
+    if (floatEl || FLOAT.length === 0 || sessionStorage.getItem(KEY) || !WIDE.matches) return;
+    floatEl = document.createElement("aside");
+    floatEl.className = "mk-float" + (FLOAT.length === 1 ? " is-single" : "");
+    floatEl.setAttribute("aria-roledescription", "캐러셀");
+    floatEl.setAttribute("aria-label", "알림 배너");
+    floatEl.dataset.shown = "false";
+    floatEl.innerHTML =
+      FLOAT.map((b, i) => `<a class="mk-float__slide" href="${b.href}" aria-label="${b.title}"${i ? " hidden" : ""}><img src="${b.img}" alt=""></a>`).join("") +
+      `<button type="button" class="mk-float__close" aria-label="배너 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` +
+      `<div class="mk-float__pill">` +
+      `<button type="button" data-f="prev" aria-label="이전 배너"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>` +
+      `<span class="mk-float__count" aria-live="polite"></span>` +
+      `<button type="button" data-f="next" aria-label="다음 배너"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>` +
+      `<span class="mk-float__div" aria-hidden="true"></span>` +
+      `<button type="button" data-f="toggle"></button></div>`;
+    document.body.append(floatEl);
+    floatEl.querySelector(".mk-float__close").addEventListener("click", () => {
+      sessionStorage.setItem(KEY, "1");
+      unmountFloat();
+    });
+    floatEl.querySelector("[data-f=prev]").addEventListener("click", () => go(idx - 1));
+    floatEl.querySelector("[data-f=next]").addEventListener("click", () => go(idx + 1));
+    floatEl.querySelector("[data-f=toggle]").addEventListener("click", () => { paused = !paused; paint(); });
+    floatEl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; paint(); } });
+    floatEl.addEventListener("pointerleave", () => { hover = false; paint(); });
+    floatEl.addEventListener("focusin", () => { hover = true; paint(); });
+    floatEl.addEventListener("focusout", () => { hover = false; paint(); });
+    paint();
+    reveal();
+  }
+  function unmountFloat() { clearInterval(timer); timer = null; floatEl && floatEl.remove(); floatEl = null; }
+  function go(i) { idx = (i + FLOAT.length) % FLOAT.length; paint(); }
+  function paint() {
+    if (!floatEl) return;
+    floatEl.querySelectorAll(".mk-float__slide").forEach((a, i) => (a.hidden = i !== idx));
+    const c = floatEl.querySelector(".mk-float__count");
+    c.textContent = `${idx + 1}/${FLOAT.length}`;
+    const t = floatEl.querySelector("[data-f=toggle]");
+    t.setAttribute("aria-label", paused ? "자동 넘김 켜기" : "자동 넘김 멈추기");
+    t.innerHTML = paused
+      ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>`
+      : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>`;
+    c.setAttribute("aria-live", paused || hover ? "polite" : "off");
+    clearInterval(timer);
+    timer = null;
+    if (!paused && !hover && FLOAT.length > 1) timer = setInterval(() => go(idx + 1), 3500);
+  }
+  function reveal() {
+    if (!floatEl) return;
+    const a = anchor();
+    const past = a ? a.getBoundingClientRect().bottom < 0 : true;
+    floatEl.dataset.shown = String(past);
+    // 숨어 있는 동안에는 키보드로 닿지 않게
+    floatEl.inert = !past;
+  }
+  window.addEventListener("scroll", reveal, { passive: true });
+  WIDE.addEventListener("change", () => (WIDE.matches ? mountFloat() : unmountFloat()));
+  mountFloat();
+})();
