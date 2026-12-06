@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프로필 수정 v4 시안 — 칸 묶음·배치 (2026-12-06)</title>
+<style>
+@font-face{font-family:Pretendard;src:url('../profile-edit-20261205-v3/assets/Pretendard-Medium.woff')}
+@font-face{font-family:Pretendard;src:url('../profile-edit-20261205-v3/assets/Pretendard-Bold.woff');font-weight:600 900}
+/* 값은 tokens.md·design-rules 에서: 글자 --gray-900 · 보조 --sub · 선 --line · 입력 테두리 · 하늘 --primary · 카드 반경 16 · 입력 반경 12 · 도움말 13 */
+:root{--ink:#111827;--sub:#4b5563;--line:#e5e7eb;--field:#9ca3af;--gray-50:#f9fafb;--gray-100:#f3f4f6;--primary:#89cff0;--primary-50:#eef8fd;--accent:#0369a1;--ok:#047857;--ok-bg:#ecfdf5;--r-card:16px;--r:12px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 Pretendard,sans-serif;color:var(--ink);background:#e9edf1;letter-spacing:-.01em}
+h1,h2,h3,p{margin:0}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.doc{padding:40px 32px 80px}
+.doc>header{max-width:1440px;margin:0 auto}.doc>header h1{font-size:24px}.doc>header p{color:var(--sub);font-size:14px;margin-top:6px}
+.group{max-width:1440px;margin:56px auto 0}.group>h2{font-size:20px}.group>p{font-size:14px;color:var(--sub);margin:4px 0 16px}
+.row-frames{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.cap{font-size:13px;color:var(--sub);margin:0 0 8px;font-weight:600}
+
+/* ── 화면 틀 ── */
+.screen{background:#fff;box-shadow:0 1px 3px #0000001f;container-type:inline-size;overflow:hidden}
+.pc{width:1440px}.m{width:390px}
+.app{display:flex}
+.rail{width:56px;flex-shrink:0;background:#f0f8fd;border-right:1px solid #e0edf4;min-height:100%}
+.mtop{display:none;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);font-weight:800}
+.main{flex:1;min-width:0;padding:48px 40px 64px 224px}
+.head h1{font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.3}.head p{font-size:15px;color:var(--sub);margin-top:8px}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-top:40px}
+.tabs span{padding:10px 16px;font-size:14px;color:var(--sub);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--ink);font-weight:700;background:var(--primary-50);border-bottom-color:var(--accent);border-radius:8px 8px 0 0}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;margin-top:40px;align-items:start;max-width:1120px}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{border:1px solid var(--line);border-radius:var(--r-card);padding:28px 32px}
+.card>h2,.card-h h2{font-size:18px;line-height:1.4}
+.card-h{display:flex;justify-content:space-between;align-items:baseline}.card-h .count{font-size:13px;color:var(--sub)}
+.card>h2+*,.card-h+*{margin-top:20px}
+.divider{border-top:1px solid var(--line);margin:24px 0}
+
+/* 입력 */
+.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700;margin-bottom:8px}
+.lbl .count{font-size:13px;font-weight:500;color:var(--sub)}
+.input{border:1px solid var(--field);border-radius:var(--r);min-height:48px;padding:12px 16px;font-size:16px;background:#fff}
+.input.ph{color:#6b7280}
+.area{min-height:80px}
+.capped{max-width:320px}
+.field+.field{margin-top:20px}
+.help{font-size:13px;color:var(--sub);line-height:1.5}
+
+/* 버튼 단계: 채움 · 테두리 · 밑줄 글자 · 점선 추가 (H13) */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:700;background:var(--primary)}
+.btn-line{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;font-size:14px;font-weight:700;background:#fff;white-space:nowrap}
+.tbtn{font-size:13px;font-weight:500;color:var(--sub);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 6px;white-space:nowrap}
+.tbtn[aria-disabled]{color:#9ca3af;text-decoration:none;cursor:default}
+.add{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 14px;border:1px dashed var(--field);border-radius:999px;font-size:14px;font-weight:600;background:#fff;white-space:nowrap}
+
+/* 기본 정보: 사진 왼쪽 · 칸 오른쪽 (H5) */
+.basic{display:grid;grid-template-columns:150px minmax(0,1fr);gap:32px}
+.photo-col{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.photo-col img{width:96px;height:96px;border-radius:50%;background:#e0f2fc;object-fit:cover}
+
+/* 한 줄 = 이름 · 값 · 버튼 (H3) */
+.line{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:56px}
+.line+.line{border-top:1px solid var(--line)}
+.line .name{font-size:15px;font-weight:700}
+.line .val{font-size:14px;color:var(--sub)}
+.line .val.set{color:var(--ink);font-size:15px;display:flex;flex-wrap:wrap;gap:6px}
+.datechip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--gray-50);border-radius:999px;padding:2px 12px;font-size:14px}
+
+/* 배경 */
+.cover-row{display:flex;gap:24px;align-items:center}
+.cover{width:220px;aspect-ratio:2/1;border-radius:12px;flex-shrink:0}
+.cover-default{background:linear-gradient(135deg,#f3f4f6,#e5e7eb);position:relative;overflow:hidden}
+.cover-default::after{content:"";position:absolute;right:14%;top:50%;width:30%;aspect-ratio:1;transform:translateY(-50%);background:url('../profile-edit-20261205-v3/assets/cover.png') center/contain no-repeat;opacity:.0}
+.cover-photo{background:linear-gradient(135deg,#fbcfe8,#c4b5fd)}
+.cover-acts{display:flex;flex-direction:column;gap:10px}.cover-acts .btns{display:flex;gap:4px;align-items:center}
+.theme-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.theme-h b{font-size:14px}.theme-h span{font-size:13px;color:var(--sub)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.sw{width:36px;height:36px;border-radius:50%;border:1px solid #cbd5e1}
+.sw.on{outline:2px solid var(--ink);outline-offset:2px}
+.sw.none{background:#fff;position:relative}.sw.none::after{content:"";position:absolute;left:50%;top:15%;height:70%;border-left:1px solid #9ca3af;transform:rotate(45deg)}
+.sw-custom{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 6px;border:1px solid var(--field);border-radius:999px;font-size:13px}
+.sw-custom i{width:24px;height:24px;border-radius:50%;background:conic-gradient(#fca5a5,#fde68a,#86efac,#93c5fd,#c4b5fd,#fca5a5)}
+.vsep{width:1px;height:28px;background:var(--line);margin:0 2px}
+
+/* 팬덤: 팬마크 왼쪽 · 이름 오른쪽 */
+.fandom{display:grid;grid-template-columns:96px minmax(0,1fr);gap:24px;align-items:start}
+.mark{width:96px;height:96px;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--sub);line-height:1.4}
+.mark.empty{border:1px dashed var(--field);background:var(--gray-50)}
+.mark.empty b{display:block;font-size:18px;color:var(--ink);font-weight:500}
+.mark.set{border:1px solid var(--line);background:#fff}
+.mark-acts{display:flex;justify-content:center;margin-top:4px}
+.badge-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}
+.fbadge{display:inline-flex;align-items:center;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:#e5e7eb;color:#111827}
+.under{margin-top:16px}
+
+/* 태그 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;background:#fff}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}.yt{background:#ef4444}.ig{background:linear-gradient(45deg,#f59e0b,#db2777,#7c3aed)}
+.tag-empty{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.tag-empty p{font-size:14px;color:var(--sub)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:16px}.toggle b{font-size:15px}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--primary);position:relative;flex-shrink:0}.switch::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--ink)}
+
+/* 채널 */
+.done-line{display:inline-flex;align-items:center;gap:8px;background:var(--ok-bg);border:1px solid #a7f3d0;color:#065f46;border-radius:999px;padding:8px 8px 8px 16px;font-size:14px}
+.done-line b{font-weight:700}.done-line .tbtn{color:#065f46;min-height:28px}
+.verify-box{border:1px solid #bae6fd;background:var(--primary-50);border-radius:var(--r-card);padding:24px 28px}
+.verify-box h2{font-size:18px}.verify-box p{font-size:14px;color:var(--sub);margin-top:6px}
+.steps{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.steps li{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;font-size:14px}
+.steps .num{width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid #7dd3fc;color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:700}
+.link-val{font-weight:700;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.after-line{font-size:13px;color:var(--sub);padding-left:112px;margin-top:-6px}
+.select{border:1px solid var(--field);border-radius:var(--r);min-height:48px;padding:12px 16px;width:100%;max-width:320px;display:flex;justify-content:space-between;font-size:15px}
+.notice{display:flex;gap:24px;align-items:flex-end;margin-top:20px}
+.notice-img{width:168px;aspect-ratio:1;background:var(--gray-50);border-radius:12px;padding:14px;flex-shrink:0}
+.notice-img div{width:100%;height:100%;border-radius:6px;background:linear-gradient(#e0f2fc 40%,#f5fbff 40%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--sub)}
+.notice-img img{width:40px;height:40px;border-radius:50%;background:#fff}
+.notice-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 미리보기 (세 탭 같은 카드, H1) */
+.pv-col{position:sticky;top:24px}
+.pv-h{font-size:14px;font-weight:700;margin-bottom:12px}
+.pv{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:#fff}
+.pv .cover{width:100%;border-radius:0;aspect-ratio:2/1}
+.pv-body{padding:0 20px 20px}
+.pv-av{width:72px;height:72px;border-radius:50%;border:4px solid #fff;margin-top:-36px;position:relative;background:#e0f2fc;object-fit:cover;display:block}
+.pv-name{font-size:20px;font-weight:700;margin-top:6px;display:flex;align-items:center;gap:6px}.pv-name small{color:var(--ok);font-size:14px}
+.pv-intro{font-size:14px;margin-top:8px}
+.pv-chips{display:flex;gap:6px;margin:14px 0}.pv-chips .chip{font-size:12px;padding:1px 8px}
+.pv-follow{border:1px solid var(--field);border-radius:999px;min-height:40px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+
+/* 저장 줄 (바꾼 것이 있을 때만 — 50절 회색 둥근 상자) */
+.savebar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gray-100);border-radius:var(--r-card);padding:12px 12px 12px 20px;font-size:14px}
+.savebar .acts{display:flex;gap:8px;align-items:center}
+
+/* ── 휴대폰 폭 ── */
+@container (max-width:600px){
+  .rail{display:none}.mtop{display:flex}
+  .main{padding:24px 20px 48px}
+  .head h1{font-size:24px}.head p{font-size:14px}
+  .tabs{margin-top:24px}.tabs span{padding:10px 14px}
+  .work{grid-template-columns:1fr;gap:28px;margin-top:24px}
+  .card{padding:22px 20px}
+  .basic{grid-template-columns:1fr;gap:20px}
+  .photo-col{flex-direction:row;text-align:left;align-items:center;gap:16px}
+  .photo-col img{width:72px;height:72px}
+  .photo-col .pc-acts{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .capped{max-width:none}
+  .line{grid-template-columns:72px minmax(0,1fr);row-gap:4px;padding:10px 0}
+  .line .act{grid-column:2;justify-self:start}
+  .cover-row{flex-direction:column;align-items:stretch;gap:14px}.cover{width:100%}
+  .fandom{grid-template-columns:72px minmax(0,1fr);gap:16px}.mark{width:72px;height:72px;font-size:12px}
+  .after-line{padding-left:88px}
+  .notice{flex-direction:column;align-items:stretch}.notice-img{width:100%;max-width:240px}
+  .pv-col{position:static}
+}
+@container (min-width:601px){.photo-col .pc-acts{display:contents}}
+</style>
+</head>
+<body>
+<div class="doc">
+<header>
+  <h1>프로필 수정 v4 시안 — 칸 묶음·배치</h1>
+  <p>2026-12-06 · 명세 creator-profile.md 「v4」(카드 fankkuk-20261206-12-d1) · 기준: 클로드 웹 시안 세 장(배치) + tokens.md·design-rules(값). 내용은 로컬 momo_creator 의 지금 값. 기능·저장 방식은 지금 그대로입니다.</p>
+</header>
+
+<section class="group">
+  <h2>PC 1440 — 지금 값 그대로(평소)</h2>
+  <p>카드 하나 = 함께 정하는 것. 사진은 왼쪽, 조작은 오른쪽. 미리보기는 세 탭 같은 카드.</p>
+  <p class="cap">프로필 탭</p><div class="screen pc" data-screen="profile"></div>
+  <p class="cap" style="margin-top:32px">꾸미기 탭</p><div class="screen pc" data-screen="look"></div>
+  <p class="cap" style="margin-top:32px">채널 탭</p><div class="screen pc" data-screen="channel"></div>
+</section>
+
+<section class="group">
+  <h2>휴대폰 390 — 같은 순서로 한 줄로 쌓기</h2>
+  <p>사진 줄 → 입력칸, 팬마크 → 팬덤 이름. 미리보기는 카드들 아래.</p>
+  <div class="row-frames">
+    <div><p class="cap">프로필 탭</p><div class="screen m" data-screen="profile"></div></div>
+    <div><p class="cap">꾸미기 탭</p><div class="screen m" data-screen="look"></div></div>
+    <div><p class="cap">채널 탭</p><div class="screen m" data-screen="channel"></div></div>
+  </div>
+</section>
+
+<section class="group">
+  <h2>다른 상태 — 값이 있을 때 · 비었을 때 · 바꾼 것이 있을 때</h2>
+  <p>카드 한 장씩만. 나머지는 위와 같습니다.</p>
+  <div class="row-frames" style="max-width:1440px">
+    <div style="width:680px"><p class="cap">생일·기념일에 값이 있을 때</p><div class="screen" style="padding:24px" data-part="days-set"></div></div>
+    <div style="width:680px"><p class="cap">배경 사진·팬마크가 있을 때 (테마 색 설명이 바뀜)</p><div class="screen" style="padding:24px" data-part="look-set"></div></div>
+    <div style="width:680px"><p class="cap">태그를 하나도 안 골랐을 때</p><div class="screen" style="padding:24px" data-part="tags-empty"></div></div>
+    <div style="width:680px"><p class="cap">채널 인증 전 — 「완료」 한 줄 자리에 인증 안내 판이 펼쳐진 채로</p><div class="screen" style="padding:24px" data-part="verify-before"></div></div>
+    <div style="width:680px"><p class="cap">닉네임을 고친 뒤 — 저장 줄이 뜸(지금과 같음)</p><div class="screen" style="padding:24px" data-part="dirty"></div></div>
+  </div>
+</section>
+</div>
+
+<!-- ───────── 조각 ───────── -->
+<template id="t-shell">
+  <div class="mtop"><span>팬꾹</span><span style="font-size:20px">☰</span></div>
+  <div class="app"><div class="rail"></div>
+  <div class="main">
+    <div class="head"><h1>프로필 수정</h1><p>팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요.</p></div>
+    <div class="tabs"><span data-t="profile">프로필</span><span data-t="look">꾸미기</span><span data-t="channel">채널</span></div>
+    <div class="work"><div class="stack" data-slot></div>
+      <aside class="pv-col"><div class="pv-h">미리보기</div><div class="pv">
+        <div class="cover cover-default"></div>
+        <div class="pv-body"><img class="pv-av" src="../profile-edit-20261205-v3/assets/avatar.webp" alt="">
+          <div class="pv-name">모모 <small>✓</small></div><p class="pv-intro">노래 방송을 해요.</p>
+          <div class="pv-chips"><span class="chip"><i class="dot yt"></i>유튜브</span><span class="chip"><i class="dot ig"></i>인스타그램</span></div>
+          <div class="pv-follow">♡ 팔로우</div></div></div></aside>
+    </div>
+  </div></div>
+</template>
+
+<template id="t-profile">
+  <section class="card"><h2>기본 정보</h2>
+    <div class="basic">
+      <div class="photo-col"><img src="../profile-edit-20261205-v3/assets/avatar.webp" alt="">
+        <div class="pc-acts"><span class="btn-line">사진 변경</span><p class="help">JPG, PNG, WebP · 10MB 이하<br>512×512px 정사각형</p></div></div>
+      <div>
+        <div class="field capped"><div class="lbl"><span>닉네임</span><span class="count">2/12</span></div><div class="input">모모</div></div>
+        <div class="field"><div class="lbl"><span>한 줄 소개</span><span class="count">10/40</span></div><div class="input area">노래 방송을 해요.</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="card"><h2>생일과 기념일</h2>
+    <div>
+      <div class="line"><span class="name">생일</span><span class="val">등록하면 크리에이터 페이지에 30일 전부터 D-day가 표시됩니다.</span><span class="act"><span class="add">+ 생일 정하기</span></span></div>
+      <div class="line"><span class="name">기념일</span><span class="val">등록된 기념일이 없습니다. 3개까지 등록할 수 있습니다.</span><span class="act"><span class="add">+ 기념일 추가</span></span></div>
+    </div>
+  </section>
+</template>
+
+<template id="t-look">
+  <section class="card"><h2>배경</h2>
+    <div class="cover-row"><div class="cover cover-default"></div>
+      <div class="cover-acts"><div class="btns"><span class="btn-line">사진 변경</span></div><p class="help">JPG, PNG, WebP · 10MB 이하 · 1200×600px 가로형</p></div></div>
+    <div class="divider"></div>
+    <div class="theme-h"><b>테마 색</b><span>배경 사진이 없으면 이 색이 카드 배경이 됩니다.</span></div>
+    <div class="swatches"><span class="sw none on" title="선택 안 함"></span><span class="sw" style="background:#fbd5d5"></span><span class="sw" style="background:#fde2c8"></span><span class="sw" style="background:#fdf0b5"></span><span class="sw" style="background:#d6f0cf"></span><span class="sw" style="background:#cdebe3"></span><span class="sw" style="background:#d4e4fa"></span><span class="sw" style="background:#e1dcf8"></span><span class="sw" style="background:#f3d9ef"></span><span class="vsep"></span><span class="sw-custom"><i></i>직접 고르기</span></div>
+  </section>
+  <section class="card"><h2>팬덤</h2>
+    <div class="fandom">
+      <div><div class="mark empty"><div><b>↑</b>팬마크</div></div></div>
+      <div><div class="field capped"><div class="lbl"><span>팬덤 이름</span><span class="count">0/10</span></div><div class="input ph">예: 냥냥단</div></div></div>
+    </div>
+    <p class="help under">팬마크: 512×512px 정사각형 · 10MB 이하 · 직접 만들었거나 사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</p>
+  </section>
+  <section class="card"><div class="card-h"><h2>태그와 공개</h2><span class="count">2/5</span></div>
+    <div class="chips"><span class="chip"><i class="dot yt"></i>유튜브</span><span class="chip"><i class="dot ig"></i>인스타그램</span><button class="tbtn">태그 편집</button></div>
+    <div class="divider"></div>
+    <div class="toggle"><b>크리에이터 찾기에 보이기</b><span class="switch"></span></div>
+  </section>
+</template>
+
+<template id="t-channel">
+  <div><span class="done-line">✓ <b>본인 채널 인증 완료</b><button class="tbtn">보기</button></span></div>
+  <section class="card"><h2>내 팬꾹 링크</h2>
+    <div>
+      <div class="line"><span class="name">링크 주소</span><span class="val set"><span class="link-val">fankkuk.com/momo_v3check</span></span><span class="act"><button class="tbtn">복사</button><button class="tbtn" aria-disabled="true">변경</button></span></div>
+      <p class="after-line">링크 주소 변경까지 30일 남았습니다.</p>
+    </div>
+  </section>
+  <section class="card"><h2>공지 이미지</h2>
+    <div class="line" style="border:0"><span class="name">크기</span><span class="val set" style="display:block"><span class="select"><span>정사각 · 1080 × 1080</span><span>⌄</span></span></span><span></span></div>
+    <div class="notice"><div class="notice-img"><div><img src="../profile-edit-20261205-v3/assets/avatar.webp" alt=""><b style="color:var(--ink)">모모</b>fankkuk.com/momo_v3check</div></div>
+      <div class="notice-btns"><span class="btn">다운로드</span><span class="btn-line" style="min-height:40px">링크 복사</span></div></div>
+  </section>
+</template>
+
+<template id="p-days-set">
+  <section class="card"><h2>생일과 기념일</h2>
+    <div>
+      <div class="line"><span class="name">생일</span><span class="val set"><span class="datechip">10월 3일</span></span><span class="act"><button class="tbtn">변경</button></span></div>
+      <div class="line"><span class="name">기념일</span><span class="val set"><span class="datechip">데뷔일 · 3월 1일</span><span class="datechip">첫 방송 · 7월 12일</span></span><span class="act"><button class="tbtn">변경</button></span></div>
+    </div>
+  </section>
+</template>
+<template id="p-look-set">
+  <section class="card"><h2>배경</h2>
+    <div class="cover-row"><div class="cover cover-photo"></div>
+      <div class="cover-acts"><div class="btns"><span class="btn-line">사진 변경</span><button class="tbtn">사진 삭제</button></div><p class="help">JPG, PNG, WebP · 10MB 이하 · 1200×600px 가로형</p></div></div>
+    <div class="divider"></div>
+    <div class="theme-h"><b>테마 색</b><span>배경 사진이 있어서 지금은 팬덤 배지에만 쓰입니다.</span></div>
+    <div class="swatches"><span class="sw none"></span><span class="sw" style="background:#fbd5d5"></span><span class="sw" style="background:#fde2c8"></span><span class="sw" style="background:#fdf0b5"></span><span class="sw" style="background:#d6f0cf"></span><span class="sw" style="background:#cdebe3"></span><span class="sw on" style="background:#d4e4fa"></span><span class="sw" style="background:#e1dcf8"></span><span class="sw" style="background:#f3d9ef"></span><span class="vsep"></span><span class="sw-custom"><i></i>직접 고르기</span></div>
+  </section>
+  <section class="card" style="margin-top:20px"><h2>팬덤</h2>
+    <div class="fandom">
+      <div><div class="mark set"><img src="../profile-edit-20261205-v3/assets/avatar.webp" alt="" style="width:72px;height:72px"></div><div class="mark-acts"><button class="tbtn">변경</button><button class="tbtn">삭제</button></div></div>
+      <div><div class="field capped"><div class="lbl"><span>팬덤 이름</span><span class="count">3/10</span></div><div class="input">냥냥단</div></div>
+        <div class="badge-row">팬 배지 <span class="fbadge" style="background:#d4e4fa">냥냥단</span></div></div>
+    </div>
+    <p class="help under">팬마크: 512×512px 정사각형 · 10MB 이하 · 직접 만들었거나 사용 권한이 있는 이미지만 올려 주세요. 권리를 침해한 이미지는 삭제될 수 있습니다.</p>
+  </section>
+</template>
+<template id="p-tags-empty">
+  <section class="card"><div class="card-h"><h2>태그와 공개</h2><span class="count">0/5</span></div>
+    <div class="tag-empty"><p>고른 태그로 크리에이터 찾기에서 찾을 수 있습니다.</p><span class="add">+ 태그 추가</span></div>
+    <div class="divider"></div>
+    <div class="toggle"><b>크리에이터 찾기에 보이기</b><span class="switch"></span></div>
+  </section>
+</template>
+<template id="p-verify-before">
+  <div class="verify-box"><h2>본인 채널 인증</h2><p>인증을 마쳐야 선물을 받을 수 있습니다.</p>
+    <ol class="steps">
+      <li><span class="num">1</span><span><b>활동 채널에 팬꾹 링크 올리기</b><br><span class="help">채널 소개나 프로필의 링크에 팬꾹 링크를 올려 주세요. · fankkuk.com/momo_v3check</span></span><button class="tbtn">복사</button></li>
+      <li><span class="num">2</span><span><b>링크를 올린 채널 주소 입력하기</b><div class="input ph" style="margin-top:6px;min-height:40px;padding:8px 14px;font-size:14px">https://chzzk.naver.com/채널ID</div></span><span></span></li>
+      <li><span class="num">3</span><span><b>팬꾹 확인 및 승인</b><br><span class="help">팬꾹이 채널에 올린 링크를 확인한 뒤, 본인 채널로 승인해요.</span></span><span class="btn">채널 인증 요청</span></li>
+    </ol>
+    <p style="font-size:12px;margin-top:12px">(링크 등록 예시 그림·채널 주소 예시는 지금 판 그대로 — 시안에서는 줄였습니다)</p></div>
+  <section class="card" style="margin-top:20px"><h2>내 팬꾹 링크</h2><div class="line"><span class="name">링크 주소</span><span class="val set"><span class="link-val">fankkuk.com/momo_v3check</span></span><span class="act"><button class="tbtn">복사</button><button class="tbtn">변경</button></span></div></section>
+</template>
+<template id="p-dirty">
+  <section class="card"><h2>기본 정보</h2>
+    <div class="field capped"><div class="lbl"><span>닉네임</span><span class="count">4/12</span></div><div class="input" style="border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)">모모짱짱</div></div>
+    <p class="help" style="margin-top:8px">팬에게 표시되는 이름 · 최대 12자</p>
+  </section>
+  <div class="savebar" style="margin-top:16px"><span class="acts" style="margin-left:auto"><button class="tbtn">되돌리기</button><span class="btn">저장</span></span></div>
+</template>
+
+<script>
+const tpl = id => document.getElementById(id).content.cloneNode(true);
+document.querySelectorAll('[data-screen]').forEach(el => {
+  const tab = el.dataset.screen;
+  el.append(tpl('t-shell'));
+  el.querySelector(`[data-t="${tab}"]`).classList.add('on');
+  el.querySelector('[data-slot]').append(tpl('t-' + tab));
+});
+document.querySelectorAll('[data-part]').forEach(el => el.append(tpl('p-' + el.dataset.part)));
+</script>
+</body>
+</html>
