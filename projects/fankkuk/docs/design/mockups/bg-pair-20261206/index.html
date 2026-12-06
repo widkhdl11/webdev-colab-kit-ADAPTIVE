@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>배경 카드 — PC·모바일 사진 두 장 배치 비교 (2026-12-06)</title>
+<!-- 실제 로컬 화면(haru_creator, /creator/profile?tab=look)을 찍은 것. 가·나는 지금 화면에 배치 CSS 만 덧입혀 찍었다 — 사진·글꼴·색은 실제 그대로 -->
+<style>
+  body { margin: 0; padding: 40px; background: #f3f4f6; color: #111827; font-family: Pretendard, "Pretendard Variable", system-ui, sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  .lead { margin: 0 0 32px; color: #4b5563; font-size: 15px; line-height: 1.6; }
+  h2 { margin: 40px 0 16px; font-size: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 10px; font-size: 15px; line-height: 1.5; }
+  figcaption b { display: block; font-size: 16px; }
+  figcaption span { color: #4b5563; }
+  .bad b { color: #b42318; }
+  .rec b { color: #067647; }
+  img { display: block; max-width: 100%; height: auto; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+</style>
+</head>
+<body>
+<h1>배경 카드 — PC·모바일 사진 두 장 배치</h1>
+<p class="lead">채널 설정 → 꾸미기 탭의 「배경」 카드입니다. 확인 기준 세 가지: ① PC 화면에서 두 장이 한 줄 ② 오른쪽에 큰 빈자리가 없음 ③ 버튼이 두 장 모두에 걸린다는 것이 분명함.</p>
+
+<h2>PC 화면 (1440)</h2>
+<div class="row">
+  <figure class="bad">
+    <figcaption><b>지금 — 셋 다 안 맞음</b><span>두 장이 위아래로 쌓이고, 오른쪽 484px 가 비고, 버튼이 PC 사진 옆에만 붙어 있다</span></figcaption>
+    <img src="now-1440.png" alt="지금 PC 화면의 배경 카드">
+  </figure>
+  <figure class="rec">
+    <figcaption><b>가 (추천) — 두 장이 카드 폭을 채움</b><span>한 줄 · 오른쪽 빈자리 0 · 버튼과 안내는 두 장 아래 한 번. 사진 높이 142</span></figcaption>
+    <img src="a-1440.png" alt="가안 PC 화면의 배경 카드">
+  </figure>
+  <figure>
+    <figcaption><b>나 — 두 장 묶음 폭 480</b><span>한 줄 · 사진이 작아짐(높이 95) · 사진 오른쪽 224px 는 빈다</span></figcaption>
+    <img src="b-1440.png" alt="나안 PC 화면의 배경 카드">
+  </figure>
+</div>
+
+<h2>휴대폰 화면 (390) — 지금도 맞고, 가·나도 이 모양 그대로</h2>
+<div class="row">
+  <figure>
+    <figcaption><b>지금 = 고친 뒤</b><span>두 장 한 줄 · 높이 같음 · 버튼은 아래 한 번</span></figcaption>
+    <img src="now-390.png" alt="휴대폰 화면의 배경 카드" style="width:360px">
+  </figure>
+</div>
+</body>
+</html>
