@@ -57,9 +57,13 @@ function RowIcon({ name }: { name: SettingsIcon }) {
 
 /** 접힌 칸 하나 — 시안 .fold(아이콘 · 제목 · 오른쪽 짧은 상태 · 화살표). 상태가 글자면 흐린 글자, 뱃지면 그대로.
  *  칸들은 흰 카드 한 장(.acc) 안에 가는 줄로 이어 붙는다 — 칸마다 카드를 두지 않는다(design-prompt 6-5 1) */
+// 2026-12-06 사용자 「한 항목씩만 나오게, 다른 헤더 누르면 그 항목만」: 다섯 칸이 같은 묶음 이름을 가져 브라우저가 하나를 열면 나머지를 닫는다.
+// 두 카드(선물 받기 설정 · 보안·탈퇴)에 나뉘어 있어도 이름이 같으면 한 묶음이다. 옛 주소 #이름으로 칸을 열 때(useOpenFoldForHash)도 같다.
+const FOLD_GROUP = "creator-settings-fold";
+
 function Fold({ id, icon, title, meta, children }: { id?: string; icon: SettingsIcon; title: string; meta?: ReactNode; children: ReactNode }) {
   return (
-    <details className={s.fold} id={id}>
+    <details className={s.fold} id={id} name={FOLD_GROUP}>
       <summary>
         <RowIcon name={icon} />
         <span className={s.foldName} data-fold-name="">

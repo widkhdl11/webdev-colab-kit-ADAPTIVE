@@ -93,6 +93,14 @@ describe("상세 설정 — 팬덤·선물 링크 구역이 빠진다 (2026-11-1
     expect(leave.querySelector("[data-x='leave']")).not.toBeNull();
   });
 
+  it("접힌 칸은 한 번에 하나만 열린다 — 다섯 칸이 두 카드에 나뉘어 있어도 같은 묶음 이름(details name)이라 하나를 열면 나머지가 닫힌다(2026-12-06 사용자)", () => {
+    render();
+    const names = [...host.querySelectorAll<HTMLDetailsElement>("details")].map((d) => d.getAttribute("name"));
+    expect(names).toHaveLength(5);
+    expect(names[0]).toBeTruthy();
+    expect(new Set(names).size).toBe(1);
+  });
+
   it("받기 설정 칸에는 선물 받기 · 받기 어려운 선물만 — 생일·기념일(2026-11-14 프로필 탭으로)과 팬당 월 선물 한도(같은 날 없앰)는 없다", () => {
     render();
     const recv = host.querySelector<HTMLDetailsElement>("details#receiving")!;
