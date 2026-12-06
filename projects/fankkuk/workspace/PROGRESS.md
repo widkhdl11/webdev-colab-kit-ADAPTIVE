@@ -3,9 +3,9 @@
 ## 현재 상태
 
 - **오늘의 목표**: (12-06) design-prompt 17절 폼 규칙·주 버튼 색(폼 규칙 세션) · 크리에이터 계정 설정 재배치 account-settings-rework(사용자 규칙 20항 + 지시 27항)
-- **완료**: 417f638e(17절 + 부딪힌 옛 조항, 전·후 원문 [form-rule-17-20261206.md](form-rule-17-20261206.md)) · f3154086(설정 화면 안 보내는 폼도 17절 전부 — 위반 표에 채널 인증 요청·링크 만들기) · 1f093592(주 버튼 가안: 하늘 면 + 진한 하늘 가장자리선·남색 글자, 대비 6.62) · 시안 [form-rule-scope](../docs/design/mockups/form-rule-scope-20261206/index.html) · [main-button-color](../docs/design/mockups/main-button-color-20261206/index.html) · 계정 설정 445b5acb(재배치) · b2059e1b(카드 16-d1 「추천대로」 다섯) · cb337855(ux·code 리뷰 중간 넷 반영) — 상태별 캡처 [account-settings-20261206](../docs/design/audits/account-settings-20261206/index.html)
-- **멈춘 지점**: account-settings-rework 의 ui 리뷰 결과를 받고 고치기 전에 랩업 — 높음 1(폭 769 부터 타일·설정 줄이 좁아짐) · 중간 4 · 낮음 5, 전부 BACKLOG 「계정 설정 ui 리뷰 … 다음 세션 첫 일」. 주 버튼 가안 1f093592 는 그 리뷰 범위 밖. design-rules.md 는 cb337855 로 커밋돼 51절 바뀜 표시를 달 수 있다. review·deploy dirty
-- **다음 할 일**: BACKLOG 「계정 설정 ui 리뷰 … 다음 세션 첫 일」의 높음·중간을 고치고 769·900·1024 폭을 실측한 뒤, design-rules 51절에 주 버튼 가안 바뀜 표시 → 1f093592 까지 묶어 ui 재리뷰 + security-reviewer(사인오프에 필요, 보안 줄의 로그인 복귀 주소도 바뀜) → review 사인오프 (push 는 사용자가 말할 때)
+- **완료**: 417f638e(17절 + 부딪힌 옛 조항, 전·후 원문 [form-rule-17-20261206.md](form-rule-17-20261206.md)) · f3154086(설정 화면 안 보내는 폼도 17절 전부 — 위반 표에 채널 인증 요청·링크 만들기) · 1f093592(주 버튼 가안: 하늘 면 + 진한 하늘 가장자리선·남색 글자, 대비 6.62) · 시안 [form-rule-scope](../docs/design/mockups/form-rule-scope-20261206/index.html) · [main-button-color](../docs/design/mockups/main-button-color-20261206/index.html) · 계정 설정 445b5acb(재배치) · b2059e1b(카드 16-d1 「추천대로」 다섯) · cb337855(ux·code 리뷰 중간 넷 반영) · ba0be236(ui 리뷰 높음·중간: 본문 칸 폭 700·560 으로 배치 · 보안 칸 flat · 하늘 판 선) · 1cb5254a(ui 재리뷰 중간 셋·낮음) · design-rules 51절 주 버튼 바뀜 표시 · security-reviewer 지적 0 — 상태별 캡처 [account-settings-20261206](../docs/design/audits/account-settings-20261206/index.html) 15~17
+- **멈춘 지점**: 계정 설정 묶음 리뷰는 끝(review.md 62절). 사인오프는 안 적음 — basis 가 작업 트리 src 전체라 다른 세션의 선물함 만들기(4712ee3f · 미커밋 box-tiles.tsx 등)까지 통과로 찍힌다. review·deploy dirty
+- **다음 할 일**: 선물함 만들기 작업이 커밋·리뷰되면 62절을 인용해 함께 review 사인오프 → push 는 사용자가 말할 때. BACKLOG 「옅은 주 버튼도 새 모양으로」 결정 대기
 - **대기 중인 결정**: 출고 마감 시각(사용자가 기사님께 듣고 알려 줌, 요일은 월~금) · 크리에이터 계정 설정 화면 확인(비교 페이지 account-settings-20261206 — 확인 뒤 팬 /me 재배치를 별도 커밋으로)
 
 ## 로그
