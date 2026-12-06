@@ -69,13 +69,14 @@ export type CreatorProfileEditProps = {
   photoBase: string;
 };
 
-// 2026-12-06 사용자 「프로필 수정 → 채널 설정, 프로필/채널/인증으로 이름 바꾸라」 — 화면 이름과 탭 이름만 바뀌고 주소(?tab=look|channel)는 옛 링크가 끊기지 않게 그대로
-const TAB_LABEL: Readonly<Record<CreatorProfileTab, string>> = { profile: "프로필", look: "채널", channel: "인증" };
+// 화면 이름 「내 팬꾹 설정」, 탭 프로필 · 꾸미기 · 채널 인증(2026-12-06 사용자 — 같은 날 한 번 「채널 설정」 · 프로필/채널/인증으로 바꿨다가 다시 정함.
+// 「채널」은 바깥 방송 채널만 뜻한다, 용어집). 주소(?tab=look|channel)는 옛 링크가 끊기지 않게 그대로
+const TAB_LABEL: Readonly<Record<CreatorProfileTab, string>> = { profile: "프로필", look: "꾸미기", channel: "채널 인증" };
 
 /** 탭 줄 — 화면 주소를 바꾸는 링크라 「보낸 내역」 탭(site-header SentTabs)과 같은 줄 탭(base.css .tabs--line)·aria-current */
 function ProfileTabs({ current }: { current: CreatorProfileTab }) {
   return (
-    <nav className="tabs tabs--line" aria-label="채널 설정">
+    <nav className="tabs tabs--line" aria-label="내 팬꾹 설정">
       {CREATOR_PROFILE_TABS.map((t) => (
         <Link key={t} href={creatorProfileTabHref(t)} aria-current={t === current ? "page" : undefined}>
           {TAB_LABEL[t]}
@@ -158,7 +159,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
   return (
     <div className={`stack ${s.col}`}>
       <header className="page-head">
-        <h1 className="ph-title">채널 설정</h1>
+        <h1 className="ph-title">내 팬꾹 설정</h1>
         <p className="ph-desc">팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요.</p>
       </header>
 

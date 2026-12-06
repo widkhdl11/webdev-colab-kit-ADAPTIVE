@@ -95,15 +95,15 @@ async function clickSave(res: Response = new Response(JSON.stringify({ ok: true 
 const pane = () => host.querySelector<HTMLElement>("[data-pe-tab] [data-cards]")!;
 
 describe("프로필 수정 — 세 탭 (2026-12-03 꾸미기 탭 더함 · 11-13 「계정」 탭 없앰, UX 명세 creator-profile)", () => {
-  it("화면 이름은 「채널 설정」 · 탭 줄은 프로필 · 채널 · 인증 셋(2026-12-06 이름 바꿈, 주소는 그대로) — 「계정」 탭이 없다. 주소에 탭을 싣고 지금 탭만 aria-current", async () => {
+  it("화면 이름은 「내 팬꾹 설정」 · 탭 줄은 프로필 · 꾸미기 · 채널 인증 셋(2026-12-06 다시 정함 — 「채널」은 바깥 방송 채널만, 주소는 그대로) — 「계정」 탭이 없다. 주소에 탭을 싣고 지금 탭만 aria-current", async () => {
     await render({ tab: "look" });
-    expect(host.querySelector("h1")?.textContent).toBe("채널 설정");
-    expect(host.querySelector("nav.tabs")?.getAttribute("aria-label")).toBe("채널 설정");
+    expect(host.querySelector("h1")?.textContent).toBe("내 팬꾹 설정");
+    expect(host.querySelector("nav.tabs")?.getAttribute("aria-label")).toBe("내 팬꾹 설정");
     const tabs = [...host.querySelectorAll<HTMLAnchorElement>("nav.tabs a")];
     expect(tabs.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["프로필", "/creator/profile"],
-      ["채널", "/creator/profile?tab=look"],
-      ["인증", "/creator/profile?tab=channel"],
+      ["꾸미기", "/creator/profile?tab=look"],
+      ["채널 인증", "/creator/profile?tab=channel"],
     ]);
     expect(tabs.map((a) => a.getAttribute("aria-current"))).toEqual([null, "page", null]);
     expect(host.querySelector("a[href*='tab=account']")).toBeNull();

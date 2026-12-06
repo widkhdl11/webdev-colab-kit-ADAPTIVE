@@ -128,7 +128,7 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
     label: "설정",
     items: [
       // 「꾸미기」 메뉴는 2026-11-14 없앰 — 2026-12-03 부터 프로필 수정의 「꾸미기」 탭(배경 사진·팬덤·태그 등, 옛 주소 /creator/customize 도 그리로 — 링크 미리보기 이미지 고르기는 2026-12-06 없앰)·「채널」 탭(공지 이미지)
-      { href: CREATOR_PROFILE_EDIT, label: "채널 설정", icon: "user-round" }, // 2026-12-06 「프로필 수정」에서 이름 바꿈(주소 그대로)
+      { href: CREATOR_PROFILE_EDIT, label: "내 팬꾹 설정", icon: "user-round" }, // 2026-12-06 「프로필 수정」 → 「채널 설정」 → 같은 날 다시 「내 팬꾹 설정」(주소 그대로, 「채널」은 바깥 방송 채널만)
       // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로, 보안·회원 탈퇴가 여기로 옴)
       { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },
     ],
