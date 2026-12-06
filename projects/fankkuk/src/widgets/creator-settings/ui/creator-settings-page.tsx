@@ -3,11 +3,13 @@
 import { currentHashId } from "@/shared/lib/navigation/hash-id";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { BlockedFan } from "@/entities/creator/api/blocked-senders";
 import { formatDate } from "@/shared/lib/format/datetime";
 import { statusTagClass } from "@/shared/ui/status-tone";
 import type { MySignatureLink } from "@/entities/creator/api/signature-link-reads";
+import type { ChannelCreateItem, ChannelVerifyItem } from "@/entities/action-item/model/creator-action-items";
+import { CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
 import { CREATOR_SETTINGS, CREATOR_SIGNATURE_LINK, movedCreatorSectionHref } from "@/entities/session/model/home-path";
 import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { FaceAvatar } from "@/shared/ui/face-avatar";
@@ -21,32 +23,42 @@ import { ReceivingSection } from "./receiving-section";
 import { HardItemsSection } from "./hard-items-section";
 import type { MyHardItems } from "@/entities/gift-item/model/hard-items";
 import { SettingsIconSvg, type SettingsIcon } from "./settings-icons";
+import panel from "@/shared/ui/settings-panel.module.css";
+import rows from "@/shared/ui/setting-rows.module.css";
+import l from "./account-layout.module.css";
 import s from "./creator-settings.module.css";
 
-// 2026-11-13 같은 날 사용자 지시: 이 화면 이름을 「계정 설정」으로 바꾸고(주소 /creator/settings 그대로) 선물 받기 설정들 뒤에 「보안」(비밀번호 · 휴대폰 번호)과
-// 「회원 탈퇴」를 같은 접힌 칸 모양으로 둔다(#security · #leave). 두 칸의 안쪽은 앱 레이어가 넘긴다(widgets/creator-account 의 부품 — 위젯끼리 import 하지 않는다).
-// 2026-11-13 재분류(UX 명세 creator-profile, DECISIONS 같은 날): 팬덤 구역(팬덤 이름·팬마크·테마 색)과 선물 링크 주소는 프로필 수정 「채널」 탭으로 옮겼다 —
-// 이 화면에는 승인 서명 줄·주소 설정·받기 설정·차단한 팬·보안·회원 탈퇴가 남는다(X 공유 설정은 2026-11-14 없앰, 생일과 기념일은 같은 날 프로필 탭으로).
-// 본인 확인·알림·계정 보안은 크리에이터 계정 설정(/creator/account, widgets/creator-account)으로 옮겼다(2026-10-16).
-// 사이드바 「주소 관리」 줄은 없어졌고(12절) 주소 설정은 이 화면의 접힌 칸이다. 옛 주소(/creator/settings#address · #blocked …)로 오면
-// 그 칸을 감싼 접힌 칸을 펼친다 — 주소 끝 #이름이 가리키는 요소의 바깥 접힌 칸을 연다.
-// 공개 이름·한 줄 소개·사진·태그·찾기 노출은 「프로필 수정」(/creator/profile)으로 옮겼다.
+// 계정 설정 /creator/settings — 크리에이터의 선물 받기 준비·선물 받기 설정·로그인 보안·회원 탈퇴.
+// 2026-12-06 사용자 지시로 배치를 다시 짰다(UX 명세 docs/ux/pages/creator-settings.md, design-prompt 9-10 · ui-ux-screen-rules H절):
+//  - 접이식 묶음(주소 설정·받기 설정·차단한 팬 / 보안·회원 탈퇴)과 머리 아래 항목 이름 부제를 없앴다.
+//  - 구역 1 「선물을 받으려면 먼저 해 주세요」: 아직 하지 않은 일만 타일로(채널 인증 · 카카오톡 인증 알림 연결 · 주소 등록). 다 하면 구역째 사라진다.
+//    채널 타일은 처리할 일 줄과 같은 판정(signup INV-U21·U23 — 채널이 없으면 「내 팬꾹 만들기」, 확인 대기면 버튼 없이 「확인 중」).
+//    선물이 들어오는 조건은 채널 인증(creator-verification INV-V22), 승인 서명의 조건은 카카오톡 연결·주소(approval-signature · address-protection INV-S13).
+//  - 구역 2 「선물 받기」 · 구역 3 「로그인·보안」: 카드 한 장에 줄(이름 · 지금 값 · 오른쪽 조작, H3). 아무것도 열지 않아도 지금 값이 보인다(9-5 1)).
+//    받기 설정·차단한 팬(1명 이상)만 그 줄 아래에 열린다 — 한 번에 하나(2026-12-06 사용자 「한 항목씩만」을 그대로 잇는다). 차단 0명은 「없음」만, 누를 것 없음.
+//  - 회원 탈퇴: 카드 밖 맨 아래 구분선 밑 밑줄 글자 버튼. 누르면 그 자리에 탈퇴 칸이 열리고, 닫으면 칸을 지워 입력한 비밀번호가 남지 않는다.
+//  - 채워진 버튼은 구역 1 타일에만, 줄의 조작은 선 버튼(사용자 지시).
+// 보안 줄과 탈퇴 칸 안쪽은 앱 레이어가 넘긴다(widgets/creator-account 의 부품 — 위젯끼리 import 하지 않는다).
+// 옛 주소(#address · #receiving · #blocked · #security · #leave)로 오면 그 줄로 가고, 열리는 줄이면 연다. 다른 화면으로 옮겨진 칸(#fandom · #link · #days)은 지금 자리로 보낸다.
 //
 // 주소 등록·변경(address-protection INV-P13): 확인 창에서 주소를 입력하고 「카카오톡으로 서명하기」를 누르면 이 브라우저에서 봉인해 보낸다.
 // 카카오 재서명 자리는 지금 로컬 가짜 서명 창구가 맡고(카드 d28), 운영에서는 서버가 창구가 없어 거부한다.
 // 「등록됨」은 서버에 저장된 뒤에만 바뀐다. 처음 그리는 값은 DB 읽기 함수(my_creator_address_status)의 등록 여부다.
 // 차단 풀기는 로그인 세션으로 저장한다(decline-block INV-D10, 카드 d26) — 풀어도 주소는 열리지 않고, 새 선물은 건마다 서명 승인이 있어야 나간다.
-// 주소는 값을 받지 않는다 — 「등록돼 있는가」만 보여 준다.
-// 본인 채널 인증 여부(creator-verification)는 선물 링크 칸이 쓴다(2026-12-04: 인증 전에도 링크를 만들 수 있다 — 선물은 채널 인증을 마친 뒤부터 받는다, INV-V22).
+// 주소는 값을 받지 않는다 — 이름표와 등록한 날만 보여 준다(INV-P16).
 
 type SheetState = { kind: "address" } | { kind: "unblock"; fan: BlockedFan } | null;
 
-/** 접힌 칸 · 승인 서명 줄 오른쪽 상태 뱃지(점 + 글자, design-rules 41절) — 초록 완료 · 노랑 쉬는 중 · 회색 아직 */
+/** 줄 아래에 열리는 칸 — 한 번에 하나 */
+type Open = "receiving" | "blocked" | "leave";
+const OPENABLE: readonly string[] = ["receiving", "blocked", "leave"] satisfies readonly Open[];
+
+/** 받기 설정 줄의 상태 뱃지(점 + 글자, design-rules 41절) — 초록 받는 중 · 노랑 쉬는 중 · 회색 확인 중 */
 function StateBadge({ tone, text }: { tone: "success" | "warn" | "plain"; text: string }) {
   return <span className={statusTagClass(tone, `tag--dot ${s.badge}`)}>{text}</span>;
 }
 
-/** 칸 앞 하늘 동그라미 아이콘(40) — 접힌 칸이 펼쳐지면 하늘색 채움(시안 settings-account-20261113 .row-ico, 2026-11-14 사용자 「아이콘 넣기」) */
+/** 타일 앞 아이콘(40, 바탕 없음 — design-rules 「아이콘을 담은 작은 칸에는 바탕을 두지 않는다」) */
 function RowIcon({ name }: { name: SettingsIcon }) {
   return (
     <span className={s.rowIco} aria-hidden="true">
@@ -55,35 +67,19 @@ function RowIcon({ name }: { name: SettingsIcon }) {
   );
 }
 
-/** 접힌 칸 하나 — 시안 .fold(아이콘 · 제목 · 오른쪽 짧은 상태 · 화살표). 상태가 글자면 흐린 글자, 뱃지면 그대로.
- *  칸들은 흰 카드 한 장(.acc) 안에 가는 줄로 이어 붙는다 — 칸마다 카드를 두지 않는다(design-prompt 6-5 1) */
-// 2026-12-06 사용자 「한 항목씩만 나오게, 다른 헤더 누르면 그 항목만」: 다섯 칸이 같은 묶음 이름을 가져 브라우저가 하나를 열면 나머지를 닫는다.
-// 두 카드(선물 받기 설정 · 보안·탈퇴)에 나뉘어 있어도 이름이 같으면 한 묶음이다. 옛 주소 #이름으로 칸을 열 때(useOpenFoldForHash)도 같다.
-const FOLD_GROUP = "creator-settings-fold";
-
-function Fold({ id, icon, title, meta, children }: { id?: string; icon: SettingsIcon; title: string; meta?: ReactNode; children: ReactNode }) {
+/** 여닫는 버튼의 화살표 */
+function Chevron() {
   return (
-    <details className={s.fold} id={id} name={FOLD_GROUP}>
-      <summary>
-        <RowIcon name={icon} />
-        <span className={s.foldName} data-fold-name="">
-          {title}
-        </span>
-        {typeof meta === "string" ? <span className={s.foldMeta}>{meta}</span> : (meta ?? null)}
-        <svg data-icon="line" className={s.foldChev} viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </summary>
-      <div className={s.foldBody}>{children}</div>
-    </details>
+    <svg data-icon="line" className={rows.chev} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
 
-/** 주소 끝 #이름이 접힌 칸 안(또는 접힌 칸 자체)을 가리키면 그 칸을 펼치고 그 자리로 간다 — 옛 링크(#address · #blocked …)를 위해.
- *  다른 화면으로 옮겨진 칸(#fandom · #link · #days)이면 지금 자리로 보낸다(movedCreatorSectionHref). */
-function useOpenFoldForHash(): void {
+/** 주소 끝 #이름 — 다른 화면으로 옮겨진 칸이면 그리로 보내고, 이 화면의 줄이면 그 줄로 간다. 열리는 줄(받기 설정·차단한 팬·회원 탈퇴)이면 연다 */
+function useOpenForHash(open: (which: Open) => void): void {
   useEffect(() => {
-    const open = () => {
+    const go = () => {
       const id = currentHashId();
       if (!id) return;
       const moved = movedCreatorSectionHref(CREATOR_SETTINGS, id);
@@ -91,17 +87,17 @@ function useOpenFoldForHash(): void {
         window.location.replace(moved);
         return;
       }
-      const target = document.getElementById(id);
-      const fold = target?.closest("details");
-      if (!target || !fold) return;
-      fold.open = true;
-      target.scrollIntoView({ block: "start" });
+      if (OPENABLE.includes(id)) open(id as Open);
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
     };
-    open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
-  }, []);
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, [open]);
 }
+
+/** 구역 1 타일 하나. action 이 없으면(확인 대기) 버튼 자리에 상태만 */
+type Tile = { key: string; icon: SettingsIcon; title: string; desc: string; action: ReactNode; counts: boolean };
 
 export function CreatorSettingsPage({
   address,
@@ -111,16 +107,19 @@ export function CreatorSettingsPage({
   hardItems,
   today,
   signatureLink,
+  channelTodo,
   security,
   leave,
 }: {
-  /** 「보안」 접힌 칸 안쪽 — 비밀번호 · 휴대폰 번호 줄(앱 레이어가 넘긴다) */
+  /** 「로그인·보안」 카드 안쪽 — 비밀번호 · 휴대폰 번호 줄(앱 레이어가 넘긴다) */
   security: ReactNode;
-  /** 「회원 탈퇴」 접힌 칸 안쪽 — 본인 탈퇴 칸(my-account INV-A17) */
+  /** 회원 탈퇴를 누르면 열리는 칸 — 본인 탈퇴 칸(my-account INV-A17) */
   leave: ReactNode;
   /** 승인 서명 연결 여부와 연결한 때(approval-signature INV-S16) — 등록한 이름·생년월일·번호는 오지 않는다 */
   signatureLink: MySignatureLink;
-  /** 받는 상태 — 로그인한 크리에이터 본인 것(creator-receiving). 팬당 한도는 2026-11-14 없앰, 생일·기념일은 같은 날 프로필 탭으로 */
+  /** 채널 타일 — 처리할 일 줄과 같은 판정. 채널이 없으면 만들기, 인증을 마치지 않았으면 인증(확인 대기 포함), 끝났으면 null */
+  channelTodo: ChannelCreateItem | ChannelVerifyItem | null;
+  /** 받는 상태 — 로그인한 크리에이터 본인 것(creator-receiving). 생일·기념일은 내 팬꾹 설정 프로필 탭 */
   receiving: MyCreatorReceiving;
   /** 살아 있는 받기 어려운 품목 — 로그인한 크리에이터 본인 것(hard-items). 없거나 끝났으면 null */
   hardItems: MyHardItems | null;
@@ -132,7 +131,11 @@ export function CreatorSettingsPage({
   blockedFans: readonly BlockedFan[];
 }) {
   const router = useRouter();
-  useOpenFoldForHash();
+  const uid = useId();
+  const f = (name: string) => `${uid}-${name}`;
+  const [open, setOpen] = useState<Open | null>(null);
+  useOpenForHash(setOpen);
+  const toggle = (which: Open) => setOpen((cur) => (cur === which ? null : which));
   const [sheet, setSheet] = useState<SheetState>(null);
   const [addressRegistered, setAddressRegistered] = useState(address.registered);
   // 등록한 주소의 이름표와 바꾼 날 — 주소 자체는 본인에게도 보이지 않는다(address-protection INV-P16)
@@ -143,6 +146,11 @@ export function CreatorSettingsPage({
   const [saving, setSaving] = useState(false);
   const [unblockError, setUnblockError] = useState<string | null>(null);
 
+  const openAddressSheet = () => {
+    setAddressMsg(null);
+    setSheet({ kind: "address" });
+  };
+
   // 서버에 저장된 뒤에만 목록에서 뺀다. 실패하면 창을 닫지 않고 이유를 보인다.
   const confirmUnblock = async (fan: BlockedFan) => {
     if (saving) return;
@@ -151,7 +159,7 @@ export function CreatorSettingsPage({
     const r = await sendUnblock(fan.blockId);
     setSaving(false);
     if (r.kind === "ok") {
-      setBlocked((list) => list.filter((f) => f.blockId !== fan.blockId));
+      setBlocked((list) => list.filter((b) => b.blockId !== fan.blockId));
       setSheet(null);
       return;
     }
@@ -162,124 +170,244 @@ export function CreatorSettingsPage({
     setUnblockError(r.kind === "refused" ? r.message : "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
   };
 
+  // 구역 1 — 아직 하지 않은 일. 순서: 채널(선물이 들어오는 조건) → 카카오톡 연결 → 주소(둘은 승인할 때의 조건)
+  const tiles: Tile[] = [];
+  if (channelTodo?.kind === "channel_create") {
+    tiles.push({
+      key: "channel",
+      icon: "gift",
+      title: "내 팬꾹 만들기",
+      desc: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있어요.",
+      action: (
+        <Link className="btn" href={CREATOR_CHANNEL_CREATE_PATH}>
+          만들기
+        </Link>
+      ),
+      counts: true,
+    });
+  } else if (channelTodo?.kind === "channel_verify") {
+    const waiting = channelTodo.stage === "waiting";
+    tiles.push({
+      key: "channel",
+      icon: "shield",
+      title: "본인 채널 인증",
+      desc: waiting
+        ? "팬꾹이 채널에 올린 링크를 확인하고 있어요."
+        : channelTodo.stage === "rejected"
+          ? "지난 요청이 반려됐어요. 사유를 확인하고 다시 요청해 주세요."
+          : "사칭을 막기 위해 활동 채널이 본인 것인지 확인해요.",
+      // 확인 대기는 할 일이 없다 — 누를 것 없이 상태만(사용자 지시)
+      action: waiting ? (
+        <StateBadge tone="plain" text="확인 중" />
+      ) : (
+        <Link className="btn" href={CREATOR_CHANNEL_VERIFY_PATH} aria-label="본인 채널 인증">
+          인증
+        </Link>
+      ),
+      counts: !waiting,
+    });
+  }
+  if (!signatureLink.linked) {
+    tiles.push({
+      key: "signature",
+      icon: "chat",
+      title: "카카오톡 인증 알림 연결",
+      desc: "선물 승인 요청을 카카오톡으로 받기 위한 연결이에요.",
+      action: (
+        <Link className="btn" href={CREATOR_SIGNATURE_LINK} aria-label="카카오톡 인증 알림 연결">
+          연결
+        </Link>
+      ),
+      counts: true,
+    });
+  }
+  if (!addressRegistered) {
+    tiles.push({
+      key: "address",
+      icon: "pin",
+      title: "주소 등록",
+      desc: "주소는 암호화해 보관하고, 승인한 선물을 배송할 때만 확인해요.",
+      action: (
+        <button className="btn" type="button" onClick={openAddressSheet}>
+          주소 등록
+        </button>
+      ),
+      counts: true,
+    });
+  }
+  const left = tiles.filter((t) => t.counts).length;
+  const resting = isResting(receiving.resumeOn, today);
+
   return (
     <div className={s.root}>
       <header className="page-head">
-        <h1 className="ph-title" id="settings-h">
+        <h1 className="ph-title" id={f("h")}>
           계정 설정
         </h1>
-        {/* 화면에 나오는 순서대로 — 카카오톡 인증 알림 줄 → 주소 설정 → 받기 설정(선물 받기 · 받기 어려운 선물) → 차단한 팬 → 보안 → 회원 탈퇴 */}
-        <p className="ph-desc">카카오톡 인증 알림·주소 설정·선물 받기·차단한 팬·보안·회원 탈퇴를 관리합니다.</p>
       </header>
 
-      <div className={s.page}>
-        {/* 이 묶음이 화면 전체다(팬덤이 빠지고 보안·회원 탈퇴가 들어옴) — 따로 제목을 두지 않고 h1 「계정 설정」으로 이름을 읽는다(2026-11-13 ux 리뷰).
-            시안 settings-account-20261113: 카카오톡 인증 알림 상태 줄 한 장 → 선물 받는 설정 셋(흰 카드 한 장, 가는 줄) → 보안·회원 탈퇴(카드 한 장), 덩어리 사이 32 */}
-        <section id="more" className={s.group} aria-labelledby="settings-h">
-          {/* 승인 서명 줄(UX 명세 signup.md 「크리에이터 설정 — 승인 서명 줄」, 시안 v43-signup/creator-settings-signature) — 묶음 맨 위, 접는 칸이 아니라 상태 줄 하나.
-              연결 전: 누르면 승인 서명 연결 카드로(장애 대비 길로 가입한 크리에이터, signup INV-U20). 연결됨: 연결한 날과 「다시 연결」. 등록한 값은 다시 보이지 않는다(INV-S16) */}
-          {signatureLink.linked ? (
-            <div className={s.linkRow} data-signature-link="linked">
-              <RowIcon name="chat" />
-              <span className={s.foldName}>카카오톡 인증 알림</span>
-              <StateBadge tone="success" text="연결됨" />
-              {signatureLink.linkedAt ? <span className={s.foldMeta}>{formatDate(signatureLink.linkedAt)}</span> : null}
-              <Link className="btn btn--line btn--sm" href={CREATOR_SIGNATURE_LINK}>
-                다시 연결
-              </Link>
+      {/* #more — 카카오톡 인증 알림 연결 화면의 「이전」·「확인」이 돌아오는 자리 */}
+      <div className={l.page} id="more">
+        {tiles.length > 0 ? (
+          <section className={l.sec} aria-labelledby={f("todo")} data-settings-todo="">
+            <div className={l.secHead}>
+              {/* 남은 일이 없고 확인 대기만 있으면 할 일을 시키지 않는다 — 제목이 기다리는 일을 말한다 */}
+              <h2 className={l.secT} id={f("todo")}>
+                {left > 0 ? "선물을 받으려면 먼저 해 주세요" : "본인 채널 인증만 남았어요"}
+              </h2>
+              {left > 0 ? <span className={l.left}>{left}개 남음</span> : null}
             </div>
-          ) : (
-            <Link className={`${s.linkRow} ${s.linkRowGo}`} href={CREATOR_SIGNATURE_LINK} data-signature-link="unlinked">
-              <RowIcon name="chat" />
-              <span className={s.foldName}>카카오톡 인증 알림 연결</span>
-              <StateBadge tone="plain" text="연결 전" />
-              <svg data-icon="line" className={s.foldChev} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </Link>
-          )}
+            <div className={l.tiles} data-count={tiles.length}>
+              {tiles.map((t) => (
+                <div key={t.key} className={`${panel.card} ${l.tile}`} data-todo={t.key}>
+                  <RowIcon name={t.icon} />
+                  <div className={l.tileText}>
+                    <h3 className={l.tileT}>{t.title}</h3>
+                    <p className={l.tileD}>{t.desc}</p>
+                  </div>
+                  <div className={l.tileAct}>{t.action}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
-          <div className={s.acc}>
-            <Fold id="address" icon="pin" title="주소 설정" meta={addressRegistered ? <StateBadge tone="success" text="등록됨" /> : <StateBadge tone="plain" text="등록 전" />}>
-              <div className={s.note}>
-                <img className={`asset ${s["addr-ico"]}`} src="/img/icon-address-lock.png" alt="" aria-hidden="true" width={56} height={56} />
-                <div className={s.noteText}>
-                  <p className="t-strong">{addressRegistered ? "주소 등록 완료" : "등록된 주소 없음"}</p>
-                  {addressRegistered ? <p data-address-on-file="">{addressOnFileText(addressOnFile)}</p> : null}
-                  <p className={`t-meta ${s["body-gap"]}`}>{addressRegistered
-                      ? "주소는 암호화해 보관합니다. 선물 승인 후 배송에 필요한 경우에만 확인합니다."
-                      : "등록한 주소는 암호화해 보관합니다. 선물 승인 후 배송에 필요한 경우에만 확인합니다."}</p>
+        <section className={`${l.sec} ${l.secRows}`} aria-labelledby={f("gift")}>
+          <h2 className={l.secT} id={f("gift")}>
+            선물 받기
+          </h2>
+          <div className={`${panel.card} ${l.rowsCard}`}>
+            <div className={rows.list}>
+              <div className={rows.item} data-row="signature" data-signature-link={signatureLink.linked ? "linked" : "unlinked"}>
+                <div className={rows.row}>
+                  <span className={rows.name}>카카오톡 인증 알림</span>
+                  <span className={signatureLink.linked ? rows.val : `${rows.val} ${rows.empty}`}>
+                    {signatureLink.linked ? `연결됨${signatureLink.linkedAt ? ` · ${formatDate(signatureLink.linkedAt)}` : ""}` : "연결 전"}
+                  </span>
+                  <div className={rows.act}>
+                    <Link className="btn btn--line btn--sm" href={CREATOR_SIGNATURE_LINK} aria-label={signatureLink.linked ? "카카오톡 인증 알림 다시 연결" : "카카오톡 인증 알림 연결"}>
+                      {signatureLink.linked ? "다시 연결" : "연결"}
+                    </Link>
+                  </div>
                 </div>
               </div>
-              <div className={s.grpF}>
-                <p className="t-meta">{addressRegistered ? "송장 출력 전인 선물부터 변경된 주소로 배송됩니다." : "송장 출력 전인 선물부터 등록한 주소로 배송됩니다."}</p>
-                <p className="t-meta">팬꾹은 채팅·이메일·전화로 주소를 요청하지 않습니다. 주소 재입력을 요구하는 연락에 응답하지 마세요.</p>
-              </div>
-              <div>
-                <div className={s.actions}>
-                  <button
-                    className="btn btn--line"
-                    type="button"
-                    onClick={() => {
-                      setAddressMsg(null);
-                      setSheet({ kind: "address" });
-                    }}
-                  >
-                    {addressRegistered ? "주소 변경" : "주소 등록"}
-                  </button>
+
+              <div className={rows.item} id="address" data-row="address">
+                <div className={rows.row}>
+                  <span className={rows.name}>주소</span>
+                  <span className={addressRegistered ? rows.val : `${rows.val} ${rows.empty}`} data-address-on-file={addressRegistered ? "" : undefined}>
+                    {addressRegistered ? addressOnFileText(addressOnFile) : "등록 전"}
+                  </span>
+                  <div className={rows.act}>
+                    <button className="btn btn--line btn--sm" type="button" onClick={openAddressSheet}>
+                      {addressRegistered ? "주소 변경" : "주소 등록"}
+                    </button>
+                  </div>
                 </div>
-                <p className={`okmsg ${s.msg}`} role="status">
+                <p className={`okmsg ${rows.after}`} role="status">
                   {addressMsg ?? ""}
                 </p>
               </div>
-            </Fold>
 
-            <Fold id="receiving" icon="gift" title="받기 설정" meta={isResting(receiving.resumeOn, today) ? <StateBadge tone="warn" text="쉬는 중" /> : <StateBadge tone="success" text="받는 중" />}>
-              <ReceivingSection initial={receiving} today={today} />
-              <HardItemsSection initial={hardItems} today={today} />
-            </Fold>
+              <div className={rows.item} id="receiving" data-row="receiving">
+                <div className={rows.row}>
+                  <span className={rows.name}>받기 설정</span>
+                  <span className={rows.val}>{resting ? <StateBadge tone="warn" text="쉬는 중" /> : <StateBadge tone="success" text="받는 중" />}</span>
+                  <div className={rows.act}>
+                    <button
+                      className="btn btn--line btn--sm"
+                      type="button"
+                      aria-expanded={open === "receiving"}
+                      aria-controls={open === "receiving" ? f("recv") : undefined}
+                      aria-label={open === "receiving" ? "받기 설정 닫기" : "받기 설정 보기"}
+                      onClick={() => toggle("receiving")}
+                    >
+                      {open === "receiving" ? "닫기" : "설정 보기"}
+                      <Chevron />
+                    </button>
+                  </div>
+                </div>
+                {open === "receiving" ? (
+                  <div className={rows.panel} id={f("recv")}>
+                    <ReceivingSection initial={receiving} today={today} />
+                    <HardItemsSection initial={hardItems} today={today} />
+                  </div>
+                ) : null}
+              </div>
 
-            <Fold id="blocked" icon="ban" title="차단한 팬" meta={`${blocked.length}명`}>
-              {blocked.length === 0 ? (
-                <p className="t-meta">차단한 팬이 없습니다.</p>
-              ) : (
-                <ul className={s.fans}>
-                  {blocked.map((f, i) => (
-                    <li key={f.blockId}>
-                      <FaceAvatar index={i} className={s.face} />
-                      <div className={s.fanWho}>
-                        <p className={`t-strong ${s.fanName}`}>{f.fanNickname}</p>
-                        <p className="t-meta">{formatDate(f.blockedAt)} 차단</p>
-                      </div>
+              <div className={rows.item} id="blocked" data-row="blocked">
+                <div className={rows.row}>
+                  <span className={rows.name}>차단한 팬</span>
+                  <span className={blocked.length > 0 ? rows.val : `${rows.val} ${rows.empty}`}>{blocked.length > 0 ? `${blocked.length}명` : "없음"}</span>
+                  <div className={rows.act}>
+                    {/* 0명이면 열 것이 없다 — 버튼·화살표를 두지 않는다(사용자 지시) */}
+                    {blocked.length > 0 ? (
                       <button
                         className="btn btn--line btn--sm"
                         type="button"
-                        aria-label={`${f.fanNickname}님 차단 해제`}
-                        onClick={() => {
-                          setUnblockError(null);
-                          setSheet({ kind: "unblock", fan: f });
-                        }}
+                        aria-expanded={open === "blocked"}
+                        aria-controls={open === "blocked" ? f("blocked") : undefined}
+                        aria-label={open === "blocked" ? "차단한 팬 목록 닫기" : "차단한 팬 목록 보기"}
+                        onClick={() => toggle("blocked")}
                       >
-                        차단 해제
+                        {open === "blocked" ? "닫기" : "목록 보기"}
+                        <Chevron />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="t-meta">차단을 해제해도 주소는 공개되지 않습니다. 새 선물은 건별로 카카오톡 서명을 거쳐 승인해야 배송됩니다.</p>
-            </Fold>
+                    ) : null}
+                  </div>
+                </div>
+                {blocked.length > 0 && open === "blocked" ? (
+                  <div className={rows.panel} id={f("blocked")}>
+                    <ul className={s.fans}>
+                      {blocked.map((fan, i) => (
+                        <li key={fan.blockId}>
+                          <FaceAvatar index={i} className={s.face} />
+                          <div className={s.fanWho}>
+                            <p className={`t-strong ${s.fanName}`}>{fan.fanNickname}</p>
+                            <p className="t-meta">{formatDate(fan.blockedAt)} 차단</p>
+                          </div>
+                          <button
+                            className="btn btn--line btn--sm"
+                            type="button"
+                            aria-label={`${fan.fanNickname}님 차단 해제`}
+                            onClick={() => {
+                              setUnblockError(null);
+                              setSheet({ kind: "unblock", fan });
+                            }}
+                          >
+                            차단 해제
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="t-meta">차단을 해제해도 주소는 공개되지 않습니다. 새 선물은 건별로 카카오톡 서명을 거쳐 승인해야 배송됩니다.</p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
-
-          {/* 선물 받기 설정들 뒤 — 보안 · 회원 탈퇴(2026-11-13 프로필 수정 「계정」 탭에서 옮김). 같은 접힌 칸 모양, 선물 설정과 다른 카드 한 장(여백 32로 나눔) */}
-          <div className={s.acc}>
-            <Fold id="security" icon="shield" title="보안">
-              {security}
-            </Fold>
-            <Fold id="leave" icon="out" title="회원 탈퇴">
-              {leave}
-            </Fold>
-          </div>
+          {/* 늘 보이는 사칭 연락 안내(사용자 지시 — 카드 아래 작은 글) */}
+          <p className={l.note}>팬꾹은 채팅·이메일·전화로 주소를 요청하지 않아요. 주소를 다시 입력하라는 연락에는 응답하지 마세요.</p>
         </section>
+
+        <section className={`${l.sec} ${l.secRows}`} id="security" aria-labelledby={f("sec")}>
+          <h2 className={l.secT} id={f("sec")}>
+            로그인·보안
+          </h2>
+          <div className={`${panel.card} ${l.rowsCard}`}>{security}</div>
+        </section>
+
+        <div className={l.leave} id="leave">
+          <button className="btn btn--text btn--sm" type="button" aria-expanded={open === "leave"} aria-controls={open === "leave" ? f("leave") : undefined} onClick={() => toggle("leave")}>
+            회원 탈퇴
+          </button>
+          {/* 닫으면 칸을 지운다 — 입력한 비밀번호가 화면에 남지 않는다 */}
+          {open === "leave" ? (
+            <div className={l.leaveBody} id={f("leave")}>
+              {leave}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <BottomSheet

@@ -1,15 +1,23 @@
-import { act } from "react";
+import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
+import { CREATOR_CHANNEL_CREATE_PATH, CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
+import { CREATOR_SIGNATURE_LINK } from "@/entities/session/model/home-path";
 import { CreatorSettingsPage } from "./creator-settings-page";
 
-// 상세 설정 /creator/settings — 2026-11-13 재분류(UX 명세 creator-profile 「바뀌는 것」): 팬덤 구역(팬덤 이름·팬마크·테마 색)과
-// 선물 링크 주소는 프로필 수정 「채널」 탭으로 옮겼다. 같은 날 이 화면 이름을 「계정 설정」으로 바꾸고 보안·회원 탈퇴를 선물 받기 설정들 뒤에 두었다.
+// 계정 설정 /creator/settings — 2026-12-06 사용자 지시로 배치를 다시 짰다(UX 명세 docs/ux/pages/creator-settings.md).
+// 접이식 묶음과 머리 부제를 없애고: 구역 1 「선물을 받으려면 먼저 해 주세요」(남은 일 타일) → 구역 2 「선물 받기」(줄 카드) → 구역 3 「로그인·보안」 → 맨 아래 「회원 탈퇴」 글자 버튼.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom 에는 <dialog>.showModal 이 없다 — 브라우저처럼 열린 상태로만 만든다
+if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+}
 
 let host: HTMLDivElement;
 let root: Root;
@@ -23,91 +31,250 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  window.location.hash = "";
 });
 
-function render() {
-  act(() =>
-    root.render(
-      <CreatorSettingsPage
-        address={{ creatorId: "00000000-0000-4000-a000-000000000009", registered: false, label: null, updatedAt: null }}
-        sealingKeyPem={null}
-        blockedFans={[]}
-        receiving={{ resumeOn: null, birthday: null, anniversaries: [] }}
-        hardItems={null}
-        today={{ year: 2026, month: 11, day: 13 }}
-        signatureLink={{ linked: false, linkedAt: null }}
-        security={<div data-x="security">보안 줄</div>}
-        leave={<div data-x="leave">탈퇴 문의</div>}
-      />,
+type Props = ComponentProps<typeof CreatorSettingsPage>;
+const fan = { blockId: "b1", fanNickname: "별빛", blockedAt: "2026-12-01T03:00:00+00:00" } as Props["blockedFans"][number];
+
+function render(over: Partial<Props> = {}) {
+  const props: Props = {
+    address: { creatorId: "00000000-0000-4000-a000-000000000009", registered: false, label: null, updatedAt: null },
+    sealingKeyPem: null,
+    blockedFans: [],
+    receiving: { resumeOn: null, birthday: null, anniversaries: [] },
+    hardItems: null,
+    today: { year: 2026, month: 12, day: 6 },
+    signatureLink: { linked: false, linkedAt: null },
+    channelTodo: { kind: "channel_verify", stage: "idle" },
+    security: <div data-x="security">보안 줄</div>,
+    // 탈퇴 칸 대역 — 비밀번호 칸 하나(닫으면 입력이 남지 않는지 본다)
+    leave: (
+      <div data-x="leave">
+        <input type="password" aria-label="현재 비밀번호" />
+      </div>
     ),
-  );
+    ...over,
+  };
+  act(() => root.render(<CreatorSettingsPage {...props} />));
 }
 
-// 2026-11-14 재디자인: 칸 이름 앞에 동그라미 아이콘이 붙어 이름 칸은 [data-fold-name] 로 찾는다
-const foldTitles = () => [...host.querySelectorAll("details > summary > [data-fold-name]")].map((el) => el.textContent?.trim());
+const done: Partial<Props> = {
+  channelTodo: null,
+  signatureLink: { linked: true, linkedAt: "2026-12-01T03:00:00+00:00" },
+  address: { creatorId: "00000000-0000-4000-a000-000000000009", registered: true, label: "home", updatedAt: "2026-12-02T03:00:00+00:00" },
+};
 
-describe("상세 설정 — 팬덤·선물 링크 구역이 빠진다 (2026-11-13 재분류)", () => {
-  it("팬덤 구역(팬덤 이름·팬마크·테마 색)이 없다", () => {
-    render();
-    expect(host.querySelector("#fandom")).toBeNull();
-    for (const id of ["fd-name", "fd-sym", "fd-rights"]) expect(host.querySelector(`#${id}`)).toBeNull();
-    expect(host.textContent).not.toContain("팬덤 이름");
-    expect(host.textContent).not.toContain("팬마크");
-    expect(host.querySelector('input[name="fd-theme"]')).toBeNull();
-  });
+const todo = () => host.querySelector("[data-settings-todo]");
+const tileKeys = () => [...host.querySelectorAll("[data-todo]")].map((t) => t.getAttribute("data-todo"));
+const ROW = { "카카오톡 인증 알림": "signature", 주소: "address", "받기 설정": "receiving", "차단한 팬": "blocked" } as const;
+const rowOf = (name: keyof typeof ROW) => {
+  const row = host.querySelector<HTMLElement>(`[data-row='${ROW[name]}']`)!;
+  expect(row.textContent!.startsWith(name)).toBe(true);
+  return row;
+};
+const click = (el: Element | null | undefined) => act(() => (el as HTMLElement).click());
+const button = (scope: ParentNode, text: string) => [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(text));
 
-  it("선물 링크 주소 칸이 없다", () => {
-    render();
-    expect(host.querySelector("#link")).toBeNull();
-    expect(host.querySelector("#link-handle")).toBeNull();
-    expect(host.querySelector("#gift-link")).toBeNull();
-    expect(foldTitles()).not.toContain("내 팬꾹 링크");
-  });
-
-  it("묶음은 화면 전체 — 따로 제목(h2)을 두지 않고 h1 「계정 설정」으로 이름을 읽는다(2026-11-13 ux 리뷰)", () => {
-    render();
-    expect([...host.querySelectorAll("h2")].filter((h) => !h.closest("dialog"))).toHaveLength(0);
-    expect(document.getElementById(host.querySelector("#more")!.getAttribute("aria-labelledby")!)).toBe(host.querySelector("h1"));
-  });
-
-  it("머리 설명 목록은 화면에 나오는 순서 — 맨 위 카카오톡 인증 알림 줄부터 회원 탈퇴까지", () => {
-    render();
-    expect(host.querySelector("header p")?.textContent).toBe("카카오톡 인증 알림·주소 설정·선물 받기·차단한 팬·보안·회원 탈퇴를 관리합니다.");
-    // 설명의 첫 항목이 실제로 화면 맨 위 줄이다
-    expect(host.querySelector("#more [data-signature-link]")?.textContent).toContain("카카오톡 인증 알림");
-  });
-
-  it("제목은 「계정 설정」(옛 상세 설정 — 2026-11-13 이름 바꿈)", () => {
+describe("계정 설정 머리 — 제목만, 항목 이름 부제 없음", () => {
+  it("제목은 「계정 설정」이고 그 아래 「·」로 이은 부제가 없다", () => {
     render();
     expect(host.querySelector("h1")?.textContent).toBe("계정 설정");
+    expect(host.querySelector("header p")).toBeNull();
   });
 
-  it("접힌 칸은 주소 설정 → 받기 설정 → 차단한 팬 → 보안 → 회원 탈퇴(X 공유 설정 칸은 없다) — 보안·탈퇴는 선물 받기 설정들 뒤, 같은 접힌 칸 모양", () => {
+  it("접이식 묶음(details)이 없다", () => {
     render();
-    expect(foldTitles()).toEqual(["주소 설정", "받기 설정", "차단한 팬", "보안", "회원 탈퇴"]);
-    const security = host.querySelector<HTMLDetailsElement>("details#security")!;
-    const leave = host.querySelector<HTMLDetailsElement>("details#leave")!;
-    expect(security.className).toBe(host.querySelector("details#blocked")!.className);
-    expect(leave.className).toBe(security.className);
-    expect(security.querySelector("[data-x='security']")).not.toBeNull();
-    expect(leave.querySelector("[data-x='leave']")).not.toBeNull();
+    expect(host.querySelector("details")).toBeNull();
   });
 
-  it("접힌 칸은 한 번에 하나만 열린다 — 다섯 칸이 두 카드에 나뉘어 있어도 같은 묶음 이름(details name)이라 하나를 열면 나머지가 닫힌다(2026-12-06 사용자)", () => {
+  it("구역 제목은 화면 순서대로 선물을 받으려면 먼저 해 주세요 → 선물 받기 → 로그인·보안", () => {
     render();
-    const names = [...host.querySelectorAll<HTMLDetailsElement>("details")].map((d) => d.getAttribute("name"));
-    expect(names).toHaveLength(5);
-    expect(names[0]).toBeTruthy();
-    expect(new Set(names).size).toBe(1);
+    expect([...host.querySelectorAll("h2")].filter((h) => !h.closest("dialog")).map((h) => h.textContent)).toEqual(["선물을 받으려면 먼저 해 주세요", "선물 받기", "로그인·보안"]);
+  });
+});
+
+describe("구역 1 — 아직 하지 않은 일", () => {
+  it("셋 다 남으면 채널 인증 → 카카오톡 연결 → 주소 등록, 「3개 남음」, 채워진 버튼은 타일에만", () => {
+    render();
+    expect(tileKeys()).toEqual(["channel", "signature", "address"]);
+    expect(todo()!.textContent).toContain("3개 남음");
+    const filled = [...host.querySelectorAll(".btn:not(.btn--line):not(.btn--text)")];
+    expect(filled).toHaveLength(3);
+    for (const b of filled) expect(b.closest("[data-todo]")).not.toBeNull();
   });
 
-  it("받기 설정 칸에는 선물 받기 · 받기 어려운 선물만 — 생일·기념일(2026-11-14 프로필 탭으로)과 팬당 월 선물 한도(같은 날 없앰)는 없다", () => {
+  it("채널 인증 타일은 「내 팬꾹 설정 > 채널 인증」으로, 카카오톡 타일은 연결 화면으로 간다", () => {
     render();
-    const recv = host.querySelector<HTMLDetailsElement>("details#receiving")!;
-    expect(recv.querySelector("#recv")).not.toBeNull();
-    expect(recv.querySelector("#days")).toBeNull();
+    expect(host.querySelector("[data-todo='channel'] a")?.getAttribute("href")).toBe(CREATOR_CHANNEL_VERIFY_PATH);
+    expect(host.querySelector("[data-todo='signature'] a")?.getAttribute("href")).toBe(CREATOR_SIGNATURE_LINK);
+  });
+
+  it("주소 등록 타일의 버튼은 지금의 주소 등록 창을 연다", () => {
+    render();
+    click(host.querySelector("[data-todo='address'] button"));
+    expect(document.body.textContent).toContain("주소를 등록할까요?");
+  });
+
+  it("채널이 없으면 채널 타일 자리에 「내 팬꾹 만들기」(가입 단계로)", () => {
+    render({ channelTodo: { kind: "channel_create" } });
+    const t = host.querySelector("[data-todo='channel']")!;
+    expect(t.querySelector("h3")?.textContent).toBe("내 팬꾹 만들기");
+    expect(t.querySelector("a")?.getAttribute("href")).toBe(CREATOR_CHANNEL_CREATE_PATH);
+  });
+
+  it("확인 중인 채널 타일은 버튼 없이 「확인 중」만 있고 남은 개수에 세지 않는다", () => {
+    render({ channelTodo: { kind: "channel_verify", stage: "waiting" } });
+    const t = host.querySelector("[data-todo='channel']")!;
+    expect(t.querySelector("a, button")).toBeNull();
+    expect(t.textContent).toContain("확인 중");
+    expect(todo()!.textContent).toContain("2개 남음");
+  });
+
+  it("남은 일이 없고 확인 중만 있으면 제목이 기다리는 일을 말하고 개수를 적지 않는다", () => {
+    render({ ...done, channelTodo: { kind: "channel_verify", stage: "waiting" } });
+    expect(todo()!.querySelector("h2")?.textContent).toBe("본인 채널 인증만 남았어요");
+    expect(todo()!.textContent).not.toContain("남음");
+  });
+
+  it("끝난 일의 타일은 없다 — 하나 끝나면 둘만", () => {
+    render({ channelTodo: null });
+    expect(tileKeys()).toEqual(["signature", "address"]);
+    expect(todo()!.textContent).toContain("2개 남음");
+  });
+
+  it("(25) 할 일이 모두 끝나면 제목까지 구역 전체가 없다", () => {
+    render(done);
+    expect(todo()).toBeNull();
+    expect(host.textContent).not.toContain("선물을 받으려면 먼저 해 주세요");
+    expect(host.querySelector("[data-todo]")).toBeNull();
+  });
+});
+
+describe("구역 2 — 선물 받기 줄", () => {
+  it("(24) 아무것도 열지 않아도 줄마다 지금 값이 보인다", () => {
+    render({ ...done, blockedFans: [fan] });
+    expect(rowOf("카카오톡 인증 알림").textContent).toContain("연결됨");
+    expect(rowOf("주소").textContent).toContain("집");
+    expect(rowOf("받기 설정").textContent).toContain("받는 중");
+    expect(rowOf("차단한 팬").textContent).toContain("1명");
+    expect(host.querySelector("[aria-expanded='true']")).toBeNull();
+  });
+
+  it("값이 없을 때: 연결 전 · 등록 전 · 없음, 조작은 연결 · 주소 등록", () => {
+    render();
+    expect(rowOf("카카오톡 인증 알림").textContent).toContain("연결 전");
+    expect(rowOf("카카오톡 인증 알림").querySelector("a")?.textContent).toBe("연결");
+    expect(rowOf("주소").textContent).toContain("등록 전");
+    expect(button(rowOf("주소"), "주소 등록")).toBeTruthy();
+    expect(rowOf("차단한 팬").textContent).toContain("없음");
+  });
+
+  it("줄의 조작은 모두 선 버튼이다", () => {
+    render({ ...done, blockedFans: [fan] });
+    const card = host.querySelector("#address")!.parentElement!;
+    for (const b of card.querySelectorAll("a, button")) expect(b.classList.contains("btn--line")).toBe(true);
+  });
+
+  it("(26) 차단한 팬이 0명이면 그 줄에 누를 수 있는 요소가 없다", () => {
+    render();
+    expect(rowOf("차단한 팬").querySelector("a, button, [tabindex], summary")).toBeNull();
+  });
+
+  it("차단한 팬이 1명 이상이면 「목록 보기」로 그 줄 아래에 목록이 열리고, 다시 누르면 닫힌다", () => {
+    render({ blockedFans: [fan] });
+    const row = rowOf("차단한 팬");
+    const b = button(row, "목록 보기")!;
+    click(b);
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    expect(row.textContent).toContain("별빛");
+    expect(row.querySelector("button[aria-label='별빛님 차단 해제']")).not.toBeNull();
+    click(b);
+    expect(b.getAttribute("aria-expanded")).toBe("false");
+    expect(row.textContent).not.toContain("별빛");
+  });
+
+  it("받기 설정만 「설정 보기」로 그 줄 아래에 지금의 패널(선물 받기 · 받기 어려운 선물)이 열리고, 다시 누르면 닫힌다", () => {
+    render();
+    const row = rowOf("받기 설정");
+    const b = button(row, "설정 보기")!;
+    click(b);
+    expect(row.querySelector("#recv")).not.toBeNull();
+    expect(document.getElementById(b.getAttribute("aria-controls")!)).not.toBeNull();
+    click(b);
+    expect(row.querySelector("#recv")).toBeNull();
+  });
+
+  it("열리는 칸은 한 번에 하나 — 차단 목록을 열면 받기 설정이 닫힌다", () => {
+    render({ blockedFans: [fan] });
+    click(button(rowOf("받기 설정"), "설정 보기"));
+    click(button(rowOf("차단한 팬"), "목록 보기"));
+    expect(rowOf("받기 설정").querySelector("#recv")).toBeNull();
+    expect(rowOf("차단한 팬").textContent).toContain("별빛");
+  });
+
+  it("카드 아래에 주소를 요청하지 않는다는 안내가 늘 보인다", () => {
+    render(done);
+    expect(host.textContent).toContain("팬꾹은 채팅·이메일·전화로 주소를 요청하지 않아요.");
+  });
+
+  it("받기 설정 칸에는 생일·기념일과 팬당 한도가 없다", () => {
+    render();
+    click(button(rowOf("받기 설정"), "설정 보기"));
+    expect(host.querySelector("#days")).toBeNull();
     expect(host.textContent).not.toContain("생일");
-    expect(host.textContent).not.toContain("선물 한도");
     expect(host.querySelector("#recv-limit")).toBeNull();
+  });
+});
+
+describe("구역 3 · 회원 탈퇴", () => {
+  it("「로그인·보안」 카드 안에 보안 줄이 들어간다", () => {
+    render();
+    expect(host.querySelector("#security [data-x='security']")).not.toBeNull();
+  });
+
+  it("회원 탈퇴는 카드 밖 맨 아래 글자 버튼 — 누르면 그 자리에 열리고 다시 누르면 닫힌다", () => {
+    render();
+    const b = host.querySelector<HTMLButtonElement>("#leave > button")!;
+    expect(b.textContent).toBe("회원 탈퇴");
+    expect(b.classList.contains("btn--text")).toBe(true);
+    expect(host.querySelector("[data-x='leave']")).toBeNull();
+    click(b);
+    expect(host.querySelector("#leave [data-x='leave']")).not.toBeNull();
+    click(b);
+    expect(host.querySelector("[data-x='leave']")).toBeNull();
+  });
+
+  it("(27) 회원 탈퇴를 열어 비밀번호를 적고 닫았다 다시 열면 입력이 남아 있지 않다", () => {
+    render();
+    const b = host.querySelector<HTMLButtonElement>("#leave > button")!;
+    click(b);
+    const input = host.querySelector<HTMLInputElement>("#leave input[type='password']")!;
+    input.value = "secret-123";
+    click(b);
+    expect(host.querySelector("#leave input")).toBeNull();
+    click(b);
+    expect(host.querySelector<HTMLInputElement>("#leave input[type='password']")!.value).toBe("");
+  });
+});
+
+describe("옛 주소 #이름", () => {
+  it("#leave 로 오면 탈퇴 칸이 열린 채로 그린다(로그인이 끊겼다 돌아온 때)", () => {
+    window.location.hash = "#leave";
+    Element.prototype.scrollIntoView = vi.fn();
+    render();
+    expect(host.querySelector("#leave [data-x='leave']")).not.toBeNull();
+  });
+
+  it("#receiving 으로 오면 받기 설정이 열린다", () => {
+    window.location.hash = "#receiving";
+    Element.prototype.scrollIntoView = vi.fn();
+    render();
+    expect(host.querySelector("#recv")).not.toBeNull();
+  });
+
+  it("카카오톡 연결 화면이 돌아오는 #more 자리가 있다", () => {
+    render();
+    expect(host.querySelector("#more")).not.toBeNull();
   });
 });

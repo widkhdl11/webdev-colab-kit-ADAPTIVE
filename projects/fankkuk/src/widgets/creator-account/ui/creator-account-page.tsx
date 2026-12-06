@@ -20,12 +20,13 @@ import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel"
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
 import { useHashOpen } from "@/shared/lib/navigation/use-hash-open";
 import panel from "@/shared/ui/settings-panel.module.css";
+import rows from "@/shared/ui/setting-rows.module.css";
 import s from "./creator-account.module.css";
 
 // 2026-11-13 재분류(UX 명세 creator-profile, DECISIONS 같은 날): 이 화면은 「알림 설정」으로 이름을 바꿔 알림만 남는다(주소 /creator/account 그대로).
-// 보안(비밀번호·휴대폰 번호)·회원 탈퇴는 계정 설정(옛 상세 설정, /creator/settings)의 접힌 칸으로, 본인 채널 인증은 프로필 수정 「채널」 탭으로 옮겼다
+// 보안(비밀번호·휴대폰 번호)·회원 탈퇴는 계정 설정(옛 상세 설정, /creator/settings)으로(2026-12-06부터 「로그인·보안」 카드의 줄 두 개 · 맨 아래 「회원 탈퇴」 글자 버튼), 본인 채널 인증은 프로필 수정 「채널」 탭으로 옮겼다
 // (같은 날 사용자 지시로 프로필 수정 「계정」 탭을 없앰). 아래 구역 부품을 내보내 앱 레이어가 그 화면에 끼운다. 구역 안의 동작·문구는 그대로다.
-// 본인 채널 인증의 겉모양은 공용 settings-panel 판, 보안·회원 탈퇴의 겉모양은 계정 설정의 접힌 칸이 그린다.
+// 본인 채널 인증의 겉모양은 공용 settings-panel 판, 보안 줄은 공용 설정 줄(shared/ui/setting-rows), 회원 탈퇴 자리는 계정 설정 화면이 그린다.
 // (아래는 옮기기 전 설명)
 // 크리에이터 계정 설정(design-rules 27절 「4파트 나머지 다섯 화면」, 2026-10-22 카드 d115 · 시안 docs/design/mockups/site/pilot-2026-10-22/creator-account.html).
 // 2026-10-16 사용자 「만들어봐」 — 상세 설정 아래 접힌 「계정」 칸(본인 확인·알림·계정 보안)을 이 화면으로 옮겼다.
@@ -80,8 +81,9 @@ function Switch({
   );
 }
 
-/** 보안 줄 둘 — 비밀번호 · 휴대폰 번호(버튼을 눌러야 그 줄 아래에 칸이 펼쳐진다). 계정 설정(/creator/settings)의 「보안」 접힌 칸 안.
- *  겉모양(접힌 칸 · 제목 「보안」)은 계정 설정 화면이 그린다 — 여기는 줄만. 로그인이 끊기면 계정 설정으로 돌아온다 */
+/** 보안 줄 둘 — 비밀번호 · 휴대폰 번호. 계정 설정(/creator/settings)의 「로그인·보안」 카드 안.
+ *  2026-12-06 계정 설정 재배치(사용자 지시): 한 줄 = 이름 · 지금 값 · 오른쪽 「변경」(shared/ui/setting-rows, H3). 비밀번호 값은 가림 점, 휴대폰 번호는 지금처럼 가린 번호(010-****-1234).
+ *  「변경」을 누르면 그 줄 아래에 칸이 열리고, 다시 누르면 닫힌다. 카드·구역 제목은 계정 설정 화면이 그린다. 로그인이 끊기면 계정 설정으로 돌아온다 */
 export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | null }) {
   const id = useId();
   const f = (name: string) => `${id}-${name}`;
@@ -91,46 +93,52 @@ export function CreatorSecurityRows({ phoneMasked }: { phoneMasked: string | nul
   const toggle = (which: Exclude<Open, null>) =>
     setOpen((cur) => (cur === which ? null : which));
   return (
-    <div className={`${s.wrap} ${s.rows}`} data-ca-group="security">
-      <div className={s.item}>
-        <div className={s.row}>
-          <p className={s.txt}>
-            <span className={s.k}>비밀번호</span>
-          </p>
-          <button
-            className="btn btn--line btn--sm"
-            type="button"
-            aria-expanded={open === "password"}
-            aria-controls={f("pw-panel")}
-            onClick={() => toggle("password")}
-          >
-            변경
-          </button>
+    <div className={rows.list} data-ca-group="security">
+      <div className={rows.item}>
+        <div className={rows.row}>
+          <span className={rows.name}>비밀번호</span>
+          <span className={rows.val}>
+            <span aria-hidden="true">••••••••</span>
+            <span className="sr-only">설정됨</span>
+          </span>
+          <div className={rows.act}>
+            <button
+              className="btn btn--line btn--sm"
+              type="button"
+              aria-expanded={open === "password"}
+              aria-controls={f("pw-panel")}
+              aria-label="비밀번호 변경"
+              onClick={() => toggle("password")}
+            >
+              변경
+            </button>
+          </div>
         </div>
         {open === "password" && (
-          <div className={s.panel}>
+          <div className={rows.panel}>
             <PasswordChangePanel id={f("pw-panel")} onLoginExpired={toLogin} />
           </div>
         )}
       </div>
-      <div className={s.item}>
-        <div className={s.row}>
-          <p className={s.txt}>
-            <span className={s.k}>휴대폰 번호</span>
-            <span className={s.v}>{phoneMasked ?? "등록된 번호가 없어요"}</span>
-          </p>
-          <button
-            className="btn btn--line btn--sm"
-            type="button"
-            aria-expanded={open === "phone"}
-            aria-controls={f("tel-panel")}
-            onClick={() => toggle("phone")}
-          >
-            변경
-          </button>
+      <div className={rows.item}>
+        <div className={rows.row}>
+          <span className={rows.name}>휴대폰 번호</span>
+          <span className={phoneMasked ? rows.val : `${rows.val} ${rows.empty}`}>{phoneMasked ?? "등록된 번호가 없어요"}</span>
+          <div className={rows.act}>
+            <button
+              className="btn btn--line btn--sm"
+              type="button"
+              aria-expanded={open === "phone"}
+              aria-controls={f("tel-panel")}
+              aria-label="휴대폰 번호 변경"
+              onClick={() => toggle("phone")}
+            >
+              변경
+            </button>
+          </div>
         </div>
         {open === "phone" && (
-          <div className={s.panel}>
+          <div className={rows.panel}>
             <PhoneChangePanel id={f("tel-panel")} onLoginExpired={toLogin} onChanged={() => router.refresh()} />
           </div>
         )}
@@ -205,7 +213,8 @@ export function CreatorChannelOwnerRow({ verification }: { verification: Creator
   );
 }
 
-/** 회원 탈퇴 — 본인 탈퇴 칸(my-account INV-A17). 계정 설정의 「회원 탈퇴」 접힌 칸 안 — 접힌 칸을 펼치는 것이 옛 「탈퇴 안내」 버튼을 대신한다.
+/** 회원 탈퇴 — 본인 탈퇴 칸(my-account INV-A17). 계정 설정 맨 아래 「회원 탈퇴」 글자 버튼을 누르면 그 자리에 열린다(2026-12-06 재배치).
+ *  회색 바탕 위 구분선 밑에 상자 없이 연다(flat) — 바탕 위 면·테두리·그림자를 겹친 상자는 design-prompt 16-2 에 어긋난다.
  *  진행 중인 주문이 남았거나 카카오 서명 기록이 있으면 서버가 막고 1:1 문의 링크를 준다 */
 export function CreatorLeaveBody() {
   const router = useRouter();

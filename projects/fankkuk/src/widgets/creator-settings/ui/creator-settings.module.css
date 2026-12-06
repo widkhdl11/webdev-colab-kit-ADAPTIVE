@@ -72,8 +72,9 @@
 .tintBox { padding: var(--space-4) var(--space-6); border-radius: var(--r-btn); background: var(--tint); }
 .preview { padding: var(--space-4) var(--space-6); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--border); } /* 2026-12-05 펼친 칸의 옅은 회색 면 위에서 흰 면만으로는 안 나뉘어 1px 선 */
 
-/* 저장 줄 — 오른쪽 끝, 「보조 → 저장」(design-prompt 2-21 4·2-22). 회색 면 둥근 상자 */
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-4) var(--space-6); border-radius: var(--r-btn); background: var(--gray-100); }
+/* 저장 줄 — 오른쪽 끝, 「보조 → 저장」(design-prompt 2-21 4·2-22).
+   2026-12-06 계정 설정 재배치: 이 줄은 「받기 설정」을 열면 나오는 옅은 면 안에만 있다 — 회색 상자를 또 두면 카드 → 옅은 면 → 회색 상자 세 단계가 돼(design-prompt 16-4 1)) 상자를 뺐다. 바꾸기 전: 안쪽 16·24 · 반경 --r-btn · 면 --gray-100 */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 /* 저장 버튼과 결과 줄을 한 덩어리로 — 비어 있는 결과 줄이 간격을 차지하지 않게 */
 .msg:not(:empty) { margin-top: 12px; }
@@ -124,12 +125,12 @@
   .fold > summary, .linkRow { padding-inline: var(--space-4); }
   .foldBody { padding: var(--space-4) var(--space-4) var(--space-6); }
   .note { padding: var(--space-4); }
-  .bar { flex-direction: column-reverse; align-items: stretch; padding: var(--space-3) var(--space-4); }
+  .bar { flex-direction: column-reverse; align-items: stretch; }
   .actions { flex-direction: column-reverse; }
   .actions :global(.btn) { width: 100%; }
 }
 
-/* 회색 저장 줄 위의 「저장」(바꾼 값 없음·저장 중) — 줄 바탕(gray-100)에 묻히지 않게 시안 값 gray-200 면 · gray-600 글자 */
+/* 저장 줄의 「저장」(바꾼 값 없음·저장 중) — 옅은 면에 묻히지 않게 시안 값 gray-200 면 · gray-600 글자 */
 .bar :global(.btn:not(.btn--line)[aria-disabled="true"]), .bar :global(.btn:not(.btn--line)[aria-disabled="true"]:hover) { background: var(--gray-200); box-shadow: none; color: var(--gray-600); }
 
 /* 2026-11-22 누름 반응(design-prompt 12-5) — 설정 접는 줄은 줄이라 크기는 그대로, 누르는 동안 마우스 올림(--gray-50)보다 한 단계 진한 --gray-100 */

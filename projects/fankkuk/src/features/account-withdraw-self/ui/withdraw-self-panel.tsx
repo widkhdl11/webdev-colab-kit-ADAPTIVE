@@ -19,7 +19,7 @@ const ERASED: Record<"fan" | "creator", string> = {
   creator: "이름·닉네임·연락처·주소·채널 정보와 프로필(사진·배경 사진·소개)은 바로 삭제됩니다.",
 };
 
-/** flat: 이미 테두리가 있는 칸(계정 설정의 펼친 「회원 탈퇴」) 안에 놓일 때 판(면·테두리·안쪽 여백)을 뺀다 — 상자 속 상자가 되지 않게(design-rules 50절) */
+/** flat: 판(면·테두리·안쪽 여백) 없이 놓는다 — 계정 설정(크리에이터) 맨 아래 「회원 탈퇴」는 회색 바탕 위 구분선 밑에 바로 열린다(2026-12-06 재배치, design-prompt 16-1 1)·16-2) */
 export function WithdrawSelfPanel({ role, onLoginExpired, flat = false }: { role: "fan" | "creator"; onLoginExpired: () => void; flat?: boolean }) {
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;

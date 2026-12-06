@@ -12,8 +12,8 @@ import { VerificationPanel } from "@/features/creator-verify/ui/verification-pan
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 
 // 2026-11-13 재분류(UX 명세 creator-profile): /creator/account 는 「알림 설정」 — 알림 묶음만.
-// 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김)의 접힌 칸 안, 본인 채널 인증은 프로필 수정 「채널」 탭에
-// 끼우는 구역 부품이다 — 구역 안 동작은 그대로라 같은 시험을 부품에 건다. 접힌 칸 배치는 creator-settings-page.test 가 본다.
+// 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김 — 2026-12-06부터 「로그인·보안」 카드와 맨 아래 「회원 탈퇴」), 본인 채널 인증은 프로필 수정 「채널」 탭에
+// 끼우는 구역 부품이다 — 구역 안 동작은 그대로라 같은 시험을 부품에 건다. 화면 배치는 creator-settings-page.test 가 본다.
 // (옛 설명) 계정 설정(크리에이터) /creator/account — 정돈 4파트(design-rules 27절, 카드 d115, 시안 pilot-2026-10-22/creator-account.html).
 // 카드 셋 대신 묶음 둘: 보안 → 알림 → 상세 설정 안내 줄 → 회원 탈퇴(맨 끝). 동작(펼치는 칸·즉시 저장·실패 시 되돌림)은 그대로.
 
@@ -57,7 +57,7 @@ function render() {
   });
 }
 
-/** 계정 설정의 「보안」·「회원 탈퇴」 접힌 칸 안에 끼우는 부품 */
+/** 계정 설정의 「로그인·보안」 카드 · 맨 아래 「회원 탈퇴」 자리에 끼우는 부품 */
 function renderSettingsParts() {
   act(() => {
     root.render(
@@ -108,7 +108,7 @@ describe("알림 설정(옛 계정 설정) — 알림만 남는다 (2026-11-13 �
 });
 
 describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13 프로필 수정 「계정」 탭에서 옮김)", () => {
-  it("보안 줄은 비밀번호 → 휴대폰 번호 둘뿐(본인 채널 인증은 채널 탭) — 제목·판은 계정 설정의 접힌 칸이 그린다", () => {
+  it("보안 줄은 비밀번호 → 휴대폰 번호 둘뿐(본인 채널 인증은 채널 탭) — 제목·카드는 계정 설정 화면이 그린다", () => {
     renderSettingsParts();
     const security = host.querySelector("[data-ca-group='security']")!;
     const rows = [...security.children] as HTMLElement[];
@@ -129,7 +129,7 @@ describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13
     expect(document.getElementById(btn.getAttribute("aria-controls")!)).not.toBeNull();
   });
 
-  it("INV-A17: 회원 탈퇴 칸 안쪽은 본인 탈퇴 칸(현재 비밀번호·「탈퇴」) — 접힌 칸을 펼치는 것이 옛 「탈퇴 안내」 버튼을 대신한다", () => {
+  it("INV-A17: 회원 탈퇴 칸 안쪽은 본인 탈퇴 칸(현재 비밀번호·「탈퇴」) — 계정 설정 맨 아래 「회원 탈퇴」 글자 버튼이 옛 「탈퇴 안내」 버튼을 대신한다", () => {
     renderSettingsParts();
     const leave = host.querySelector("[data-ca-group='leave']")!;
     expect(leave.querySelector("a")).toBeNull();

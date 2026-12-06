@@ -6,6 +6,7 @@ import { readMyCreatorReceiving } from "@/entities/creator/api/receiving-reads";
 import { readMySignatureLink } from "@/entities/creator/api/signature-link-reads";
 import { kstToday } from "@/entities/creator/model/receiving";
 import { readMyHardItems } from "@/entities/gift-item/api/hard-items-reads";
+import { readMyChannelTodo } from "@/features/creator-action-items/api/read-creator-action-items";
 import { CREATOR_SETTINGS, FAN_HOME } from "@/entities/session/model/home-path";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
 import { CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
@@ -29,7 +30,7 @@ export default async function Page() {
   const { supabase, viewer } = await loadSession();
   if (viewer?.role === "fan") redirect(FAN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${CREATOR_SETTINGS}`);
-  const [header, blockedFans, address, receiving, hardItems, signatureLink, settings] = await Promise.all([
+  const [header, blockedFans, address, receiving, hardItems, signatureLink, settings, channelTodo] = await Promise.all([
     readSiteHeader(supabase, viewer, "/creator/settings"),
     readMyBlockedSenders(supabase),
     readMyAddressStatus(supabase),
@@ -37,6 +38,8 @@ export default async function Page() {
     readMyHardItems(supabase),
     readMySignatureLink(supabase),
     readMyCreatorSettings(supabase),
+    // 2026-12-06 「선물을 받으려면 먼저 해 주세요」의 채널 타일 — 처리할 일의 채널 줄과 같은 판정(signup INV-U21·U23)
+    readMyChannelTodo(supabase),
   ]);
   // 크리에이터 역할인데 크리에이터 줄이 없으면 이 화면을 그릴 수 없다 — 숨기지 않고 오류로 드러낸다
   if (!address || !receiving || !settings) throw new Error("크리에이터 줄을 찾지 못했다");
@@ -53,6 +56,7 @@ export default async function Page() {
           hardItems={hardItems}
           today={kstToday(new Date())}
           signatureLink={signatureLink}
+          channelTodo={channelTodo}
           security={<CreatorSecurityRows phoneMasked={settings.phoneMasked} />}
           leave={<CreatorLeaveBody />}
         />

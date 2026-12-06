@@ -125,7 +125,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
           {
             kind: "steps",
             items: [
-              "배송지는 가입 4단계에서 등록합니다. 등록한 주소를 바꾸려면 「계정 설정」에서 「주소 설정」 칸을 펼쳐 주세요.",
+              "배송지는 가입 4단계에서 등록합니다. 등록한 주소를 바꾸려면 「계정 설정」의 「선물 받기」에서 「주소」 줄의 「주소 변경」을 눌러 주세요.",
               "‘주소 등록’을 눌러 주세요. 등록된 주소가 있다면 ‘주소 변경’을 눌러 주세요.",
               "주소를 등록하거나 바꿀 때마다 카카오톡 인증서로 서명합니다. 로그인만으로는 바꿀 수 없습니다. 가입 중 카카오톡 연결을 마친 뒤 10분 안에 하는 첫 등록은 그 서명으로 대신합니다.",
               "주소는 입력한 브라우저에서 암호화한 뒤 전송하고, 암호화된 상태로 보관합니다. 등록한 뒤에는 이 화면에서도 주소를 볼 수 없습니다.",
@@ -194,7 +194,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
           {
             kind: "steps",
             items: [
-              "「계정 설정」에서 「차단한 팬」 칸을 펼쳐 주세요.",
+              "「계정 설정」의 「선물 받기」에서 「차단한 팬」 줄의 「목록 보기」를 눌러 주세요.",
               "팬의 닉네임 아래 「차단 해제」를 누르고, 창에서 「차단 해제」를 한 번 더 눌러 주세요.",
               "차단을 풀면 해당 팬이 다시 선물을 보낼 수 있습니다. 이미 거절한 선물은 복구되지 않습니다.",
             ],
@@ -231,7 +231,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
         id: "receiving",
         title: "선물 받기 일시 중단",
         blocks: [
-          { kind: "text", text: "「계정 설정」에서 「받기 설정」 칸을 펼치면 「선물 받기」가 있습니다." },
+          { kind: "text", text: "「계정 설정」의 「받기 설정」 줄에서 「설정 보기」를 누르면 「선물 받기」가 있습니다." },
           {
             kind: "steps",
             items: [
@@ -265,7 +265,7 @@ export function guideCreatorDoc(send: PublicSendPrices): LegalDoc {
           {
             kind: "steps",
             items: [
-              "「계정 설정」의 「받기 설정」 칸 아래쪽에서 받기 어려운 선물 종류를 하나 이상 선택해 주세요.",
+              "「계정 설정」의 「받기 설정」 줄에서 「설정 보기」를 누르고, 아래쪽 「받기 어려운 선물」에서 선물 종류를 하나 이상 선택해 주세요.",
               `「이유」를 선택해 주세요. ${quoteList(HARD_REASONS.map((r) => HARD_REASON_OPTION_LABEL[r]))} 가운데 하나입니다.`,
               `「기간」을 선택해 주세요. ${quoteList(HARD_PERIODS.map((p) => HARD_PERIOD_LABEL[p]))} 가운데 하나입니다.`,
               `「팬이 이 품목을 고르면」에서 「${HARD_ACTION_LABEL.notice}」나 「${HARD_ACTION_LABEL.block}」을 선택해 주세요.`,

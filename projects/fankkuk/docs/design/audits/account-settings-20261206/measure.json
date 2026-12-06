@@ -1,0 +1,239 @@
+[
+  {
+    "file": "01-three-row-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "인증",
+    "filled": [
+      "타일",
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "02-three-2plus1-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "인증",
+    "filled": [
+      "타일",
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "03-two-left-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "04-one-done-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "주소 등록",
+    "filled": [
+      "타일"
+    ]
+  },
+  {
+    "file": "05-waiting-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "06-waiting-only-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "07-all-done-blocked0-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "08-receiving-open-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": [
+      "타일 밖:선물 받기 설정 저장",
+      "타일 밖:받기 어려운 선물 저장"
+    ]
+  },
+  {
+    "file": "09-blocked-open-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "10-leave-open-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": [
+      "타일 밖:탈퇴"
+    ]
+  },
+  {
+    "file": "11-dup-keep-both-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "12-dup-hide-row-1440.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "01-three-row-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "인증",
+    "filled": [
+      "타일",
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "03-two-left-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "04-one-done-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "주소 등록",
+    "filled": [
+      "타일"
+    ]
+  },
+  {
+    "file": "05-waiting-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "06-waiting-only-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "07-all-done-blocked0-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "08-receiving-open-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": [
+      "타일 밖:선물 받기 설정 저장",
+      "타일 밖:받기 어려운 선물 저장"
+    ]
+  },
+  {
+    "file": "09-blocked-open-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": []
+  },
+  {
+    "file": "10-leave-open-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "다시 연결",
+    "filled": [
+      "타일 밖:탈퇴"
+    ]
+  },
+  {
+    "file": "11-dup-keep-both-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "12-dup-hide-row-390.png",
+    "over": 0,
+    "minHit": 44,
+    "minWho": "연결",
+    "filled": [
+      "타일",
+      "타일"
+    ]
+  },
+  {
+    "file": "00-real-1440.png",
+    "headings": [
+      "선물을 받으려면 먼저 해 주세요",
+      "본인 채널 인증",
+      "카카오톡 인증 알림 연결",
+      "주소 등록",
+      "선물 받기",
+      "로그인·보안",
+      "주소를 등록할까요?",
+      "주소 검색"
+    ]
+  },
+  {
+    "file": "00-real-390.png",
+    "headings": [
+      "선물을 받으려면 먼저 해 주세요",
+      "본인 채널 인증",
+      "카카오톡 인증 알림 연결",
+      "주소 등록",
+      "선물 받기",
+      "로그인·보안",
+      "주소를 등록할까요?",
+      "주소 검색"
+    ]
+  }
+]

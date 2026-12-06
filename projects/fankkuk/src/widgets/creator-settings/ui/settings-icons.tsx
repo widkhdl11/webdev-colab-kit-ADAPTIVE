@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// 계정 설정 접힌 칸 · 카카오톡 인증 알림 줄 앞 동그라미 아이콘(시안 settings-account-20261113 의 <symbol> 그대로, lucide 선 아이콘).
+// 계정 설정 「선물을 받으려면 먼저 해 주세요」 타일 아이콘(2026-12-06 재배치 전에는 접힌 칸 · 카카오톡 인증 알림 줄 앞 동그라미)(시안 settings-account-20261113 의 <symbol> 그대로, lucide 선 아이콘).
 // 위젯끼리 import 하지 않으므로 사이드바 아이콘(widgets/site-header/ui/app-icons)과 따로 둔다. 색은 글자색을 따라간다.
 
 export type SettingsIcon = "chat" | "pin" | "gift" | "ban" | "shield" | "out";
