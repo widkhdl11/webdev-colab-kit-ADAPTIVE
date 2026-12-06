@@ -1,6 +1,6 @@
 import { act } from "react";
 import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
-import { photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,11 +32,13 @@ URL.revokeObjectURL = vi.fn();
 import { badgeBorderOf, THEME_COLORS, type ThemeColor } from "@/entities/creator/model/creator-color";
 import badgeStyles from "@/entities/creator/ui/creator-head.module.css";
 import { approvalTimeText } from "@/entities/creator/ui/approval-time-text";
+import { TAG_TOTAL_MAX } from "@/entities/creator/model/creator-tags";
 import { FandomDraftProvider, FandomPreview, LookForm, type FandomPreviewProps, type LookFormProps } from "./fandom-section";
 
 // 프로필 수정 「꾸미기」 탭 (creator-link INV-E12·E13·E14 · creator-tags INV-T3 · my-account INV-A9, design-rules 12절).
 // 2026-12-06 v3(UX 명세 creator-profile 「2026-12-05 바뀌는 것 — v3」): 한 판(LookForm) — 배경 사진·팬덤 이름은 늘 펼침, 팬마크·테마 색·태그는 접힌 줄,
 // 찾기 노출 한 줄, 저장 줄은 탭에 하나(바뀐 칸만 보내던 곳에 보낸다). 카드 미리보기(FandomPreview)는 FandomDraftProvider 의 입력 중 값을 같이 본다.
+// 2026-12-06 v4(UX 명세 「v4」, design-rules 58절): 카드 셋 「배경」·「팬덤」·「태그와 공개」 — 테마 색 견본·팬마크 칸은 늘 보이고(접힌 줄 아님), 접는 것은 태그 편집 칸뿐.
 // 서버로 보내는 길(fetch)만 가짜로 두고 화면이 무엇을 막고 무엇을 보내는지 본다.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -121,7 +123,9 @@ async function click(el: HTMLElement) {
     await new Promise((r) => setTimeout(r, 0));
   });
 }
-const openTheme = () => click(toggle("fd-theme"));
+/** 테마 색 견본은 늘 보인다(v4) — 여는 동작이 없다. 옛 시험 흐름을 그대로 읽히게 이름만 남긴다 */
+const openTheme = async () => {};
+const themeState = () => host.querySelector("#fd-theme-h")?.textContent;
 const openTags = () => click(toggle("fd-tags"));
 const bodies = () => fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String((init as RequestInit).body))]);
 /** 글자 칸에 값을 넣는다 — React 가 듣는 input 사건까지 */
@@ -138,30 +142,69 @@ function pressEsc(el: Element) {
   });
 }
 
-describe("꾸미기 탭 한 판 — 늘 펼친 칸과 접힌 줄 (2026-12-06 v3, design-prompt 9-5·9-8)", () => {
-  it("묶음은 「카드 꾸미기」·「태그와 공개 설정」 둘 — 링크 미리보기 이미지 구역은 없다", async () => {
+describe("꾸미기 탭 카드 셋 — 배경 · 팬덤 · 태그와 공개 (2026-12-06 v4, design-rules 58절)", () => {
+  it("카드는 「배경」·「팬덤」·「태그와 공개」 셋 — 링크 미리보기 이미지 구역은 없다", async () => {
     await render();
-    expect([...host.querySelectorAll("[data-col='main'] h2")].map((h) => h.textContent)).toEqual(["카드 꾸미기", "태그와 공개 설정"]);
+    expect([...host.querySelectorAll("[data-col='main'] section > h2, [data-col='main'] section > div > h2")].map((h) => h.textContent)).toEqual(["배경", "팬덤", "태그와 공개"]);
     expect(host.textContent).not.toContain("링크 미리보기");
     expect(host.querySelector("#preview-image, input[name='cz-og']")).toBeNull();
   });
 
-  it("배경 사진·팬덤 이름은 늘 펼쳐 있다 — 배경 사진 올리기 안내 목록이 버튼 아래 늘 보인다(design-rules 55절)", async () => {
+  it("배경 카드 — 사진 · 「사진 변경」 · 안내 한 줄(형식 · 용량 · 크기, 점 목록 아님), 그 아래 테마 색 견본이 늘 보인다", async () => {
     await render();
-    expect(host.querySelector("#pe-bg")).not.toBeNull();
-    expect(host.querySelector("#fd-name")).not.toBeNull();
-    const items = [...host.querySelectorAll("#pe-bg-hint li")].map((li) => li.textContent);
-    expect(items.slice(0, 3)).toEqual([...photoSpecLines(BACKGROUND_SIZE_LABEL)]);
+    const bgCard = host.querySelector("#pe-bg")!.closest("section")!;
+    expect(bgCard.querySelector("label[for='pe-bg']")?.textContent).toBe("사진 변경");
+    const hint = host.querySelector("#pe-bg-hint")!;
+    expect(hint.tagName).toBe("P");
+    expect(hint.textContent).toBe(photoSpecLine(BACKGROUND_SIZE_LABEL));
+    expect(bgCard.contains(swatch("#DCEBFF"))).toBe(true);
+    expect(host.querySelector("[data-fold='fd-theme']")).toBeNull();
   });
 
-  it("팬마크·테마 색·태그는 접힌 줄 — 항목 이름 · 지금 값 · 밑줄 글자 버튼, 처음에는 입력이 없다", async () => {
+  it("테마 색 설명은 지금 상태 한 줄 — 배경 사진이 없으면 카드 배경, 있으면 팬덤 배지에만", async () => {
+    await render();
+    expect(themeState()).toBe("배경 사진이 없으면 이 색이 카드 배경이 됩니다.");
+    // 저장된 배경 사진은 처음 그릴 때 읽는다 — 새로 그린다
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render({ bgPath: `${ID}/bg-1.webp` });
+    expect(themeState()).toBe("배경 사진이 있어서 지금은 팬덤 배지에만 쓰입니다.");
+  });
+
+  it("팬덤 카드(id=fandom — 옛 안내 링크 자리) — 팬마크 칸이 팬덤 이름보다 앞(그림 왼쪽), 이름 칸 예시 「예: 냥냥단」, 접힌 줄이 없다", async () => {
+    await render();
+    const card = host.querySelector("#fandom")!;
+    expect(card.tagName).toBe("SECTION");
+    expect(card.querySelector("#fd-sym")!.compareDocumentPosition(card.querySelector("#fd-name")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host.querySelector<HTMLInputElement>("#fd-name")?.placeholder).toBe("예: 냥냥단");
+    expect(card.querySelector("[data-fold]")).toBeNull();
+  });
+
+  it("팬덤 이름이 있으면 「팬 배지」 모양이 이름 아래 보이고, 비우면 없다", async () => {
+    await render();
+    const formBadge = () => host.querySelector("#fandom [data-fandom-badge]");
+    expect(formBadge()?.textContent).toContain("달빛지기");
+    typeInto(host.querySelector<HTMLInputElement>("#fd-name")!, "");
+    expect(formBadge()).toBeNull();
+  });
+
+  it("태그와 공개 — 고른 칩 · 밑줄 「태그 편집」, n/최대는 제목 줄 오른쪽, 처음에는 편집 칸·저장 줄이 없다", async () => {
     await render({ colors: { personal: "#DCEBFF" }, tagIds: [SONG, GAME], customTag: "팝콘TV" });
-    expect(fold("fd-sym").textContent).toBe("팬마크없음업로드");
-    expect(fold("fd-theme").textContent).toBe("테마 색하늘변경");
-    expect(fold("fd-tags").textContent).toBe("태그노래게임팝콘TV태그 편집");
-    for (const id of ["fd-sym", "fd-theme", "fd-tags"]) expect(toggle(id).getAttribute("aria-expanded")).toBe("false");
-    expect(host.querySelector("#fd-sym, input[name='fd-theme'], #lk-tags-custom")).toBeNull();
+    expect(fold("fd-tags").textContent).toBe("노래게임팝콘TV태그 편집");
+    expect(toggle("fd-tags").classList.contains("btn--text")).toBe(true);
+    expect(host.querySelector("#lk-tags-t")?.parentElement?.textContent).toBe(`태그와 공개3/${TAG_TOTAL_MAX}`);
+    expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector("#lk-tags-custom")).toBeNull();
     expect(bar()).toBeNull();
+  });
+
+  it("태그를 하나도 안 골랐으면 문장 + 점선 「+ 태그 추가」 — 누르면 편집 칸이 열린다", async () => {
+    await render({ tagIds: [] });
+    expect(fold("fd-tags").textContent).toBe("고른 태그로 크리에이터 찾기에서 찾을 수 있습니다.+ 태그 추가");
+    expect(toggle("fd-tags").classList.contains("btn--text")).toBe(false);
+    await openTags();
+    expect(host.querySelector("#lk-tags-custom")).not.toBeNull();
+    expect(toggle("fd-tags").textContent).toBe("닫기");
   });
 
   it("찾기 노출은 한 줄 그대로 — 줄 전체가 누르는 칸", async () => {
@@ -171,31 +214,23 @@ describe("꾸미기 탭 한 판 — 늘 펼친 칸과 접힌 줄 (2026-12-06 v3,
     act(() => sw.closest("label")!.querySelector<HTMLElement>("strong")!.click());
     expect(sw.checked).toBe(true);
   });
-
-  it("주소가 #fandom 이면 팬마크 줄을 펼친 채 연다(옛 안내 링크)", async () => {
-    window.history.replaceState(null, "", "/creator/profile?tab=look#fandom");
-    await render();
-    expect(toggle("fd-sym").getAttribute("aria-expanded")).toBe("true");
-    expect(host.querySelector("#fandom")).not.toBeNull();
-    window.history.replaceState(null, "", "/");
-  });
 });
 
-describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 버튼 아래 안내 목록 끝에 권리 안내가 늘 보인다", () => {
-  it("INV-E12: 펼치면 파일 칸과 안내 목록(크기·용량·형식·권리) — 체크 칸이 없다", async () => {
+describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 팬덤 카드 아래 한 줄에 권리 안내가 늘 보인다", () => {
+  it("INV-E12: 팬마크가 없으면 칸 자체가 올리기 버튼(점선) — 파일 칸과 안내 한 줄(크기·용량·권리), 체크 칸이 없다", async () => {
     await render();
-    await click(toggle("fd-sym"));
-    expect(toggle("fd-sym").textContent).toBe("닫기");
-    expect(fold("fd-sym").querySelector('input[type="checkbox"]')).toBeNull();
+    expect(host.querySelector("#fandom input[type='checkbox']")).toBeNull();
     expect(symbolFile().disabled).toBe(false);
+    expect(host.querySelector("label[for='fd-sym']")?.textContent).toContain("팬마크 업로드");
     expect((symbolFile().getAttribute("aria-describedby") ?? "").split(" ")).toContain("fd-sym-hint");
-    const items = [...host.querySelectorAll("#fd-sym-hint li")].map((li) => li.textContent);
-    expect(items).toEqual([...photoSpecLines(SQUARE_SIZE_LABEL), IMAGE_RIGHTS_NOTICE]);
+    const hint = host.querySelector("#fd-sym-hint")!;
+    expect(hint.textContent).toContain(SQUARE_SIZE_LABEL);
+    expect(hint.textContent).toContain(IMAGE_RIGHTS_NOTICE);
+    expect(hint.querySelectorAll("li")).toHaveLength(0);
   });
 
-  it("INV-E12 (실패경로): 올릴 때 요청에 체크 값(rights)이 실리지 않는다 · 올린 마크가 미리보기와 줄 값에 들어간다", async () => {
+  it("INV-E12 (실패경로): 올릴 때 요청에 체크 값(rights)이 실리지 않는다 · 올린 마크가 미리보기와 팬마크 칸에 들어간다", async () => {
     await render();
-    await click(toggle("fd-sym"));
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ path: `${ID}/sym-1.webp` }), { status: 200 }));
     const picked = new File([new Uint8Array([1, 2, 3])], "sym.png", { type: "image/png" });
     cropPhoto.mockResolvedValue(picked);
@@ -209,8 +244,10 @@ describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 버�
     expect(url).toBe("/api/creator/image/symbol");
     expect((init.body as FormData).has("rights")).toBe(false);
     expect(host.querySelector("#fd-sym-msg")?.textContent).toBe("팬마크가 등록되었습니다.");
-    expect(host.querySelector(`[data-fandom-badge] img[src*="sym-1.webp"]`)).not.toBeNull();
-    expect(fold("fd-sym").querySelector("[data-sum-mark] img")?.getAttribute("src")).toContain("sym-1.webp");
+    expect(host.querySelector(`aside [data-fandom-badge] img[src*="sym-1.webp"]`)).not.toBeNull();
+    expect(host.querySelector("#fandom img[src*='sym-1.webp']")).not.toBeNull();
+    // 칸이 그림으로 바뀌고 아래에 밑줄 「변경」
+    expect(host.querySelector("label[for='fd-sym']")?.textContent).toBe("변경");
     // 즉시 저장 — 저장 줄은 뜨지 않는다
     expect(bar()).toBeNull();
   });
@@ -239,47 +276,55 @@ describe("사진 칸 — 자르기 창 · 지우기 버튼 모양", () => {
     expect((body.get("photo_m") as File).name).toBe("bg-m.jpg");
   });
 
-  it("팬마크 「삭제」는 칸 안의 밑줄 글자 버튼(design-prompt 1-3) — 테두리 버튼이 아니다", async () => {
+  it("팬마크가 있으면 그림 아래 밑줄 글자 「변경」·「삭제」(design-prompt 1-3) — 테두리 버튼이 아니다", async () => {
     await render({ symbolUrl: "http://photo.test/sym-1.webp" });
-    await click(toggle("fd-sym"));
-    const del = [...fold("fd-sym").querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "삭제")!;
+    const del = [...host.querySelectorAll<HTMLButtonElement>("#fandom button")].find((b) => b.textContent === "삭제")!;
     expect(del.className.split(" ")).toContain("btn--text");
     expect(del.className.split(" ")).not.toContain("btn--line");
+    expect(host.querySelector("label[for='fd-sym']")?.className.split(" ")).toContain("btn--text");
+  });
+
+  it("배경 사진이 있을 때만 「사진 삭제」 — 누르면 배경 지우기(DELETE)를 보내고, 지운 뒤 버튼이 사라지고 테마 색 설명이 카드 배경으로 돌아온다", async () => {
+    await render();
+    expect(button("사진 삭제")).toBeUndefined();
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render({ bgPath: `${ID}/bg-1.webp` });
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ path: null }), { status: 200 }));
+    await click(button("사진 삭제")!);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/creator/image/background");
+    expect(init.method).toBe("DELETE");
+    expect(button("사진 삭제")).toBeUndefined();
+    expect(themeState()).toBe("배경 사진이 없으면 이 색이 카드 배경이 됩니다.");
   });
 });
 
-describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 고르기 칸(고르면 닫힘), 저장은 바뀐 칸만", () => {
-  it("INV-E13 S12: 칸을 열면 견본 8색(정본 순서) + 「직접 고르기」 + 「선택 안 함」 한 무리 라디오 — 고르개는 접혀 있고 팬컬러 칸은 없다", async () => {
+describe("INV-E13: 테마 색 — 견본이 늘 보인다(2026-12-06 v4), 저장은 바뀐 칸만", () => {
+  it("INV-E13 S12: 「선택 안 함」 + 견본 8색(정본 순서) + 「직접 고르기」 한 무리 라디오 — 고르개는 접혀 있고 팬컬러 칸은 없다", async () => {
     await render();
-    expect(fold("fd-theme").textContent).toBe("테마 색선택 안 함변경");
-    await openTheme();
-    expect(swatches().map((i) => i.value)).toEqual([...THEME_COLORS, "custom", ""]);
+    expect(swatches().map((i) => i.value)).toEqual(["", ...THEME_COLORS, "custom"]);
     expect(host.querySelector("[role='radiogroup']")?.getAttribute("aria-labelledby")).toBe("fd-theme-name");
+    expect(host.querySelector("[role='radiogroup']")?.getAttribute("aria-describedby")).toBe("fd-theme-h");
     expect(swatch("").checked).toBe(true);
     expect(host.querySelector("#fd-picker")).toBeNull();
     expect(host.textContent).not.toContain("팬컬러");
     expect(host.textContent).not.toContain("퍼스널 컬러");
   });
 
-  it("INV-E13 S12: 견본을 고르면 칸이 닫히고 미리보기에 그 색 → 저장 줄 → 본문은 personalColor 하나(팬컬러·바뀌지 않은 팬덤 이름 없음) · 줄 값은 저장된 값이라 저장한 뒤에 바뀐다", async () => {
+  it("INV-E13 S12: 견본을 고르면 미리보기에 그 색 → 저장 줄 → 본문은 personalColor 하나(팬컬러·바뀌지 않은 팬덤 이름 없음)", async () => {
     await render();
-    await openTheme();
     expect(bar()).toBeNull();
     await click(swatch("#DCEBFF"));
-    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
-    // 접힌 줄의 지금 값은 저장된 값 — 고른 색은 미리보기·저장 줄이 보여 준다(ux 리뷰 2026-12-06)
-    expect(fold("fd-theme").textContent).toBe("테마 색선택 안 함변경");
+    expect(swatch("#DCEBFF").checked).toBe(true);
     for (const b of host.querySelectorAll<HTMLElement>("[data-fandom-badge]")) expect(b.style.getPropertyValue("--personal")).toBe("#DCEBFF");
-    expect(document.activeElement).toBe(toggle("fd-theme"));
     fetchMock.mockResolvedValue(ok());
     await click(saveBtn());
     expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#DCEBFF" }]]);
-    expect(fold("fd-theme").textContent).toBe("테마 색하늘변경");
   });
 
   it("INV-E13 S12: 「선택 안 함」은 기본 모양으로 되돌리기(빈 문자열)", async () => {
     await render({ colors: { personal: "#DCEBFF" } });
-    await openTheme();
     expect(swatch("#DCEBFF").checked).toBe(true);
     await click(swatch(""));
     fetchMock.mockResolvedValue(ok());
@@ -289,16 +334,13 @@ describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 �
 
   it("INV-E13 (실패경로): 꼴이 틀린 값(소문자 #dcebff)이 들어와도 견본은 하나도 고르지 않고 미리보기에도 그리지 않는다", async () => {
     await render({ colors: { personal: "#dcebff" as ThemeColor } });
-    await openTheme();
     expect(swatches().some((i) => i.checked && i.value !== "")).toBe(false);
     expect(host.innerHTML).not.toContain("#dcebff");
     expect(host.querySelector<HTMLElement>("[data-card-head]")?.style.getPropertyValue("--personal")).toBe("");
   });
 
-  it("INV-E13 S12: 저장된 색이 8색 밖(#2B4C9B)이면 줄 값은 색 코드, 열면 「직접 고르기」가 골라져 펼쳐 있다 · 미리보기 뱃지는 흰 글자(INV-E14)", async () => {
+  it("INV-E13 S12: 저장된 색이 8색 밖(#2B4C9B)이면 「직접 고르기」가 골라져 고르개가 펼쳐 있다 · 미리보기 뱃지는 흰 글자(INV-E14)", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
-    expect(fold("fd-theme").textContent).toBe("테마 색#2B4C9B변경");
-    await openTheme();
     expect(swatch("custom").checked).toBe(true);
     expect(host.querySelector<HTMLInputElement>("#fd-hex")?.value).toBe("#2B4C9B");
     expect(host.querySelector<HTMLInputElement>("#fd-fit")?.checked).toBe(false);
@@ -307,39 +349,19 @@ describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 �
     expect([...host.querySelectorAll("#fd-picker [role='slider']")].map((el) => el.getAttribute("aria-label"))).toEqual(["채도와 밝기", "색상"]);
   });
 
-  it("INV-E13 S12: 「직접 고르기」는 칸을 닫지 않는다 — 색 코드를 넣고(소문자·# 없이도) Esc 로 닫으면 저장 줄, 그 색 그대로 저장", async () => {
+  it("INV-E13 S12: 「직접 고르기」에 색 코드를 넣으면(소문자·# 없이도) 저장 줄, 그 색 그대로 저장", async () => {
     await render();
-    await openTheme();
     await click(swatch("custom"));
-    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("true");
     typeInto(host.querySelector<HTMLInputElement>("#fd-hex")!, "e8467c");
     expect(badge()?.style.getPropertyValue("--personal")).toBe("#E8467C");
-    // 열린 칸에서 고른 것은 닫힌 뒤에 저장 줄이 뜬다(9-5의 4))
-    expect(bar()).toBeNull();
-    pressEsc(host.querySelector("#fd-hex")!);
-    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(toggle("fd-theme"));
+    expect(bar()).not.toBeNull();
     fetchMock.mockResolvedValue(ok());
     await click(saveBtn());
     expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#E8467C" }]]);
   });
 
-  it("INV-E13: 칸 바깥을 누르면 닫힌다 — 칸 안을 누르면 닫히지 않는다", async () => {
-    await render();
-    await openTheme();
-    act(() => {
-      host.querySelector("#fd-theme-body")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    });
-    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("true");
-    act(() => {
-      host.querySelector("[data-outside]")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    });
-    expect(toggle("fd-theme").getAttribute("aria-expanded")).toBe("false");
-  });
-
   it("INV-E13 (실패경로): 색 코드 칸에 꼴이 틀린 값(#12·스타일 문장)을 넣으면 저장될 색은 그대로다", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
-    await openTheme();
     const hex = host.querySelector<HTMLInputElement>("#fd-hex")!;
     for (const bad of ["#12", "#2B4C9B; x", "#GGGGGG"]) {
       typeInto(hex, bad);
@@ -349,12 +371,10 @@ describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 �
 
   it("INV-E13: 「옅게 맞추기」를 켜면 맞춘 색(#D4DAEA)이 미리보기·「적용 색」·저장 본문에", async () => {
     await render({ colors: { personal: "#2B4C9B" } });
-    await openTheme();
     await click(host.querySelector<HTMLInputElement>("#fd-fit")!);
     expect(badge()?.style.getPropertyValue("--personal")).toBe("#D4DAEA");
     expect(badge()?.style.getPropertyValue("--personal-ink")).toBe("#000000");
     expect(host.querySelector("#fd-picker")?.textContent).toContain("적용 색 #D4DAEA");
-    pressEsc(host.querySelector("#fd-fit")!);
     fetchMock.mockResolvedValue(ok());
     await click(saveBtn());
     expect(bodies()).toEqual([["/api/creator/profile", { personalColor: "#D4DAEA" }]]);
@@ -362,7 +382,6 @@ describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 �
 
   it("INV-E13: 저장 값이 없을 때 「직접 고르기」를 누르면 견본 「하늘」에서 시작하고, 펼친 판은 이름 있는 묶음이다", async () => {
     await render();
-    await openTheme();
     await click(swatch("custom"));
     expect(host.querySelector<HTMLInputElement>("#fd-hex")?.value).toBe("#DCEBFF");
     const pk = host.querySelector("#fd-picker");
@@ -372,12 +391,9 @@ describe("INV-E13: 테마 색 — 칩·이름·「변경」 → 견본·직접 �
 
   it("INV-E13: 「되돌리기」는 저장된 색으로 돌아가고 저장 줄을 닫는다", async () => {
     await render({ colors: { personal: "#FFF1B8" } });
-    await openTheme();
     await click(swatch("#E6E0FF"));
     await click(button("되돌리기")!);
     expect(bar()).toBeNull();
-    expect(fold("fd-theme").textContent).toBe("테마 색노랑변경");
-    await openTheme();
     expect(swatch("#FFF1B8").checked).toBe(true);
   });
 });
@@ -392,7 +408,7 @@ describe("태그 — 고른 칩만, 「태그 편집」으로 전체 목록·직
     expect(bar()).toBeNull();
     await click(button("완료")!);
     expect(toggle("fd-tags").getAttribute("aria-expanded")).toBe("false");
-    expect(fold("fd-tags").textContent).toBe("태그노래게임태그 편집");
+    expect(fold("fd-tags").textContent).toBe("노래게임태그 편집");
     expect(bar()).not.toBeNull();
   });
 
@@ -512,6 +528,7 @@ describe("카드 미리보기 — 찾기 화면 카드 그대로(design-rules 17
   it("미리보기는 카드 하나 — 팬덤 뱃지는 카드 안에 하나뿐, 따로 뱃지 상자를 두지 않는다(2026-10-22 사용자 「카드 3개라 투머치」)", async () => {
     await render();
     const aside = host.querySelector<HTMLElement>("aside[aria-labelledby='pv-t']")!;
+    // 입력 판의 「팬 배지」 모양(v4)은 미리보기 밖 — 미리보기 안에는 카드 안 뱃지 하나뿐
     const badges = aside.querySelectorAll("[data-fandom-badge]");
     expect(badges.length).toBe(1);
     expect(aside.querySelector("[data-card-preview]")?.contains(badges[0])).toBe(true);

@@ -39,6 +39,8 @@ export const dynamic = "force-dynamic";
 // 2026-12-06 v3(UX 명세 「2026-12-05 바뀌는 것 — v3」): 링크 미리보기 이미지 고르기 구역을 없앴다 — 미리보기는 늘 프로필 사진(creator-link INV-E10 S10b).
 //   꾸미기 탭은 한 판(LookForm — 배경 사진 · 팬덤 이름 · 팬마크 · 테마 색 · 태그 · 찾기 노출, 저장 줄 하나).
 // 꾸미기 탭 미리보기는 팬덤 카드 하나(오른쪽 열) — 입력 판과 카드가 입력 중 값(배경 사진 포함)을 같이 보도록 FandomDraftProvider 로 감싼다.
+// 2026-12-06 v4(UX 명세 「v4」, design-rules 58절): 세 탭 같은 카드 미리보기(오른쪽) — 그래서 채널 본인 확인 읽기와 공개 카드 값은 세 탭 모두 읽는다.
+//   채널 탭은 인증 상태가 맨 위(완료면 한 줄, 아니면 안내 판) → 내 팬꾹 링크 → 공지 이미지. 틀은 세 탭 같은 폭(broad).
 // 요청마다 그린다(force-dynamic).
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const tab = parseCreatorProfileTab((await searchParams).tab);
@@ -67,64 +69,64 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
 
   let lookTab: { sections: ReactNode; preview: ReactNode } | null = null;
   let channelSections: ReactNode = null;
-  if (tab === "look" || tab === "channel") {
-    const state = await readMyVerificationState(supabase);
-    if (!state) throw new Error("크리에이터 줄을 찾지 못했다");
-    if (tab === "look") {
-      // 카드 미리보기 — 찾기 화면과 같은 카드 값(채널 이름·태그·평균 승인 시간)
-      const [ownCard] = await readCreatorCards(supabase, { signedIn: false, followedIds: [], onlyId: state.creatorId });
-      lookTab = {
-        sections: (
-          <LookForm
-            fanName={settings.fanName}
-            colors={settings.colors}
-            photoBase={photoBase}
-            bgPath={myLook.bgPath}
-            visibleInSearch={settings.visibleInSearch}
-            tagIds={settings.tagIds}
-            customTag={settings.customTag}
-            tagOptions={tagOptions}
-          />
-        ),
-        preview: (
-          <FandomPreview
-            publicName={settings.publicName}
-            photoUrl={creatorPhotoUrl(photoBase, link.photoPath)}
-            card={{
-              creatorId: state.creatorId,
-              channelTitle: ownCard?.channelTitle ?? "",
-              intro: ownCard?.intro ?? settings.intro,
-              tags: ownCard?.tags ?? [],
-              approvalMinutes: ownCard?.approvalMinutes ?? null,
-              faceTone: ownCard?.faceTone ?? "",
-              verified: state.verified,
-            }}
-          />
-        ),
-      };
-    } else {
-      // 확인 요청 목록·자동 확인 플랫폼은 채널 탭(확인 판·링크 칸)만 쓴다
-      const [rows, apiPlatforms] = await Promise.all([readMyVerifications(supabase), readApiCheckPlatforms(supabase)]);
-      const linkShown = showsLinkSection(state, rows);
-      const linkOrigin = siteOrigin().origin;
-      // 링크를 만들고 → 채널 소개에 올리고 → 확인받고 → 공지 이미지를 받는 순서
-      channelSections = (
-        <>
-          {/* 확인 판이 ① 팬꾹 링크 만들기를 그리는 동안에는 링크 칸이 둘이 되지 않게 빼 둔다 */}
-          {linkShown ? <LinkSection initial={link} /> : null}
-          <CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [...apiPlatforms], loginId: viewer.loginId ?? null }} />
-          {/* 공지 이미지는 채널 소유자 확인 뒤에 받을 수 있어 그 아래 */}
-          <NoticeSection creatorId={state.creatorId} verified={state.verified} handle={link.handle} siteOrigin={linkOrigin} linkPlace={linkShown ? "link" : "verify"} />
-        </>
-      );
-    }
+  // 채널 본인 확인 — 세 탭의 카드 미리보기(크리에이터 ID · 확인 체크)와 채널 탭의 확인 판 · 링크 칸이 쓴다
+  const state = await readMyVerificationState(supabase);
+  if (!state) throw new Error("크리에이터 줄을 찾지 못했다");
+  // 카드 미리보기 — 찾기 화면과 같은 카드 값(채널 이름·태그·평균 승인 시간). 본인 확인 전이라 공개 카드가 없으면 설정 값으로 채운다
+  const [ownCard] = await readCreatorCards(supabase, { signedIn: false, followedIds: [], onlyId: state.creatorId });
+  const card = { faceTone: ownCard?.faceTone ?? "", tags: ownCard?.tags ?? [], verified: state.verified };
+  if (tab === "look") {
+    lookTab = {
+      sections: (
+        <LookForm
+          fanName={settings.fanName}
+          colors={settings.colors}
+          photoBase={photoBase}
+          bgPath={myLook.bgPath}
+          visibleInSearch={settings.visibleInSearch}
+          tagIds={settings.tagIds}
+          customTag={settings.customTag}
+          tagOptions={tagOptions}
+        />
+      ),
+      preview: (
+        <FandomPreview
+          publicName={settings.publicName}
+          photoUrl={creatorPhotoUrl(photoBase, link.photoPath)}
+          card={{
+            creatorId: state.creatorId,
+            channelTitle: ownCard?.channelTitle ?? "",
+            intro: ownCard?.intro ?? settings.intro,
+            tags: card.tags,
+            approvalMinutes: ownCard?.approvalMinutes ?? null,
+            faceTone: card.faceTone,
+            verified: state.verified,
+          }}
+        />
+      ),
+    };
+  } else if (tab === "channel") {
+    // 확인 요청 목록·자동 확인 플랫폼은 채널 탭(확인 판·링크 칸)만 쓴다
+    const [rows, apiPlatforms] = await Promise.all([readMyVerifications(supabase), readApiCheckPlatforms(supabase)]);
+    const linkShown = showsLinkSection(state, rows);
+    const linkOrigin = siteOrigin().origin;
+    // 인증 상태(맨 위) → 링크 → 공지 이미지(v4 시안 순서)
+    channelSections = (
+      <>
+        <CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [...apiPlatforms], loginId: viewer.loginId ?? null }} />
+        {/* 확인 판이 ① 팬꾹 링크 만들기를 그리는 동안에는 링크 칸이 둘이 되지 않게 빼 둔다 */}
+        {linkShown ? <LinkSection initial={link} /> : null}
+        {/* 공지 이미지는 채널 소유자 확인 뒤에 받을 수 있어 맨 아래 */}
+        <NoticeSection creatorId={state.creatorId} verified={state.verified} handle={link.handle} siteOrigin={linkOrigin} linkPlace={linkShown ? "link" : "verify"} />
+      </>
+    );
   }
 
   return (
     <>
       <SiteHeader {...header} />
-      {/* 프로필·꾸미기 = 입력 720 + 미리보기라 1200. 채널 = 미리보기가 없어 입력·설정형 720 가운데(2026-12-05 — 1200 안 왼쪽에 붙어 오른쪽이 비었다) */}
-      <MyShell width={tab === "channel" ? "form" : "broad"}>
+      {/* 세 탭 모두 카드들 + 미리보기 320 이라 같은 틀(2026-12-06 v4 — 채널 탭에도 미리보기) */}
+      <MyShell width="broad">
         <FandomDraftProvider
           key={tab}
           fanName={settings.fanName}
@@ -140,6 +142,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
           lookSections={lookTab?.sections}
           lookPreview={lookTab?.preview}
           channelSections={channelSections}
+          card={card}
           name={settings.publicName}
           intro={settings.intro}
           fanName={settings.fanName}

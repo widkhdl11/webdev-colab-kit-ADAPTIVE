@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HexColorPicker } from "react-colorful";
-import { badgeInkOf, creatorColorOrNull, fitLight, THEME_COLORS, toThemeColor, toThemeColorLoose, type CreatorColors, type ThemeColor } from "@/entities/creator/model/creator-color";
-import { resolveTagSelection, type TagOption } from "@/entities/creator/model/creator-tags";
+import { creatorColorOrNull, fitLight, THEME_COLORS, toThemeColor, toThemeColorLoose, type CreatorColors, type ThemeColor } from "@/entities/creator/model/creator-color";
+import { resolveTagSelection, TAG_TOTAL_MAX, type TagOption } from "@/entities/creator/model/creator-tags";
 import { creatorBackgroundMobileUrl, creatorBackgroundUrl, creatorSymbolUrl } from "@/entities/creator/model/link-images";
-import { CardButtonLabel, CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
+import { CreatorCardPreview } from "@/entities/creator/ui/creator-card-preview";
+import { FandomBadge } from "@/entities/creator/ui/fandom-badge";
 import { CreatorTag } from "@/entities/creator/ui/creator-tag";
 import { deleteCreatorImage, sendCreatorImage } from "@/features/creator-photo/api/send-creator-image";
 import { ImageField, type ImageCrop } from "@/features/creator-photo/ui/image-field";
@@ -16,9 +17,8 @@ import { sendCreatorTags } from "@/features/creator-tags-edit/api/send-creator-t
 import { TagPicker } from "@/features/creator-tags-edit/ui/tag-picker";
 import { creatorProfileTabHref } from "@/entities/session/model/home-path";
 import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
-import { photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { useSaveLine } from "@/shared/lib/form-draft/use-save-line";
-import { useHashOpen } from "@/shared/lib/navigation/use-hash-open";
 import { charCount } from "@/shared/lib/validation/char-count";
 import { FoldRow } from "@/shared/ui/fold-row";
 import { SaveBar } from "@/shared/ui/save-bar";
@@ -35,6 +35,10 @@ import s from "./fandom-section.module.css";
 //   팬덤 이름 · 테마 색 · 찾기 노출 → /api/creator/profile 한 번(바뀐 칸만 — my-account INV-A9, 서버는 보낸 칸만 바꾼다, 크리에이터 ID 는 보내지 않는다),
 //   태그 → /api/creator/tags(creator-tags INV-T3 — 화면에서 먼저 1~5개인지 본다). 저장 경로 · 서버 검사는 그대로다.
 //   한쪽만 실패하면 성공한 쪽은 저장된 값이 되고, 실패한 쪽 이름과 서버 문구가 저장 줄에 남는다(다시 저장하면 남은 쪽만 보낸다).
+// 2026-12-06 v4(UX 명세 「v4」, design-rules 58절, 시안 profile-edit-v4-20261206) — 카드 하나 = 함께 정하는 것, 저장 방식은 위 그대로:
+// - 「배경」: 배경 사진(왼쪽) · 「사진 변경」 · 안내 한 줄 / 선 / 테마 색 라벨 + 지금 상태 한 줄 · 견본(선택 안 함 + 8색) · 「직접 고르기」 — 늘 보임(접지 않는다)
+// - 「팬덤」(id=fandom — 옛 안내 링크): 팬마크 칸(왼쪽, 비었으면 점선 올리기 칸) / 팬덤 이름 · 팬 배지 모양 / 아래 안내 한 줄(크기·용량·권리)
+// - 「태그와 공개」: 고른 태그 칩 · 「태그 편집」(없으면 문장 + 점선 「+ 태그 추가」) · n/5 는 제목 줄 오른쪽 / 선 / 찾기 노출 스위치
 // 입력 중 값(팬덤 이름 · 테마 색 · 팬마크 · 배경 사진)은 FandomDraftProvider 에 두어 오른쪽 카드 미리보기(FandomPreview)가 같이 본다.
 // - 테마 색(creator-link INV-E13): 서버·DB 는 #RRGGBB 꼴만 다시 본다. 「옅게 맞추기」는 보내기 전에 화면이 색을 바꾸는 기능이고 체크 상태는 저장하지 않는다. 팬컬러는 고르지 않는다.
 // - 팬마크 = 팬덤 심볼(INV-E9·E12). 체크 칸 없이 고르고, 버튼 아래 안내 목록(크기·용량·형식) 끝에 권리 안내 줄을 늘 둔다(design-rules 55절).
@@ -134,19 +138,13 @@ const PRESETS: ReadonlySet<string> = new Set(THEME_COLORS);
  *  그대로 저장하면 견본과 같은 색이라 다시 열 때 「하늘」 견본이 골라진 채로 열린다 — 같은 값이라 그대로 둔다 */
 const PICK_START: ThemeColor = THEME_COLORS[5];
 
-/** 줄 값에 보이는 테마 색 이름 — 견본이면 이름, 직접 고른 색이면 색 코드, 없으면 「선택 안 함」 */
-function themeLabel(v: ThemeColor | null): string {
-  if (v === null) return "선택 안 함";
-  return PRESETS.has(v) ? THEME_NAMES[v as (typeof THEME_COLORS)[number]] : v;
-}
-
 /**
  * 테마 색 고르기 칸 — 원형 견본 8개 + 「직접 고르기」 + 「선택 안 함」(시안 settings-profile-20261113 #c-pick·#c-pick-raw·#c-pick-fit).
  * 한 무리의 라디오라 화살표로 옮겨 다닌다. 견본·「선택 안 함」을 누르면 칸이 닫힌다(onPicked). 「직접 고르기」를 고르면 아래에 고르개·색 코드 칸·「옅게 맞추기」가 펼쳐지고 칸은 열린 채다.
  * 저장될 색(value) = 「옅게 맞추기」가 켜졌으면 fitLight(고른 색), 아니면 고른 색 그대로.
  * 「되돌리기」는 부르는 쪽이 key 를 바꿔 이 칸을 새로 연다 — 안쪽 상태(고른 색·체크)를 저장된 값에서 다시 시작한다.
  */
-function ThemeField({ value, onChange, onPicked }: { value: ThemeColor | null; onChange: (v: ThemeColor | null) => void; onPicked: () => void }) {
+function ThemeField({ value, onChange }: { value: ThemeColor | null; onChange: (v: ThemeColor | null) => void }) {
   const [custom, setCustom] = useState(value !== null && !PRESETS.has(value));
   const [picked, setPicked] = useState<ThemeColor>(value ?? PICK_START);
   const [code, setCode] = useState<string>(value ?? PICK_START);
@@ -172,7 +170,22 @@ function ThemeField({ value, onChange, onPicked }: { value: ThemeColor | null; o
 
   return (
     <>
+      {/* 견본은 늘 보인다(v4) — 「선택 안 함」 · 8색 · 선 · 「직접 고르기」(시안 .swatches) */}
       <div className={s.sws} role="radiogroup" aria-labelledby="fd-theme-name" aria-describedby="fd-theme-h">
+        <label className={`${s.sw} ${s.swNone}`}>
+          <input
+            type="radio"
+            name="fd-theme"
+            value=""
+            checked={!custom && value === null}
+            onChange={() => {
+              setCustom(false);
+              onChange(null);
+            }}
+          />
+          <span aria-hidden="true" />
+          <span className="sr-only">선택 안 함</span>
+        </label>
         {THEME_COLORS.map((c) => (
           <label key={c} className={s.sw}>
             <input
@@ -183,14 +196,14 @@ function ThemeField({ value, onChange, onPicked }: { value: ThemeColor | null; o
               onChange={() => {
                 setCustom(false);
                 onChange(c);
-                onPicked();
               }}
             />
             <span style={{ "--sw": c } as CSSProperties} aria-hidden="true" />
             <span className="sr-only">테마 색 {THEME_NAMES[c]}</span>
           </label>
         ))}
-        <label className={`${s.sw} ${s.swCustom}`}>
+        <span className={s.vsep} aria-hidden="true" />
+        <label className={s.swCustom}>
           <input
             type="radio"
             name="fd-theme"
@@ -201,22 +214,8 @@ function ThemeField({ value, onChange, onPicked }: { value: ThemeColor | null; o
               apply(picked, fit);
             }}
           />
-          <span style={(custom && value ? { "--sw": value, "--sw-ink": badgeInkOf(value) } : {}) as CSSProperties} data-on={custom ? "" : undefined} aria-hidden="true" />
-          <span className="sr-only">직접 고르기</span>
-        </label>
-        <label className={s.swNone}>
-          <input
-            type="radio"
-            name="fd-theme"
-            value=""
-            checked={!custom && value === null}
-            onChange={() => {
-              setCustom(false);
-              onChange(null);
-              onPicked();
-            }}
-          />
-          <span>선택 안 함</span>
+          <i style={(custom && value ? { "--sw": value } : {}) as CSSProperties} data-on={custom ? "" : undefined} aria-hidden="true" />
+          <span>직접 고르기</span>
         </label>
       </div>
       {custom ? (
@@ -277,9 +276,6 @@ function ThemeField({ value, onChange, onPicked }: { value: ThemeColor | null; o
           </div>
         </div>
       ) : null}
-      <p className={panel.hint} id="fd-theme-h">
-        배경 사진이 없을 때 카드 배경과 팬덤 배지에 적용됩니다. 사이트 버튼과 글자에는 적용되지 않습니다.
-      </p>
     </>
   );
 }
@@ -330,15 +326,12 @@ export function LookForm(p: LookFormProps) {
   const [customTag, setCustomTag] = useState(p.customTag);
   // 태그 검사·저장이 막힌 까닭 — 태그 칸을 다시 열어 그 옆에 보이고, 칸을 닫으면 저장 줄에 남는다(2026-12-06 ux 리뷰)
   const [tagError, setTagError] = useState<string | null>(null);
-  const [symOpen, setSymOpen] = useHashOpen(["fandom"]);
-  const [themeOpen, setThemeOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [animate, setAnimate] = useState(false);
   // 「되돌리기」마다 테마 색 칸을 새로 연다 — 칸 안의 고른 색·「옅게 맞추기」를 저장된 값에서 다시 시작한다
   const [themeKey, setThemeKey] = useState(0);
   const line = useSaveLine();
 
-  useDismiss(themeOpen, "fd-theme", () => setThemeOpen(false), true);
   useDismiss(tagsOpen, "fd-tags", () => setTagsOpen(false), false);
 
   const name = fanName.trim();
@@ -413,84 +406,63 @@ export function LookForm(p: LookFormProps) {
 
   const pickedNames = [...p.tagOptions.filter((o) => tagIds.includes(o.id)).map((o) => o.name), ...(customTag.trim() ? [customTag.trim()] : [])];
 
+  const fanMarkHint = `팬마크: ${photoSpecLine(SQUARE_SIZE_LABEL)} · ${IMAGE_RIGHTS_NOTICE}`;
+
   return (
     <>
-      <section className={`${panel.panel} ${s.form}`} aria-labelledby="lk-card-t">
-        <h2 className={panel.title} id="lk-card-t">
-          카드 꾸미기
+      <section className={`${panel.card} ${s.form}`} aria-labelledby="lk-bg-t">
+        <h2 className={panel.cardTitle} id="lk-bg-t">
+          배경
         </h2>
-        {/* 배경 사진 — 고르는 즉시 저장, 올리기 안내 목록은 버튼 아래 늘(design-rules 55절) */}
-        <div className={panel.sec}>
-          <span className={panel.lab} id="pe-bg-t">
-            배경 사진
-          </span>
-          <ImageField
-            id="pe-bg"
-            labelledBy="pe-bg-t"
-            layout="side"
-            view={<span className={s.bgThumb}>{bgUrl ? <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} /> : null}</span>}
-            hasImage={bgPath !== null}
-            pickLabel="배경 사진 변경"
-            help={[...photoSpecLines(BACKGROUND_SIZE_LABEL), "업로드 시 위치 정보 등 사진에 포함된 부가 정보는 삭제됩니다.", "사진 미등록 시 테마 색이 표시됩니다."]}
-            crop={BACKGROUND_CROP}
-            upload={(pc, mobile) => sendCreatorImage("background", pc, mobile)}
-            onSaved={(path) => {
-              setBgPath(path);
-              setBackgroundUrl(creatorBackgroundUrl(p.photoBase, path));
-            }}
-            onLogin={() => router.push(LOGIN)}
-            savedText="배경 사진이 변경되었습니다."
-          />
-        </div>
-        {/* 칸 폭은 값 길이(10자)에 맞춘 240 — 글자 수 세기가 칸 오른쪽 끝에 붙게 제목 줄도 같은 폭(s.short). id=fandom 은 옛 안내 링크(#fandom)가 오는 자리 */}
-        <div className={`${panel.sec} ${s.short}`} id="fandom">
-          <h3 className={panel.lab}>
-            <label htmlFor="fd-name">팬덤 이름</label>
-            <span className={panel.count} aria-hidden="true">
-              {charCount(name)}/{FAN_NAME_MAX}
-            </span>
-          </h3>
-          <input
-            className="field"
-            id="fd-name"
-            type="text"
-            value={fanName}
-            autoComplete="off"
-            aria-describedby="fd-name-h"
-            onChange={(e) => setFanName(clipChars(oneLine(e.currentTarget.value), FAN_NAME_MAX))}
-          />
-          <p className={panel.hint} id="fd-name-h">
-            팬 배지에 표시되는 이름 · 최대 {FAN_NAME_MAX}자
-            <br />
-            사용할 수 없는 표현은 저장되지 않습니다.
+        {/* 배경 사진 — 고르는 즉시 저장, 왼쪽 사진 · 오른쪽 버튼과 안내 한 줄(58절) */}
+        <ImageField
+          id="pe-bg"
+          labelledBy="lk-bg-t"
+          layout="side"
+          helpStyle="line"
+          view={<span className={s.bgThumb}>{bgUrl ? <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} /> : null}</span>}
+          hasImage={bgPath !== null}
+          pickLabel="사진 변경"
+          removeLabel="사진 삭제"
+          help={[photoSpecLine(BACKGROUND_SIZE_LABEL)]}
+          crop={BACKGROUND_CROP}
+          upload={(pc, mobile) => sendCreatorImage("background", pc, mobile)}
+          remove={() => deleteCreatorImage("background")}
+          onSaved={(path) => {
+            setBgPath(path);
+            setBackgroundUrl(creatorBackgroundUrl(p.photoBase, path));
+          }}
+          onLogin={() => router.push(LOGIN)}
+          savedText="배경 사진이 변경되었습니다."
+          removedText="배경 사진이 삭제되었습니다."
+        />
+        <hr className={panel.divider} />
+        {/* 테마 색 — 라벨 + 지금 상태 한 줄(배경 사진이 있으면 배지에만 쓰인다), 견본은 늘 보인다 */}
+        <div className={s.theme}>
+          <p className={s.themeHead}>
+            <b id="fd-theme-name">테마 색</b>
+            <span id="fd-theme-h">{bgPath !== null ? "배경 사진이 있어서 지금은 팬덤 배지에만 쓰입니다." : "배경 사진이 없으면 이 색이 카드 배경이 됩니다."}</span>
           </p>
+          <ThemeField key={themeKey} value={theme} onChange={setTheme} />
         </div>
-        {/* 팬마크 — 접힌 줄, 펼치면 올리기 버튼과 안내 목록(즉시 저장) */}
-        <div className={panel.sec}>
-          <FoldRow
-            id="fd-sym"
-            name="팬마크"
-            value={
-              symbolUrl ? (
-                <span className={s.sumMark} data-sum-mark="">
-                  <img src={symbolUrl} alt="" width={512} height={512} />
-                  있음
-                </span>
-              ) : (
-                "없음"
-              )
-            }
-            action={symbolUrl ? "변경" : "업로드"}
-            open={symOpen}
-            animate={animate}
-            onToggle={() => {
-              setAnimate(true);
-              setSymOpen(!symOpen);
-            }}
-          >
+      </section>
+
+      {/* id=fandom 은 옛 안내 링크(#fandom)가 오는 자리 */}
+      <section className={`${panel.card} ${s.form}`} id="fandom" aria-labelledby="lk-fandom-t">
+        <h2 className={panel.cardTitle} id="lk-fandom-t">
+          팬덤
+        </h2>
+        <div className={s.fandom}>
+          {/* 팬마크 — 그림 왼쪽(비었으면 점선 올리기 칸), 고르는 즉시 저장. 안내는 카드 아래 한 줄(fd-sym-hint) */}
+          <div>
+            <span className="sr-only" id="fd-sym-name">
+              팬마크
+            </span>
             <ImageField
               id="fd-sym"
               labelledBy="fd-sym-name"
+              layout="mark"
+              helpStyle="outside"
               view={
                 <span className={s.markBox} aria-hidden="true">
                   {symbolUrl ? <img src={symbolUrl} alt="" width={512} height={512} /> : null}
@@ -499,7 +471,7 @@ export function LookForm(p: LookFormProps) {
               hasImage={symbolUrl !== null}
               pickLabel="팬마크 업로드"
               removeLabel="삭제"
-              help={[...photoSpecLines(SQUARE_SIZE_LABEL), IMAGE_RIGHTS_NOTICE]}
+              help={[]}
               crop={{ title: "팬마크 자르기", aspect: 1 }}
               upload={(f) => sendCreatorImage("symbol", f)}
               remove={() => deleteCreatorImage("symbol")}
@@ -508,52 +480,58 @@ export function LookForm(p: LookFormProps) {
               savedText="팬마크가 등록되었습니다."
               removedText="팬마크가 삭제되었습니다."
             />
-          </FoldRow>
-        </div>
-        {/* 테마 색 — 칩 · 이름 · 「변경」 → 견본 칸(고르면 닫힘) */}
-        <div className={panel.sec}>
-          <FoldRow
-            id="fd-theme"
-            name="테마 색"
-            value={
-              <>
-                <i className={s.chip} style={(saved.theme ? { "--sw": saved.theme } : {}) as CSSProperties} data-empty={saved.theme ? undefined : ""} aria-hidden="true" />
-                {themeLabel(saved.theme)}
-              </>
-            }
-            action="변경"
-            open={themeOpen}
-            animate={animate}
-            onToggle={() => {
-              setAnimate(true);
-              setThemeOpen(!themeOpen);
-            }}
-          >
-            <ThemeField
-              key={themeKey}
-              value={theme}
-              onChange={setTheme}
-              onPicked={() => {
-                setThemeOpen(false);
-                // 칸을 연 버튼은 닫혀도 같은 자리에 남는다 — 초점을 그 버튼으로 돌린다(12)
-                document.querySelector<HTMLButtonElement>("[data-fold='fd-theme'] button[aria-expanded]")?.focus();
-              }}
+          </div>
+          {/* 팬덤 이름 — 폭 320 상한, 글자 수는 라벨 줄 오른쪽. 이름이 있으면 팬 배지 모양 */}
+          <div className={s.short}>
+            <div className={s.lab}>
+              <label htmlFor="fd-name">팬덤 이름</label>
+              <span className={panel.count} aria-hidden="true">
+                {charCount(name)}/{FAN_NAME_MAX}
+              </span>
+            </div>
+            <input
+              className="field"
+              id="fd-name"
+              type="text"
+              value={fanName}
+              placeholder="예: 냥냥단"
+              autoComplete="off"
+              aria-describedby="fd-name-h"
+              onChange={(e) => setFanName(clipChars(oneLine(e.currentTarget.value), FAN_NAME_MAX))}
             />
-          </FoldRow>
+            {/* 도움말은 입력하는 동안에만 보인다(58절 — 닉네임과 같다). 보이지 않을 때도 칸의 설명으로 읽힌다 */}
+            <p className={`${panel.hint} ${s.focusHint}`} id="fd-name-h">
+              팬 배지에 표시되는 이름 · 최대 {FAN_NAME_MAX}자 · 사용할 수 없는 표현은 저장되지 않습니다.
+            </p>
+            {name ? (
+              <p className={s.badgeRow}>
+                팬 배지 <FandomBadge name={name} symbolUrl={symbolUrl} themeColor={theme} />
+              </p>
+            ) : null}
+          </div>
         </div>
+        <p className={panel.helpLine} id="fd-sym-hint">
+          {fanMarkHint}
+        </p>
       </section>
 
-      <section className={`${panel.panel} ${s.form}`} aria-labelledby="lk-tags-t">
-        <h2 className={panel.title} id="lk-tags-t">
-          태그와 공개 설정
-        </h2>
-        {/* 태그 — 고른 칩만, 「태그 편집」 → 전체 태그 · 직접 입력 · 개수, 「완료」로 닫힘 */}
-        <div className={`${panel.sec} ${s.tags}`}>
+      <section className={`${panel.card} ${s.form}`} aria-labelledby="lk-tags-t">
+        <div className={panel.cardHead}>
+          <h2 className={panel.cardTitle} id="lk-tags-t">
+            태그와 공개
+          </h2>
+          <span className={panel.count}>
+            {pickedNames.length}/{TAG_TOTAL_MAX}
+          </span>
+        </div>
+        {/* 태그 — 고른 칩 · 「태그 편집」(없으면 문장 + 점선 「+ 태그 추가」) → 전체 태그 · 직접 입력, 「완료」로 닫힘 */}
+        <div className={s.tags}>
           <FoldRow
             id="fd-tags"
-            name="태그"
-            value={pickedNames.length > 0 ? pickedNames.map((n) => <CreatorTag key={n} name={n} />) : "없음"}
-            action="태그 편집"
+            variant="inline"
+            value={pickedNames.length > 0 ? pickedNames.map((n) => <CreatorTag key={n} name={n} />) : "고른 태그로 크리에이터 찾기에서 찾을 수 있습니다."}
+            action={pickedNames.length > 0 ? "태그 편집" : "태그 추가"}
+            empty={pickedNames.length === 0}
             open={tagsOpen}
             animate={animate}
             onToggle={() => {
@@ -563,7 +541,7 @@ export function LookForm(p: LookFormProps) {
           >
             <TagPicker
               idBase="lk-tags"
-              labelledBy="fd-tags-name"
+              labelledBy="lk-tags-t"
               options={p.tagOptions}
               picked={tagIds}
               custom={customTag}
@@ -590,17 +568,16 @@ export function LookForm(p: LookFormProps) {
             </div>
           </FoldRow>
         </div>
-        <div className={panel.sec}>
-          {/* 줄 전체가 누르는 칸(라벨이 스위치를 감싼다) */}
-          <label className={s.swRow} htmlFor="pe-find">
-            <strong className="t-strong">크리에이터 찾기에 보이기</strong>
-            <input className={s.switch} type="checkbox" role="switch" id="pe-find" checked={visible} onChange={(e) => setVisible(e.currentTarget.checked)} />
-          </label>
-        </div>
+        <hr className={panel.divider} />
+        {/* 줄 전체가 누르는 칸(라벨이 스위치를 감싼다) */}
+        <label className={s.swRow} htmlFor="pe-find">
+          <strong className="t-strong">크리에이터 찾기에 보이기</strong>
+          <input className={s.switch} type="checkbox" role="switch" id="pe-find" checked={visible} onChange={(e) => setVisible(e.currentTarget.checked)} />
+        </label>
       </section>
 
-      {/* 저장 줄 — 탭에 하나. 열린 칸(테마 색 · 태그)에서 고른 것은 닫힌 뒤에 뜬다(9-5의 4)) */}
-      <SaveBar id="lk" show={dirty && !themeOpen && !tagsOpen} saving={line.saving} error={barError} saved={line.savedFor(snapshot)} onRevert={revert} onSave={() => void save()} />
+      {/* 저장 줄 — 탭에 하나. 열린 태그 칸에서 고른 것은 닫힌 뒤에 뜬다(9-5의 4)) */}
+      <SaveBar id="lk" show={dirty && !tagsOpen} saving={line.saving} error={barError} saved={line.savedFor(snapshot)} onRevert={revert} onSave={() => void save()} />
     </>
   );
 }
@@ -614,24 +591,15 @@ export function FandomPreview(p: FandomPreviewProps) {
       <h2 className={s.pvT} id="pv-t">
         미리보기
       </h2>
-      <div className={creatorCardClass} role="group" aria-label="크리에이터 카드 미리보기" data-card-preview="">
-        <CreatorCardHead
-          name={p.publicName}
-          href={null}
-          look={{ photoUrl: p.photoUrl, backgroundUrl, symbolUrl, fanName: name || null }}
-          colors={{ personal: theme }}
-          faceTone={p.card.faceTone}
-          verified={p.card.verified ?? false}
-        />
-        <CreatorCardLine intro={p.card.intro} />
-        <CreatorCardFoot tags={p.card.tags} />
-        {/* 처음 보는 팬에게 보이는 모양 — 「팔로우」 하나(누를 수 없는 모양) */}
-        <CreatorCardActions>
-          <span className="btn btn--sm btn--line" aria-hidden="true" data-card-btn="main">
-            <CardButtonLabel icon="heart-plus">팔로우</CardButtonLabel>
-          </span>
-        </CreatorCardActions>
-      </div>
+      <CreatorCardPreview
+        name={p.publicName}
+        intro={p.card.intro}
+        look={{ photoUrl: p.photoUrl, backgroundUrl, symbolUrl, fanName: name || null }}
+        theme={theme}
+        faceTone={p.card.faceTone}
+        verified={p.card.verified ?? false}
+        tags={p.card.tags}
+      />
     </aside>
   );
 }

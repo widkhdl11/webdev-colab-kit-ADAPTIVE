@@ -4,54 +4,72 @@
 
 /* 입력 한 판 — 겉모양·판 안 칸(.sec)·칸 이름·도움말·저장 줄은 공용 settings-panel(2026-11-14 시안 settings-profile-20261113). .form 은 아래 선 버튼 규칙의 범위 표시로만 쓴다 */
 /* 팬덤 이름 — 칸 폭은 값 길이(10자)에 맞춘 240, 글자 수 세기는 칸 오른쪽 끝(41절). 휴대폰은 칸이 폭을 채운다 */
-.short > h3, .short > :global(.field) { width: 100%; max-width: 240px; }
+.short > .lab, .short > :global(.field) { width: 100%; max-width: 320px; } /* 2026-12-06 v4 — 칸 폭 320 상한(58절) */
+.short { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.lab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
+.lab label { cursor: pointer; }
+/* 입력하는 동안에만 보이는 도움말(58절) — 보이지 않아도 aria-describedby 로 읽힌다 */
+.focusHint { display: none; }
+.short:focus-within .focusHint { display: block; }
 /* 선 버튼 짙은 선 --gray-500(41절). 팬마크 「업로드」·「삭제」 — 저장 중(누를 수 없음)에도 같은 선 버튼 모양, 글자만 흐리게 */
 .form.form :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
 .form.form :global(.btn--line)[aria-disabled="true"] { background: var(--white); color: var(--sub); }
-/* 팬마크 칸 64 — 옅은 면 + 1px --tint-line(41절 「얼굴·배경·썸네일 칸」) */
-.markBox { display: grid; flex: none; place-items: center; overflow: hidden; width: 64px; height: 64px; border-radius: var(--r-icon); background: var(--surface); box-shadow: inset 0 0 0 1px var(--tint-line); }
+/* 팬마크 칸 96(휴대폰 72) — 옅은 면 + 1px --tint-line(41절 「얼굴·배경·썸네일 칸」, 2026-12-06 v4 58절) */
+.markBox { display: grid; flex: none; place-items: center; overflow: hidden; width: 96px; height: 96px; border-radius: var(--r-icon); background: var(--surface); box-shadow: inset 0 0 0 1px var(--tint-line); }
 .markBox img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* 테마 색 견본 — 원 44(누르는 칸과 같다, 2026-11-14 사용자 「시안 추천대로」). 고른 것은 흰 틈 + 진한 테두리 + 체크, 「선택 안 함」은 글자 알약 */
-.sws { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-1); }
-.sw { position: relative; display: block; width: 44px; height: 44px; cursor: pointer; }
-.sw input, .swNone input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* 테마 색 견본(2026-12-06 v4 시안 .swatches) — 원 36(누르는 칸 44는 안쪽 입력이 넓힌다) · 「선택 안 함」은 빗금 원 · 선 · 「직접 고르기」 알약. 늘 보인다.
+   고른 것은 흰 틈 + 진한 테두리 + 체크(색만으로 알리지 않는다) */
+.theme { display: grid; gap: var(--space-3); min-width: 0; }
+.themeHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) 10px; margin: 0; }
+.themeHead b { font-size: var(--fs-small); }
+.themeHead span { color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); }
+.sws { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: var(--space-1); }
+.sw { position: relative; display: block; width: 36px; height: 36px; cursor: pointer; }
+.sw input, .swCustom input { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); margin: 0; opacity: 0; cursor: pointer; }
 .sw span:nth-of-type(1) { position: absolute; inset: 0; border-radius: var(--r-pill); background: var(--sw); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gray-900) 22%, transparent); pointer-events: none; }
 .sw input:checked + span { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--gray-900); }
-.sw input:checked + span::after { content: ""; position: absolute; left: 16px; top: 10px; width: 10px; height: 18px; border: solid var(--sw-ink, var(--gray-900)); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.sw input:checked + span::after { content: ""; position: absolute; left: 14px; top: 8px; width: 8px; height: 14px; border: solid var(--sw-ink, var(--gray-900)); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .sw input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
-.swNone { position: relative; display: inline-flex; align-items: center; min-height: var(--btn-h-sm); padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-300); font-size: var(--fs-small); font-weight: var(--fw-nav); cursor: pointer; }
-.swNone:hover { box-shadow: inset 0 0 0 1px var(--gray-500); }
-.swNone input { inset: calc((var(--hit) - var(--btn-h-sm)) / -2) 0; height: auto; } /* 누르는 칸 44 */
-.swNone:has(input:checked) { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); font-weight: var(--fw-bold); }
-.swNone:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 선택 안 함 — 흰 원에 빗금 */
+.swNone span:nth-of-type(1) { background: var(--white) linear-gradient(to top right, transparent calc(50% - 0.5px), var(--gray-500) calc(50% - 0.5px), var(--gray-500) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.vsep { flex: none; width: 1px; height: 28px; margin: 0 2px; background: var(--line-on-white); }
+/* 직접 고르기 — 무지개 원 24 + 글자 알약. 고르면 원이 그 색 */
+.swCustom { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--btn-h-sm); padding: 0 14px 0 6px; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--field-line); font-size: var(--fs-help); cursor: pointer; }
+.swCustom input { inset: -4px 0; width: 100%; }
+.swCustom i { flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--swatch-rainbow); }
+.swCustom i[data-on] { background: var(--sw, var(--swatch-rainbow)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gray-900) 22%, transparent); }
+.swCustom:has(input:checked) { box-shadow: inset 0 0 0 2px var(--gray-900); font-weight: var(--fw-bold); }
+.swCustom:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 팬덤 — 팬마크 96 왼쪽 · 이름 오른쪽(휴대폰 72) */
+.fandom { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.badgeRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; color: var(--sub); font-size: var(--fs-help); }
 /* 체크 줄 — 라벨 줄 전체가 누름 칸 44, 글자 16(2026-11-14 사용자 「시안 추천대로」) */
 .chk { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit); font-size: var(--fs-body); cursor: pointer; }
 .chk input { flex: none; margin: 0; } /* 칸 모양은 base.css 18) 체크박스 */
 
 /* 오른쪽 미리보기 — 판·상자 없이 제목 아래 카드 하나(카드 안에 카드를 겹치지 않는다), 스크롤하면 따라온다 */
 .pv { position: sticky; top: var(--space-6); display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
-.pvT { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; }
-/* 카드 미리보기 — 찾기 화면 카드 틀 그대로(creatorCardClass), 폭은 찾기 화면 카드와 같은 300 — 칸 폭과 같다. 하단 버튼은 모양만이라 누름을 받지 않는다 */
-.pv > [data-card-preview] { width: 100%; max-width: 300px; cursor: default; }
+.pvT { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
+/* 카드 미리보기 — 찾기 화면 카드 틀 그대로(entities CreatorCardPreview). 하단 버튼은 모양만이라 누름을 받지 않는다. 프로필·채널 탭(creator-profile-edit.module.css .pv)과 같은 값 */
+.pv > [data-card-preview] { width: 100%; cursor: default; } /* 폭은 놓이는 열(320, 58절)이 정한다 — 세 탭이 같은 폭 */
 .pv > [data-card-preview] [data-card-actions] [data-card-btn] { pointer-events: none; } /* 모양만인 「팔로우」 — 마우스를 올려도 바뀌지 않는다(옛 칩 줄 선택자를 버튼 줄로, 2026-11-13 리뷰) */
 
 /* 1100 이하 — 미리보기가 입력 위로(따라오지 않음) */
 @media (max-width: 1100px) {
-  .pv { position: static; order: -1; }
+  .pv { position: static; order: -1; max-width: 320px; }
 }
 
-/* 휴대폰 — 미리보기는 입력 판 아래(2026-11-13 고침), 카드는 찾기 카드 모양 그대로(표지 3:1) */
+/* 휴대폰 — 미리보기는 카드들 아래(58절), 카드는 찾기 카드 모양 그대로(표지 2:1 — 세 탭 같은 카드) */
 @media (max-width: 767px) {
-  .pv { order: 2; }
-  .pv > [data-card-preview] [data-card-cover] { aspect-ratio: 3 / 1; }
-  .short > h3, .short > :global(.field) { max-width: none; }
+  .pv { order: 2; max-width: none; }
+  .short > .lab, .short > :global(.field) { max-width: none; }
+  .fandom { grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); }
+  .markBox { width: 72px; height: 72px; }
 }
 
 /* 직접 고르기(2026-11-13, 시안 settings-profile-20261113 #c-pick) — 견본 끝의 무지개 원, 고르면 그 색으로 채워지고 체크는 그 색 위에서 보이는 검정·흰색(--sw-ink).
    펼친 판: 고르개 200(react-colorful — 색 면 + 색상 막대 24) · 오른쪽에 색 코드 칸 · 「옅게 맞추기」 · 적용 색. 휴대폰은 위아래로 */
-.swCustom span:nth-of-type(1) { background: var(--swatch-rainbow); }
-.swCustom span[data-on]:nth-of-type(1) { background: var(--sw, var(--swatch-rainbow)); }
-.picker { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); align-items: start; margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--r-btn); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-on-white); }
+.picker { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); align-items: start; margin-top: var(--space-1); padding: var(--space-4); border-radius: var(--r-btn); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-on-white); }
 .picker :global(.react-colorful) { width: 200px; height: 184px; }
 .picker :global(.react-colorful__saturation) { border-bottom: 0; border-radius: var(--r-btn) var(--r-btn) 0 0; }
 .picker :global(.react-colorful__hue) { height: 24px; border-radius: 0 0 var(--r-btn) var(--r-btn); }
@@ -66,12 +84,12 @@
 
 /* 2026-11-22 누름 반응(design-prompt 12-1·12-9, tokens.md 「누름」) — 테마 색 견본·「선택 안 함」·「직접 고르기」는 고르는 칸이라 누르는 동안 98%.
    비활성 input 을 감싼 칸은 뺀다. 움직임 줄이기면 같은 선택자로 끈다 */
-.sw, .swNone { transition: transform var(--dur-press) var(--ease-out); }
-:is(.sw, .swNone):not(:has(input:disabled)):active { transform: scale(0.98); }
-@media (prefers-reduced-motion: reduce) { :is(.sw, .swNone):not(:has(input:disabled)):active { transform: none; } }
+.sw, .swCustom { transition: transform var(--dur-press) var(--ease-out); }
+:is(.sw, .swCustom):not(:has(input:disabled)):active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) { :is(.sw, .swCustom):not(:has(input:disabled)):active { transform: none; } }
 
 /* 2026-12-06 v3 — 배경 사진 · 찾기 노출을 프로필 수정 위젯(creator-profile-edit.module.css)에서 옮겨 왔다(꾸미기 탭 한 판) */
-/* 배경 사진 2:1(240 칸). 사진이 없으면 옅은 하늘 면, 테두리 1px --tint-line(41절) */
+/* 배경 사진 2:1(220 칸). 사진이 없으면 옅은 하늘 면, 테두리 1px --tint-line(41절) */
 .bgThumb { display: block; aspect-ratio: 2 / 1; border-radius: var(--r-icon); overflow: hidden; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--tint-line); }
 .bgThumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* 찾기 노출 — 줄 전체가 누르는 칸(라벨이 스위치를 감싼다, 높이 64). 누르는 동안 바탕 --gray-100(design-prompt 12-5) */
@@ -85,10 +103,5 @@
 .switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after, .swRow { transition: none; } }
 
-/* 접힌 줄의 지금 값 — 팬마크 작은 그림(24) + 「있음」, 테마 색 칩(20, 없으면 실선 원 — 점선은 추가 버튼에만, design-rules 27절) + 이름, 태그는 고른 칩만 — 값 칸(settings-panel .sumVal)이 줄 바꿈되는 가로 묶음이다 */
-.sumMark { display: inline-flex; align-items: center; gap: var(--space-2); }
-.sumMark img { display: block; width: 24px; height: 24px; border-radius: var(--r-icon); object-fit: cover; box-shadow: inset 0 0 0 1px var(--tint-line); }
-.chip { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: var(--r-pill); background: var(--sw); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gray-900) 22%, transparent); }
-.chip[data-empty] { background: none; box-shadow: inset 0 0 0 1px var(--gray-500); }
 .tags :global(input.input) { max-width: 360px; }
 @media (max-width: 767px) { .tags :global(input.input) { max-width: none; } }

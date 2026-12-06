@@ -94,3 +94,51 @@
   .barBtns { flex: 1 0 100%; flex-direction: column-reverse; flex-wrap: nowrap; gap: var(--space-2); margin-left: 0; }
   .barBtns > :global(.btn) { width: 100%; }
 }
+
+/* 2026-12-06 프로필 수정 v4(design-rules 58절, 시안 profile-edit-v4-20261206) — 카드 하나 = 함께 정하는 것.
+   흰 바탕 위 테두리 카드(50절 — 카드 그림자는 50절이 보이지 않게 만든다)를 간격 20 으로 쌓는다. 안쪽 28·32(휴대폰 22·20), 카드 제목 18.
+   지금은 크리에이터 프로필 수정 화면만 쓴다 — 다른 화면은 화면마다 범위를 정한 뒤 옮긴다(58절). */
+.cards { display: grid; gap: var(--space-5); min-width: 0; }
+.cards > * { min-width: 0; }
+.cards > .bar { margin: 0; }
+.cards > .saved { padding: 0; }
+.card { display: grid; gap: var(--space-5); min-width: 0; margin: 0; padding: 28px var(--space-8); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
+.card > * { min-width: 0; }
+.cardTitle { /* 카드 제목 — 58절·시안은 18 이지만 글자 토큰에 18 이 없어 가장 가까운 카드 제목 토큰(--fs-card 20)을 쓴다 */ margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+/* 제목 줄 오른쪽에 개수(n/5) */
+.cardHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.cardHead > .count { font-size: var(--fs-help); }
+/* 카드 안 묶음 사이 1px 선(배경 사진 | 테마 색, 태그 | 찾기 노출) */
+.divider { margin: 0; border: 0; border-top: 1px solid var(--line-on-white); }
+/* 카드 안 저장 줄·결과 한 줄 — 카드 안쪽 여백 안에 놓인다 */
+.card .bar { margin: var(--space-2) 0 var(--space-4); }
+.card .saved { padding: 0; }
+/* 버튼 아래가 아니라 칸 옆·아래 한 줄 안내(사진 올리기 안내 · 팬마크 권리) — 13 --sub(55절의 이 화면 예외, 58절) */
+.helpLine { margin: 0; color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); overflow-wrap: anywhere; }
+
+/* 한 줄 = 이름 · 지금 값(또는 빈 칸 문장) · 버튼(시안 .line). 줄 사이 1px 선 — 사이에 저장 줄이 끼어도 다음 줄 위에 선 */
+.lineFold { min-width: 0; }
+.lineFold ~ .lineFold { border-top: 1px solid var(--line-on-white); }
+.line { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); min-height: 56px; }
+.lineName { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; }
+.lineVal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; overflow-wrap: anywhere; }
+.lineAct { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.lineFold > .foldBody { padding-bottom: var(--space-4); }
+/* 값 칩(날짜) — 옅은 면 + 1px 선, 글자 14 */
+.valChip { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--gray-50); box-shadow: inset 0 0 0 1px var(--gray-200); color: var(--ink); font-size: var(--fs-small); }
+/* 줄 안 값 다음에 버튼이 바로 붙는 줄(태그 칩 · 「태그 편집」) */
+.inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.inline > .lineVal { flex: 0 1 auto; }
+
+/* 점선 추가 버튼(「+ 생일 정하기」 · 「+ 기념일 추가」 · 「+ 태그 추가」) — 점선은 추가 버튼에만(27절). 높이 36, 누르는 칸 44 */
+.add { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--btn-h-sm); padding: 0 14px; border: 1px dashed var(--field-line); border-radius: var(--r-pill); background: var(--white); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-btn); white-space: nowrap; cursor: pointer; }
+.add::before { content: ""; position: absolute; inset: calc((var(--hit) - var(--btn-h-sm)) / -2) 0; }
+.add:hover { background: var(--gray-50); }
+.add:active { background: var(--gray-100); }
+.add:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .card { padding: 22px var(--space-5); }
+  .line { grid-template-columns: 72px minmax(0, 1fr); row-gap: var(--space-1); padding-block: 10px; }
+  .lineAct { grid-column: 2; justify-content: flex-start; }
+}

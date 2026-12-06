@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import type { CreatorColors } from "@/entities/creator/model/creator-color";
 import { creatorBackgroundUrl, creatorPhotoUrl } from "@/entities/creator/model/link-images";
-import { CreatorHead } from "@/entities/creator/ui/creator-head";
+import { CreatorCardPreview } from "@/entities/creator/ui/creator-card-preview";
 import { CREATOR_PROFILE_TABS, creatorProfileTabHref, movedProfileTabSectionHref, type CreatorProfileTab } from "@/entities/session/model/home-path";
 import { NICKNAME_MAX } from "@/entities/session/model/nickname-rule";
-import { photoSpecLines, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { sendCreatorPhoto } from "@/features/creator-photo/api/send-creator-photo";
 import { ImageField, type ImageSendResult } from "@/features/creator-photo/ui/image-field";
 import { sendCreatorProfile } from "@/features/creator-settings-save/api/send-creator-settings";
@@ -30,6 +30,11 @@ import s from "./creator-profile-edit.module.css";
 // - 프로필: 묶음 「기본 프로필」(프로필 사진 — 고르는 즉시 저장 · 닉네임 · 한 줄 소개, 늘 펼침) 뒤에 앱 레이어가 넘긴 구역(생일과 기념일 — 접힌 줄)
 // - 꾸미기: 앱 레이어가 넘긴 구역만(배경 사진 · 팬덤 이름 · 팬마크 · 테마 색 · 태그 · 찾기 노출 — 저장 줄 하나) · 오른쪽 카드 미리보기(lookPreview)
 // - 채널: 앱 레이어가 넘긴 구역만(팬꾹 링크 → 본인 채널 인증 → 공지 이미지 다운로드). 미리보기 열은 비운다 — 바깥 채널 확인 흐름이라 팬꾹 카드와 상관없다
+// 2026-12-06 v4(UX 명세 「2026-12-06 바뀌는 것 — v4」, design-rules 58절, 시안 profile-edit-v4-20261206, 카드 fankkuk-20261206-12-d1) — 배치만 바꾼다(저장 방식 그대로):
+// - 바탕 한 장 대신 카드를 간격 20 으로 쌓는다(카드 하나 = 함께 정하는 것). 프로필 탭 「기본 정보」 = 사진 열(왼쪽 150) · 닉네임(폭 320 상한)·한 줄 소개(오른쪽),
+//   글자 수는 라벨 줄 오른쪽, 닉네임 도움말은 입력하는 동안에만. 사진 안내는 한 줄. 그 아래 앱 레이어가 넘긴 「생일과 기념일」 카드.
+// - 머리말은 세 탭 같은 제목·같은 설명. 미리보기는 세 탭 같은 자리(오른쪽 320, 따라 내려옴)·같은 카드(팬에게 보이는 크리에이터 카드) —
+//   프로필 탭은 입력 중인 닉네임·소개, 채널 탭은 저장된 값, 꾸미기 탭은 앱 레이어가 넘긴 카드(입력 중 팬덤 값)다. 휴대폰은 카드들 아래.
 // 다른 위젯의 구역은 이 위젯이 import 하지 않고 ReactNode 로 받는다(FSD — 같은 레이어 슬라이스끼리 import 하지 않는다).
 // 배치: 세 탭이 같은 두 열(채널 탭은 오른쪽 열이 없다) — 왼쪽 기둥(--col-form) · 오른쪽 미리보기 열(나머지, 따라옴).
 // 저장 줄(design-prompt 9-5의 4)·2-21의 4)): 닉네임·한 줄 소개를 바꿨을 때만 보이고 [되돌리기][저장] 둘뿐. 저장하면 줄이 닫히고 「저장되었습니다.」가
@@ -46,8 +51,10 @@ export type CreatorProfileEditProps = {
   profileSections?: ReactNode;
   /** 꾸미기 탭 구역(배경 사진 · 팬덤 · 태그 · 찾기 노출과 저장 줄) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
   lookSections?: ReactNode;
-  /** 꾸미기 탭 오른쪽 열의 미리보기 하나(팬덤 카드 미리보기) */
+  /** 꾸미기 탭 오른쪽 열의 미리보기 하나(팬덤 카드 미리보기 — 입력 중 팬덤 값을 본다) */
   lookPreview?: ReactNode;
+  /** 프로필·채널 탭 카드 미리보기의 공개 카드 값(찾기 화면 카드와 같다) */
+  card: { faceTone: string; tags: readonly string[]; verified: boolean };
   /** 채널 탭 구역(팬꾹 링크 · 본인 채널 인증 · 공지 이미지 다운로드) — 앱 레이어가 다른 위젯 구역을 넘긴다 */
   channelSections?: ReactNode;
   name: string;
@@ -55,7 +62,7 @@ export type CreatorProfileEditProps = {
   fanName: string;
   colors: CreatorColors;
   photoPath: string | null;
-  /** 배경 사진 — 프로필 탭 머리 미리보기에만 쓴다(바꾸는 칸은 꾸미기 탭) */
+  /** 배경 사진 — 프로필·채널 탭 카드 미리보기에만 쓴다(바꾸는 칸은 꾸미기 탭) */
   bgPath: string | null;
   symbolUrl: string | null;
   /** 공개 저장소 주소 — 사진 미리보기 주소를 만든다 */
@@ -129,21 +136,20 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
     line.clearError();
   };
 
-  // 프로필 탭 오른쪽 — 판·상자 없이 「미리보기」 제목 아래 프로필 머리 하나, 스크롤하면 따라온다. 1100 이하는 입력 위로, 휴대폰은 작게
-  const headPreview = (
+  // 오른쪽 미리보기 — 「미리보기」 제목 아래 팬에게 보이는 카드 하나, 스크롤하면 따라온다(세 탭 같은 자리·같은 폭 320, 58절)
+  const cardPreview = (
     <aside className={s.pv} aria-labelledby="pe-pv">
       <h2 className={s.pvT} id="pe-pv">
         미리보기
       </h2>
-      <CreatorHead
-        label="프로필 머리 미리보기"
+      <CreatorCardPreview
         name={name.trim() || p.name}
         intro={intro.trim()}
-        photoUrl={photoUrl}
-        backgroundUrl={bgUrl}
-        colors={p.colors}
-        fanName={p.fanName}
-        symbolUrl={p.symbolUrl}
+        look={{ photoUrl, backgroundUrl: bgUrl, symbolUrl: p.symbolUrl, fanName: p.fanName.trim() || null }}
+        theme={p.colors.personal}
+        faceTone={p.card.faceTone}
+        verified={p.card.verified}
+        tags={p.card.tags}
       />
     </aside>
   );
@@ -152,35 +158,35 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
     <div className={`stack ${s.col}`}>
       <header className="page-head">
         <h1 className="ph-title">프로필 수정</h1>
-        {/* 채널 탭에는 미리보기가 없어 둘째 문장을 뺀다(2026-12-03 세 탭) */}
-        <p className="ph-desc">{tab === "channel" ? "팬에게 공개되는 프로필입니다." : "팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요."}</p>
+        <p className="ph-desc">팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요.</p>
       </header>
 
       <ProfileTabs current={tab} />
 
       <div className={s.grid} data-pe-tab={tab}>
-        <div className={s.main}>
-          {/* 탭마다 바탕 한 장 — 묶음은 제목(h2)과 묶음 사이 줄로 나눈다(2026-12-06 v3) */}
-          <div className={panel.pane} data-pane="">
-            {tab === "profile" ? (
-              <>
-                <section className={panel.panel} aria-labelledby="pe-basic">
-                  <h2 className={panel.title} id="pe-basic">
-                    기본 프로필
-                  </h2>
-                  {/* 프로필 사진 — 고르는 즉시 저장(creator-link INV-E9), 그래서 「저장」 form 밖. 올리기 안내 목록은 버튼 아래 늘(design-rules 55절) */}
-                  <div className={panel.sec}>
-                    <span className={panel.lab} id="pe-ph">
+        {/* 카드를 간격 20 으로 쌓는다 — 카드 하나 = 함께 정하는 것(2026-12-06 v4) */}
+        <div className={panel.cards} data-cards="">
+          {tab === "profile" ? (
+            <>
+              <section className={panel.card} aria-labelledby="pe-basic">
+                <h2 className={panel.cardTitle} id="pe-basic">
+                  기본 정보
+                </h2>
+                <div className={s.basic}>
+                  {/* 프로필 사진 — 고르는 즉시 저장(creator-link INV-E9), 그래서 「저장」 form 밖. 사진 열 150: 사진 · 「사진 변경」 · 안내 한 줄(58절) */}
+                  <div>
+                    <span className="sr-only" id="pe-ph">
                       프로필 사진
                     </span>
                     <ImageField
                       id="pe-photo"
                       labelledBy="pe-ph"
-                      layout="top"
+                      layout="photo"
+                      helpStyle="line"
                       view={<span className={s.face}>{photoUrl ? <img src={photoUrl} alt="" width={512} height={512} /> : <FaceAvatar className="" />}</span>}
                       hasImage={photoPath !== null}
-                      pickLabel="프로필 사진 변경"
-                      help={photoSpecLines(SQUARE_SIZE_LABEL)}
+                      pickLabel="사진 변경"
+                      help={[photoSpecLine(SQUARE_SIZE_LABEL)]}
                       crop={{ title: "프로필 사진 자르기", aspect: 1, shape: "round" }}
                       upload={async (f) => photoOut(await sendCreatorPhoto(f))}
                       onSaved={setPhotoPath}
@@ -189,6 +195,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                     />
                   </div>
                   <form
+                    className={s.fields}
                     aria-labelledby="pe-basic"
                     noValidate
                     onSubmit={(e) => {
@@ -196,12 +203,15 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                       void saveProfile();
                     }}
                   >
-                    <div className={panel.sec}>
-                      <label className={panel.lab} htmlFor="pe-name">
-                        닉네임
-                      </label>
+                    <div className={`${s.field} ${s.capped}`}>
+                      <div className={s.lab}>
+                        <label htmlFor="pe-name">닉네임</label>
+                        <span className={panel.count} aria-hidden="true">
+                          {charCount(name)}/{NICKNAME_MAX}
+                        </span>
+                      </div>
                       <input
-                        className={`field ${s.w240}`}
+                        className="field"
                         id="pe-name"
                         type="text"
                         value={name}
@@ -211,15 +221,14 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                         onChange={(e) => setName(clipChars(e.currentTarget.value, NICKNAME_MAX))}
                         aria-describedby="pe-name-h"
                       />
-                      <p className={panel.hint} id="pe-name-h">
+                      {/* 도움말은 입력하는 동안에만 보인다(58절). 보이지 않을 때도 칸의 설명으로 읽힌다 */}
+                      <p className={`${panel.hint} ${s.focusHint}`} id="pe-name-h">
                         {`팬에게 표시되는 이름 · 최대 ${NICKNAME_MAX}자`}
                       </p>
                     </div>
-                    <div className={panel.sec}>
-                      <div className={panel.lab}>
-                        <label htmlFor="pe-bio">
-                          한 줄 소개 <span className={panel.count}>({INTRO_MAX}자까지)</span>
-                        </label>
+                    <div className={s.field}>
+                      <div className={s.lab}>
+                        <label htmlFor="pe-bio">한 줄 소개</label>
                         <span className={panel.count} id="pe-bio-c" aria-live="polite">
                           {charCount(intro.trim())}/{INTRO_MAX}
                         </span>
@@ -236,19 +245,19 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                     </div>
                     <SaveBar id="pe" show={dirty} saving={line.saving} error={line.error} saved={line.savedFor(snapshot)} onRevert={revert} />
                   </form>
-                </section>
-                {profileSections}
-              </>
-            ) : null}
+                </div>
+              </section>
+              {profileSections}
+            </>
+          ) : null}
 
-            {tab === "look" ? lookSections : null}
+          {tab === "look" ? lookSections : null}
 
-            {tab === "channel" ? channelSections : null}
-          </div>
+          {tab === "channel" ? channelSections : null}
         </div>
 
-        {/* 오른쪽 열 — 프로필·꾸미기 탭에 미리보기 하나, 채널 탭은 없음 */}
-        {tab === "profile" ? headPreview : tab === "look" ? lookPreview : null}
+        {/* 오른쪽 열 — 세 탭 모두 같은 카드 미리보기 하나. 꾸미기 탭은 입력 중 팬덤 값을 보는 카드를 앱 레이어가 넘긴다 */}
+        {tab === "look" ? lookPreview : cardPreview}
       </div>
     </div>
   );

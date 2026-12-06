@@ -1,50 +1,50 @@
-/* 크리에이터 프로필 수정 — 2026-11-14 재디자인, 시안 docs/design/mockups/settings-profile-20261113/index.html(NOTES 「2026-11-13 고침」).
-   판 겉모양·판 안 칸(.sec)·칸 이름·도움말·저장 줄은 공용 settings-panel — 여기는 이 화면의 바깥 배치 · 사진 칸 · 태그 칩 · 스위치 · 미리보기.
-   머리 미리보기는 entities/creator/ui/creator-head 가 그린다 — 여기는 바깥 배치와 머리가 열어 둔 값(--av · --pf-pad · data-band)만. */
+/* 크리에이터 프로필 수정 — 2026-12-06 v4(design-rules 58절, 시안 docs/design/mockups/profile-edit-v4-20261206/index.html).
+   카드 겉모양 · 카드 쌓기 · 줄 · 저장 줄은 공용 settings-panel(.cards · .card) — 여기는 이 화면의 바깥 배치 · 「기본 정보」 카드 안 · 미리보기 열.
+   미리보기 카드는 entities/creator/ui/creator-card-preview(찾기 화면 카드 그대로) — 꾸미기 탭 카드(creator-settings fandom-section.module.css .pv)와 같은 값. */
 .col { display: grid; gap: var(--space-6); min-width: 0; }
 .col > * { min-width: 0; }
 
-/* 두 탭(프로필 · 채널)이 같은 두 열 — 왼쪽 기둥 --col-form(720), 오른쪽 미리보기 열은 남는 폭(따라옴). 탭 줄 아래 32 */
-.grid { display: grid; grid-template-columns: minmax(0, var(--col-form)) minmax(0, 1fr); column-gap: var(--grid-gap); align-items: start; margin-top: var(--space-2); }
-.grid[data-pe-tab="channel"] { grid-template-columns: minmax(0, 1fr); } /* 채널 탭은 미리보기 열이 없다 — 틀(720)을 한 열로 채운다 */
-.main { display: grid; gap: var(--space-6); min-width: 0; }
-
-/* 칸 폭은 값 길이에 맞춘다 — 닉네임 12자 240 · 태그 직접 입력 20자 360(41절). 휴대폰은 칸이 폭을 채운다 */
-.w240 { max-width: 240px; }
+/* 세 탭이 같은 두 열 — 왼쪽 카드들 · 오른쪽 미리보기 320(따라옴), 사이 32(시안 .work) */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--space-8); align-items: start; margin-top: var(--space-2); }
 
 /* 선 버튼 짙은 선 --gray-500(이 화면 범위에서만 — 공용 .btn--line 은 그대로, 41절) */
 .col.col :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
-/* 태그 칩 — 2026-11-14 「관련된 뱃지도 전부」로 이 화면 전용 모양(짙은 선 44 · 고른 칩 2px · 따로 붙이던 체크, 41절)을 없앴다.
-   모양·체크는 태그 고르기 부품(features/creator-tags-edit tag-picker.module.css)이 정하고, 체크는 모든 고른 칩에 붙는다 */
-.bio { height: auto; resize: vertical; line-height: 1.6; }
 
-/* 사진 칸 — 프로필 사진 원 80(휴대폰 64). 배경 사진 칸은 꾸미기 탭(creator-settings fandom-section.module.css)으로 옮겼다. 사진이 없으면 기본 얼굴 · 옅은 하늘 면(44절 대신 지시한 --primary-50 한 면). 테두리 1px --tint-line(41절) */
-.face { flex: none; display: block; width: 80px; height: 80px; border-radius: 50%; overflow: hidden; background: var(--primary-50); box-shadow: 0 0 0 1px var(--tint-line); }
+/* 기본 정보 — 사진 열 150 왼쪽 · 칸 오른쪽(시안 .basic). 휴대폰은 사진 줄 → 칸 */
+.basic { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+.fields { display: grid; gap: var(--space-5); min-width: 0; }
+.field { display: grid; gap: var(--space-2); min-width: 0; }
+/* 닉네임 칸 폭 320 상한(58절) */
+.capped { max-width: 320px; }
+/* 라벨 줄 — 이름 14 굵게 · 오른쪽 글자 수 */
+.lab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
+.lab label { cursor: pointer; }
+/* 입력하는 동안에만 보이는 도움말(58절) — 보이지 않아도 aria-describedby 로 읽힌다 */
+.focusHint { display: none; }
+.field:focus-within .focusHint { display: block; }
+.bio { height: auto; min-height: 80px; resize: vertical; line-height: 1.6; }
+
+/* 프로필 사진 원 96(휴대폰 72). 사진이 없으면 기본 얼굴 · 옅은 하늘 면, 테두리 1px --tint-line(41절) */
+.face { flex: none; display: block; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: var(--primary-50); box-shadow: 0 0 0 1px var(--tint-line); }
 .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-/* 오른쪽 미리보기 — 「미리보기」 제목 아래 카드 하나, 스크롤하면 따라온다. 무대 상자·회색 면 없이 카드에 안쪽 16, 띠는 카드 안 둥근 칸(2026-11-13 고침) */
+/* 오른쪽 미리보기 — 「미리보기」 제목 아래 카드 하나, 스크롤하면 따라온다 */
 .pv { position: sticky; top: var(--space-6); display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
-.pvT { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; }
-.pv > [data-creator-head] { --av: 80px; --av-ring: 4px; --pf-pad: 8px; padding: var(--space-4); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
-.pv > [data-creator-head] [data-band] { aspect-ratio: 3 / 1; border-radius: var(--r-btn); }
-/* 머리 안 — 사진 · 이름 · 소개를 한 줄씩 위아래로(시안 .hc-body) */
-.pv > [data-creator-head] [data-band] + div { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); padding: 0 var(--space-2) var(--space-2); }
-.pv > [data-creator-head] [data-avatar] { grid-row: auto; border-color: var(--white); box-shadow: 0 0 0 1px var(--tint-line); }
-.pv > [data-creator-head] [data-avatar] + div { grid-column: 1; padding-top: 0; }
+.pvT { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
+.pv > [data-card-preview] { width: 100%; cursor: default; }
+.pv > [data-card-preview] [data-card-actions] [data-card-btn] { pointer-events: none; } /* 모양만인 「팔로우」 */
 
-/* 1100 이하 — 미리보기가 입력 위로(따라오지 않음), 기둥은 720 그대로 */
+/* 1100 이하 — 한 열, 미리보기가 카드들 위로(따라오지 않음) */
 @media (max-width: 1100px) {
-  .grid { grid-template-columns: minmax(0, var(--col-form)); row-gap: var(--space-6); }
-  .pv { position: static; order: -1; }
+  .grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); }
+  .pv { position: static; order: -1; max-width: 320px; }
 }
 
-/* 휴대폰 — 미리보기는 입력 판 아래(2026-11-13 고침), 머리는 띠 72 · 사진 56. 칸은 폭을 채운다 */
+/* 휴대폰 — 미리보기는 카드들 아래(58절). 사진 줄 → 칸, 칸은 폭을 채운다 */
 @media (max-width: 767px) {
-  .grid { margin-top: 0; }
-  .pv { order: 2; }
-  .pv > [data-creator-head] { --av: 56px; }
-  .pv > [data-creator-head] [data-band] { aspect-ratio: auto; height: 72px; }
-  .face { width: 64px; height: 64px; }
-  .w240 { max-width: none; }
+  .grid { margin-top: 0; row-gap: 28px; }
+  .pv { order: 2; max-width: none; }
+  .basic { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .face { width: 72px; height: 72px; }
+  .capped { max-width: none; }
 }
-

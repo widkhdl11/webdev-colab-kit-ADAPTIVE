@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ANNIVERSARY_MAX, ANNIVERSARY_NAME_MAX, daysInMonth, type CalendarDate, type MyCreatorReceiving } from "@/entities/creator/model/receiving";
+import { ANNIVERSARY_MAX, ANNIVERSARY_NAME_MAX, DDAY_WINDOW_DAYS, daysInMonth, type CalendarDate, type MyCreatorReceiving } from "@/entities/creator/model/receiving";
 import { sendCreatorDays } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars } from "@/features/creator-settings-save/model/creator-settings-input";
 import { useSaveBaseline } from "@/shared/lib/form-draft/use-save-baseline";
@@ -18,6 +18,9 @@ import s from "./profile-sections.module.css";
 // 2026-12-06 v3(UX 명세 creator-profile 「2026-12-05 바뀌는 것 — v3」, 시안 profile-edit-20261205-v3): 가끔 쓰는 칸이라 생일·기념일을 접힌 줄 둘로 둔다
 // (항목 이름 · 지금 값 · 변경/추가, design-prompt 9-5의 2)·9-8). 따로 여닫는 접는 칸이라 저장 줄도 칸마다 하나 — 바꾼 것이 있을 때만 보이고,
 // 저장하면 칸이 닫히고 「저장되었습니다.」가 남는다(9-5의 4)). 주소가 #days 면 두 줄을 펼친 채 연다(옛 안내 링크).
+// 2026-12-06 v4(UX 명세 「v4」, design-rules 58절): 카드 「생일과 기념일」 안 줄 둘 — 「이름 · 지금 값 또는 빈 칸 문장 · 버튼」.
+// 비었으면 무엇을 하는 칸인지 한 문장(사실은 DDAY_WINDOW_DAYS · ANNIVERSARY_MAX) + 점선 「+ 생일 정하기」·「+ 기념일 추가」, 값이 있으면 날짜 칩 + 「변경」.
+// 누르면 지금 입력칸이 그 줄 아래 붙어 열린다(지금과 같음).
 // 보내는 곳·검사는 그대로(/api/creator/days 에 생일과 기념일을 함께) — 한 칸의 저장은 다른 칸의 저장된 값을 같이 실어 그 칸을 바꾸지 않는다.
 // 저장은 로그인 세션으로만 — 크리에이터 ID 를 보내지 않는다.
 
@@ -157,16 +160,24 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
   const updateAnniversary = (key: number, patch: Partial<AnniversaryDraft>) => setAnniversaries((list) => list.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
   return (
-    <section id="days" className={panel.panel} aria-labelledby="days-h">
-      <h2 className={panel.title} id="days-h">
+    <section id="days" className={panel.card} aria-labelledby="days-h">
+      <h2 className={panel.cardTitle} id="days-h">
         생일과 기념일
       </h2>
-      <div className={panel.sec}>
+      <div>
         <FoldRow
           id="bday"
           name="생일"
-          value={saved.birthday ? `${saved.birthday.month}월 ${saved.birthday.day}일` : "등록 안 함"}
-          action={saved.birthday ? "변경" : "추가"}
+          variant="line"
+          value={
+            saved.birthday ? (
+              <span className={panel.valChip}>{`${saved.birthday.month}월 ${saved.birthday.day}일`}</span>
+            ) : (
+              `등록하면 크리에이터 페이지에 ${DDAY_WINDOW_DAYS}일 전부터 D-day가 표시됩니다.`
+            )
+          }
+          action={saved.birthday ? "변경" : "생일 정하기"}
+          empty={saved.birthday === null}
           open={bOpen}
           animate={animate}
           onToggle={() => {
@@ -185,16 +196,24 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
               setBDay(d);
             }}
           />
-          <p className={panel.hint}>크리에이터 페이지에 30일 전부터 D-day 표시 · 월·일만 입력</p>
+          <p className={panel.hint}>{`크리에이터 페이지에 ${DDAY_WINDOW_DAYS}일 전부터 D-day 표시 · 월·일만 입력`}</p>
         </FoldRow>
-      </div>
-      <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
-      <div className={panel.sec}>
+        <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
         <FoldRow
           id="ann"
           name="기념일"
-          value={`${saved.anniversaries.length}개`}
-          action={saved.anniversaries.length === 0 ? "추가" : "변경"}
+          variant="line"
+          value={
+            saved.anniversaries.length > 0
+              ? saved.anniversaries.map((x, i) => (
+                  <span key={i} className={panel.valChip}>
+                    {x.name ? `${x.name} · ${x.month}월 ${x.day}일` : `${x.month}월 ${x.day}일`}
+                  </span>
+                ))
+              : `등록된 기념일이 없습니다. ${ANNIVERSARY_MAX}개까지 등록할 수 있습니다.`
+          }
+          action={saved.anniversaries.length === 0 ? "기념일 추가" : "변경"}
+          empty={saved.anniversaries.length === 0}
           open={aOpen}
           animate={animate}
           onToggle={() => {
@@ -269,8 +288,8 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
             기념일 7일 전부터 팬이 ‘기념일 선물’ 표시를 선택할 수 있습니다.
           </p>
         </FoldRow>
+        <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.savedFor(aSnap)} onRevert={() => revert("anniversaries")} onSave={() => save("anniversaries")} />
       </div>
-      <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.savedFor(aSnap)} onRevert={() => revert("anniversaries")} onSave={() => save("anniversaries")} />
     </section>
   );
 }

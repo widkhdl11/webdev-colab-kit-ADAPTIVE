@@ -11,8 +11,8 @@
 /* 버튼 윗선을 사진 윗선에 맞춘다(2026-11-13 고침) */
 .top { align-items: flex-start; gap: var(--space-6); }
 .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
-/* 배경 사진 — 왼쪽 사진 240(2:1), 오른쪽에 버튼 · 안내. 휴대폰은 위아래 */
-.side { grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+/* 배경 사진 — 왼쪽 사진 220(2:1, 2026-12-06 v4 시안 .cover), 오른쪽에 버튼 · 안내. 휴대폰은 위아래 */
+.side { grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .sideMain { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .file:focus-visible + .pick { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pick { cursor: pointer; }
@@ -20,4 +20,25 @@
 @media (max-width: 767px) {
   .side { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .top { gap: var(--space-4); }
+}
+
+/* 2026-12-06 v4(design-rules 58절) — 크리에이터 프로필 수정만 쓰는 배치·안내 한 줄 */
+.helpLine { margin: 0; color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); overflow-wrap: anywhere; }
+/* 사진 열 — 사진 · 버튼 · 안내 한 줄이 가운데로 위아래(PC), 휴대폰은 사진 옆에 버튼 · 안내 */
+.photo { justify-items: center; gap: var(--space-3); text-align: center; }
+.photoMain { display: grid; justify-items: center; gap: var(--space-3); min-width: 0; }
+/* 그림 칸 — 칸 96 아래 밑줄 글자 버튼. 비었으면 칸 자체가 점선 올리기 버튼 */
+.mark { justify-items: center; gap: var(--space-1); }
+/* 「변경」·「삭제」는 그림(96) 아래 한 줄 — 밑줄 글자 버튼의 좌우 여백을 줄여 칸 안에 나란히(시안 .mark-acts) */
+.markActs { display: flex; flex-wrap: nowrap; justify-content: center; gap: var(--space-2); }
+.markActs > :global(.btn) { padding-inline: var(--space-1); white-space: nowrap; }
+.markEmpty { display: grid; place-content: center; justify-items: center; width: 96px; height: 96px; padding: var(--space-2); border: 1px dashed var(--field-line); border-radius: var(--r-btn); background: var(--gray-50); color: var(--sub); font-size: var(--fs-help); line-height: 1.4; text-align: center; }
+.markEmpty > span { color: var(--ink); font-size: var(--fs-body); }
+.markEmpty:hover { background: var(--gray-100); }
+.mark:has(.file:focus-visible) .pick { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .photo { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-4); text-align: left; }
+  .photoMain { justify-items: start; gap: var(--space-2); }
+  .markEmpty { width: 72px; height: 72px; }
+  .markActs > :global(.btn) { padding-inline: 0; } /* 칸 72 안에 「변경」·「삭제」 두 개 */
 }

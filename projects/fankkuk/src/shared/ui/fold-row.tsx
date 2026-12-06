@@ -22,30 +22,39 @@ export type FoldRowProps = {
   children: ReactNode;
   /** 사람이 버튼으로 펼쳤는가 — 그때만 펼친 칸이 짧게 나타난다(12-7, 처음 열 때는 움직이지 않는다) */
   animate?: boolean;
+  /** 줄 모양 — sum: 접힌 줄(기본) · line: 카드 안 「이름 · 값 · 버튼」 줄(줄 사이 선, 2026-12-06 v4 design-rules 58절) · inline: 값 바로 뒤에 버튼(태그 칩 · 「태그 편집」) */
+  variant?: "sum" | "line" | "inline";
+  /** 값이 비었을 때 — 버튼을 점선 추가 버튼(「+ 생일 정하기」)으로 그린다(58절 빈 칸). 열리면 밑줄 글자 「닫기」 */
+  empty?: boolean;
 };
 
-export function FoldRow({ id, name, value, action, open, onToggle, children, animate = false }: FoldRowProps) {
+export function FoldRow({ id, name, value, action, open, onToggle, children, animate = false, variant = "sum", empty = false }: FoldRowProps) {
   const nameId = `${id}-name`;
   const bodyId = `${id}-body`;
+  const asAdd = empty && !open;
+  const button = (
+    <button
+      className={asAdd ? panel.add : "btn btn--text btn--sm"}
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? bodyId : undefined}
+      aria-describedby={name ? nameId : undefined}
+      onClick={onToggle}
+    >
+      {open ? "닫기" : asAdd ? `+ ${action}` : action}
+    </button>
+  );
+  const rowClass = variant === "line" ? panel.line : variant === "inline" ? panel.inline : `${panel.sum} ${name ? "" : panel.nameless}`;
   return (
-    <div className={panel.fold} data-fold={id}>
-      <div className={`${panel.sum} ${name ? "" : panel.nameless}`}>
+    <div className={variant === "line" ? `${panel.fold} ${panel.lineFold}` : panel.fold} data-fold={id}>
+      <div className={rowClass}>
         {name ? (
-          <span className={panel.sumName} id={nameId}>
+          <span className={variant === "line" ? panel.lineName : panel.sumName} id={nameId}>
             {name}
           </span>
         ) : null}
-        <span className={panel.sumVal}>{value}</span>
-        <button
-          className="btn btn--text btn--sm"
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? bodyId : undefined}
-          aria-describedby={name ? nameId : undefined}
-          onClick={onToggle}
-        >
-          {open ? "닫기" : action}
-        </button>
+        <span className={variant === "sum" ? panel.sumVal : panel.lineVal}>{value}</span>
+        {variant === "line" ? <span className={panel.lineAct}>{button}</span> : button}
       </div>
       {open ? (
         <div className={panel.foldBody} id={bodyId} data-anim={animate ? "" : undefined}>

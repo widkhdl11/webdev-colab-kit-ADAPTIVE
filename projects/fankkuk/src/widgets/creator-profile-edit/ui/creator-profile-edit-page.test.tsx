@@ -32,7 +32,8 @@ import { CreatorProfileEditPage, type CreatorProfileEditProps } from "./creator-
 
 // 크리에이터 프로필 수정 (my-account INV-A9, creator-link INV-E13, design-rules 12절). 저장 경로는 예전 그대로 — 탭마다 무엇을 보내는지 본다.
 // 2026-11-13 재분류 → 2026-12-03 세 탭(프로필 · 꾸미기 · 채널, 카드 fankkuk-20261203-1-d1) — 탭마다 자기 구역만 보이는지 본다.
-// 2026-12-06 v3(카드 fankkuk-20261205-11-d1): 탭마다 바탕 한 장 · 저장 줄은 바꾼 것이 있을 때만(design-prompt 9-5의 4)). 꾸미기 탭의 칸은 앱 레이어가 넘긴 구역(fandom-section.test.tsx)이 그린다.
+// 2026-12-06 v3(카드 fankkuk-20261205-11-d1): 저장 줄은 바꾼 것이 있을 때만(design-prompt 9-5의 4)). 꾸미기 탭의 칸은 앱 레이어가 넘긴 구역(fandom-section.test.tsx)이 그린다.
+// 2026-12-06 v4(카드 fankkuk-20261206-12-d1, design-rules 58절): 탭마다 카드 쌓기 · 세 탭 같은 카드 미리보기 · 같은 머리 설명.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -64,6 +65,7 @@ const base: CreatorProfileEditProps = {
   bgPath: null,
   symbolUrl: null,
   photoBase: "http://photo.test",
+  card: { faceTone: "", tags: ["노래"], verified: true },
 };
 
 async function render(patch: Partial<CreatorProfileEditProps> = {}) {
@@ -89,8 +91,8 @@ async function clickSave(res: Response = new Response(JSON.stringify({ ok: true 
   });
   return fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String((init as RequestInit).body))]);
 }
-/** 탭의 바탕 한 장 */
-const pane = () => host.querySelector<HTMLElement>("[data-pe-tab] [data-pane]")!;
+/** 탭의 카드 쌓기 */
+const pane = () => host.querySelector<HTMLElement>("[data-pe-tab] [data-cards]")!;
 
 describe("프로필 수정 — 세 탭 (2026-12-03 꾸미기 탭 더함 · 11-13 「계정」 탭 없앰, UX 명세 creator-profile)", () => {
   it("탭 줄은 프로필 · 꾸미기 · 채널 셋 — 「계정」 탭이 없다. 주소에 탭을 싣고 지금 탭만 aria-current", async () => {
@@ -108,28 +110,29 @@ describe("프로필 수정 — 세 탭 (2026-12-03 꾸미기 탭 더함 · 11-13
   it("탭이 없으면 프로필 탭 — 프로필 사진 · 닉네임 · 한 줄 소개 · 미리보기, 꾸미기·채널 구역은 없다", async () => {
     await render({ lookSections: <p data-x="look">꾸미기 구역</p>, channelSections: <p data-x="channel">채널 구역</p> });
     for (const id of ["pe-photo", "pe-name", "pe-bio"]) expect(host.querySelector(`#${id}`)).not.toBeNull();
-    expect(host.textContent).toContain("프로필 사진 변경");
-    expect(host.querySelectorAll("aside [data-creator-head]")).toHaveLength(1);
+    expect(host.querySelector("label[for='pe-photo']")?.textContent).toBe("사진 변경");
+    expect(host.querySelectorAll("aside [data-card-preview]")).toHaveLength(1);
     expect(host.querySelector("[data-x]")).toBeNull();
   });
 
-  it("꾸미기 탭 — 넘겨받은 꾸미기 구역만 바탕 안에, 닉네임·소개·프로필 사진·채널 구역은 없다", async () => {
+  it("꾸미기 탭 — 넘겨받은 꾸미기 구역만 카드 쌓기 안에, 닉네임·소개·프로필 사진·채널 구역은 없다", async () => {
     await render({ tab: "look", lookSections: <p data-x="look">꾸미기 구역</p>, channelSections: <p data-x="channel">채널 구역</p> });
     for (const id of ["pe-name", "pe-bio", "pe-photo"]) expect(host.querySelector(`#${id}`)).toBeNull();
     expect([...host.querySelectorAll("[data-x]")].map((el) => el.getAttribute("data-x"))).toEqual(["look"]);
     expect(pane().contains(host.querySelector("[data-x='look']"))).toBe(true);
   });
 
-  it("채널 탭 — 넘겨받은 채널 구역(팬꾹 링크·본인 채널 인증·공지 이미지)만 바탕 안에, 저장 판·미리보기는 없다", async () => {
+  it("채널 탭 — 넘겨받은 채널 구역(인증 상태·팬꾹 링크·공지 이미지)만 카드 쌓기 안에, 저장 판은 없고 미리보기는 같은 카드(v4)", async () => {
     await render({ tab: "channel", lookSections: <p data-x="look">꾸미기 구역</p>, lookPreview: <aside data-x="card-preview">카드</aside>, channelSections: <p data-x="channel">채널 구역</p> });
     expect([...host.querySelectorAll("[data-x]")].map((el) => el.getAttribute("data-x"))).toEqual(["channel"]);
     for (const id of ["pe-name", "pe-bio", "pe-photo"]) expect(host.querySelector(`#${id}`)).toBeNull();
     expect(host.querySelector("form")).toBeNull();
-    expect(host.querySelector("aside")).toBeNull();
+    expect(host.querySelectorAll("aside")).toHaveLength(1);
+    expect(host.querySelectorAll("aside [data-card-preview]")).toHaveLength(1);
     expect(pane().contains(host.querySelector("[data-x='channel']"))).toBe(true);
   });
 
-  it("프로필 탭 구역(생일과 기념일)은 프로필 탭에만, 기본 프로필 묶음 뒤 같은 바탕 안에 — 채널 탭에는 없다", async () => {
+  it("프로필 탭 구역(생일과 기념일)은 프로필 탭에만, 기본 정보 카드 뒤 같은 카드 쌓기 안에 — 채널 탭에는 없다", async () => {
     const sections = { profileSections: <p data-x="profile">생일과 기념일</p>, channelSections: <p data-x="channel">채널 구역</p> };
     await render(sections);
     const days = host.querySelector("[data-x='profile']")!;
@@ -142,29 +145,48 @@ describe("프로필 수정 — 세 탭 (2026-12-03 꾸미기 탭 더함 · 11-13
   });
 });
 
-describe("프로필 수정 — 판 모양 (2026-12-06 v3: 탭마다 바탕 한 장, 묶음은 제목으로)", () => {
-  it("프로필 탭은 바탕 한 장 안에 묶음 「기본 프로필」 하나 — 사진·닉네임·한 줄 소개가 늘 펼쳐져 있다, 묶음 부제 문장은 없다", async () => {
+describe("프로필 수정 — 카드 모양 (2026-12-06 v4: 카드 하나 = 함께 정하는 것, design-rules 58절)", () => {
+  it("프로필 탭 첫 카드는 「기본 정보」 — 사진 · 닉네임 · 한 줄 소개가 한 카드에, 접힌 줄이 없다", async () => {
     await render();
-    expect(host.querySelectorAll("[data-pane]")).toHaveLength(1);
-    const groups = [...pane().querySelectorAll<HTMLElement>(":scope > :is(section, form)")];
-    expect(groups.map((el) => el.querySelector("h2")?.textContent?.trim())).toEqual(["기본 프로필"]);
-    for (const id of ["pe-photo", "pe-name", "pe-bio"]) expect(groups[0].querySelector(`#${id}`)).not.toBeNull();
+    const cards = [...pane().querySelectorAll<HTMLElement>(":scope > section")];
+    expect(cards.map((el) => el.querySelector("h2")?.textContent?.trim())).toEqual(["기본 정보"]);
+    for (const id of ["pe-photo", "pe-name", "pe-bio"]) expect(cards[0].querySelector(`#${id}`)).not.toBeNull();
     expect(host.querySelector("button[aria-expanded]")).toBeNull();
   });
 
-  it("사진은 고르는 즉시 저장 — 「저장」 form 밖. 사진 올리기 안내 목록은 늘 보인다(design-rules 55절)", async () => {
+  it("사진은 왼쪽 열, 칸은 오른쪽 — 사진 열이 form 보다 앞이고 form 밖(고르는 즉시 저장)", async () => {
     await render();
     const form = host.querySelector("form")!;
-    expect(form.querySelector("#pe-photo")).toBeNull();
+    const photo = host.querySelector("#pe-photo")!;
+    expect(form.contains(photo)).toBe(false);
+    expect(photo.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(form.querySelector("#pe-name")).not.toBeNull();
-    expect(host.querySelectorAll("#pe-photo-hint li").length).toBeGreaterThan(0);
   });
 
-  it("오른쪽 미리보기 아래 안내 문장이 없다 — 미리보기 제목과 프로필 머리뿐", async () => {
+  it("사진 올리기 안내는 점 목록이 아니라 한 줄 — 형식 · 용량 · 크기(58절), 파일 칸의 설명으로 읽힌다", async () => {
+    await render();
+    const hint = host.querySelector("#pe-photo-hint")!;
+    expect(hint.tagName).toBe("P");
+    expect(hint.querySelectorAll("li")).toHaveLength(0);
+    expect(hint.textContent).toMatch(/^JPG, PNG, WebP · \d+MB 이하 · \d+×\d+px 정사각형$/);
+    expect(host.querySelector("#pe-photo")?.getAttribute("aria-describedby")).toContain("pe-photo-hint");
+  });
+
+  it("글자 수는 라벨 줄 오른쪽 — 닉네임 n/최대 · 한 줄 소개 n/최대, 닉네임 도움말은 칸의 설명으로 이어진다", async () => {
+    await render();
+    const nameLab = host.querySelector("label[for='pe-name']")!.parentElement!;
+    expect(nameLab.textContent).toMatch(/^닉네임\d+\/\d+$/);
+    const bioLab = host.querySelector("label[for='pe-bio']")!.parentElement!;
+    expect(bioLab.textContent).toMatch(/^한 줄 소개\d+\/\d+$/);
+    expect(host.querySelector("#pe-name")?.getAttribute("aria-describedby")).toBe("pe-name-h");
+    expect(host.querySelector("#pe-name-h")?.textContent).toContain("팬에게 표시되는 이름");
+  });
+
+  it("오른쪽 미리보기 아래 안내 문장이 없다 — 미리보기 제목과 카드뿐", async () => {
     await render();
     const aside = host.querySelector("aside")!;
     expect(aside.querySelector("h2, h3")?.textContent?.trim()).toBe("미리보기");
-    expect(aside.querySelectorAll("p:not([data-creator-head] p)")).toHaveLength(0);
+    expect(aside.querySelectorAll("p:not([data-card-preview] p)")).toHaveLength(0);
   });
 });
 
@@ -180,38 +202,41 @@ describe("프로필 사진 — 자르기 창 (2026-12-06)", () => {
   });
 });
 
-describe("프로필 수정 — 미리보기는 탭마다 하나, 오른쪽 열 (2026-11-13 본체 지적)", () => {
-  it("꾸미기 탭 미리보기는 넘겨받은 카드 미리보기 하나 — 프로필 머리 미리보기는 없다, 바탕의 다음 형제", async () => {
+describe("프로필 수정 — 미리보기는 세 탭 같은 카드, 오른쪽 열 (2026-12-06 v4)", () => {
+  it("꾸미기 탭 미리보기는 넘겨받은 카드 미리보기 하나(입력 중 팬덤 값) — 카드 쌓기의 다음 형제", async () => {
     await render({ tab: "look", lookSections: <p data-x="look">꾸미기 구역</p>, lookPreview: <aside data-x="card-preview">카드</aside> });
     expect(host.querySelectorAll("aside")).toHaveLength(1);
     expect(host.querySelector("aside")?.getAttribute("data-x")).toBe("card-preview");
-    expect(host.querySelector("[data-creator-head]")).toBeNull();
-    expect(pane().parentElement!.nextElementSibling).toBe(host.querySelector("aside"));
+    expect(pane().nextElementSibling).toBe(host.querySelector("aside"));
   });
 
-  it("프로필 탭 미리보기는 프로필 머리 하나", async () => {
-    await render({ lookPreview: <aside data-x="card-preview">카드</aside> });
-    expect(host.querySelectorAll("aside")).toHaveLength(1);
-    expect(host.querySelectorAll("aside [data-creator-head]")).toHaveLength(1);
+  it("프로필·채널 탭 미리보기는 크리에이터 카드 하나 — 같은 자리(카드 쌓기의 다음 형제)", async () => {
+    for (const tab of ["profile", "channel"] as const) {
+      await render({ tab, lookPreview: <aside data-x="card-preview">카드</aside> });
+      expect(host.querySelectorAll("aside")).toHaveLength(1);
+      expect(host.querySelectorAll("aside [data-card-preview]")).toHaveLength(1);
+      expect(pane().nextElementSibling).toBe(host.querySelector("aside"));
+    }
   });
 
-  it("사진 없는 크리에이터의 머리 미리보기는 첫 글자가 아니라 기본 얼굴(2026-11-12 결정)", async () => {
+  it("카드 미리보기에 넘겨받은 태그와 채널 확인 체크가 보인다", async () => {
     await render();
-    const av = host.querySelector("aside [data-avatar]")!;
-    expect(av.textContent).toBe("");
-    expect(av.querySelector("img")?.getAttribute("src")).toBe("/img/default-face/cat-silhouette.webp");
+    const pv = host.querySelector("aside [data-card-preview]")!;
+    expect(pv.textContent).toContain("노래");
+    await render({ card: { faceTone: "", tags: [], verified: false } });
+    expect(host.querySelector("aside [data-card-preview]")!.textContent).not.toContain("노래");
   });
 
-  it("INV-E13: 미리보기 머리에 테마 색(띠·테두리)과 팬덤 뱃지(테마 색 면)가 보인다", async () => {
+  it("INV-E13: 미리보기 카드에 테마 색과 팬덤 뱃지(테마 색 면)가 보인다", async () => {
     await render();
-    expect(host.querySelector<HTMLElement>("[data-creator-head]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
-    expect(host.querySelector<HTMLElement>("[data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
+    expect(host.querySelector<HTMLElement>("aside [data-card-head]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
+    expect(host.querySelector<HTMLElement>("aside [data-fandom-badge]")?.style.getPropertyValue("--personal")).toBe("#DCEBFF");
   });
 
   it("미리보기는 입력하는 대로 바뀐다", async () => {
     await render();
     typeName("새이름");
-    expect(host.querySelector("aside [data-creator-head]")?.textContent).toContain("새이름");
+    expect(host.querySelector("aside [data-card-preview]")?.textContent).toContain("새이름");
   });
 });
 
@@ -266,13 +291,11 @@ describe("프로필 수정 — 저장 줄은 바꾼 것이 있을 때만 (design
 });
 
 describe("프로필 수정 — 머리 설명 · 옛 주소", () => {
-  it("머리 설명 — 미리보기가 있는 프로필·꾸미기 탭은 두 문장, 미리보기가 없는 채널 탭은 첫 문장만", async () => {
-    for (const tab of ["profile", "look"] as const) {
+  it("머리 설명 — 세 탭 같은 문장(v4 — 세 탭 모두 미리보기가 있다)", async () => {
+    for (const tab of ["profile", "look", "channel"] as const) {
       await render({ tab });
       expect(host.querySelector("header p")?.textContent).toBe("팬에게 공개되는 프로필입니다. 변경할 내용을 미리보기에서 확인해 주세요.");
     }
-    await render({ tab: "channel" });
-    expect(host.querySelector("header p")?.textContent).toBe("팬에게 공개되는 프로필입니다.");
   });
 
   it("옛 채널 탭 주소의 #fandom 은 꾸미기 탭의 그 칸으로, #preview-image(없앤 구역)는 꾸미기 탭 맨 위로 바꿔 연다 — 채널 탭에 남은 칸(#verify)은 그대로", async () => {

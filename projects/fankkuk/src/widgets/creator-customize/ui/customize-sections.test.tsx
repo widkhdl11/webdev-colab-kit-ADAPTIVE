@@ -101,9 +101,9 @@ describe("INV-E10: 공지 이미지 다운로드 — 크기 하나를 골라 받
 });
 
 describe("배치 (2026-12-06 v3 — 채널 탭 바탕 안 한 묶음)", () => {
-  it("묶음 하나 「공지 이미지 다운로드」 — 옛 주소가 넘어올 자리 id 가 있다, 묶음 부제 문장은 없다", async () => {
+  it("카드 하나 「공지 이미지」(2026-12-06 v4) — 옛 주소가 넘어올 자리 id 가 있다, 묶음 부제 문장은 없다", async () => {
     await render();
-    expect([...host.querySelectorAll("section")].map((x) => [x.id, x.querySelector("h2")?.textContent])).toEqual([["notice", "공지 이미지 다운로드"]]);
+    expect([...host.querySelectorAll("section")].map((x) => [x.id, x.querySelector("h2")?.textContent])).toEqual([["notice", "공지 이미지"]]);
     expect(host.textContent).not.toContain("내 채널에 내 팬꾹 링크를 알릴 때 사용하는 이미지입니다.");
     expect(host.querySelector("h1")).toBeNull();
   });

@@ -20,13 +20,12 @@ export type NoticeSectionProps = {
 
 export function NoticeSection(p: NoticeSectionProps) {
   return (
-    <section id="notice" className={`${panel.panel} ${s.root}`} aria-labelledby="h-notice">
-      <h2 className={panel.title} id="h-notice">
-        공지 이미지 다운로드
+    // 2026-12-06 v4(design-rules 58절): 채널 탭의 카드 하나 「공지 이미지」 — 크기 고르기 · 그림 · 「다운로드」·「링크 복사」
+    <section id="notice" className={`${panel.card} ${s.root}`} aria-labelledby="h-notice">
+      <h2 className={panel.cardTitle} id="h-notice">
+        공지 이미지
       </h2>
-      <div className={panel.sec}>
-        <NoticeSizes creatorId={p.creatorId} ready={canDownloadNotice({ handle: p.handle, verified: p.verified })} verified={p.verified} siteOrigin={p.siteOrigin} linkPlace={p.linkPlace} />
-      </div>
+      <NoticeSizes creatorId={p.creatorId} ready={canDownloadNotice({ handle: p.handle, verified: p.verified })} verified={p.verified} siteOrigin={p.siteOrigin} linkPlace={p.linkPlace} />
     </section>
   );
 }

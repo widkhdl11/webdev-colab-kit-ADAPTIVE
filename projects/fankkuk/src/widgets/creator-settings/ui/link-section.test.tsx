@@ -40,19 +40,44 @@ async function render(props: Parameters<typeof LinkSection>[0]) {
   act(() => root.render(<LinkSection {...props} />));
   await act(async () => await new Promise((r) => setTimeout(r, 0)));
 }
+/** 주소 줄의 「변경」(열면 「닫기」) — 2026-12-06 v4 */
+const changeToggle = () => host.querySelector<HTMLButtonElement>("button[aria-expanded]");
+async function openEditor() {
+  await act(async () => changeToggle()!.click());
+}
 
 describe("INV-E4: 아이디 잠금 남은 날", () => {
-  it("INV-E4 S4 (실패경로): 잠겨 있으면 남은 날이 칸 안내로 보이고, 입력은 막히고 바꾸기 버튼이 없다", async () => {
+  it("INV-E4 S4 (실패경로): 잠겨 있으면 주소 줄 아래 남은 날 한 줄 — 「변경」은 흐리고 눌러도 입력칸이 열리지 않는다", async () => {
     await render({ initial: { handle: "haru", lockedDays: 12, photoPath: null } });
     const hint = host.querySelector("#link-handle-hint");
     expect(hint?.textContent).toBe("링크 주소 변경까지 12일 남았습니다.");
-    expect(handleInput()?.disabled).toBe(true);
-    expect(describedTexts(handleInput())).toContain(hint);
+    expect(changeToggle()?.textContent).toBe("변경");
+    expect(changeToggle()?.getAttribute("aria-disabled")).toBe("true");
+    expect(describedTexts(changeToggle())).toContain(hint);
+    await openEditor();
+    expect(handleInput()).toBeNull();
     expect(button("링크 주소 변경")).toBeUndefined();
+  });
+
+  it("v4: 주소가 있으면 한 줄 「링크 주소 · 주소 · 복사 · 변경」 — 입력칸은 「변경」을 눌러야 열린다", async () => {
+    await render({ initial: { handle: "haru", lockedDays: 0, photoPath: null } });
+    expect(handleInput()).toBeNull();
+    expect(host.textContent).toContain("fankkuk.com/haru");
+    expect(button("복사")).toBeDefined();
+    await openEditor();
+    expect(changeToggle()?.textContent).toBe("닫기");
+    expect(handleInput()).not.toBeNull();
+  });
+
+  it("v4: 주소가 없으면 입력칸이 처음부터 열려 있다 — 「링크 주소 등록」", async () => {
+    await render({ initial: { handle: null, lockedDays: 0, photoPath: null } });
+    expect(handleInput()).not.toBeNull();
+    expect(button("링크 주소 등록")).toBeDefined();
   });
 
   it("INV-E4: 잠금이 없으면 바꾸기 버튼이 있고, 안내에 남은 날 대신 꼴과 주소 앞부분이 보인다", async () => {
     await render({ initial: { handle: "haru", lockedDays: 0, photoPath: null } });
+    await openEditor();
     expect(handleInput()?.disabled).toBe(false);
     expect(button("링크 주소 변경")).toBeDefined();
     const hint = host.querySelector("#link-handle-hint")?.textContent ?? "";
@@ -63,6 +88,7 @@ describe("INV-E4: 아이디 잠금 남은 날", () => {
 
   it("INV-E4: 지금 주소와 같은 값(대소문자·앞뒤 공백만 다름)은 확인 창 없이 「같아요」", async () => {
     await render({ initial: { handle: "haru", lockedDays: 0, photoPath: null } });
+    await openEditor();
     const input = handleInput()!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
