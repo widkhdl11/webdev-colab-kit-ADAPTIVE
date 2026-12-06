@@ -189,3 +189,16 @@ describe("INV-E9: 배경사진 PC · 모바일 두 장(2026-12-06) — 같은 �
     expect(f.remove.mock.calls.map(([p]) => p)).toEqual([[`${CREATOR_ID}/bgm-4.webp`], [`${CREATOR_ID}/bgm-4-m.webp`]]);
   });
 });
+
+describe("INV-E9: 배경 짝 경로 꼴은 한 가지 — 저장·화면(backgroundMobilePath)과 탈퇴 지우기(filesToRemove)가 같다", () => {
+  it("INV-E9: 같은 경로에서 두 쪽이 만드는 짝이 같다 · 예전 bg-·심볼·짝 자신은 짝이 없다", async () => {
+    const { backgroundMobilePath } = await import("@/entities/creator/model/link-images");
+    const { filesToRemove } = await import("@/entities/withdrawal/model/photo-deletions");
+    const C = "00000000-0000-4000-b000-000000000001";
+    for (const p of [`${C}/bgm-1.webp`, `${C}/bgm-42.webp`, `${C}/bg-5.webp`, `${C}/sym-1.webp`, `${C}/bgm-1-m.webp`]) {
+      const pair = backgroundMobilePath(p);
+      expect(filesToRemove("creator-photos", [p])).toEqual(pair ? [p, pair] : [p]);
+    }
+    expect(backgroundMobilePath(`${C}/bgm-1.webp`)).toBe(`${C}/bgm-1-m.webp`);
+  });
+});

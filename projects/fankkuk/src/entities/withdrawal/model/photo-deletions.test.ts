@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { backgroundMobilePath } from "@/entities/creator/model/link-images";
 import { batchesOf, filesToRemove, groupRows, removeAndForget, type PhotoBucket, type PhotoStore } from "./photo-deletions";
 
 // my-account INV-A15 — 탈퇴한 계정의 사진은 저장소에서 지운 뒤에만 「지울 사진」 줄을 지운다. 실패하면 줄이 남아 매일 다시 지운다.
@@ -77,10 +76,7 @@ describe("INV-A15·creator-link INV-E9: 크리에이터 배경사진은 모바�
     expect(filesToRemove("creator-photos", [`${C}/bg-3.webp`])).toEqual([`${C}/bg-3.webp`]);
     expect(filesToRemove("fan-photos", [`${C}/bgm-3.webp`])).toEqual([`${C}/bgm-3.webp`]);
   });
-  it("INV-E9: 짝 경로의 꼴은 배경 주소를 만드는 쪽(backgroundMobilePath)과 같다", () => {
-    for (const p of [`${C}/bgm-1.webp`, `${C}/bgm-42.webp`, `${C}/bg-5.webp`, `${C}/sym-1.webp`, `${C}/bgm-1-m.webp`]) {
-      const pair = backgroundMobilePath(p);
-      expect(filesToRemove("creator-photos", [p])).toEqual(pair ? [p, pair] : [p]);
-    }
+  it("INV-E9: bgm- 배경은 짝 bgm-{판}-m.webp 를 같이 지운다 — 짝 꼴이 저장·화면 쪽과 같은지는 features/creator-photo/model/save-creator-image.test.ts 가 본다(슬라이스 사이 import 금지)", () => {
+    expect(filesToRemove("creator-photos", [`${C}/bgm-42.webp`])).toEqual([`${C}/bgm-42.webp`, `${C}/bgm-42-m.webp`]);
   });
 });
