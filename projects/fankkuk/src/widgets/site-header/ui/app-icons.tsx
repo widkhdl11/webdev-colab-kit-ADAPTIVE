@@ -122,10 +122,13 @@ const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "ch
       <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
     </>
   ),
-  link: (
+  // 「내 팬꾹」 — 팬이 선물을 보내러 오는 크리에이터 본인 페이지(2026-12-06 사용자 「가장 메인이 되는 페이지인데 사슬 아이콘이 이상하다」 — link 에서 바꿈).
+  // 집+하트(house-heart)도 그려 봤지만 18px 에서 하트가 안 보여 바로 아래 「홈」 집 아이콘과 같아 보였다. 얼굴을 옅은 면으로 채운다
+  "circle-user-round": (
     <>
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      <path d="M17.925 20.056a6 6 0 0 0-11.851.001" />
+      <circle data-duo="" cx="12" cy="11" r="4" />
+      <circle cx="12" cy="12" r="10" />
     </>
   ),
   "user-round": (

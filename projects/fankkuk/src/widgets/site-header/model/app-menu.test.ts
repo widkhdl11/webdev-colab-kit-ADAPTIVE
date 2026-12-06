@@ -127,7 +127,7 @@ describe("팬 메뉴 — 묶음 없이 한 줄 (action-center 「팬 메뉴 재�
 describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」)", () => {
   it("공개 페이지 주소가 있으면 맨 위에 묶음 제목 없는 단독 칸 「내 팬꾹」 — 그 주소로 간다. 「설정」 묶음에는 들어가지 않는다(2026-12-03 카드 fankkuk-20261203-1-d1)", () => {
     const menu = creatorAppMenu("/haru");
-    expect(menu[0]).toEqual({ label: "", items: [{ href: "/haru", label: "내 팬꾹", icon: "link" }] });
+    expect(menu[0]).toEqual({ label: "", items: [{ href: "/haru", label: "내 팬꾹", icon: "circle-user-round" }] });
     expect(menu.slice(1)).toEqual(CREATOR_APP_MENU);
     const settings = menu.find((g) => g.label === "설정")!;
     expect(settings.items.map((i) => [i.label, i.href])).toEqual([

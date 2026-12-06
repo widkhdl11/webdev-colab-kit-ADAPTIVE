@@ -28,7 +28,7 @@ export type AppIcon =
   | "user-round"
   | "clipboard-list"
   | "truck"
-  | "link";
+  | "circle-user-round";
 
 /** 부모 칸 아래 들여 쓴 하위 줄. soon 은 아직 없는 기능 — 링크 없이 「준비 중」 태그만(design-rules 11절) */
 export type AppMenuSub = { label: string; href: string } | { label: string; soon: true };
@@ -143,7 +143,7 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
  */
 export function creatorAppMenu(myPageHref: string | null): readonly AppMenuGroup[] {
   if (!myPageHref) return CREATOR_APP_MENU;
-  return [{ label: "", items: [{ href: myPageHref, label: "내 팬꾹", icon: "link" }] }, ...CREATOR_APP_MENU];
+  return [{ label: "", items: [{ href: myPageHref, label: "내 팬꾹", icon: "circle-user-round" }] }, ...CREATOR_APP_MENU];
 }
 
 /**
