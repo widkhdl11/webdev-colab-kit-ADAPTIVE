@@ -153,3 +153,30 @@
 .body > .status:empty { margin-top: calc(-1 * var(--space-8)); }
 .step > .status:empty, .submit > .status:empty { margin-top: calc(-1 * var(--space-3)); }
 .recheck > .status:empty { margin-top: calc(-1 * var(--space-4)); }
+
+/* ---------- 프로필 수정 v4 채널 탭의 인증 전 판(2026-12-06, 시안 profile-edit-v4-20261206 .verify-box · .steps, design-rules 58절) ----------
+   바깥 판(옅은 하늘 면 + 1px 선)이 제목 · 지금 상태 뱃지를 그린다. 여기는 안쪽만:
+   - 제목 바로 아래 안내 한 줄(14 · --sub) — 단계 1·2·3 이 나머지 안내를 대신한다
+   - 번호 원 24: 흰 면 + 대표 하늘 선(--primary — 시안 #7dd3fc 에 가장 가까운 토큰, 옅은 하늘 선은 흰 면 위에서 안 보인다) + 진한 하늘 글자(시안 .steps .num) · 단계 사이 선도 하늘 선(회색 선은 하늘 면 위에서 탁하다)
+   - 회색 면 상자(내 팬꾹 링크)는 하늘 면 위에서 흰 면 */
+.v4.acct { min-height: 0; padding: 0; }
+.v4 .acct-body { margin-top: 0; }
+.leadOne { margin: calc(-1 * var(--space-2)) 0 var(--space-6); color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: 1.6; }
+.v4 .body { gap: var(--space-6); }
+.v4 .no { width: 24px; height: 24px; background: var(--white); box-shadow: inset 0 0 0 1px var(--primary); color: var(--tag-state-ink); font-size: var(--fs-badge); }
+.v4 .label { gap: var(--space-3); }
+.v4 .stepBody { padding-left: 36px; }
+.v4 .step + .step { padding-top: var(--space-6); border-top-color: var(--notice-sky-line); }
+.v4 .mylink, .v4 .name { background: var(--white); border-color: var(--notice-sky-line); }
+/* 반려 사유 · 신청 마감 알림 상자 — 하늘 판 위에서 하늘 면(--primary-50)은 경계가 안 보여 흰 면 + 하늘 선 */
+.v4 .err { background: var(--white); box-shadow: inset 0 0 0 1px var(--notice-sky-line); }
+.v4 .mylink { padding-right: var(--space-4); }
+/* 「채널 인증 요청」 — 시안처럼 단계 3 아래 오른쪽, 내용 폭(판 폭 전체로 깔면 하늘 면 위에서 막힌 버튼이 면처럼 흐려진다). 휴대폰은 꽉 차게 */
+.v4 .submit { justify-items: end; }
+.v4 .submit > :global(.btn) { width: auto; min-width: 160px; }
+.v4 .submit > .status { justify-self: stretch; }
+@media (max-width: 767px) {
+  .v4 .stepBody { padding-left: 0; }
+  .v4 .submit { justify-items: stretch; }
+  .v4 .submit > :global(.btn) { width: 100%; }
+}

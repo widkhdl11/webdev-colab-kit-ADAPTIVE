@@ -8,6 +8,7 @@ vi.mock("@/features/creator-settings-save/api/send-creator-settings", () => ({ s
 
 import type { MyVerification, MyVerificationState } from "@/entities/creator/model/creator-verification";
 import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
+import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 
 // 2026-11-13 재분류(UX 명세 creator-profile): /creator/account 는 「알림 설정」 — 알림 묶음만.
@@ -503,5 +504,28 @@ describe("본인 채널 인증 — 완료면 한 줄, 아니면 펼친 안내 �
     } finally {
       window.history.replaceState(null, "", "/");
     }
+  });
+});
+
+// 2026-12-06 사용자 「프로필 수정 전체 디자인이 바뀌었기 때문에 인증 탭의 본인 채널 인증 카드도 디자인을 바꿔야 함」 — 시안 profile-edit-v4-20261206 .verify-box,
+// design-rules 58절(복사는 밑줄 글자). 프로필 수정 채널 탭(nameless)에서만 바뀌고, 다른 자리(가입·옛 판)는 그대로다
+describe("채널 탭 인증 전 판 — v4 모양(안내 한 줄 · 닉네임 상자 없음 · 밑줄 복사)", () => {
+  const before = { ...baseState, handle: "haru" };
+  it("INV-V22: 채널 탭에서는 제목 아래 안내가 「인증을 마쳐야 선물을 받을 수 있습니다.」 한 줄 · 닉네임 상자 없음 · 링크 복사는 밑줄 글자 버튼", () => {
+    renderChannel(before);
+    const v = host.querySelector("#verify")!;
+    expect(v.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
+    expect(v.textContent).not.toContain("주로 활동하는 채널 한 곳에");
+    expect(v.textContent).not.toContain("닉네임");
+    const copy = v.querySelector<HTMLButtonElement>('button[aria-label="팬꾹 링크 복사"]')!;
+    expect(copy.className).toContain("btn--text");
+    expect(copy.className).not.toContain("btn--line");
+  });
+  it("INV-V22 (실패경로): 채널 탭이 아닌 판(nameless 아님)은 안내 세 줄 · 닉네임 상자 · 테두리 복사 버튼 그대로", () => {
+    act(() => root.render(<VerificationPanel variant="account" state={before} rows={[]} loginId="qa_c1029a" />));
+    expect(host.textContent).toContain("주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.");
+    expect(host.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
+    expect(host.textContent).toContain("닉네임");
+    expect(host.querySelector<HTMLButtonElement>('button[aria-label="팬꾹 링크 복사"]')!.className).toContain("btn--line");
   });
 });

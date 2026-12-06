@@ -107,11 +107,12 @@ function NoteLine({ note }: { note: Note }) {
   );
 }
 
-function CopyLink({ handle }: { handle: string }) {
+/** text — 밑줄 글자 버튼(프로필 수정 v4 채널 탭, design-rules 58절 「복사는 밑줄 글자」). 아니면 테두리 버튼(가입·옛 판) */
+function CopyLink({ handle, text = false }: { handle: string; text?: boolean }) {
   return (
     <span className={s.copy}>
       <CopyButton
-        className="btn btn--line btn--sm"
+        className={text ? "btn btn--text btn--sm" : "btn btn--line btn--sm"}
         text={`https://${linkText(handle)}`}
         label="복사"
         ariaLabel="팬꾹 링크 복사"
@@ -188,6 +189,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       state={state}
       loginId={loginId}
       again={again}
+      compact={nameless}
       busy={busy}
       note={note}
       onClearNote={() => setNote(null)}
@@ -238,6 +240,15 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       </>
     ) : null;
 
+  // 닉네임 상자 — 프로필 수정 v4 채널 탭(nameless)에서는 뺀다: 같은 화면 오른쪽 미리보기 카드가 이름을 이미 보이고, 시안 profile-edit-v4 의 판에도 없다.
+  // 요청을 보낸 뒤의 기록(닉네임 · 채널 주소 · 팬꾹 링크)은 그대로 둔다
+  const nameBox = nameless ? null : (
+    <div className={s.name}>
+      <span className={s.k}>닉네임</span>
+      <strong>{state.name}</strong>
+    </div>
+  );
+
   // 신청 마감 — 한도는 채널마다 따로다(INV-V15 S15d). 이 채널로는 막혔다는 상자 + 1:1 문의를 두고, 다른 채널 주소로 낼 수 있게 ①②를 그대로 둔다.
   // 같은 채널을 다시 넣으면 DB 가 거부하고 그 문구가 요청 버튼 아래에 뜬다.
   const locked = (
@@ -250,10 +261,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           </Link>
         </div>
       </div>
-      <div className={s.name}>
-        <span className={s.k}>닉네임</span>
-        <strong>{state.name}</strong>
-      </div>
+      {nameBox}
       {requestForm(false)}
     </div>
   );
@@ -307,10 +315,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
   const beforeBody = (again: boolean) => (
     <div className={s.body}>
       {notice ? <ErrorBox>{notice}</ErrorBox> : null}
-      <div className={s.name}>
-        <span className={s.k}>닉네임</span>
-        <strong>{state.name}</strong>
-      </div>
+      {nameBox}
       {requestForm(again)}
     </div>
   );
@@ -369,8 +374,11 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
   // 이름이 판 제목(h2)이면 감싸는 칸은 p·span 이 될 수 없다 — div. 아니면 옮기기 전 그대로(p · span)
   const Txt = titleAs === "h2" ? "div" : "p";
   const Kl = titleAs === "h2" ? "div" : "span";
+  // 프로필 수정 v4 채널 탭(nameless) — 판 제목 · 뱃지는 바깥 판이 그린다. 인증 전에는 이 줄에 그릴 것이 없어 줄을 빼고, 판 안쪽은 시안 .verify-box 꼴(s.v4)
+  const emptyRow = nameless && !verified;
   return (
-    <div className={s.acct}>
+    <div className={nameless ? `${s.acct} ${s.v4}` : s.acct}>
+      {emptyRow ? null : (
       <div className={s.row}>
         {/* 이름이 판 제목(h2)이면 감싸는 칸은 p 가 될 수 없다 — div */}
         <Txt className={s.txt}>
@@ -410,6 +418,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           </div>
         ) : null}
       </div>
+      )}
       {verified ? (
         moving ? (
           <div className={s["acct-body"]} id={`${ids}-move`}>
@@ -427,7 +436,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
             <div className={s.recheck}>{recheck}</div>
           ) : (
             <>
-              {lead ? <Lead /> : null}
+              {lead ? nameless ? <p className={s.leadOne}>{LEAD[LEAD.length - 1]}</p> : <Lead /> : null}
               {beforeBody(panel.stage === "rejected")}
             </>
           )}
@@ -444,6 +453,7 @@ function RequestForm({
   state,
   loginId,
   again,
+  compact,
   busy,
   note,
   onClearNote,
@@ -454,6 +464,8 @@ function RequestForm({
   state: MyVerificationState;
   loginId: string | null;
   again: boolean;
+  /** 프로필 수정 v4 채널 탭 — 복사는 밑줄 글자 버튼 */
+  compact: boolean;
   busy: boolean;
   note: Note;
   onClearNote: () => void;
@@ -489,7 +501,7 @@ function RequestForm({
           <div className={s.mylink}>
             <span className={s.k}>내 팬꾹 링크</span>
             <span className={s.url}>{linkText(handle)}</span>
-            <CopyLink handle={handle} />
+            <CopyLink handle={handle} text={compact} />
           </div>
           <div className={s.exHead}>
             <p className={s.exTitle}>링크 등록 예시</p>

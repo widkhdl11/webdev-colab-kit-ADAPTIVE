@@ -2,6 +2,8 @@
 .form { display: grid; gap: var(--space-6); }
 .optional { color: var(--gray-600); font-weight: 400; }
 .select { appearance: none; padding-right: 52px; }
+@supports (appearance: base-select) { .select, .select::picker(select) { appearance: base-select; } }
+.select::picker-icon { display: none; } /* 펼친 목록을 사이트 모양으로 그리는 브라우저(base.css)에서도 화살표는 아래 .select-chev 하나 */
 .select-wrap { position: relative; }
 .select-chev { position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--gray-600); pointer-events: none; }
 /* 글자 시작선을 다른 칸(.input 16)과 맞춘다 */

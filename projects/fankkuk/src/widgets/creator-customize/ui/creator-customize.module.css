@@ -17,7 +17,8 @@
 
 /* 고른 크기의 그림 하나(무대 168 정사각 — 2026-12-06 v4 시안 .notice-img · 회색 면 안에 비율대로) + 오른쪽 아래 안내 · 버튼 */
 .noticeRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); }
-.stage { display: grid; flex: none; place-items: center; width: 168px; height: 168px; padding: var(--space-4); border-radius: var(--r-btn); background: var(--surface); }
+/* 칸을 칸 크기 한 줄 · 한 열로 고정해 그림의 최대 높이 100% 가 칸(168 − 안쪽 여백)을 기준으로 잡힌다 — 고정하지 않으면 세로(1080×1920) 그림이 칸 밖으로 나온다(2026-12-06 사용자 지적) */
+.stage { display: grid; flex: none; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 168px; height: 168px; padding: var(--space-4); border-radius: var(--r-btn); background: var(--surface); }
 .stage img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: var(--r-mark); box-shadow: inset 0 0 0 1px var(--tint-line), var(--hair); object-fit: contain; }
 .noticeSide { display: grid; flex: 1 1 200px; gap: var(--space-3); min-width: 0; }
 .szBtns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
