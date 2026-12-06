@@ -21,5 +21,10 @@ export function photoSpecLines(sizeLabel: string): string[] {
 
 /** 형식 · 용량 · 크기 한 줄(`JPG, PNG, WebP · 10MB 이하 · 512×512px 정사각형`) — 크리에이터 프로필 수정만 점 목록 대신 한 줄(design-rules 58절, 2026-12-06) */
 export function photoSpecLine(sizeLabel: string): string {
-  return `${PHOTO_FORMATS.map((f) => FORMAT_LABEL[f]).join(", ")} · ${PHOTO_MAX_BYTES / 1024 / 1024}MB 이하 · ${sizeLabel}`;
+  return `${photoFormatLine()} · ${sizeLabel}`;
+}
+
+/** 형식 · 용량 한 줄(`JPG, PNG, WebP · 10MB 이하`) — 크기를 다음 줄에 따로 두는 자리(팬마크 안내, 2026-12-06 사용자 줄바꿈) */
+export function photoFormatLine(): string {
+  return `${PHOTO_FORMATS.map((f) => FORMAT_LABEL[f]).join(", ")} · ${PHOTO_MAX_BYTES / 1024 / 1024}MB 이하`;
 }

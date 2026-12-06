@@ -100,6 +100,8 @@
 /* 두 장이 있을 때만 사진 칸(image-field .side 의 「왼쪽 사진 · 오른쪽 버튼」)을 한 열로 — 버튼·안내는 두 장 아래 한 번. 사진이 없으면 v4 시안대로 빈 칸 왼쪽 · 버튼 오른쪽 */
 .form [role="group"]:has(> .bgView) { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .bgView { container: bgview / inline-size; }
+/* 팬마크 안내 — 줄마다 \n 으로 나눈 문구를 그 줄대로 보인다(2026-12-06 사용자 줄바꿈). 줄이 칸보다 길면 그 안에서 다시 접힌다 */
+.hintLines { white-space: pre-line; }
 .bgPair { display: grid; gap: var(--space-4); }
 .bgFig { container: bgfig / inline-size; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); } /* 2026-12-06 사용자 「최소한의 구분만, 입체감·색은 최대한 빼」 — 회색 면(--gray-50)을 빼고 가장 옅은 선 1줄만. 그림자 없음 */
 .bgFig figcaption { color: var(--sub); font-size: var(--fs-small); text-align: center; }

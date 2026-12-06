@@ -17,8 +17,8 @@ import { clipChars, FAN_NAME_MAX, oneLine } from "@/features/creator-settings-sa
 import { sendCreatorTags } from "@/features/creator-tags-edit/api/send-creator-tags";
 import { TagPicker } from "@/features/creator-tags-edit/ui/tag-picker";
 import { creatorProfileTabHref } from "@/entities/session/model/home-path";
-import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
-import { photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_LINES } from "@/features/creator-photo/model/image-help";
+import { photoFormatLine, photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { useSaveLine } from "@/shared/lib/form-draft/use-save-line";
 import { charCount } from "@/shared/lib/validation/char-count";
 import { FoldRow } from "@/shared/ui/fold-row";
@@ -409,7 +409,8 @@ export function LookForm(p: LookFormProps) {
 
   const pickedNames = [...p.tagOptions.filter((o) => tagIds.includes(o.id)).map((o) => o.name), ...(customTag.trim() ? [customTag.trim()] : [])];
 
-  const fanMarkHint = `팬마크: ${photoSpecLine(SQUARE_SIZE_LABEL)} · ${IMAGE_RIGHTS_NOTICE}`;
+  // 팬마크 안내 네 줄 — 형식·용량 / 크기 / 권리 안내 두 문장(2026-12-06 사용자 줄바꿈 지시, 앞의 「팬마크:」는 뺐다). 줄은 \n 으로 나누고 CSS 가 그대로 보인다(.hintLines)
+  const fanMarkHint = [photoFormatLine(), SQUARE_SIZE_LABEL, ...IMAGE_RIGHTS_LINES].join("\n");
 
   return (
     <>
@@ -537,7 +538,7 @@ export function LookForm(p: LookFormProps) {
             ) : null}
           </div>
         </div>
-        <p className={panel.helpLine} id="fd-sym-hint">
+        <p className={`${panel.helpLine} ${s.hintLines}`} id="fd-sym-hint">
           {fanMarkHint}
         </p>
       </section>

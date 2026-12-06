@@ -1,6 +1,6 @@
 import { act } from "react";
-import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_NOTICE } from "@/features/creator-photo/model/image-help";
-import { photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
+import { BACKGROUND_SIZE_LABEL, IMAGE_RIGHTS_LINES } from "@/features/creator-photo/model/image-help";
+import { photoFormatLine, photoSpecLine, SQUARE_SIZE_LABEL } from "@/shared/lib/image/photo-help";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -224,8 +224,8 @@ describe("INV-E12: 팬마크(팬덤 심볼)는 체크 칸 없이 올리고, 팬�
     expect(host.querySelector("label[for='fd-sym']")?.textContent).toContain("팬마크 업로드");
     expect((symbolFile().getAttribute("aria-describedby") ?? "").split(" ")).toContain("fd-sym-hint");
     const hint = host.querySelector("#fd-sym-hint")!;
-    expect(hint.textContent).toContain(SQUARE_SIZE_LABEL);
-    expect(hint.textContent).toContain(IMAGE_RIGHTS_NOTICE);
+    // 네 줄 — 형식·용량 / 크기 / 권리 안내 두 문장(2026-12-06 사용자 줄바꿈). 줄 순서까지 본다
+    expect(hint.textContent?.split("\n")).toEqual([photoFormatLine(), SQUARE_SIZE_LABEL, ...IMAGE_RIGHTS_LINES]);
     expect(hint.querySelectorAll("li")).toHaveLength(0);
   });
 
