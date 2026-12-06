@@ -6,6 +6,8 @@ import { clearPhotos, insertOrder, linkClient, resetLink, setHandleOk, unlockHan
 import { CV, createCvAccounts, dropCvAccounts, resetCv } from "./creator-verification-helpers";
 import sharp from "sharp";
 import { saveCreatorImage } from "@/features/creator-photo/model/save-creator-image";
+import { saveCreatorPhoto } from "@/features/creator-photo/model/save-creator-photo";
+import { PREVIEW_IMAGE_CACHE, PREVIEW_IMAGE_RETRY_CACHE } from "@/entities/creator/model/link-images";
 import { adminClient, anonClient, deleteTestOrders, phoneColumnsSql, psql, SEED, storedTestPhone } from "./helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 
@@ -367,11 +369,25 @@ describe("미리보기 이미지 주소의 판(v)과 캐시 (INV-E9)", () => {
     expect(captured.shots).toEqual([]);
   });
 
-  it("INV-E9: 주소의 v 가 지금 사진 판과 같으면 그리고, 공유 캐시가 오래 들고 있게 한다", async () => {
+  // 2026-12-06 전에는 사진 경로만 DB 에 넣고 파일은 없는 채로 「오래 둔다」를 봤다 — 사진 읽기가 실패해 기본 그림을 그린 것을 30일 두는
+  // 결함(code-reviewer)을 정상으로 굳히고 있었다. 이제 사진을 실제로 올려 읽은 경우와, 파일이 없어 못 읽은 경우를 나눠 본다.
+  it("INV-E9: 주소의 v 가 지금 사진 판과 같고 사진을 읽어 그렸으면, 공유 캐시가 오래 들고 있게 한다", async () => {
+    const square = await sharp({ create: { width: 600, height: 600, channels: 3, background: "#62b9fc" } }).jpeg().toBuffer();
+    expect(await saveCreatorPhoto({ admin: adminClient(), viewer: { userId: A.id, role: "creator" as const } }, new Blob([new Uint8Array(square)], { type: "image/jpeg" }))).toMatchObject({ ok: true });
+    const at = (q: string) => previewGet(new Request(`http://app.test/api/og/${A.creatorId}${q}`), { params: Promise.resolve({ id: A.creatorId }) });
+    const moved = await at("");
+    const res = await at(new URL(moved.headers.get("location") ?? "", "http://app.test").search);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe(PREVIEW_IMAGE_CACHE);
+    expect(renderToStaticMarkup(lastShot().element as ReactElement)).toMatch(/src="data:image\/png;base64,/); // 사진을 실제로 그렸다
+  });
+
+  it("INV-E9 (실패경로): 사진이 있는데 읽지 못하면(저장소에 파일 없음) 기본 그림을 짧게만 둔다 — 그 판 주소에 사진 없는 그림이 오래 붙지 않게", async () => {
     psql(`update public.creators set photo_version = 3, photo_path = id::text || '/3.webp' where id = '${A.creatorId}'`); // 판은 사진 경로의 번호다
     const res = await previewGet(new Request(`http://app.test/api/og/${A.creatorId}?v=3`), { params: Promise.resolve({ id: A.creatorId }) });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toMatch(/^public, .*s-maxage=\d{6,}/);
+    expect(res.headers.get("cache-control")).toBe(PREVIEW_IMAGE_RETRY_CACHE);
+    expect(renderToStaticMarkup(lastShot().element as ReactElement)).not.toMatch(/src="data:image\/png/);
   });
 
   it("INV-E9 (실패경로): 없는 크리에이터는 404 — 본인 확인 전은 공개 페이지가 열리므로 미리보기도 있다(creator-verification INV-V22)", async () => {

@@ -81,6 +81,20 @@ export function isCurrentPreviewVersion(requested: string | null, current: strin
   return requested !== null && requested === current;
 }
 
+/** 판이 맞는 미리보기 그림의 캐시 — 같은 판 주소는 늘 같은 그림이라 공유 캐시가 오래(30일) 들고 있게 한다(INV-E9) */
+export const PREVIEW_IMAGE_CACHE = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400";
+/** 사진이 있는데 읽지 못해 기본 그림을 그렸을 때 — 5분 뒤 다시 그린다 */
+export const PREVIEW_IMAGE_RETRY_CACHE = "public, max-age=0, s-maxage=300";
+
+/**
+ * 미리보기 그림에 붙일 캐시. 프로필 사진이 있는데 읽지 못해(시간 초과·크기 초과·저장소 오류) 기본 그림을 그렸으면 짧게 둔다 —
+ * 오래 두면 그 판 주소에 사진 없는 그림이 붙어 사진을 바꾸기 전까지 나간다(2026-12-06 code-reviewer).
+ * drawn — 그림에 넣은 사진(읽지 못했으면 null).
+ */
+export function previewImageCacheControl(input: { imageUrl: string | null }, drawn: string | null): string {
+  return input.imageUrl !== null && drawn === null ? PREVIEW_IMAGE_RETRY_CACHE : PREVIEW_IMAGE_CACHE;
+}
+
 export { nameInitial };
 
 /** 미리보기 이미지에 넘기는 값 — 공개 이름과 프로필 사진 주소뿐(INV-E10, 사진이 없으면 null — 기본 그림). 고정 문구·로고는 그리는 쪽에 있다. */

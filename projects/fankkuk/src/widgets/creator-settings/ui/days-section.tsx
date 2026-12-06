@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ANNIVERSARY_MAX, ANNIVERSARY_NAME_MAX, daysInMonth, type CalendarDate, type MyCreatorReceiving } from "@/entities/creator/model/receiving";
 import { sendCreatorDays } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars } from "@/features/creator-settings-save/model/creator-settings-input";
@@ -111,25 +111,35 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
 
   const toLogin = () => router.push("/login?next=/creator/profile");
 
-  const save = async (part: "birthday" | "anniversaries") => {
+  // 두 줄은 같은 곳에 생일과 기념일을 함께 보낸다. 앞 저장이 끝나기 전에 다른 줄을 저장하면 옛 값이 실려 방금 저장한 칸을 되돌린다
+  // (2026-12-06 code-reviewer). 그래서 저장을 차례로 세우고, 각 요청은 바로 앞 저장까지 반영된 값(savedRef)에 제 칸만 바꿔 보낸다 —
+  // 앞 저장이 거부됐으면 저장된 옛 값 그대로다.
+  const savedRef = useRef(saved);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  const save = (part: "birthday" | "anniversaries") => {
     const line = part === "birthday" ? bLine : aLine;
     const base = part === "birthday" ? b : a;
     if (line.saving || !base.dirty) return;
-    const next: DaysSaved = part === "birthday" ? { ...saved, birthday } : { ...saved, anniversaries: cleanAnniversaries(anniversaries) };
-    line.begin();
-    const r = await sendCreatorDays(next);
-    if (r.kind === "login") {
-      line.stop();
-      return toLogin();
-    }
-    if (r.kind === "failed") return line.fail(r.message);
+    const mine: Partial<DaysSaved> = part === "birthday" ? { birthday } : { anniversaries: cleanAnniversaries(anniversaries) };
     const snap = part === "birthday" ? bSnap : aSnap;
-    setSaved(next);
-    base.markSaved(snap);
-    line.succeed(snap);
-    if (part === "birthday") setBOpen(false);
-    else setAOpen(false);
-    router.refresh();
+    line.begin();
+    queue.current = queue.current.then(async () => {
+      const next: DaysSaved = { ...savedRef.current, ...mine };
+      const r = await sendCreatorDays(next);
+      if (r.kind === "login") {
+        line.stop();
+        return toLogin();
+      }
+      if (r.kind === "failed") return line.fail(r.message);
+      savedRef.current = next;
+      setSaved(next);
+      base.markSaved(snap);
+      line.succeed(snap);
+      if (part === "birthday") setBOpen(false);
+      else setAOpen(false);
+      router.refresh();
+    });
   };
 
   const revert = (part: "birthday" | "anniversaries") => {
@@ -178,7 +188,7 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
           <p className={panel.hint}>크리에이터 페이지에 30일 전부터 D-day 표시 · 월·일만 입력</p>
         </FoldRow>
       </div>
-      <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => void save("birthday")} />
+      <SaveBar id="days-bday" show={b.dirty} saving={bLine.saving} error={bLine.error} saved={bLine.savedFor(bSnap)} onRevert={() => revert("birthday")} onSave={() => save("birthday")} />
       <div className={panel.sec}>
         <FoldRow
           id="ann"
@@ -260,7 +270,7 @@ export function DaysSection({ initial, today }: { initial: Pick<MyCreatorReceivi
           </p>
         </FoldRow>
       </div>
-      <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.savedFor(aSnap)} onRevert={() => revert("anniversaries")} onSave={() => void save("anniversaries")} />
+      <SaveBar id="days-ann" show={a.dirty} saving={aLine.saving} error={aLine.error} saved={aLine.savedFor(aSnap)} onRevert={() => revert("anniversaries")} onSave={() => save("anniversaries")} />
     </section>
   );
 }

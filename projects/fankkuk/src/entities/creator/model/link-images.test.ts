@@ -10,6 +10,9 @@ import {
   noticeImageInput,
   noticeImagePath,
   parseNoticeSize,
+  PREVIEW_IMAGE_CACHE,
+  PREVIEW_IMAGE_RETRY_CACHE,
+  previewImageCacheControl,
   previewImageInput,
   previewImagePath,
   previewImageVersion,
@@ -97,6 +100,20 @@ describe("INV-E9: 사진 판이 바뀌면 미리보기 주소가 바뀐다", () 
     expect(creatorBackgroundUrl(BASE, `${ID}/bg-../x.webp`)).toBeNull();
     expect(creatorSymbolUrl(BASE, `${ID}/sym-4.webp`)).toBe(`${PUB}/${ID}/sym-4.webp`);
     expect(creatorSymbolUrl(BASE, `${ID}/bg-4.webp`)).toBeNull();
+  });
+});
+
+describe("INV-E9: 미리보기 이미지의 캐시 — 그린 그림이 그 판의 그림일 때만 오래 둔다", () => {
+  const long = (h: string) => Number(/s-maxage=(\d+)/.exec(h)?.[1] ?? 0);
+  it("INV-E9: 사진이 없어 기본 그림을 그렸거나, 사진을 읽어 그렸으면 오래 둔다(판 주소마다 그림이 같다)", () => {
+    expect(previewImageCacheControl(previewImageInput(plain, BASE), null)).toBe(PREVIEW_IMAGE_CACHE);
+    expect(previewImageCacheControl(previewImageInput(withPhoto, BASE), "data:image/png;base64,AA")).toBe(PREVIEW_IMAGE_CACHE);
+  });
+
+  it("INV-E9 (실패경로): 사진이 있는데 읽지 못해 기본 그림을 그렸으면 짧게 둔다 — 그 판 주소에 기본 그림이 오래 붙지 않게", () => {
+    expect(previewImageCacheControl(previewImageInput(withPhoto, BASE), null)).toBe(PREVIEW_IMAGE_RETRY_CACHE);
+    expect(long(PREVIEW_IMAGE_RETRY_CACHE)).toBeLessThan(long(PREVIEW_IMAGE_CACHE));
+    expect(PREVIEW_IMAGE_RETRY_CACHE).not.toMatch(/stale-while-revalidate/); // 기본 그림을 낡은 채로 더 내보내지 않는다
   });
 });
 

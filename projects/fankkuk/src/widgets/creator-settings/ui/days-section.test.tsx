@@ -175,4 +175,46 @@ describe("생일과 기념일 — 저장 줄은 접는 칸마다, 바꾼 것이 
     expect(host.querySelector("#days-ann-msg")?.textContent).toBe("저장되었습니다.");
     expect(document.activeElement).toBe(host.querySelector("#days-ann-msg"));
   });
+
+  it("두 줄은 같은 곳에 함께 보낸다 — 생일 저장이 끝나기 전에 기념일을 저장하면 기념일 요청은 그 뒤에 나가고, 방금 저장한 생일을 싣는다(옛 생일로 되돌리지 않는다)", async () => {
+    await render({ birthday: { month: 1, day: 1 }, anniversaries: [] });
+    let finishFirst: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (finishFirst = resolve)));
+    const barSave = (part: "bday" | "ann") => [...host.querySelector(`#days-${part}-msg`)!.previousElementSibling!.querySelectorAll<HTMLButtonElement>("button")].at(-1)!;
+
+    await click(toggle("bday"));
+    pick("bday-m", "5");
+    await click(barSave("bday")); // 생일 요청은 아직 끝나지 않았다
+    await click(toggle("ann"));
+    await click(btn("기념일 추가")!);
+    await click(barSave("ann"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishFirst(new Response("{}", { status: 200 })));
+    await act(async () => await new Promise((r) => setTimeout(r, 0)));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({ birthday: { month: 5, day: 1 }, anniversaries: [{ name: "", month: 11, day: 14 }] });
+    expect(fold("bday").textContent).toBe("생일5월 1일변경");
+    expect(fold("ann").textContent).toBe("기념일1개변경");
+  });
+
+  it("(실패경로) 앞 저장이 거부되면 뒤 저장은 저장된 옛 값을 싣는다 — 거부된 값을 저장된 것처럼 보내지 않는다", async () => {
+    await render({ birthday: { month: 1, day: 1 }, anniversaries: [] });
+    let finishFirst: (r: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (finishFirst = resolve)));
+    const barSave = (part: "bday" | "ann") => [...host.querySelector(`#days-${part}-msg`)!.previousElementSibling!.querySelectorAll<HTMLButtonElement>("button")].at(-1)!;
+
+    await click(toggle("bday"));
+    pick("bday-m", "5");
+    await click(barSave("bday"));
+    await click(toggle("ann"));
+    await click(btn("기념일 추가")!);
+    await click(barSave("ann"));
+
+    await act(async () => finishFirst(new Response(JSON.stringify({ message: "날짜를 확인해 주세요." }), { status: 400 })));
+    await act(async () => await new Promise((r) => setTimeout(r, 0)));
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({ birthday: { month: 1, day: 1 }, anniversaries: [{ name: "", month: 11, day: 14 }] });
+    expect(fold("bday").textContent).toMatch(/^생일1월 1일닫기/); // 거부되면 칸이 펼친 채 남고 지금 값은 저장된 값
+    expect(host.querySelector("#days-bday-err")?.textContent).toBe("날짜를 확인해 주세요.");
+  });
 });

@@ -89,7 +89,8 @@ export function PhotoCropDialog({
       onRequestClose={onCancel}
       footer={
         <>
-          <button className="btn btn--line" type="button" onClick={onCancel} aria-disabled={busy || undefined}>
+          {/* 자르는 중에는 닫지 않는다 — 닫힌 뒤 자르기가 끝나면 onDone 이 불려 사진이 올라간다(2026-12-06 code-reviewer). 창의 닫기·Esc 도 busy 로 막힌다 */}
+          <button className="btn btn--line" type="button" onClick={busy ? undefined : onCancel} aria-disabled={busy || undefined}>
             취소
           </button>
           <button className="btn" type="button" onClick={() => void save()} aria-disabled={notReady || undefined}>
