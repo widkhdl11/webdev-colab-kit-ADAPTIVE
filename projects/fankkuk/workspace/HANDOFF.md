@@ -19,7 +19,7 @@
   },
   "design/page-designer": {
     "status": "clean",
-    "hash": "bbe43b1ec3e0"
+    "hash": "4f20c522a7b8"
   },
   "design/schema-designer": {
     "status": "clean",
@@ -27,11 +27,11 @@
   },
   "implement": {
     "status": "clean",
-    "hash": "75b4144937f8"
+    "hash": "13019cf2a44e"
   },
   "qa": {
     "status": "clean",
-    "hash": "58de39dfced0"
+    "hash": "1dd129e6c4b9"
   },
   "review": {
     "status": "dirty",
