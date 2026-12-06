@@ -101,7 +101,7 @@
 .form [role="group"]:has(> .bgView) { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .bgView { container: bgview / inline-size; }
 .bgPair { display: grid; gap: var(--space-4); }
-.bgFig { container: bgfig / inline-size; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3); border-radius: var(--r-btn); background: var(--gray-50); box-shadow: inset 0 0 0 1px var(--gray-200); }
+.bgFig { container: bgfig / inline-size; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200); } /* 2026-12-06 사용자 「최소한의 구분만, 입체감·색은 최대한 빼」 — 회색 면(--gray-50)을 빼고 가장 옅은 선 1줄만. 그림자 없음 */
 .bgFig figcaption { color: var(--sub); font-size: var(--fs-small); text-align: center; }
 .bgFig > .bgThumb { height: calc(100cqi / 2.8); max-width: 100%; }
 .bgPc { aspect-ratio: 2.8 / 1; }
