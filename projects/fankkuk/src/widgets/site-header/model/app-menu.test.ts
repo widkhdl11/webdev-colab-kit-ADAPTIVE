@@ -18,12 +18,12 @@ describe("크리에이터 메뉴 — 묶음", () => {
         ? ["팬에게 보내기", "다른 크리에이터에게 선물", "팔로우한 크리에이터", "보낸 내역"]
         : ["팬에게 보내기", "팔로우한 크리에이터", "보낸 내역"],
     );
-    expect(labels("설정")).toEqual(["프로필 수정", "계정 설정"]);
+    expect(labels("설정")).toEqual(["채널 설정", "계정 설정"]);
   });
 
   it("설정 묶음 (design-rules 12절, 2026-12-03 「내 팬꾹」에서 이름 바꿈): 프로필 수정·계정 설정(옛 상세 설정, 2026-11-13 이름 바꿈) 둘 — 꾸미기는 2026-11-14 없앰. 주소 — 주소 관리 줄은 없고 받는 주소는 계정 설정 안", () => {
     expect(group("설정").items.map((i) => [i.label, i.href, i.icon])).toEqual([
-      ["프로필 수정", "/creator/profile", "user-round"],
+      ["채널 설정", "/creator/profile", "user-round"],
       ["계정 설정", "/creator/settings", "settings"],
     ]);
     const all = CREATOR_APP_MENU.flatMap((g) => g.items);
@@ -45,7 +45,7 @@ describe("크리에이터 메뉴 — 묶음", () => {
   });
 
   it("프로필 수정·계정 설정 화면에서 그 칸이 켜진다", () => {
-    expect(currentMenuItem(CREATOR_APP_MENU, "/creator/profile")?.label).toBe("프로필 수정");
+    expect(currentMenuItem(CREATOR_APP_MENU, "/creator/profile")?.label).toBe("채널 설정");
     expect(currentMenuItem(CREATOR_APP_MENU, "/creator/settings")?.label).toBe("계정 설정");
   });
 
@@ -131,7 +131,7 @@ describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d
     expect(menu.slice(1)).toEqual(CREATOR_APP_MENU);
     const settings = menu.find((g) => g.label === "설정")!;
     expect(settings.items.map((i) => [i.label, i.href])).toEqual([
-      ["프로필 수정", "/creator/profile"],
+      ["채널 설정", "/creator/profile"],
       ["계정 설정", "/creator/settings"],
     ]);
     expect(currentMenuItem(creatorAppMenu("/haru"), "/haru")?.label).toBe("내 팬꾹");
