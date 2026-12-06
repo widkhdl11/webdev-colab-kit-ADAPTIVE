@@ -73,5 +73,6 @@
 .doneLine b { font-weight: var(--fw-bold); }
 .doneLine :global(.btn--text) { color: var(--success); }
 .doneBody { margin-top: var(--space-3); }
-/* 하늘 면만 — 면 위에 1px 선을 겹치지 않는다(경계는 하나면 된다, design-prompt 16절 · 2026-12-06 ui 리뷰) */
-.verifyBox { background: var(--notice-sky); box-shadow: none; }
+/* 경계는 회색 바탕과 하늘 면의 바탕 차이 하나(design-prompt 16-2 2)) — 면 둘레의 1px 하늘 선은 두 번째 수단이라 뺐다(2026-12-06 ui 리뷰).
+   밝기는 회색 바탕과 거의 같지만(약 1.01:1) 색이 달라 가장자리가 보인다(같은 날 캡처로 확인). 그림자는 옆 흰 카드처럼 공용 .card 값을 받는다(50절로 보이지 않는다) */
+.verifyBox { background: var(--notice-sky); }

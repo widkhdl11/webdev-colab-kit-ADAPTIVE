@@ -62,7 +62,7 @@
   border-radius: var(--r-btn);
   background: var(--btn-fill-fx);
   box-shadow: var(--btn-fill-shadow);
-  color: var(--on-brand);
+  color: var(--btn-fill-ink); /* 공용 주 버튼과 같은 남색 글자(2026-12-06 주 버튼 가안, design-rules 51절) */
   font-weight: var(--fw-btn);
   text-decoration: none;
   transition: box-shadow var(--dur-hover) var(--ease-micro), transform var(--dur-press) var(--ease-micro);

@@ -221,6 +221,18 @@ status: approved
 | `--action-shadow` | inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(24 62 82 / 0.045) | 기본 — 위 가장자리 반사선 + 남색 결의 옅은 그림자 |
 | `--action-shadow-hover` | inset 0 1px 0 rgb(255 255 255 / 0.3), 0 3px 6px rgb(24 62 82 / 0.07) | 마우스 올림. 누르면 그림자 없음 |
 
+## 5-2-1. 주 버튼(채운 버튼) `--btn-fill-*`
+
+2026-12-06 사용자 결정(시안 `mockups/main-button-color-20261206/` 가안, design-prompt 17-5의 4) · design-rules 51절). 면은 `--primary` 하늘 그대로, 켜진 칩과 같은 색이라 가장자리선으로 가른다. 공용 `.btn`(base.css)과 크리에이터 홈 「지금 할 일 N건 확인하기 →」(`.go`)가 쓴다. 공개 소개 두 페이지는 위 `--action-*`.
+
+| 토큰 | 값 | 쓰는 곳 |
+|---|---|---|
+| `--btn-fill-ink` | `var(--action-ink)` #183e52 | 글자 — 하늘 면 위 6.62 · 마우스 올림 면(`--primary-700`) 위 5.53 |
+| `--btn-fill-edge` · `--btn-fill-edge-hover` | #5fa9cf · #4f9cc4 | 가장자리선 1px(기본·올림) |
+| `--btn-fill-shadow` | inset 0 0 0 1px `--btn-fill-edge`, inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(24 62 82 / 0.045) | 기본 — 가장자리선 + 위 반사선 + 옅은 그림자 |
+| `--btn-fill-shadow-hover` | inset 0 0 0 1px `--btn-fill-edge-hover`, inset 0 1px 0 rgb(255 255 255 / 0.3), `--btn-fill-glow-hover` | 마우스 올림 |
+| `--btn-fill-glow-hover` | 0 4px 12px rgb(137 207 240 / 0.45) | 하늘빛 그림자만(2026-12-02 부터 같은 값). 가장자리선 없이 빛만 빌려 쓰는 버튼 — 팬 계정 설정 「회원 탈퇴」 마우스 올림 |
+
 ## 5-3. 화면 바탕
 
 | 토큰 | 값 | 쓰는 곳 |
