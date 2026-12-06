@@ -82,6 +82,7 @@ export function PhotoCropDialog(props: SingleProps | MultiProps) {
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const zoomId = useId();
+  const hintId = useId();
   const [shownFor, setShownFor] = useState<File | null>(null);
 
   // 새 사진을 열 때마다 처음(첫 틀 · 가운데 · 확대 없음)부터
@@ -123,6 +124,7 @@ export function PhotoCropDialog(props: SingleProps | MultiProps) {
       title={title}
       busy={busy}
       onRequestClose={onCancel}
+      footerAlign="end"
       footer={
         <>
           {/* 자르는 중에는 닫지 않는다 — 닫힌 뒤 자르기가 끝나면 onDone 이 불려 사진이 올라간다(2026-12-06 code-reviewer). 창의 닫기·Esc 도 busy 로 막힌다 */}
@@ -150,40 +152,47 @@ export function PhotoCropDialog(props: SingleProps | MultiProps) {
           ))}
         </div>
       ) : null}
-      <div className={m.stage} data-crop-stage="">
-        {src ? (
-          <Cropper
-            key={active.key}
-            image={src}
-            crop={view.crop}
-            zoom={view.zoom}
-            minZoom={MIN_ZOOM}
-            maxZoom={MAX_ZOOM}
-            aspect={active.aspect}
-            cropShape={active.shape ?? "rect"}
-            showGrid={false}
-            onCropChange={(crop) => setView({ crop })}
-            onZoomChange={(zoom) => setView({ zoom })}
-            onCropComplete={(_, pixels) => setView({ area: pixels })}
-            onMediaLoaded={(size: MediaSize) => setNatural({ width: size.naturalWidth, height: size.naturalHeight })}
-            mediaProps={{ alt: "", onError: fail }}
-            cropperProps={{ "aria-label": multi ? `자를 구역 — ${active.label}` : "자를 구역" }}
-            classes={{ containerClassName: m.box, cropAreaClassName: m.frame }}
+      {/* 사진 칸과 확대 막대는 한 묶음 — 창 본문의 칸 사이 간격(24)을 받으면 막대가 사진에서 떨어져 보인다(2026-12-06 ui-reviewer) */}
+      <div className={m.crop} data-crop-group="">
+        <div className={m.stage} data-crop-stage="">
+          {src ? (
+            <Cropper
+              key={active.key}
+              image={src}
+              crop={view.crop}
+              zoom={view.zoom}
+              minZoom={MIN_ZOOM}
+              maxZoom={MAX_ZOOM}
+              aspect={active.aspect}
+              cropShape={active.shape ?? "rect"}
+              showGrid={false}
+              onCropChange={(crop) => setView({ crop })}
+              onZoomChange={(zoom) => setView({ zoom })}
+              onCropComplete={(_, pixels) => setView({ area: pixels })}
+              onMediaLoaded={(size: MediaSize) => setNatural({ width: size.naturalWidth, height: size.naturalHeight })}
+              mediaProps={{ alt: "", onError: fail }}
+              // 초점은 틀이 받는다(라이브러리가 틀에 tabIndex 0). 역할 없는 칸의 이름은 낭독기가 읽지 않을 수 있어 묶음으로 둔다(2026-12-06 ui-reviewer)
+              cropperProps={{ role: "group", "aria-label": multi ? `자를 구역 — ${active.label}` : "자를 구역", "aria-describedby": hintId }}
+              classes={{ containerClassName: m.box, cropAreaClassName: m.frame }}
+            />
+          ) : null}
+        </div>
+        <div className={m.zoom}>
+          <label htmlFor={zoomId}>확대</label>
+          <input
+            id={zoomId}
+            type="range"
+            min={MIN_ZOOM}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={view.zoom}
+            onChange={(e) => setView({ zoom: Number(e.currentTarget.value) })}
+            aria-valuetext={`${Math.round(view.zoom * 100)}%`}
           />
-        ) : null}
-      </div>
-      <div className={m.zoom}>
-        <label htmlFor={zoomId}>확대</label>
-        <input
-          id={zoomId}
-          type="range"
-          min={MIN_ZOOM}
-          max={MAX_ZOOM}
-          step={0.01}
-          value={view.zoom}
-          onChange={(e) => setView({ zoom: Number(e.currentTarget.value) })}
-          aria-valuetext={`${Math.round(view.zoom * 100)}%`}
-        />
+        </div>
+        <p id={hintId} className="sr-only">
+          화살표 키로 사진을 옮길 수 있습니다.
+        </p>
       </div>
     </StepDialog>
   );

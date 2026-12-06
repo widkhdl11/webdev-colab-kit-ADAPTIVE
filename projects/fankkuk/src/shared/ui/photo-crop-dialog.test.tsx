@@ -12,16 +12,20 @@ vi.mock("react-easy-crop", () => ({
     aspect,
     onCropComplete,
     onMediaLoaded,
+    cropperProps,
   }: {
     image: string;
     aspect: number;
     onCropComplete: (a: unknown, p: unknown) => void;
     onMediaLoaded?: (s: { naturalWidth: number; naturalHeight: number; width: number; height: number }) => void;
+    cropperProps?: Record<string, string>;
   }) => {
     const whole = { x: 0, y: 0, width: 1, height: 1 };
     return (
       <>
         <img alt="" data-crop-img="" data-aspect={aspect} src={image} />
+        {/* 라이브러리처럼 틀(초점을 받는 칸, tabIndex 0)에 cropperProps 를 붙인다 */}
+        <div data-crop-area="" tabIndex={0} {...cropperProps} />
         {/* 라이브러리가 구역을 정했다고 알리는 순간 — 시험이 누른다 */}
         <button type="button" data-crop-ready="" onClick={() => onCropComplete(whole, whole)} />
         {/* 사진을 읽어 원본 크기를 알리는 순간(2560×1440) */}
@@ -209,6 +213,58 @@ describe("PhotoCropDialog 틀 여럿(배경 사진 PC · 모바일)", () => {
     vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:x");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     act(() => root.render(<PhotoCropDialog file={file} {...props} />));
-    expect(document.querySelector('[role="group"]')).toBeNull();
+    expect(document.querySelector('[aria-label="자를 화면"]')).toBeNull();
+    expect(document.querySelector("button[aria-pressed]")).toBeNull();
+  });
+});
+
+// 2026-12-06 ui-reviewer(자르기 창) — 틀의 낭독기 이름이 역할 없는 칸에 붙어 있었다 · 사진 칸과 확대 막대가 떨어져 보였다 · PC 에서 「취소」가 맨 왼쪽으로 갈라졌다
+describe("PhotoCropDialog 틀·막대·버튼 줄", () => {
+  beforeEach(() => {
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:x");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  });
+  const area = () => document.querySelector<HTMLElement>("[data-crop-area]")!;
+
+  it("틀(초점을 받는 칸)은 이름 있는 묶음이고, 화살표 키 안내를 설명으로 단다", () => {
+    act(() => root.render(<PhotoCropDialog file={file} {...props} />));
+    expect(area().getAttribute("role")).toBe("group");
+    expect(area().getAttribute("aria-label")).toBe("자를 구역");
+    const hint = document.getElementById(area().getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("화살표 키로 사진을 옮길 수 있습니다.");
+    expect(hint?.closest("dialog")).not.toBeNull();
+  });
+
+  it("틀이 여럿이면 이름에 지금 틀을 붙인다", () => {
+    act(() =>
+      root.render(
+        <PhotoCropDialog
+          file={file}
+          title="배경 사진 자르기"
+          frames={[
+            { key: "pc", label: "PC", aspect: 2.8 },
+            { key: "mobile", label: "모바일", aspect: 2 },
+          ]}
+          onDone={() => {}}
+          onCancel={() => {}}
+        />,
+      ),
+    );
+    expect(area().getAttribute("aria-label")).toBe("자를 구역 — PC");
+    expect(area().getAttribute("role")).toBe("group");
+  });
+
+  it("사진 칸과 확대 막대는 한 묶음이다(창 본문의 칸 사이 간격을 받지 않는다)", () => {
+    act(() => root.render(<PhotoCropDialog file={file} {...props} />));
+    const stage = document.querySelector("[data-crop-stage]")!;
+    const zoomRow = document.querySelector('input[type="range"]')!.parentElement!;
+    expect(stage.parentElement).toBe(zoomRow.parentElement);
+    expect(stage.parentElement!.hasAttribute("data-crop-group")).toBe(true);
+  });
+
+  it("버튼 줄은 갈라 놓지 않고 오른쪽에 모은다(한 단계 창)", () => {
+    act(() => root.render(<PhotoCropDialog file={file} {...props} />));
+    const cancel = [...document.querySelectorAll("button")].find((b) => b.textContent === "취소")!;
+    expect(cancel.parentElement!.getAttribute("data-align")).toBe("end");
   });
 });

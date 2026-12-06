@@ -227,3 +227,38 @@ describe("창 덮개 누름 — 누르기 시작한 곳과 뗀 곳이 모두 덮
     });
   }
 });
+
+// 버튼 줄 정렬(design-prompt 2-21) — 여러 단계 창은 첫 버튼(이전)을 왼쪽 끝으로 가르고, 한 단계 창은 오른쪽에 모은다(2026-12-06 ui-reviewer, 사진 자르기 창)
+describe("단계형 모달 — 버튼 줄 정렬", () => {
+  const foot = () => [...host.querySelectorAll("dialog button")].find((b) => b.textContent === "취소")!.parentElement!;
+  function drawFoot(footerAlign?: "split" | "end") {
+    act(() =>
+      root.render(
+        <StepDialog
+          open
+          title="창"
+          footerAlign={footerAlign}
+          footer={
+            <>
+              <button type="button">취소</button>
+              <button type="button">저장</button>
+            </>
+          }
+          onRequestClose={() => {}}
+        >
+          본문
+        </StepDialog>,
+      ),
+    );
+  }
+
+  it("end 를 주면 버튼 줄에 오른쪽 모음 표시가 붙는다", () => {
+    drawFoot("end");
+    expect(foot().getAttribute("data-align")).toBe("end");
+  });
+
+  it("(실패경로) 주지 않으면 지금처럼 가른다 — 여러 단계 창의 「이전」 자리를 바꾸지 않는다", () => {
+    drawFoot();
+    expect(foot().hasAttribute("data-align")).toBe(false);
+  });
+});

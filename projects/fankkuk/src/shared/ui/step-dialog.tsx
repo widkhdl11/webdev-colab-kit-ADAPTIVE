@@ -61,6 +61,7 @@ export function StepDialog({
   bodyLabel,
   fixed,
   footer,
+  footerAlign = "split",
   tall = false,
   busy = false,
   onRequestClose,
@@ -80,6 +81,8 @@ export function StepDialog({
   /** 본문과 버튼 사이 고정 칸(결과 줄·사실 두 줄) */
   fixed?: ReactNode;
   footer: ReactNode;
+  /** 버튼 줄 정렬(design-prompt 2-21) — split: 첫 버튼(이전)을 왼쪽 끝으로 가른다(여러 단계 창, 3) · end: 모두 오른쪽에 모은다(한 단계 창, 5) */
+  footerAlign?: "split" | "end";
   /** 목록이 길어질 수 있는 창 — 높이를 화면 − 위아래 24(최대 780)로 고정해 본문만 스크롤 */
   tall?: boolean;
   /** 보내는 중 — 이 동안 닫기 요청을 받지 않는다 */
@@ -187,7 +190,9 @@ export function StepDialog({
         {children}
       </div>
       {fixed ? <div className={m.fixed}>{fixed}</div> : null}
-      <div className={m.foot}>{footer}</div>
+      <div className={m.foot} data-align={footerAlign === "end" ? "end" : undefined}>
+        {footer}
+      </div>
     </dialog>
   );
 }

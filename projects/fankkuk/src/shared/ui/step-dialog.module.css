@@ -37,6 +37,7 @@
 .foot { flex: none; display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-8); }
 .fixed + .foot { margin-top: var(--space-4); }
 .foot > :first-child:not(:only-child) { margin-right: auto; }
+.foot[data-align="end"] > :first-child:not(:only-child) { margin-right: 0; } /* 한 단계 창 — 취소를 저장 바로 왼쪽에(2-21 의 5) */
 
 /* 작은 확인 창 — 폭 400 */
 .small { width: 400px; max-width: calc(100% - var(--space-8)); margin: auto; padding: var(--panel-pad); border: 0; border-radius: var(--r-panel); background: var(--white); color: var(--ink); box-shadow: var(--float); }
