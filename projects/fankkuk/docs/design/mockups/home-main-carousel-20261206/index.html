@@ -27,7 +27,7 @@
 <a class="skip-link" href="#main">본문 바로가기</a>
 <header class="site-header"><div class="pub-inner header-inner"><a aria-label="팬꾹 처음 화면" class="logo" href="/"><img alt="" aria-hidden="true" height="32" src="/public/images/logo-mark.png" style="border-radius:var(--r-logo);display:block;flex:none" width="32"/>팬꾹</a><nav aria-label="주요 메뉴" class="nav"><ul><li><a href="/creators">크리에이터 찾기</a></li><li><a href="/gifts/new">선물 보내기</a></li><li><a href="/notices">공지사항</a></li><li><a href="/about">팬꾹 소개</a></li><li><a href="/support">고객센터</a></li></ul></nav><div class="header-actions"><div class="auth" data-when="guest"><a class="login-btn" href="/login">로그인</a><span aria-hidden="true" class="sep"></span><a class="strong" href="/signup">회원가입</a></div><div class="auth" data-when="member" hidden=""><a class="login-btn" href="/home">내 홈</a></div><button aria-controls="_R_9inebn5ralb_" aria-expanded="false" aria-label="메뉴 열기" class="menu-toggle" type="button"><svg aria-hidden="true" class="ico" data-icon="line" viewbox="0 0 24 24"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path></svg></button></div></div><div class="mobile-menu" hidden="" id="_R_9inebn5ralb_"><a href="/creators">크리에이터 찾기</a><a href="/gifts/new">선물 보내기</a><a href="/notices">공지사항</a><a href="/about">팬꾹 소개</a><a href="/support">고객센터</a><div class="btn-row" data-when="guest"><a class="btn" href="/login">로그인</a><a class="btn btn--line" href="/signup">회원가입</a></div><div class="btn-row" data-when="member" hidden=""><a class="btn" href="/home">내 홈</a></div></div></header>
 <main id="main" class="front-module__2Gzdsa__landing landing-module__EpOJMq__page">
-  <section aria-labelledby="hero-title" class="front-module__2Gzdsa__heroBand landing-module__EpOJMq__hero" data-hero=""><div class="front-module__2Gzdsa__col landing-module__EpOJMq__heroIn"><div class="landing-module__EpOJMq__heroCopy"><p class="landing-module__EpOJMq__eyebrow">크리에이터에게 선물을 보낼 때</p><h1 class="t-hero" id="hero-title">선물을 보낼<br/> 크리에이터 찾기</h1><p class="landing-module__EpOJMq__value"><span><strong>주소를 몰라도</strong> 선물을 보낼 수 있어요.</span><span><strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.</span></p><form action="/creators" class="landing-module__EpOJMq__search" role="search"><label class="sr-only" for="hero-q">크리에이터 검색</label><input autocomplete="off" id="hero-q" name="q" placeholder="크리에이터 이름" type="search"/><button aria-label="검색" class="landing-module__EpOJMq__searchGo" type="submit"><svg aria-hidden="true" data-icon="line" focusable="false" height="20" viewbox="0 0 24 24" width="20"><circle cx="10.5" cy="10.5" fill="none" r="6.5" stroke="currentColor" stroke-width="2.4"></circle><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"></path></svg><span class="landing-module__EpOJMq__searchLabel">검색</span></button></form></div><img alt="" aria-hidden="true" class="landing-module__EpOJMq__heroArt" data-when="guest" fetchpriority="high" height="240" src="/public/images/home/creator-cat.webp" width="240"/>
+  <section aria-labelledby="hero-title" class="front-module__2Gzdsa__heroBand landing-module__EpOJMq__hero" data-hero=""><div class="front-module__2Gzdsa__col landing-module__EpOJMq__heroIn"><div class="landing-module__EpOJMq__heroCopy"><p class="landing-module__EpOJMq__eyebrow">크리에이터에게 선물을 보낼 때</p><h1 class="t-hero" id="hero-title">선물을 보낼<br/> 크리에이터 찾기</h1><p class="landing-module__EpOJMq__value"><span><strong>주소를 몰라도</strong> 선물을 보낼 수 있어요.</span><span><strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.</span></p></div><img alt="" aria-hidden="true" class="landing-module__EpOJMq__heroArt" data-when="guest" fetchpriority="high" height="240" src="/public/images/home/creator-cat.webp" width="240"/>
 <section aria-labelledby="me-title" class="mk-me" data-when="member" hidden="">
 <h2 class="mk-me__hi" id="me-title">별빛님, 반가워요</h2>
 <div class="mk-me__todo" data-todo="">
@@ -35,12 +35,17 @@
 <p class="mk-me__todoline">결제 대기 · 하늘별님께 보낼 선물</p>
 <a class="btn btn--sm" href="/gifts/FC-7K3M9#todo">결제하기</a>
 </div>
-<ul aria-label="내 선물 현황" class="mk-me__stats">
+<ul aria-label="내 선물 현황" class="mk-me__stats" data-when="fan" hidden="">
 <li><a href="/gifts"><b>2</b><span>진행 중</span></a></li>
 <li><a href="/me/revgifts"><b>1</b><span>받은 선물</span></a></li>
 <li><a href="/gifts"><b>5</b><span>보낸 선물</span></a></li>
 </ul>
-</section></div></section>
+<ul aria-label="내 선물 현황" class="mk-me__stats" data-when="creator" hidden="">
+<li><a href="/creator/progress"><b>3</b><span>진행 중</span></a></li>
+<li><a href="/creator/boxes"><b>12</b><span>받은 선물</span></a></li>
+<li><a href="/gifts"><b>4</b><span>보낸 선물</span></a></li>
+</ul>
+</section><form action="/creators" class="landing-module__EpOJMq__search mk-hero-search" role="search"><label class="sr-only" for="hero-q">크리에이터 검색</label><input autocomplete="off" id="hero-q" name="q" placeholder="크리에이터 이름" type="search"/><button aria-label="검색" class="landing-module__EpOJMq__searchGo" type="submit"><svg aria-hidden="true" data-icon="line" focusable="false" height="20" viewbox="0 0 24 24" width="20"><circle cx="10.5" cy="10.5" fill="none" r="6.5" stroke="currentColor" stroke-width="2.4"></circle><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-linecap="round" stroke-width="2.4"></path></svg><span class="landing-module__EpOJMq__searchLabel">검색</span></button></form></div></section>
   <div class="front-module__2Gzdsa__col"><ul aria-label="바로가기" class="landing-module__EpOJMq__tiles"><li><a class="card landing-module__EpOJMq__tile" href="/gifts/new"><span aria-hidden="true" class="landing-module__EpOJMq__ico"><img alt="" height="28" loading="lazy" src="/public/images/home/icon-gift.webp" width="28"/></span><span class="landing-module__EpOJMq__tileLabel">선물 보내기</span><span class="landing-module__EpOJMq__tileNote">상자별 팬꾹 주소 안내</span></a></li><li><a class="card landing-module__EpOJMq__tile" href="/creators"><span aria-hidden="true" class="landing-module__EpOJMq__ico"><img alt="" height="28" loading="lazy" src="/public/images/home/icon-find.webp" width="28"/></span><span class="landing-module__EpOJMq__tileLabel">크리에이터 찾기</span><span class="landing-module__EpOJMq__tileNote">확인된 채널 먼저</span></a></li><li><a class="card landing-module__EpOJMq__tile" href="#price"><span aria-hidden="true" class="landing-module__EpOJMq__ico"><img alt="" height="28" loading="lazy" src="/public/images/home/icon-fee.webp" width="28"/></span><span class="landing-module__EpOJMq__tileLabel">요금 안내</span><span class="landing-module__EpOJMq__tileNote">검수 포함 5,900원부터</span></a></li><li><a class="card landing-module__EpOJMq__tile" href="/faq"><span aria-hidden="true" class="landing-module__EpOJMq__ico"><img alt="" height="28" loading="lazy" src="/public/images/home/icon-help.webp" width="28"/></span><span class="landing-module__EpOJMq__tileLabel">자주 묻는 질문</span><span class="landing-module__EpOJMq__tileNote">이용 방법·요금·배송</span></a></li></ul></div>
 
   <section class="mk-banner" aria-roledescription="캐러셀" aria-label="팬꾹 안내 배너">
@@ -104,6 +109,10 @@
             <p class="mk-side__title" id="side-title">주소를 알리지 않고 팬의 선물을 받아 보세요</p>
           </div>
           <a class="btn" href="/signup/creator" data-when="not-creator">내 팬꾹 만들기</a>
+          <div class="mk-side__fan" data-when="not-creator">
+            <p class="mk-side__eyebrow">선물을 보내려면</p>
+            <a class="btn btn--line" href="/creators">선물 보낼 크리에이터 찾기</a>
+          </div>
           <div data-when="creator" hidden>
             <p class="mk-side__eyebrow">내 팬꾹 알리기</p>
             <p class="mk-side__link">fankkuk.com/haneulbyeol</p>

@@ -246,3 +246,9 @@
   .mk-float { transition: none; }
   .mk-row, .mk-early__row { scroll-behavior: auto; }
 }
+
+/* ── 2026-12-06 사용자 「검색바를 밖으로 뺀다」: 검색 칸은 글·그림 아래 한 줄, 기둥 폭 전체 ── */
+.landing-module__EpOJMq__search.mk-hero-search { grid-column: 1 / -1; max-width: none; margin-top: 0; }
+/* 요금 옆 카드의 팬 쪽 끝 행동(열린 질문 6 — 추천대로) */
+.mk-side__fan { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--tint-line); }
+.mk-side__fan .btn { align-self: stretch; }
