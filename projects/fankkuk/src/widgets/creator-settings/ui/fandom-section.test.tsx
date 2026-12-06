@@ -300,6 +300,37 @@ describe("사진 칸 — 자르기 창 · 지우기 버튼 모양", () => {
   });
 });
 
+// 배경 사진 칸 — 저장한 PC용·모바일용을 둘 다 보인다(2026-12-06 카드 fankkuk-20261206-12-d2 「두 장 다 보이게」, creator-link INV-E9).
+// 모바일용만 보이면 모바일 틀만 맞추고 저장했을 때 PC용이 어떻게 잘렸는지 공개 페이지를 PC 로 열어야 안다(ux-reviewer 중간).
+describe("INV-E9: 배경 사진 칸 — 저장한 PC용·모바일용 두 장", () => {
+  const view = () => host.querySelector("#pe-bg")!.closest("section")!.querySelector("[data-bg-view]")!;
+  const shown = () => [...view().querySelectorAll("figure")].map((f) => ({ name: f.querySelector("figcaption")?.textContent, src: f.querySelector("img")?.getAttribute("src") ?? "" }));
+
+  it("INV-E9: 짝이 있는 배경(bgm-)이면 「PC」「모바일」 이름표를 단 두 장 — PC 는 PC 파일, 모바일은 -m 짝 파일", async () => {
+    await render({ bgPath: `${ID}/bgm-3.webp` });
+    const [pc, mobile] = shown();
+    expect(shown()).toHaveLength(2);
+    expect(pc!.name).toBe("PC");
+    expect(pc!.src.endsWith(`/${ID}/bgm-3.webp`)).toBe(true);
+    expect(mobile!.name).toBe("모바일");
+    expect(mobile!.src.endsWith(`/${ID}/bgm-3-m.webp`)).toBe(true);
+    // 사진은 alt="" 라 이름표만 읽히면 낭독기에 「PC」「모바일」 낱말만 들린다 — 팬마크 칸처럼 통째로 가린다(사진이 있다는 것은 「사진 삭제」 버튼이 알린다)
+    expect(view().getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("INV-E9 (실패경로): 예전 한 장(bg-)이면 두 장 모두 그 파일 — 없는 모바일 짝 주소를 지어내지 않는다", async () => {
+    await render({ bgPath: `${ID}/bg-5.webp` });
+    expect(shown().map((x) => x.name)).toEqual(["PC", "모바일"]);
+    for (const x of shown()) expect(x.src.endsWith(`/${ID}/bg-5.webp`)).toBe(true);
+  });
+
+  it("배경 사진이 없으면 빈 칸 하나 — 사진도 이름표도 없다", async () => {
+    await render({ bgPath: null });
+    expect(view().querySelector("img")).toBeNull();
+    expect(view().querySelector("figcaption")).toBeNull();
+  });
+});
+
 describe("INV-E13: 테마 색 — 견본이 늘 보인다(2026-12-06 v4), 저장은 바뀐 칸만", () => {
   it("INV-E13 S12: 「선택 안 함」 + 견본 8색(정본 순서) + 「직접 고르기」 한 무리 라디오 — 고르개는 접혀 있고 팬컬러 칸은 없다", async () => {
     await render();

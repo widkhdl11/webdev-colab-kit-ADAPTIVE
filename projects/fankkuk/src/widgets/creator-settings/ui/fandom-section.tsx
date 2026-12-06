@@ -11,6 +11,7 @@ import { FandomBadge } from "@/entities/creator/ui/fandom-badge";
 import { CreatorTag } from "@/entities/creator/ui/creator-tag";
 import { deleteCreatorImage, sendCreatorImage } from "@/features/creator-photo/api/send-creator-image";
 import { ImageField, type ImageCrop } from "@/features/creator-photo/ui/image-field";
+import type { NamedCropFrame } from "@/shared/ui/photo-crop-dialog";
 import { sendCreatorProfile, type SendSettingsOutcome } from "@/features/creator-settings-save/api/send-creator-settings";
 import { clipChars, FAN_NAME_MAX, oneLine } from "@/features/creator-settings-save/model/creator-settings-input";
 import { sendCreatorTags } from "@/features/creator-tags-edit/api/send-creator-tags";
@@ -60,12 +61,14 @@ const THEME_NAMES: Readonly<Record<(typeof THEME_COLORS)[number], string>> = {
 const LOGIN = `/login?next=${encodeURIComponent(creatorProfileTabHref("look"))}`;
 
 /** 배경 사진 자르기 — 한 사진에서 PC 구역(2.8:1, 상세 페이지 1024 이상)과 모바일 구역(2:1, 1024 미만·크리에이터 카드)을 따로 고른다(creator-link INV-E9, 2026-12-06 사용자 지시) */
+// 두 틀 — 자르기 창 칩과 저장 뒤 배경 칸 두 장의 이름표가 같은 이름을 쓴다(공통 문구는 한 상수에서, CLAUDE.md 화면 문구 14)
+const BACKGROUND_FRAMES = {
+  pc: { key: "pc", label: "PC", aspect: 2.8 },
+  mobile: { key: "mobile", label: "모바일", aspect: 2 },
+} as const satisfies Record<string, NamedCropFrame>;
 const BACKGROUND_CROP: ImageCrop = {
   title: "배경 사진 자르기",
-  frames: [
-    { key: "pc", label: "PC", aspect: 2.8 },
-    { key: "mobile", label: "모바일", aspect: 2 },
-  ],
+  frames: [BACKGROUND_FRAMES.pc, BACKGROUND_FRAMES.mobile],
 };
 
 /** 입력 중 값 — 입력 판과 카드 미리보기가 같이 본다 */
@@ -420,7 +423,31 @@ export function LookForm(p: LookFormProps) {
           labelledBy="lk-bg-t"
           layout="side"
           helpStyle="line"
-          view={<span className={s.bgThumb}>{bgUrl ? <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} /> : null}</span>}
+          // 저장한 PC용·모바일용을 둘 다 보인다 — 모바일용만 보이면 PC용이 어떻게 잘렸는지 공개 페이지를 PC 로 열어야 안다(2026-12-06 카드 d2 「두 장 다 보이게」).
+          // 예전 한 장(bg-)은 짝이 없어 두 곳 모두 그 사진이다(creatorBackgroundMobileUrl 이 같은 주소를 돌려준다)
+          view={
+            // alt="" 사진에 이름표만 읽히면 낭독기에 「PC」「모바일」 낱말만 들린다 — 팬마크 칸처럼 통째로 가린다(사진이 있다는 것은 「사진 삭제」 버튼이 알린다)
+            bgUrl ? (
+              <div className={s.bgView} data-bg-view="" aria-hidden="true">
+                <div className={s.bgPair}>
+                  <figure className={s.bgFig}>
+                    <span className={`${s.bgThumb} ${s.bgPc}`}>
+                      <img src={bgUrl} alt="" width={1400} height={500} />
+                    </span>
+                    <figcaption>{BACKGROUND_FRAMES.pc.label}</figcaption>
+                  </figure>
+                  <figure className={`${s.bgFig} ${s.bgFigMobile}`}>
+                    <span className={s.bgThumb}>
+                      <img src={creatorBackgroundMobileUrl(bgUrl) ?? bgUrl} alt="" width={1200} height={600} />
+                    </span>
+                    <figcaption>{BACKGROUND_FRAMES.mobile.label}</figcaption>
+                  </figure>
+                </div>
+              </div>
+            ) : (
+              <div className={s.bgThumb} data-bg-view="" />
+            )
+          }
           hasImage={bgPath !== null}
           pickLabel="사진 변경"
           removeLabel="사진 삭제"

@@ -92,6 +92,22 @@
 /* 배경 사진 2:1(220 칸). 사진이 없으면 옅은 하늘 면, 테두리 1px --tint-line(41절) */
 .bgThumb { display: block; aspect-ratio: 2 / 1; border-radius: var(--r-icon); overflow: hidden; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--tint-line); }
 .bgThumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 저장한 PC용(2.8:1)·모바일용(2:1) 두 장 — 이름표는 자르기 창 칩과 같은 「PC」「모바일」(2026-12-06 카드 fankkuk-20261206-12-d2).
+   비율 2.8·2 는 fandom-section.tsx BACKGROUND_FRAMES 의 aspect 와 같다(fr 은 calc 에 못 넣어 여기 숫자로 둔다).
+   배치는 화면 폭이 아니라 사진 칸 폭으로 나눈다(컨테이너 쿼리, ui-layers 방어적 CSS) — 칸 폭은 image-field 의 .side 가 정하므로
+   그쪽 경계가 바뀌어도 어긋나지 않는다. 좁은 칸(PC 화면 왼쪽 220)은 위아래로 쌓고 높이를 맞춘다(모바일 폭 = 칸 폭 × 2/2.8),
+   넓은 칸(휴대폰 한 열)은 한 줄에 나란히 — 칸 폭을 비율대로 나눠 높이가 같다.
+   간격: 사진 ↔ 이름표 12(design-prompt 2-1 그림과 캡션), 두 장 사이 24(2-2 안쪽은 묶음 사이의 절반 이하) */
+.bgView { container: bgview / inline-size; }
+.bgPair { display: grid; gap: var(--space-6); }
+.bgFig { display: grid; gap: var(--space-3); margin: 0; min-width: 0; }
+.bgFig figcaption { color: var(--sub); font-size: var(--fs-small); }
+.bgPc { aspect-ratio: 2.8 / 1; }
+.bgFigMobile { width: calc(100% * 2 / 2.8); }
+@container bgview (min-width: 280px) {
+  .bgPair { grid-template-columns: minmax(0, 2.8fr) minmax(0, 2fr); align-items: start; }
+  .bgFigMobile { width: auto; }
+}
 /* 찾기 노출 — 줄 전체가 누르는 칸(라벨이 스위치를 감싼다, 높이 64). 누르는 동안 바탕 --gray-100(design-prompt 12-5) */
 .swRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out); }
 .swRow:not(:has(input:disabled)):active { background: var(--gray-100); }
