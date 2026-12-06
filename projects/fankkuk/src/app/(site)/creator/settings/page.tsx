@@ -44,7 +44,7 @@ export default async function Page() {
     <>
       <SiteHeader {...header} />
       {/* 입력·설정형 720 틀, 사이드바를 뺀 영역 가운데(design-rules 00절 「본문 틀」). 2026-12-05 까지는 1200 틀 안 왼쪽 720 이라 승인 서명 화면(720 가운데)으로 넘어가면 본문이 옆으로 옮겨졌다 */}
-      <MyShell width="form">
+      <MyShell width="form" backdrop="form">
         <CreatorSettingsPage
           address={address}
           sealingKeyPem={readSealingPublicKeyPem(process.env)}
