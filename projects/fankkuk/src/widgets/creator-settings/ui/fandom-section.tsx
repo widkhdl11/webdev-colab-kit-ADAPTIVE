@@ -417,7 +417,7 @@ export function LookForm(p: LookFormProps) {
         <h2 className={panel.cardTitle} id="lk-bg-t">
           배경
         </h2>
-        {/* 배경 사진 — 고르는 즉시 저장, 왼쪽 사진 · 오른쪽 버튼과 안내 한 줄(58절) */}
+        {/* 배경 사진 — 고르는 즉시 저장, PC용·모바일용 두 장(같은 크기 카드) 아래에 버튼과 안내 한 줄(2026-12-06 시안 bg-pair-20261206 다안) */}
         <ImageField
           id="pe-bg"
           labelledBy="lk-bg-t"
@@ -445,7 +445,7 @@ export function LookForm(p: LookFormProps) {
                 </div>
               </div>
             ) : (
-              <div className={s.bgThumb} data-bg-view="" />
+              <div className={`${s.bgThumb} ${s.bgEmpty}`} data-bg-view="" />
             )
           }
           hasImage={bgPath !== null}

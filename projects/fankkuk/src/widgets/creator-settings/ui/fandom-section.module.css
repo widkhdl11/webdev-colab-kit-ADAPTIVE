@@ -92,21 +92,24 @@
 /* 배경 사진 2:1(220 칸). 사진이 없으면 옅은 하늘 면, 테두리 1px --tint-line(41절) */
 .bgThumb { display: block; aspect-ratio: 2 / 1; border-radius: var(--r-icon); overflow: hidden; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--tint-line); }
 .bgThumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* 저장한 PC용(2.8:1)·모바일용(2:1) 두 장 — 이름표는 자르기 창 칩과 같은 「PC」「모바일」(2026-12-06 카드 fankkuk-20261206-12-d2).
-   비율 2.8·2 는 fandom-section.tsx BACKGROUND_FRAMES 의 aspect 와 같다(fr 은 calc 에 못 넣어 여기 숫자로 둔다).
-   배치는 화면 폭이 아니라 사진 칸 폭으로 나눈다(컨테이너 쿼리, ui-layers 방어적 CSS) — 칸 폭은 image-field 의 .side 가 정하므로
-   그쪽 경계가 바뀌어도 어긋나지 않는다. 좁은 칸(PC 화면 왼쪽 220)은 위아래로 쌓고 높이를 맞춘다(모바일 폭 = 칸 폭 × 2/2.8),
-   넓은 칸(휴대폰 한 열)은 한 줄에 나란히 — 칸 폭을 비율대로 나눠 높이가 같다.
-   간격: 사진 ↔ 이름표 12(design-prompt 2-1 그림과 캡션), 두 장 사이 24(2-2 안쪽은 묶음 사이의 절반 이하) */
+/* 저장한 PC용(2.8:1)·모바일용(2:1) 두 장 — 이름표는 자르기 창 칩과 같은 「PC」「모바일」(카드 fankkuk-20261206-12-d2). 비율 2.8 은 BACKGROUND_FRAMES.pc.aspect 와 같다.
+   배치는 화면 폭이 아니라 사진 칸 폭으로 나눈다(컨테이너 쿼리, ui-layers 방어적 CSS). 간격: 사진 ↔ 이름표 12(design-prompt 2-1), 두 카드 사이 16 */
+/* 2026-12-06 사용자 「같은 크기의 카드」·「카드 안에 중앙정렬」·「모바일은 두 줄이어도 된다」(시안 bg-pair-20261206 다안):
+   두 장을 같은 크기 카드(옅은 면 + 1px 선)에 넣고 사진·이름표를 카드 가운데에. 두 사진 높이는 같다 — PC 사진이 카드 안쪽 폭을 채우는
+   높이(안쪽 폭 ÷ 2.8)를 모바일 사진도 쓴다(cqi = 카드 안쪽 폭). 사진 칸이 넓으면(480 이상 — PC·태블릿 화면) 한 줄, 좁으면(휴대폰) 두 줄 */
+/* 두 장이 있을 때만 사진 칸(image-field .side 의 「왼쪽 사진 · 오른쪽 버튼」)을 한 열로 — 버튼·안내는 두 장 아래 한 번. 사진이 없으면 v4 시안대로 빈 칸 왼쪽 · 버튼 오른쪽 */
+.form [role="group"]:has(> .bgView) { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .bgView { container: bgview / inline-size; }
-.bgPair { display: grid; gap: var(--space-6); }
-.bgFig { display: grid; gap: var(--space-3); margin: 0; min-width: 0; }
-.bgFig figcaption { color: var(--sub); font-size: var(--fs-small); }
+.bgPair { display: grid; gap: var(--space-4); }
+.bgFig { container: bgfig / inline-size; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3); border-radius: var(--r-btn); background: var(--gray-50); box-shadow: inset 0 0 0 1px var(--gray-200); }
+.bgFig figcaption { color: var(--sub); font-size: var(--fs-small); text-align: center; }
+.bgFig > .bgThumb { height: calc(100cqi / 2.8); max-width: 100%; }
 .bgPc { aspect-ratio: 2.8 / 1; }
-.bgFigMobile { width: calc(100% * 2 / 2.8); }
-@container bgview (min-width: 280px) {
-  .bgPair { grid-template-columns: minmax(0, 2.8fr) minmax(0, 2fr); align-items: start; }
-  .bgFigMobile { width: auto; }
+/* 사진이 없을 때의 빈 칸은 예전 크기(220 · 2:1) 그대로 */
+.bgEmpty { width: 220px; max-width: 100%; }
+@container bgview (min-width: 480px) {
+  .bgPair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bgFig { padding: 20px; }
 }
 /* 찾기 노출 — 줄 전체가 누르는 칸(라벨이 스위치를 감싼다, 높이 64). 누르는 동안 바탕 --gray-100(design-prompt 12-5) */
 .swRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out); }
