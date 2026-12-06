@@ -5,7 +5,7 @@
 - **오늘의 목표**: (12-06) 선물함 만들기 창을 단계 셋에서 한 화면으로(box-create-one-screen) · 계정 설정 재배치(다른 세션)
 - **완료**: 4712ee3f 선물함 만들기 한 화면 — ux·code·ui 리뷰 반영, 시험 4322 통과, 전·후 원문 [기록](box-create-one-screen-20261206/기록.md) · 계정 설정 묶음 리뷰 끝(review.md 62절) · **push f3a407ac..b24d6aee (사용자 「푸쉬」) — 운영 빌드 -xqne 시작 확인, 결과는 못 봄**
 - **멈춘 지점**: review 사인오프 안 적음 — basis 가 작업 트리 src 전체라 다른 세션의 미커밋 크리에이터 상세(box-tiles.tsx · creator-profile-page.tsx · 시험 둘)까지 통과로 찍힌다. 4712ee3f 는 서버 라우트 box-manage.ts 의 설명 검사를 같은 함수로 옮겼다(동작 같음) — security-reviewer 는 안 돌림. review·deploy dirty
-- **다음 할 일**: Vercel -xqne 운영 배포 결과를 확인하고, 다른 세션의 크리에이터 상세 변경이 커밋되면 security-reviewer(box-manage.ts 이동 포함) 뒤 62절과 선물함 만들기를 함께 review 사인오프
+- **다음 할 일**: Vercel -xqne 운영 배포 결과를 확인하고, 다른 세션의 크리에이터 상세 변경이 커밋되면 security-reviewer(box-manage.ts 이동 포함) 뒤 62절·선물함 만들기·42ce6a54(계정 설정 채널 신청 마감 칸 — ux·code 대상)를 함께 review 사인오프
 - **대기 중인 결정**: 출고 마감 시각(사용자가 기사님께 듣고 알려 줌, 요일은 월~금) · 크리에이터 계정 설정 화면 확인(비교 페이지 account-settings-20261206 — 확인 뒤 팬 /me 재배치를 별도 커밋으로) · 선물함 만들기 창 확인(http://localhost:3000/creator/revgift-boxes/new)
 
 ## 로그
