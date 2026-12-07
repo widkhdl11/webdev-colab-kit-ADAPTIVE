@@ -197,7 +197,6 @@
   const KEY = "fankkuk:float-banner-closed";
   const WIDE = window.matchMedia("(min-width: 1381px)");
   let floatEl = null, timer = null, idx = 0, paused = reduced, hover = false;
-  const anchor = () => (early && !early.hidden ? early : creators && !creators.hidden ? creators : null);
 
   function mountFloat() {
     if (floatEl || FLOAT.length === 0 || sessionStorage.getItem(KEY) || !WIDE.matches) return;
@@ -247,15 +246,31 @@
     timer = null;
     if (!paused && !hover && FLOAT.length > 1) timer = setInterval(() => go(idx + 1), 3500);
   }
+  // 2026-12-07 댓글: 처음부터 보이고, 배너 위 끝이 화면 위에서 30% 자리로 스크롤을 따라 부드럽게 온다
+  let curY = null, raf = 0;
+  function target() {
+    const foot = document.querySelector("footer, .site-footer");
+    const h = floatEl ? floatEl.offsetHeight : 0;
+    const want = scrollY + innerHeight * 0.3;
+    const limit = foot ? foot.getBoundingClientRect().top + scrollY - h - 24 : want; // 하단 위에서 멈춘다
+    return Math.min(want, limit);
+  }
+  function step() {
+    raf = 0;
+    if (!floatEl) return;
+    const t = target();
+    curY = curY === null || reduced ? t : curY + (t - curY) * 0.14;
+    if (Math.abs(t - curY) < 0.5) curY = t;
+    floatEl.style.top = `${Math.round(curY)}px`;
+    if (curY !== t) raf = requestAnimationFrame(step);
+  }
   function reveal() {
     if (!floatEl) return;
-    const a = anchor();
-    const past = a ? a.getBoundingClientRect().bottom < 0 : true;
-    floatEl.dataset.shown = String(past);
-    // 숨어 있는 동안에는 키보드로 닿지 않게
-    floatEl.inert = !past;
+    floatEl.dataset.shown = "true";
+    if (!raf) raf = requestAnimationFrame(step);
   }
   window.addEventListener("scroll", reveal, { passive: true });
+  window.addEventListener("resize", reveal);
   WIDE.addEventListener("change", () => (WIDE.matches ? mountFloat() : unmountFloat()));
   mountFloat();
 })();

@@ -14,18 +14,16 @@
   --mk-area: min(calc(var(--mk-col) + 320px), 1360px, 100vw);
   --mk-peek: calc((var(--mk-area) - var(--mk-slide)) / 2);
   --mk-slide: var(--mk-col);
-  /* 크리에이터 카드 폭 — 지금 화면의 카드 줄과 같은 셈(1024 이상 셋, 768~1023 둘, 767 이하 68%) */
-  --mk-card: calc((var(--mk-col) - 2 * var(--space-6)) / 3);
+  /* 크리에이터 카드 폭 — PC 카드 줄 셋의 폭(277)에서 더 커지지 않는다(2026-12-07 댓글 「화면 크기를 줄였을 때 카드가 너무 큼」).
+     전에는 768~1023 에서 둘로 나눠 360~470, 767 이하에서 기둥의 68%(390 폭 243)까지 커졌다. 좁아지면 장수가 줄고 다음 카드가 엿보인다 */
+  --mk-card: calc((var(--col-list) - 2 * var(--space-6)) / 3);
   --mk-gap: var(--space-6);
-}
-@media (max-width: 1023px) {
-  :root { --mk-card: calc((var(--mk-col) - var(--space-6)) / 2); }
 }
 @media (max-width: 927px) {
   :root { --mk-slide: 82vw; --mk-area: 100vw; }
 }
 @media (max-width: 767px) {
-  :root { --mk-card: calc(var(--mk-col) * 0.68); --mk-gap: var(--space-4); }
+  :root { --mk-gap: var(--space-4); } /* 카드 폭은 파일 끝 2026-12-07 블록 */
 }
 
 /* ── 시안 전용 상태 줄(실제 화면에는 없다) ───────────────── */
@@ -176,11 +174,9 @@
 .mk-slot-empty__txt { margin: 0; color: var(--gray-600); }
 .mk-slot-empty .btn { margin-top: var(--space-2); align-self: flex-start; }
 @media (max-width: 767px) {
-  .mk-early { padding: var(--space-8) var(--space-4) var(--space-6); border-radius: var(--r-panel-sm); }
+  .mk-early { padding-block: var(--space-8) var(--space-6); }
   .mk-early__head { grid-template-columns: minmax(0, 1fr); }
   .mk-early__count { text-align: left; }
-  .mk-early__rowwrap { margin-inline: calc(-1 * var(--space-4)); }
-  .mk-early__row { padding-inline: var(--space-4); scroll-padding-inline: var(--space-4); }
 }
 
 /* ── ⑦ C. 요금 + 옆 카드 ─────────────────────────── */
@@ -332,3 +328,58 @@
 :root[data-arrow="2"] .mk-bigarrow { background: color-mix(in srgb, var(--white) 88%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
 @media (hover: hover) { :root[data-arrow="2"] .mk-bigarrow:hover { background: var(--gray-900); color: var(--white); box-shadow: var(--float); } }
 @media (prefers-reduced-motion: reduce) { .mk-bigarrow svg { transition: none; } .mk-bigarrow:hover svg { transform: none !important; } }
+
+
+/* ══ 2026-12-07 댓글 세 개를 한 번에 — 크리에이터 줄 두 개(신규·초기)의 보이는 방식 ══
+   ① 「옆 카드는 아주 조금 보여서 카드가 있다는 걸 알 수 있게만」: 카드는 본문 기둥 안에 딱 맞게 들어가고(PC 셋),
+      양옆에는 다음·이전 카드가 16px 만 보인다. 넘길 것이 없는 쪽은 보이지 않는다. 오른쪽 끝 흐림은 없앤다.
+   ② 「화면 크기를 줄였을 때 카드가 너무 큼」: 카드 폭은 PC 크기(277)를 기준으로, 좁아지면 줄어든다(전에는 768~1023 에서 360~470).
+      959 이하에서는 화면 폭에 맞춰 줄어들고 장수가 바뀐다(아래 --mk-n). 첫 카드는 화면 여백 선에서 시작하고 오른쪽에 다음 카드가 16px 보인다.
+   ③ 「(초기 크리에이터) 폭이 너무 좁음」: 판이 카드 줄을 감싸는 폭(1440 에서 1072)으로 넓어진다. 제목은 본문 기둥 선에 맞춘다(2-9).
+      옆 배너(1276~)와 겹치지 않는 폭이다. */
+:root {
+  --mk-peekcard: 16px;
+  --mk-rowpad: calc(var(--mk-gap) + var(--mk-peekcard));
+  --mk-n: 3;
+  --row-w: calc(var(--mk-col) + 2 * var(--mk-rowpad));
+  --row-pl: var(--mk-rowpad);
+  --mk-card: calc((var(--mk-col) - (var(--mk-n) - 1) * var(--mk-gap)) / var(--mk-n));
+  --early-w: min(calc(var(--row-w) + 2 * 56px), 100vw);
+}
+@media (max-width: 959.98px) {
+  :root { --row-w: 100vw; --row-pl: var(--gutter); --mk-card: calc((100vw - var(--gutter) - var(--mk-rowpad) - (var(--mk-n) - 1) * var(--mk-gap)) / var(--mk-n)); }
+}
+/* 카드 안은 사진(64) 옆에 이름이 붙는 구조라 카드가 200 보다 좁으면 이름이 잘린다(390 폭 두 장 = 163, 「하.」 실측).
+   그래서 카드가 200 이상 되는 장수로 바꾼다: 680 이상 셋, 464~679 둘, 463 이하 한 장(옆 카드 16 은 그대로) */
+@media (max-width: 679.98px) { :root { --mk-n: 2; } }
+@media (max-width: 463.98px) { :root { --mk-n: 1; } }
+
+.mk-rowwrap { width: var(--row-w); margin-inline: auto; }
+.mk-row, .mk-early__row {
+  margin: 0; mask-image: none;
+  padding: var(--space-2) var(--mk-rowpad) var(--space-2) var(--row-pl);
+  scroll-padding-inline: var(--mk-rowpad);
+}
+.mk-row > li, .mk-early__row > li { flex: 0 0 var(--mk-card); }
+/* 화살표: 넘길 수 있는 쪽에만, 줄 바깥 여백에(2-9). 여백이 모자라면 줄 안 끝 */
+.mk-rowwrap > .mk-chev--prev, .mk-early__rowwrap > .mk-chev--prev { left: calc(-36px - var(--space-2)); }
+.mk-rowwrap > .mk-chev--next, .mk-early__rowwrap > .mk-chev--next { right: calc(-36px - var(--space-2)); }
+@media (max-width: 1071.98px) {
+  .mk-rowwrap > .mk-chev--prev, .mk-early__rowwrap > .mk-chev--prev { left: var(--space-1); }
+  .mk-rowwrap > .mk-chev--next, .mk-early__rowwrap > .mk-chev--next { right: var(--space-1); }
+}
+@media (max-width: 767px) { .mk-row { margin-left: 0; } }
+
+.mk-early { width: var(--early-w); margin-inline: calc((var(--mk-col) - var(--early-w)) / 2); padding-inline: calc((var(--early-w) - var(--mk-col)) / 2); }
+.mk-early__rowwrap { width: var(--row-w); margin-inline: calc((var(--mk-col) - var(--row-w)) / 2); }
+@media (max-width: 1071.98px) { .mk-early { border-radius: 0; box-shadow: none; } }
+@media (max-width: 767px) { .mk-early { padding-block: var(--space-8) var(--space-6); } }
+
+/* ══ 2026-12-07 댓글 「(옆 배너) 조금 더 길게 하고 오른쪽에 계속 뜨게. 스크롤 따라 움직이게. 위치는 위에서 30% 기준」 ══
+   2:3(148×222) → 9:16(148×263). 처음부터 보인다(전에는 초기 크리에이터 판을 지나야 보였다).
+   배너 위 끝이 화면 위에서 30% 자리에 오도록, 스크롤하면 잠깐 뒤 따라와 멈춘다(mockup.js). 움직임 줄이기면 그 자리에 고정 */
+.mk-float { position: absolute; top: 0; right: var(--space-4); aspect-ratio: 9 / 16; transform: none; will-change: top; }
+.mk-float[data-shown="false"] { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .mk-float { position: fixed; top: 30vh !important; } }
+/* 2026-12-07: 엿보는 칸(=(화면 폭 − 880)/2)이 큰 화살표(52)+여백보다 좁아지면 화살표가 화면 밖으로 나간다(960 폭 6px 실측) — 1000 미만은 숨김, 점·밀기로 넘긴다 */
+@media (max-width: 999.98px) { .mk-bigarrow { display: none; } }
