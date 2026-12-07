@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CHANNEL_PLATFORM_LABEL, CHANNEL_URL_EXAMPLES, CHANNEL_URL_MESSAGE, isFankkukAddress, parseChannelUrl } from "@/entities/creator/model/channel-url";
+import {
+  CHANNEL_PLATFORM_LABEL,
+  CHANNEL_PLATFORMS,
+  CHANNEL_URL_EXAMPLES,
+  CHANNEL_URL_MESSAGE,
+  isFankkukAddress,
+  parseChannelUrl,
+  type ChannelPlatform,
+} from "@/entities/creator/model/channel-url";
 import { saveLinkHandle } from "@/entities/creator/api/link-handle-client";
 import { HANDLE_LOCK_DAYS, HANDLE_MAX, LINK_HOST, linkText } from "@/entities/creator/model/creator-handle";
 import {
@@ -26,32 +34,22 @@ import { sendVerification } from "../api/send-verification";
 import type { VerificationAction } from "../model/run-verification-action";
 import s from "./verification-panel.module.css";
 
-// 크리에이터 「본인 채널 인증」 (creator-verification INV-V4·V9·V10·V15·V17·V19·V20, UX 명세 signup.md 「2026-11-02 채널 확인」 상태표).
-// 시안 docs/design/mockups/channel-link-verify-20261102/index.html · design-rules 42절. 가입 4단계(variant="signup", 카드 안)와
-// 계정 설정 보안 묶음의 한 줄(variant="account")이 같은 부품을 쓴다 — 무엇이 보이는지는 같고 틀만 다르다.
-// - 채널 인증 전: ① 팬꾹 링크(없으면 만들기 — 상세 설정과 같은 저장 라우트, 있으면 올리기 안내 + 복사 + 예시) → ② 채널 주소 → 「채널 인증 요청」.
-//   링크가 없으면 ①만 보인다(②·요청은 링크를 만든 뒤). 「치지직으로 바로 확인」은 실제 연결이 생길 때까지 두지 않는다(서버 길은 그대로).
-// - 요청 완료 · 반려(사유 값 한 줄) · 신청 마감 · 확인 완료(다음 재확인 날) · 링크 확인 필요(유예 끝 날 + 「채널 인증 재요청」).
-// 남은 요청 횟수는 어디에도 보이지 않는다(INV-V15). 단계·뱃지·알림 문구는 entities 모델이 정하고 여기서는 그리기만 한다.
-// 거부·허용은 서버와 DB 가 다시 판정하고, 처리 뒤에는 화면을 다시 읽는다.
+// 크리에이터 「본인 채널 인증」 카드 안쪽 (creator-verification INV-V2·V9·V10·V15·V17·V19·V20·V22).
+// 2026-12-07 배치 재작업(UX 명세 creator-profile 「2026-12-07 바뀌는 것」, 카드 fankkuk-20261207-2-d1·d2, design-prompt 9·16·17절):
+// 카드 하나에 번호 1(팬꾹 링크 올리기) · 2(활동 채널 주소) 를 세로 선으로 잇고, 구분선 밑에 왼쪽 한 줄 + 오른쪽 「채널 인증 요청」.
+// - 확인 중 · 채널 인증 완료 · 링크 확인 필요는 값만 보인다(9-5·9-8). 완료는 「채널 변경」으로 1·2 를 연다.
+// - 요청 버튼은 늘 켜 두고 누를 때 판정한다(17-3의 4)·5)). 채운 버튼은 이 카드에 요청 하나(17-5의 4)).
+// - 플랫폼 칩은 주소 칸의 예시 글자만 바꾼다 — 보내는 값은 주소 하나이고 플랫폼은 주소에서 알아낸다(parseChannelUrl · DB 가 다시 판정).
+// 남은 요청 횟수는 어디에도 보이지 않는다(INV-V15). 상태 · 뱃지 · 알림 문구는 entities 모델이 정하고 여기서는 그리기만 한다.
+// 바깥 카드(제목 h2 · 상태 뱃지)는 widgets/creator-account 의 CreatorChannelOwnerRow 가 그린다.
 
-// 「채널 이름」 줄 대신 「닉네임」 줄(state.name — 크리에이터 이름은 닉네임과 같다, creator-display-name INV-CN1·CN4). 이름은 대조하지 않는다(INV-V18).
-type Variant = "signup" | "account";
 type Note = { tone: "ok" | "error"; text: string } | null;
 
 type Props = {
-  variant: Variant;
   state: MyVerificationState;
   rows: readonly MyVerification[];
   /** 로그인 아이디 — 팬꾹 링크가 이것과 같으면 서버에 묻지 않고 「로그인 아이디와 다르게」(signup INV-U14 S14e). 모르면 null(저장 때 DB 가 거부한다) */
   loginId: string | null;
-  /** account 줄의 이름(「본인 채널 인증」)을 판 제목으로 쓸 때 — 그 판의 제목 단계(h2)와 글자 모양. 없으면 지금처럼 줄 안 글자 */
-  titleAs?: "h2";
-  titleClassName?: string;
-  /** 판 제목 h2 의 id — 바깥 판(section)이 aria-labelledby 로 이름을 읽는다 */
-  titleId?: string;
-  /** account 줄의 이름 · 상태 뱃지 줄을 그리지 않는다 — 바깥 접힌 줄이 제목과 지금 상태를 이미 보일 때(2026-12-06 프로필 수정 v3 채널 탭) */
-  nameless?: boolean;
 };
 
 const TAG_CLASS: Record<PanelTagTone, string> = {
@@ -63,24 +61,24 @@ const TAG_CLASS: Record<PanelTagTone, string> = {
   warn: s["tag-wait"],
 };
 
-function StageTag({ panel, dot }: { panel: MyVerificationPanel; dot?: boolean }) {
-  const tag = PANEL_STAGE_TAG[panel.stage];
-  return <span className={`${s.tag} ${TAG_CLASS[tag.tone]} ${dot ? s["tag-dot"] : ""}`}>{tag.label}</span>;
-}
-
-/** 지금 상태 뱃지 하나 — 판 밖(접힌 줄의 지금 값)에서 같은 모양으로 보일 때 */
+/** 지금 상태 뱃지 하나 — 바깥 카드 제목 옆에 */
 export function VerificationStageTag({ state, rows }: { state: MyVerificationState; rows: readonly MyVerification[] }) {
-  return <StageTag panel={myVerificationPanel(state, rows)} dot />;
+  const tag = PANEL_STAGE_TAG[myVerificationPanel(state, rows).stage];
+  return <span className={`${s.tag} ${TAG_CLASS[tag.tone]}`}>{tag.label}</span>;
 }
 
-function CheckIcon() {
-  return (
-    <svg data-icon="line" width={20} height={20} viewBox="0 0 24 24" aria-hidden="true" className={s["sent-mark"]}>
-      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+// 인증 전에는 선물을 받을 수 없다(INV-V22) — 확인 전 상태의 머리 아래 한 줄
+const LEAD = "인증을 마쳐야 선물을 받을 수 있어요.";
+const PLACE_LINE = "채널 소개나 프로필의 링크 칸 한 곳에 올려 주세요.";
+const REQUEST_LINE = "요청하면 운영자가 채널에서 링크를 확인해요.";
+const RECHECK_LINE = "링크를 다시 올린 뒤 요청하면 운영자가 다시 확인해요.";
+const WAITING_VERIFY = "운영자가 확인하면 채널 인증이 끝나고, 그때부터 선물을 받을 수 있어요.";
+const WAITING_MOVE = "운영자가 확인하기 전까지는 지금 채널로 표시되고 새 선물을 받을 수 없어요.";
+const MOVE_LEAD = "새 채널로 다시 인증받아야 해요. 확인 중에는 지금 채널로 표시되고 새 선물을 받을 수 없어요.";
+const EMPTY_URL = "링크를 올린 채널 주소를 입력해 주세요.";
+const EXAMPLE_NOTE = "이해를 돕기 위한 가상 채널 예시예요.";
+const LINK_EMPTY = "만들 팬꾹 링크 주소를 입력해 주세요.";
+const LINK_CHECKING = "쓸 수 있는 주소인지 확인하고 있어요. 확인이 끝나면 다시 눌러 주세요.";
 
 function ErrorBox({ children }: { children: ReactNode }) {
   return (
@@ -107,12 +105,12 @@ function NoteLine({ note }: { note: Note }) {
   );
 }
 
-/** text — 밑줄 글자 버튼(프로필 수정 v4 채널 탭, design-rules 58절 「복사는 밑줄 글자」). 아니면 테두리 버튼(가입·옛 판) */
-function CopyLink({ handle, text = false }: { handle: string; text?: boolean }) {
+/** 복사 — 밑줄 글자 버튼(design-rules 58절 「복사는 밑줄 글자」, 카드 d1 답 5) */
+function CopyLink({ handle }: { handle: string }) {
   return (
     <span className={s.copy}>
       <CopyButton
-        className={text ? "btn btn--text btn--sm" : "btn btn--line btn--sm"}
+        className="btn btn--text btn--sm"
         text={`https://${linkText(handle)}`}
         label="복사"
         ariaLabel="팬꾹 링크 복사"
@@ -123,32 +121,57 @@ function CopyLink({ handle, text = false }: { handle: string; text?: boolean }) 
   );
 }
 
-// 인증 전에는 선물을 받을 수 없다(creator-verification INV-V22, 2026-12-04 오후) — 확인 전·반려 안내와 확인 중(첫 인증) 안내가 그 조건을 말한다.
-// 「지금 할 일」 보안 줄의 보조 줄(CHANNEL_VERIFY_LINE)과 같은 말. 채널 변경(move) 확인 중은 그 칸 위 안내가 이미 말한다
-// 2026-12-05 채널 확인 안내 전달 문서의 두 줄 + 선물 조건 한 줄(INV-V22 — 확인 전 안내가 그 조건을 말한다, 빼지 않는다)
-const LEAD: readonly string[] = [
-  "주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.",
-  "링크를 올린 채널 주소를 보내 주시면 운영자가 확인합니다.",
-  "인증을 마쳐야 선물을 받을 수 있습니다.",
-];
-function Lead() {
+/** 번호 하나 — 번호 원 + 제목(h3) + 내용. 번호 사이 세로 선은 CSS(.steps) 가 긋는다 */
+function Step({ no, id, title, children }: { no: number; id: string; title: string; children: ReactNode }) {
   return (
-    <p className={s.lead}>
-      {LEAD.map((line, i) => (
-        <span key={line}>
-          {i > 0 ? <br /> : null}
-          {line}
-        </span>
-      ))}
-    </p>
+    <li className={s.step} aria-labelledby={id}>
+      <span className={s.no} aria-hidden="true">
+        {no}
+      </span>
+      <h3 className={s.label} id={id}>
+        {title}
+      </h3>
+      <div className={s.stepBody}>{children}</div>
+    </li>
   );
 }
-// 링크 등록 예시 그림 — 가상 채널(실존 인물·채널 없음). 원본 비율 그대로(1983×793), 확대 보기도 같은 그림
-const EXAMPLE_IMG = "/img/channel-link-example.webp";
-const EXAMPLE_ALT = "채널 소개 또는 정보의 링크 중 한 곳에 팬꾹 링크를 등록한 예시";
-const WAITING_VERIFY = "운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.";
 
-export function VerificationPanel({ variant, state, rows, loginId, titleAs, titleClassName, titleId, nameless = false }: Props) {
+/** 구분선 밑 끝 줄 — 왼쪽 한 줄, 오른쪽 동작(휴대폰은 아래로 폭 전체) */
+function Foot({ line, children }: { line: string | null; children: ReactNode }) {
+  return (
+    <div className={s.foot}>
+      {line ? <p className={s.footLine}>{line}</p> : null}
+      <div className={s.footAct}>{children}</div>
+    </div>
+  );
+}
+
+/** 값 줄(확인 중 · 완료 · 링크 확인 필요) */
+function Values({ items }: { items: ReadonlyArray<{ k: string; v: ReactNode } | null> }) {
+  return (
+    <dl className={s.kv}>
+      {items.map((it) =>
+        it ? (
+          <div key={it.k}>
+            <dt>{it.k}</dt>
+            <dd>{it.v}</dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
+  );
+}
+
+function LinkValue({ handle }: { handle: string }) {
+  return (
+    <span className={s.linkVal}>
+      <span className={s.url}>{linkText(handle)}</span>
+      <CopyLink handle={handle} />
+    </span>
+  );
+}
+
+export function VerificationPanel({ state, rows, loginId }: Props) {
   const router = useRouter();
   const ids = useId();
   const panel = myVerificationPanel(state, rows);
@@ -157,7 +180,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
   const [withdrawing, setWithdrawing] = useState(false);
   const [moving, setMoving] = useState(false);
 
-  async function run(action: VerificationAction, okText: string | null): Promise<boolean> {
+  async function run(action: VerificationAction): Promise<boolean> {
     if (busy) return false;
     setBusy(true);
     setNote(null);
@@ -174,121 +197,27 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
       return false;
     }
     setWithdrawing(false);
-    setNote(okText ? { tone: "ok", text: okText } : null);
+    setMoving(false);
+    setNote(null);
     router.refresh();
     return true;
   }
 
   const notice = panelNotice(state, panel);
-  // 맨 앞 안내 문장은 확인 전 상태에만(signup.md 「맨 앞 안내 문장은 확인 전 상태(idle·rejected)에만」)
-  const lead = panel.stage === "idle" || panel.stage === "link_needed" || panel.stage === "rejected";
+  const lead = panel.stage === "idle" || panel.stage === "link_needed" || panel.stage === "rejected" || panel.stage === "locked";
 
-  const requestForm = (again: boolean) => (
+  const form = (again: boolean) => (
     <RequestForm
       ids={ids}
       state={state}
       loginId={loginId}
       again={again}
-      compact={nameless}
       busy={busy}
       note={note}
       onClearNote={() => setNote(null)}
-      onRequest={(channelUrl) => run({ action: "request", channelUrl }, null)}
+      onRequest={(channelUrl) => run({ action: "request", channelUrl })}
       onLoginExpired={() => router.push("/login")}
     />
-  );
-
-  const sent =
-    panel.live !== null ? (
-      <>
-        <div className={`${s.step} ${s.tight}`}>
-          <p className={s.sent}>
-            <CheckIcon />
-            채널 인증 요청을 보냈습니다
-          </p>
-          <p className={s.sub16}>{panel.mode === "verify" ? WAITING_VERIFY : "운영자가 채널을 확인하면 채널 인증이 완료됩니다."}</p>
-        </div>
-        <dl className={s.kv}>
-          <div>
-            <dt>닉네임</dt>
-            <dd>{state.name}</dd>
-          </div>
-          <div>
-            <dt>채널 주소</dt>
-            <dd>{panel.live.channelUrl}</dd>
-          </div>
-          {panel.live.linkHandle ? (
-            <div>
-              <dt>팬꾹 링크</dt>
-              <dd>{linkText(panel.live.linkHandle)}</dd>
-            </div>
-          ) : null}
-        </dl>
-        <div className={s.end}>
-          <button
-            className="btn btn--line btn--sm"
-            type="button"
-            onClick={() => {
-              setNote(null);
-              setWithdrawing(true);
-            }}
-          >
-            요청 취소
-          </button>
-        </div>
-        <div role="status" className={s.status}>{withdrawing ? null : <NoteLine note={note} />}</div>
-      </>
-    ) : null;
-
-  // 닉네임 상자 — 프로필 수정 v4 채널 탭(nameless)에서는 뺀다: 같은 화면 오른쪽 미리보기 카드가 이름을 이미 보이고, 시안 profile-edit-v4 의 판에도 없다.
-  // 요청을 보낸 뒤의 기록(닉네임 · 채널 주소 · 팬꾹 링크)은 그대로 둔다
-  const nameBox = nameless ? null : (
-    <div className={s.name}>
-      <span className={s.k}>닉네임</span>
-      <strong>{state.name}</strong>
-    </div>
-  );
-
-  // 신청 마감 — 한도는 채널마다 따로다(INV-V15 S15d). 이 채널로는 막혔다는 상자 + 1:1 문의를 두고, 다른 채널 주소로 낼 수 있게 ①②를 그대로 둔다.
-  // 같은 채널을 다시 넣으면 DB 가 거부하고 그 문구가 요청 버튼 아래에 뜬다.
-  const locked = (
-    <div className={s.body}>
-      <div className={s.step}>
-        {notice ? <ErrorBox>{notice}</ErrorBox> : null}
-        <div>
-          <Link className="btn btn--line" href="/support">
-            1:1 문의
-          </Link>
-        </div>
-      </div>
-      {nameBox}
-      {requestForm(false)}
-    </div>
-  );
-
-  const grace = recheckNotice(state, new Date().toISOString());
-  const recheck = (
-    <>
-      <p className={s.v}>{grace.text}</p>
-      {state.handle ? (
-        <div className={s.lkrow}>
-          <span className={s.lkurl}>{linkText(state.handle)}</span>
-          <CopyLink handle={state.handle} />
-        </div>
-      ) : null}
-      {grace.requested ? (
-        <p className={s.ok}>{grace.requested}</p>
-      ) : (
-        <div>
-          <button className="btn" type="button" aria-disabled={busy} onClick={() => void run({ action: "recheck_request" }, null)}>
-            {busy ? "요청 중…" : "채널 인증 재요청"}
-          </button>
-        </div>
-      )}
-      <div role="status" className={s.status}>
-        <NoteLine note={note} />
-      </div>
-    </>
   );
 
   const withdrawSheet = (
@@ -303,7 +232,7 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
           className="btn"
           type="button"
           aria-disabled={busy}
-          onClick={() => (panel.live ? void run({ action: "withdraw", applicationId: panel.live.id }, null) : setWithdrawing(false))}
+          onClick={() => (panel.live ? void run({ action: "withdraw", applicationId: panel.live.id }) : setWithdrawing(false))}
         >
           {busy ? "처리 중…" : "요청 취소"}
         </button>
@@ -311,149 +240,201 @@ export function VerificationPanel({ variant, state, rows, loginId, titleAs, titl
     </BottomSheet>
   );
 
-  // 확인 전·반려 공통 본문(① ② 요청). 계정 설정의 채널 변경도 같은 본문이다
-  const beforeBody = (again: boolean) => (
-    <div className={s.body}>
-      {notice ? <ErrorBox>{notice}</ErrorBox> : null}
-      {nameBox}
-      {requestForm(again)}
-    </div>
-  );
-
-  if (variant === "signup") {
-    return (
-      <section className={s.panel} aria-labelledby={`${ids}-h`}>
-        <div className={`${s.head} ${lead ? s["has-lead"] : ""}`}>
-          <h2 id={`${ids}-h`}>본인 채널 인증</h2>
-          <StageTag panel={panel} />
+  let body: ReactNode;
+  if (panel.stage === "waiting" && panel.live) {
+    // 확인 중 — 값만(진행 중 요청이 있어 다시 낼 수 없다, 9-5). 닉네임은 오른쪽 미리보기 카드가 보인다(9-4)
+    body = (
+      <>
+        <Values
+          items={[
+            { k: "채널 주소", v: panel.live.channelUrl },
+            panel.live.linkHandle ? { k: "내 팬꾹 링크", v: <LinkValue handle={panel.live.linkHandle} /> } : null,
+          ]}
+        />
+        <Foot line={panel.mode === "verify" ? WAITING_VERIFY : WAITING_MOVE}>
+          <button
+            className="btn btn--line"
+            type="button"
+            onClick={() => {
+              setNote(null);
+              setWithdrawing(true);
+            }}
+          >
+            요청 취소
+          </button>
+        </Foot>
+        <div role="status" className={s.status}>{withdrawing ? null : <NoteLine note={note} />}</div>
+      </>
+    );
+  } else if (panel.stage === "verified") {
+    // 채널 인증 완료 — 지금 값은 접지 않는다(9-8). 「채널 변경」을 누르면 같은 1·2 가 열린다
+    body = (
+      <>
+        <Values
+          items={[
+            state.channelUrl
+              ? {
+                  k: "채널 주소",
+                  v: (
+                    <a className={s.vlink} href={state.channelUrl} target="_blank" rel="noopener noreferrer">
+                      {state.channelUrl}
+                    </a>
+                  ),
+                }
+              : null,
+            state.verifiedAt ? { k: "인증한 날", v: formatDotDate(state.verifiedAt) } : null,
+            state.nextRecheckAt ? { k: "다음 재확인", v: formatDotDate(state.nextRecheckAt) } : null,
+          ]}
+        />
+        <div className={s.end}>
+          <button className="btn btn--line" type="button" aria-expanded={moving} aria-controls={`${ids}-move`} onClick={() => setMoving((m) => !m)}>
+            {moving ? "닫기" : "채널 변경"}
+          </button>
         </div>
-        {lead ? <Lead /> : null}
-        {panel.stage === "waiting" ? (
-          <div className={s.body}>{sent}</div>
-        ) : panel.stage === "locked" ? (
-          locked
-        ) : panel.stage === "verified" ? (
-          <div className={s.body}>
-            <div className={`${s.step} ${s.tight}`}>
-              <p className={s.sent}>
-                <CheckIcon />
-                채널 인증이 완료되었습니다{state.verifiedAt ? ` · ${formatDotDate(state.verifiedAt)}` : ""}
-              </p>
-            </div>
-            <dl className={s.kv}>
-              <div>
-                <dt>닉네임</dt>
-                <dd>{state.name}</dd>
-              </div>
-              {state.channelUrl ? (
-                <div>
-                  <dt>채널 주소</dt>
-                  <dd>{state.channelUrl}</dd>
-                </div>
-              ) : null}
-              {state.nextRecheckAt ? (
-                <div>
-                  <dt>다음 재확인</dt>
-                  <dd>{formatDotDate(state.nextRecheckAt)}</dd>
-                </div>
-              ) : null}
-            </dl>
+        {moving ? (
+          <div className={s.move} id={`${ids}-move`}>
+            <p className={s.lead}>{MOVE_LEAD}</p>
+            {form(false)}
           </div>
-        ) : panel.stage === "recheck_missing" ? (
-          <div className={s.body}>{recheck}</div>
+        ) : null}
+      </>
+    );
+  } else if (panel.stage === "recheck_missing") {
+    // 링크 확인 필요(INV-V20) — 채널은 그대로라 2 자리에 지금 주소 값
+    const grace = recheckNotice(state, new Date().toISOString());
+    body = (
+      <>
+        <ErrorBox>{grace.text}</ErrorBox>
+        <ol className={s.steps}>
+          {state.handle ? (
+            <Step no={1} id={`${ids}-s1`} title="활동 채널에 팬꾹 링크 올리기">
+              <LinkStep ids={ids} handle={state.handle} />
+            </Step>
+          ) : null}
+          <Step no={state.handle ? 2 : 1} id={`${ids}-s2`} title="링크를 올린 활동 채널 주소">
+            <Values items={[{ k: "활동 채널 주소", v: state.channelUrl ?? "-" }]} />
+          </Step>
+        </ol>
+        {grace.requested ? (
+          <Foot line={null}>
+            <p className={s.ok}>{grace.requested}</p>
+          </Foot>
         ) : (
-          beforeBody(panel.stage === "rejected")
+          <Foot line={RECHECK_LINE}>
+            <button className={`btn ${s.submitBtn}`} type="button" aria-disabled={busy} onClick={() => void run({ action: "recheck_request" })}>
+              {busy ? "요청 중…" : "채널 인증 재요청"}
+            </button>
+          </Foot>
         )}
-        {withdrawSheet}
-      </section>
+        <div role="status" className={s.status}>
+          <NoteLine note={note} />
+        </div>
+      </>
+    );
+  } else {
+    // 확인 전 · 링크 없음 · 반려 · 신청 마감 — 1 · 2 · 요청 줄
+    body = (
+      <>
+        {notice ? <ErrorBox>{notice}</ErrorBox> : null}
+        {panel.stage === "locked" ? (
+          <div>
+            <Link className="btn btn--line btn--sm" href="/support">
+              1:1 문의
+            </Link>
+          </div>
+        ) : null}
+        {form(panel.stage === "rejected")}
+      </>
     );
   }
 
-  // 계정 설정 — 보안 묶음의 한 줄(시안 #acct-verified·#acct-recheck). 확인 전 상태는 줄 아래에 같은 ① ② 본문이 늘 펼쳐져 있다
-  const verified = panel.stage === "verified";
-  // 이름이 판 제목(h2)이면 감싸는 칸은 p·span 이 될 수 없다 — div. 아니면 옮기기 전 그대로(p · span)
-  const Txt = titleAs === "h2" ? "div" : "p";
-  const Kl = titleAs === "h2" ? "div" : "span";
-  // 프로필 수정 v4 채널 탭(nameless) — 판 제목 · 뱃지는 바깥 판이 그린다. 인증 전에는 이 줄에 그릴 것이 없어 줄을 빼고, 판 안쪽은 시안 .verify-box 꼴(s.v4)
-  const emptyRow = nameless && !verified;
   return (
-    <div className={nameless ? `${s.acct} ${s.v4}` : s.acct}>
-      {emptyRow ? null : (
-      <div className={s.row}>
-        {/* 이름이 판 제목(h2)이면 감싸는 칸은 p 가 될 수 없다 — div */}
-        <Txt className={s.txt}>
-          {nameless ? null : (
-          <Kl className={s.kl}>
-            {titleAs === "h2" ? (
-              <h2 className={titleClassName} id={titleId ?? `${ids}-h`}>
-                본인 채널 인증
-              </h2>
-            ) : (
-              <span className={s.k16} id={`${ids}-h`}>
-                본인 채널 인증
-              </span>
-            )}
-            <StageTag panel={panel} dot />
-          </Kl>
-          )}
-          {verified ? (
-            <>
-              <span className={`${s.v} ${s.strong}`}>
-                채널 인증이 완료되었습니다{state.verifiedAt ? ` · ${formatDotDate(state.verifiedAt)}` : ""}
-              </span>
-              {state.channelUrl ? (
-                <a className={s.vlink} href={state.channelUrl} target="_blank" rel="noopener noreferrer">
-                  {state.channelUrl}
-                </a>
-              ) : null}
-              {state.nextRecheckAt ? <span className={s.small}>다음 재확인 {formatDotDate(state.nextRecheckAt)}</span> : null}
-            </>
-          ) : null}
-        </Txt>
-        {verified ? (
-          <div className={s.act}>
-            <button className="btn btn--line btn--sm" type="button" aria-expanded={moving} aria-controls={`${ids}-move`} onClick={() => setMoving((m) => !m)}>
-              채널 변경
-            </button>
-          </div>
-        ) : null}
-      </div>
-      )}
-      {verified ? (
-        moving ? (
-          <div className={s["acct-body"]} id={`${ids}-move`}>
-            <p className={s.lead}>새 채널로 본인 채널 인증을 다시 받아야 합니다. 확인 중에는 기존 채널로 표시되며 새 선물을 받을 수 없습니다.</p>
-            {beforeBody(false)}
-          </div>
-        ) : null
-      ) : (
-        <div className={s["acct-body"]}>
-          {panel.stage === "waiting" ? (
-            <div className={s.body}>{sent}</div>
-          ) : panel.stage === "locked" ? (
-            locked
-          ) : panel.stage === "recheck_missing" ? (
-            <div className={s.recheck}>{recheck}</div>
-          ) : (
-            <>
-              {lead ? nameless ? <p className={s.leadOne}>{LEAD[LEAD.length - 1]}</p> : <Lead /> : null}
-              {beforeBody(panel.stage === "rejected")}
-            </>
-          )}
-        </div>
-      )}
+    <div className={s.board}>
+      {lead ? <p className={s.lead}>{LEAD}</p> : null}
+      {body}
       {withdrawSheet}
     </div>
   );
 }
 
-// ① 팬꾹 링크(만들기 또는 올리기 안내) → ② 채널 주소 → 요청
+/** 번호 1 안쪽 — 내 팬꾹 링크 줄 · 올릴 곳 한 줄 · 여닫는 「예시」 */
+function LinkStep({ ids, handle }: { ids: string; handle: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className={s.mylink}>
+        <span className={s.k}>내 팬꾹 링크</span>
+        <span className={s.url}>{linkText(handle)}</span>
+        <CopyLink handle={handle} />
+      </div>
+      <div className={s.placeRow}>
+        <p className={s.place}>{PLACE_LINE}</p>
+        <button className={s.textBtn} type="button" aria-expanded={open} aria-controls={open ? `${ids}-ex` : undefined} onClick={() => setOpen((o) => !o)}>
+          {open ? "예시 닫기" : "예시 보기"}
+        </button>
+      </div>
+      {open ? <LinkExample id={`${ids}-ex`} handle={handle} /> : null}
+    </>
+  );
+}
+
+/** 「예시」 상자 — 점선 + 「예시」 표시(16-3의 6)). 안쪽 두 칸은 상자 없이 얇은 구분선으로 나눈다(16-4의 2)).
+ *  가상 채널(실존 인물 · 채널 없음)에 크리에이터 본인의 팬꾹 링크를 넣어 보인다 */
+function LinkExample({ id, handle }: { id: string; handle: string }) {
+  const link = linkText(handle);
+  return (
+    <figure className={s.example} id={id} aria-label="팬꾹 링크를 올린 예시">
+      <span className={s.exTag}>예시</span>
+      <div className={s.exCols}>
+        <div className={s.exCol}>
+          <p className={s.exTitle}>채널 소개에 올린 예</p>
+          <div className={s.exMock} aria-hidden="true">
+            <b>놀이터 채널</b>
+            <span>매주 화 · 목 저녁 8시 방송</span>
+            <span>
+              선물은 여기로 <mark className={s.exLink}>{link}</mark>
+            </span>
+          </div>
+        </div>
+        <div className={s.exCol}>
+          <p className={s.exTitle}>링크 칸에 올린 예</p>
+          <div className={s.exMock} aria-hidden="true">
+            <b>링크</b>
+            <span>팬카페 · cafe.example.com/play</span>
+            <span>
+              팬꾹 · <mark className={s.exLink}>{link}</mark>
+            </span>
+          </div>
+        </div>
+      </div>
+      <figcaption className={s.exNote}>{EXAMPLE_NOTE}</figcaption>
+    </figure>
+  );
+}
+
+/** 제출할 때 판정하는 주소 오류(17-3의 4)) — 빈 칸 · 팬꾹 주소 · 받지 않는 플랫폼 · 꼴 틀림 */
+function urlErrorOf(trimmed: string, platform: ChannelPlatform): string | null {
+  if (trimmed === "") return EMPTY_URL;
+  const parsed = parseChannelUrl(trimmed);
+  if (parsed.ok) return null;
+  if (isFankkukAddress(trimmed)) return CHANNEL_URL_MESSAGE.fankkuk;
+  if (parsed.reason === "unsupported") return CHANNEL_URL_MESSAGE.unsupported;
+  return `채널 주소 형식을 확인해 주세요. 예: ${exampleOf(platform)}`;
+}
+
+function exampleOf(platform: ChannelPlatform): string {
+  return CHANNEL_URL_EXAMPLES.find((x) => x.platform === platform)?.example ?? "";
+}
+
+// 칩 순서는 채널 확인 안내의 예시 순서(치지직 먼저) — 목록 자체는 코드 값 CHANNEL_PLATFORMS
+const CHIP_ORDER: readonly ChannelPlatform[] = [...CHANNEL_URL_EXAMPLES.map((x) => x.platform), ...CHANNEL_PLATFORMS.filter((p) => !CHANNEL_URL_EXAMPLES.some((x) => x.platform === p))];
+
+// 1 팬꾹 링크(만들기 또는 올리기 안내) → 2 활동 채널 주소 → 요청 줄
 function RequestForm({
   ids,
   state,
   loginId,
   again,
-  compact,
   busy,
   note,
   onClearNote,
@@ -464,8 +445,6 @@ function RequestForm({
   state: MyVerificationState;
   loginId: string | null;
   again: boolean;
-  /** 프로필 수정 v4 채널 탭 — 복사는 밑줄 글자 버튼 */
-  compact: boolean;
   busy: boolean;
   note: Note;
   onClearNote: () => void;
@@ -473,63 +452,38 @@ function RequestForm({
   onLoginExpired: () => void;
 }) {
   const [url, setUrl] = useState("");
-  const [touched, setTouched] = useState(false);
-  const [zoom, setZoom] = useState(false);
+  const [platform, setPlatform] = useState<ChannelPlatform>(CHIP_ORDER[0]!);
+  const [submitted, setSubmitted] = useState(false);
   const trimmed = url.trim();
-  const parsed = trimmed === "" ? null : parseChannelUrl(trimmed);
 
-  if (state.handle === null) return <LinkMaker ids={ids} loginId={loginId} onLoginExpired={onLoginExpired} />;
+  if (state.handle === null) {
+    // 링크가 없으면 1 자리에 링크 만들기만 — 2 와 요청 줄은 만든 뒤에(INV-V17)
+    return (
+      <ol className={s.steps}>
+        <Step no={1} id={`${ids}-s1`} title="팬꾹 링크 만들기">
+          <LinkMaker ids={ids} loginId={loginId} onLoginExpired={onLoginExpired} />
+        </Step>
+      </ol>
+    );
+  }
   const handle = state.handle;
-
-  // 오류는 칸을 한 번 떠난 뒤부터 보인다 — 처음 들어온 빈 칸·입력하는 중간에는 숨기고, 한 번 보인 뒤에는 고치는 동안 다시 판별해 맞으면 지운다
-  // (2026-12-05 채널 확인 안내 전달 문서의 「제안 동작」). 팬꾹 주소면 전용 문구, 아니면 기존 문구(받지 않는 플랫폼·꼴 틀림)
-  const urlError: string | null =
-    parsed === null || parsed.ok ? null : isFankkukAddress(trimmed) ? CHANNEL_URL_MESSAGE.fankkuk : CHANNEL_URL_MESSAGE[parsed.reason];
-  const showError = touched && urlError !== null;
+  // 오류는 제출한 뒤부터 보인다. 한 번 보인 뒤에는 고치는 동안 다시 판정해 맞으면 지운다
+  const urlError = submitted ? urlErrorOf(trimmed, platform) : null;
 
   return (
     <>
-      {/* 1 — 팬꾹 링크 올리기: 내 링크 한 줄 + 대표 예시 그림 하나(플랫폼별로 나누지 않는다) */}
-      <section className={s.step} aria-labelledby={`${ids}-s1`}>
-        <h3 className={s.label} id={`${ids}-s1`}>
-          <span className={s.no} aria-hidden="true">
-            1
-          </span>
-          <span>활동 채널에 팬꾹 링크 올리기</span>
-        </h3>
-        <div className={s.stepBody}>
-          <div className={s.mylink}>
-            <span className={s.k}>내 팬꾹 링크</span>
-            <span className={s.url}>{linkText(handle)}</span>
-            <CopyLink handle={handle} text={compact} />
-          </div>
-          <div className={s.exHead}>
-            <p className={s.exTitle}>링크 등록 예시</p>
-            <div className={s.exRow}>
-              <p className={s.exText}>채널 소개나 프로필의 링크에 팬꾹 링크를 올려 주세요.</p>
-              <button className={s.textBtn} type="button" onClick={() => setZoom(true)}>
-                예시 크게 보기
+      <ol className={s.steps}>
+        <Step no={1} id={`${ids}-s1`} title="활동 채널에 팬꾹 링크 올리기">
+          <LinkStep ids={ids} handle={handle} />
+        </Step>
+        <Step no={2} id={`${ids}-s2`} title="링크를 올린 활동 채널 주소 알려 주기">
+          <div className={s.chips} role="group" aria-label="플랫폼">
+            {CHIP_ORDER.map((p) => (
+              <button key={p} type="button" className={s.chip} aria-pressed={platform === p} onClick={() => setPlatform(p)}>
+                {CHANNEL_PLATFORM_LABEL[p]}
               </button>
-            </div>
+            ))}
           </div>
-          <figure className={s.figure}>
-            <img className={s.exImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} loading="lazy" decoding="async" />
-            <figcaption className={s.cap}>
-              <span className={s.capMain}>한 곳에만 올리셔도 됩니다.</span>
-              <span className={s.capSub}>이해를 돕기 위한 가상 채널 예시입니다.</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-      {/* 2 — 링크를 올린 채널 주소 */}
-      <section className={s.step} aria-labelledby={`${ids}-s2`}>
-        <h3 className={s.label} id={`${ids}-s2`}>
-          <span className={s.no} aria-hidden="true">
-            2
-          </span>
-          <span>링크를 올린 채널 주소 입력하기</span>
-        </h3>
-        <div className={s.stepBody}>
           <div className={s.fieldWrap}>
             <label htmlFor={`${ids}-url`} className={s.fieldLabel}>
               활동 채널 주소
@@ -539,21 +493,19 @@ function RequestForm({
               id={`${ids}-url`}
               inputMode="url"
               autoComplete="url"
-              placeholder="https://chzzk.naver.com/채널ID"
+              placeholder={exampleOf(platform)}
               value={url}
-              aria-describedby={showError ? `${ids}-url-err ${ids}-url-ex` : `${ids}-url-ex`}
-              aria-invalid={showError}
-              onBlur={() => {
-                if (trimmed !== "") setTouched(true);
-              }}
+              aria-describedby={urlError ? `${ids}-url-err` : undefined}
+              aria-invalid={urlError !== null}
               onChange={(e) => {
                 setUrl(e.target.value);
-                // 칸을 비우면 처음처럼 — 새 주소를 치는 중간에는 오류를 숨긴다(다음에 칸을 떠날 때 다시 판별)
-                if (e.target.value.trim() === "") setTouched(false);
+                // 맞는 주소를 넣으면 칩이 그 플랫폼으로 따라간다(칩은 예시 글자만 바꾼다)
+                const p = parseChannelUrl(e.target.value.trim());
+                if (p.ok) setPlatform(p.channel.platform);
                 onClearNote();
               }}
             />
-            {showError ? (
+            {urlError ? (
               <p className={s.msg} id={`${ids}-url-err`}>
                 <span className={s.mark} aria-hidden="true">
                   !
@@ -562,66 +514,37 @@ function RequestForm({
               </p>
             ) : null}
           </div>
-          <div className={s.exList} id={`${ids}-url-ex`}>
-            <p className={s.exTitle}>채널 주소 예시</p>
-            <dl className={s.examples}>
-              {CHANNEL_URL_EXAMPLES.map((x) => (
-                <div key={x.example}>
-                  <dt className={s.pl}>{CHANNEL_PLATFORM_LABEL[x.platform]}</dt>
-                  <dd className={s.u}>{x.example}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-      {/* 3 — 진행 과정 안내(완료 표시가 아니다). 승인 여부는 운영자 처리 결과로만 보인다 */}
-      <section className={s.step} aria-labelledby={`${ids}-s3`}>
-        <h3 className={s.label} id={`${ids}-s3`}>
-          <span className={s.no} aria-hidden="true">
-            3
-          </span>
-          <span>팬꾹 확인 및 승인</span>
-        </h3>
-        <p className={`${s.stepBody} ${s.stepText}`}>팬꾹이 채널에 올린 링크를 확인한 뒤, 본인 채널로 승인해요.</p>
-      </section>
-      <div className={s.submit}>
+        </Step>
+      </ol>
+      <Foot line={REQUEST_LINE}>
         <button
-          className={`btn ${s.block}`}
+          className={`btn ${s.submitBtn}`}
           type="button"
-          aria-disabled={busy || !parsed?.ok}
+          aria-disabled={busy}
           onClick={() => {
             if (busy) return;
-            if (!parsed?.ok) {
-              // 막힌 버튼을 누르면 숨겨 둔 오류를 보여 준다(빈 칸이면 보일 오류가 없다)
-              if (trimmed !== "") setTouched(true);
-              return;
-            }
+            setSubmitted(true);
+            const parsed = parseChannelUrl(trimmed);
+            if (trimmed === "" || !parsed.ok) return;
             void onRequest(parsed.channel.channelUrl).then((ok) => {
               if (ok) {
                 setUrl("");
-                setTouched(false);
+                setSubmitted(false);
               }
             });
           }}
         >
           {busy ? "요청 중…" : again ? "채널 인증 재요청" : "채널 인증 요청"}
         </button>
-        <div role="status" className={s.status}>
-          <NoteLine note={note} />
-        </div>
+      </Foot>
+      <div role="status" className={s.status}>
+        <NoteLine note={note} />
       </div>
-      <BottomSheet open={zoom} wide title="링크 등록 예시" onClose={() => setZoom(false)}>
-        <div className={s.zoomScroll} tabIndex={0} role="region" aria-label="확대한 예시 그림">
-          <img className={s.zoomImg} src={EXAMPLE_IMG} alt={EXAMPLE_ALT} width={1983} height={793} />
-        </div>
-        <p className={s.capSub}>한 곳에만 올리셔도 됩니다. 이해를 돕기 위한 가상 채널 예시입니다.</p>
-      </BottomSheet>
     </>
   );
 }
 
-// ① 팬꾹 링크 만들기 — 상세 설정의 링크 칸과 같은 저장 라우트(creator-link INV-E1~E4). 미리 확인은 signup INV-U14.
+// 1 팬꾹 링크 만들기 — 상세 설정의 링크 칸과 같은 저장 라우트(creator-link INV-E1~E4). 미리 확인은 signup INV-U14.
 function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: string | null; onLoginExpired: () => void }) {
   const router = useRouter();
   const [draft, setDraft] = useState("");
@@ -664,13 +587,7 @@ function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: str
   }
 
   return (
-    <div className={s.step}>
-      <label htmlFor={`${ids}-link`} className={s.label}>
-        <span className={s.no} aria-hidden="true">
-          1
-        </span>
-        <span>팬꾹 링크를 만들어 주세요</span>
-      </label>
+    <>
       <p className={s.desc}>외부에서 크리에이터님의 팬꾹으로 안내할 때 사용할 주소입니다.</p>
       <div className={s.vrow}>
         <div className={s.handle}>
@@ -679,6 +596,7 @@ function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: str
           </span>
           <input
             id={`${ids}-link`}
+            aria-label="팬꾹 링크 주소"
             value={draft}
             maxLength={HANDLE_MAX + 4}
             placeholder="haru"
@@ -694,12 +612,19 @@ function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: str
             }}
           />
         </div>
+        {/* 링크 만들기는 무언가를 만드는 폼이라 제출 버튼을 채운다(design-prompt 9-10의 8) · 17절) — 이 상태에서는 요청 줄이 없어 채운 버튼이 하나다. 처리 중에만 끈다 */}
         <button
           className={`btn ${s.make}`}
           type="button"
-          aria-disabled={!canMake || saving}
+          aria-disabled={saving}
           onClick={() => {
-            if (!canMake || saving) return;
+            if (saving) return;
+            // 늘 켜 두고 누를 때 막힌 이유를 칸 아래에 보인다(design-prompt 17-3의 5)) — 안내 줄이 이미 이유를 말하면 그대로 둔다
+            if (!canMake) {
+              if (value === "") setError(LINK_EMPTY);
+              else if (!line || line.tone !== "bad") setError(LINK_CHECKING);
+              return;
+            }
             setError(null);
             setConfirming(true);
           }}
@@ -742,6 +667,6 @@ function LinkMaker({ ids, loginId, onLoginExpired }: { ids: string; loginId: str
           </button>
         </div>
       </BottomSheet>
-    </div>
+    </>
   );
 }

@@ -244,9 +244,9 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
     expect(after.text).not.toMatch(/[0-9]+월/);
   });
 
-  it("INV-V20: 다시 확인을 요청했으면 버튼 대신 「채널 인증을 다시 요청했습니다 · ○월 ○일」(서울 날짜)", () => {
+  it("INV-V20: 다시 확인을 요청했으면 버튼 대신 「다시 요청했어요 · ○월 ○일」(서울 날짜)", () => {
     expect(recheckNotice({ graceUntil: "2026-11-16T03:00:00Z", recheckRequestedAt: "2026-11-03T15:30:00Z" }, "2026-11-04T00:00:00Z").requested).toBe(
-      "채널 인증을 다시 요청했습니다 · 11월 4일",
+      "다시 요청했어요 · 11월 4일",
     );
   });
 

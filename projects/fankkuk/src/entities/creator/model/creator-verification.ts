@@ -292,7 +292,7 @@ export function recheckNotice(state: Pick<MyVerificationState, "graceUntil" | "r
   const open = state.graceUntil !== null && Date.parse(state.graceUntil) > Date.parse(nowIso);
   return {
     text: open && state.graceUntil ? `${head} ${formatMonthDayKo(state.graceUntil)}까지 다시 올려 주세요` : `${head} 운영자 확인을 기다리고 있습니다`,
-    requested: state.recheckRequestedAt ? `채널 인증을 다시 요청했습니다 · ${formatMonthDayKo(state.recheckRequestedAt)}` : null,
+    requested: state.recheckRequestedAt ? `다시 요청했어요 · ${formatMonthDayKo(state.recheckRequestedAt)}` : null,
   };
 }
 

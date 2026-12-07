@@ -8,7 +8,6 @@ vi.mock("@/features/creator-settings-save/api/send-creator-settings", () => ({ s
 
 import type { MyVerification, MyVerificationState } from "@/entities/creator/model/creator-verification";
 import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
-import { VerificationPanel } from "@/features/creator-verify/ui/verification-panel";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 import { SingleOpenProvider } from "@/shared/lib/single-open/single-open";
 
@@ -70,16 +69,11 @@ function renderSettingsParts() {
   });
 }
 
-/** 인증 완료 한 줄의 「보기」(2026-12-06 v4 — 인증 전에는 안내 판이 펼친 채라 이 버튼이 없다) */
-const verifyToggle = () => host.querySelector<HTMLButtonElement>("#verify > p button[aria-expanded]");
-
-/** 프로필 수정 「채널」 탭에 끼우는 본인 채널 인증 — 안쪽 안내를 보는 시험이라 완료 한 줄은 「보기」로 펼친다(open=false 면 처음 모습 그대로) */
-function renderChannel(state: MyVerificationState = unverified, rows: MyVerification[] = [], open = true) {
+/** 「채널 인증」 탭에 끼우는 본인 채널 인증 카드 — 상태별 안쪽은 tests/channel-verify-card-ui.test.tsx 가 본다 */
+function renderChannel(state: MyVerificationState = unverified, rows: MyVerification[] = []) {
   act(() => {
     root.render(<CreatorChannelOwnerRow verification={{ state, rows, apiPlatforms: [], loginId: "qa_c1029a" }} />);
   });
-  const t = verifyToggle();
-  if (open && t && t.getAttribute("aria-expanded") === "false") act(() => t.click());
 }
 
 const page = () => host.firstElementChild as HTMLElement;
@@ -187,178 +181,6 @@ describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13
     // 닫힌 확인 창(dialog) 안의 제목은 판 제목이 아니다
     expect([...channel.querySelectorAll("h2")].filter((h) => !h.closest("dialog"))).toHaveLength(1);
     expect(channel.querySelector("h2")?.textContent?.trim()).toBe("본인 채널 인증");
-  });
-});
-
-describe("프로필 수정 「채널」 탭 구역 — 본인 채널 인증", () => {
-  it("INV-V17: 본인 채널 인증 — 채널 인증 전이면 「채널 인증 전」 뱃지, 그 줄 아래에 ① 팬꾹 링크 만들기가 늘 펼쳐져 있고 ②·요청은 링크를 만든 뒤에", () => {
-    renderChannel();
-    const verify = host.querySelector("#verify")!;
-    expect(verify.textContent).toContain("채널 인증 전");
-    expect(verify.textContent).toContain("팬꾹 링크를 만들어 주세요");
-    expect(verify.textContent).not.toContain("채널 주소를 입력해 주세요");
-    expect(verify.textContent).not.toContain("활동 채널 주소");
-    expect(buttonByText("채널 인증 요청")).toBeUndefined();
-    renderChannel({ ...baseState, handle: "haru" });
-    expect(host.querySelector("#verify")!.textContent).toContain("활동 채널에 팬꾹 링크 올리기");
-    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("INV-V2: 채널 확인 안내는 1 링크 올리기 → 2 채널 주소 → 3 팬꾹 확인 및 승인 → 요청 버튼 순서, 예시 그림은 하나(플랫폼 탭 없음)", () => {
-    renderChannel({ ...baseState, handle: "haru" });
-    const verify = host.querySelector("#verify")!;
-    const steps = [...verify.querySelectorAll("h3")].map((h) => h.textContent?.replace(/^\d/, "").trim());
-    expect(steps).toEqual(["활동 채널에 팬꾹 링크 올리기", "링크를 올린 채널 주소 입력하기", "팬꾹 확인 및 승인"]);
-    const step3 = verify.querySelectorAll("h3")[2]!.closest("section")!;
-    const request = buttonByText("채널 인증 요청")!;
-    // 요청 버튼은 3단계 뒤(문서 순서)
-    expect(step3.compareDocumentPosition(request) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(step3.contains(request)).toBe(false);
-    const imgs = [...verify.querySelectorAll("img")].filter((i) => !i.closest("dialog"));
-    expect(imgs).toHaveLength(1);
-    expect(imgs[0]!.getAttribute("alt")).toBe("채널 소개 또는 정보의 링크 중 한 곳에 팬꾹 링크를 등록한 예시");
-    expect(verify.querySelector('[role="tab"], [role="tablist"]')).toBeNull();
-    // 내 팬꾹 링크는 로그인한 크리에이터의 것 — 그림 속 가상 주소(sample)가 아니다
-    expect(verify.textContent).toContain("fankkuk.com/haru");
-    expect(verify.textContent).not.toContain("fankkuk.com/sample");
-  });
-
-  it("INV-V2: 채널 주소 칸에 팬꾹 주소를 넣으면 칸을 떠난 뒤 전용 오류가 보이고 요청이 막히며, 맞는 주소로 고치면 오류가 사라진다", () => {
-    renderChannel({ ...baseState, handle: "haru" });
-    const input = host.querySelector<HTMLInputElement>("#verify input[inputmode='url']")!;
-    const setValue = (v: string) =>
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, v);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    const blur = () => act(() => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
-    const errText = () => (input.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
-    const FANKKUK = "팬꾹 주소가 아니라, 활동 중인 채널의 주소를 입력해 주세요.";
-
-    // 처음 — 빈 칸, 오류 없음, 버튼 꺼짐
-    expect(input.value).toBe("");
-    expect(input.getAttribute("aria-invalid")).toBe("false");
-    expect(host.textContent).not.toContain(FANKKUK);
-    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
-
-    // 입력하는 중에는 아직 숨긴다
-    setValue("https://fankkuk.com/sample");
-    expect(host.textContent).not.toContain(FANKKUK);
-    // 칸을 떠나면 보인다 — 입력칸과 연결되고 버튼은 꺼진 채
-    blur();
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(errText()).toContain(FANKKUK);
-    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("true");
-
-    // 고치는 동안 다시 판별 — 맞는 채널 주소면 오류가 사라지고 버튼이 켜진다
-    setValue("https://www.youtube.com/@haru");
-    expect(input.getAttribute("aria-invalid")).toBe("false");
-    expect(host.textContent).not.toContain(FANKKUK);
-    expect(buttonByText("채널 인증 요청")?.getAttribute("aria-disabled")).toBe("false");
-
-    // 다른 도메인에 fankkuk.com 이 들어 있어도 팬꾹 주소 오류가 아니다(기존 문구)
-    setValue("https://fankkuk.com.example.org/sample");
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(host.textContent).not.toContain(FANKKUK);
-    expect(errText()).toContain("지원하지 않는 플랫폼입니다.");
-
-    // 칸을 비우면 처음처럼 — 새 주소를 치는 중간에는 다시 숨기고, 칸을 떠나면 다시 판별한다
-    setValue("");
-    setValue("https://fankkuk.com/x");
-    expect(input.getAttribute("aria-invalid")).toBe("false");
-    expect(host.textContent).not.toContain(FANKKUK);
-    blur();
-    expect(errText()).toContain(FANKKUK);
-  });
-
-  it("INV-V22: 채널 인증 전·확인 중이면 안내에 「선물을 받을 수 있는」 조건이 있다 — 인증 완료면 없다(2026-12-04 사용자 「인증을 해야 선물을 받을 수 있다는 문구도 빠졌는데」)", () => {
-    renderChannel({ ...baseState, handle: "haru" });
-    expect(host.querySelector("#verify")!.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
-    renderChannel({ ...baseState, handle: "haru" }, [
-      { id: "v1", platform: "youtube", channelUrl: "https://www.youtube.com/@haru", linkHandle: "haru", method: "link", status: "posted", issuedAt: "2026-12-04T03:00:00Z", reasonCode: null, remainingCount: 2 },
-    ]);
-    const waiting = host.querySelector("#verify")!.textContent;
-    expect(waiting).toContain("채널 인증 요청을 보냈습니다");
-    expect(waiting).toContain("운영자가 채널을 확인하면 채널 인증이 완료되고, 그때부터 선물을 받을 수 있습니다.");
-    renderChannel({ ...baseState, handle: "haru", verified: true, channelUrl: "https://www.youtube.com/@haru", verifiedAt: "2026-11-02T03:00:00Z", nextRecheckAt: "2027-01-31T03:00:00Z" });
-    expect(host.querySelector("#verify")!.textContent).not.toContain("선물을 받을 수");
-  });
-
-  it("INV-V20: 확인됐으면 「채널 인증이 완료되었습니다」·다음 재확인 날, 「채널 변경」을 누르면 같은 ①② 칸이 펼쳐진다", () => {
-    renderChannel({
-      ...baseState,
-      handle: "haru",
-      verified: true,
-      channelUrl: "https://www.youtube.com/@honeypot",
-      verifiedAt: "2026-11-02T03:00:00Z",
-      nextRecheckAt: "2027-01-31T03:00:00Z",
-    });
-    const verify = host.querySelector("#verify")!;
-    expect(verify.textContent).toContain("채널 인증 완료");
-    expect(verify.textContent).toContain("채널 인증이 완료되었습니다 · 2026.11.02");
-    expect(verify.textContent).toContain("다음 재확인 2027.01.31");
-    expect(verify.textContent).not.toContain("팬꾹 링크 올리기");
-    const btn = buttonByText("채널 변경")!;
-    act(() => btn.click());
-    const panel = document.getElementById(btn.getAttribute("aria-controls")!)!;
-    expect(verify.contains(panel)).toBe(true);
-    expect(panel.textContent).toContain("링크를 올린 채널 주소 입력하기");
-  });
-
-  it("INV-U14 (S14e, 실패경로): 팬꾹 링크 칸에 로그인 아이디와 같은 값(대소문자만 다름)을 넣으면 서버에 묻지 않고 「로그인 아이디와 다르게 정해 주세요.」", async () => {
-    vi.useFakeTimers();
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ result: "available" })));
-    vi.stubGlobal("fetch", fetchSpy);
-    try {
-      renderChannel();
-      const input = host.querySelector<HTMLInputElement>("#verify input[placeholder='haru']")!;
-      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-      act(() => {
-        setValue.call(input, "QA_C1029A");
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      await act(async () => {
-        vi.advanceTimersByTime(1000);
-        await Promise.resolve();
-      });
-      // 칸 아래 안내 칸 하나만 본다 — 칸 아래 고정 안내(「로그인 아이디와 다르게 정해 주세요. 만든 뒤…」)가 같은 문장으로 시작해서 카드 전체로 보면 늘 통과한다
-      const lineBox = host.querySelector(`[id="${input.getAttribute("aria-describedby")!.split(" ")[0]}"]`)!;
-      expect(lineBox.id.endsWith("-link-line")).toBe(true);
-      expect(lineBox.textContent).toContain("로그인 아이디와 다르게 정해 주세요.");
-      expect(lineBox.textContent).not.toContain("쓸 수 있어요.");
-      expect(host.querySelector<HTMLButtonElement>("#verify button.btn")?.textContent).toBe("만들기");
-      expect([...host.querySelectorAll("#verify button")].find((b) => b.textContent === "만들기")?.getAttribute("aria-disabled")).toBe("true");
-      expect(fetchSpy).not.toHaveBeenCalled();
-      // 다른 값이면 서버에 묻는다 — 위 단언이 「아무 값도 묻지 않음」으로 통과하지 않게
-      act(() => {
-        setValue.call(input, "qalink1029");
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      await act(async () => {
-        vi.advanceTimersByTime(1000);
-        await Promise.resolve();
-      });
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-      vi.useRealTimers();
-    }
-  });
-
-  it("INV-V20: 유예 중이면 「링크 확인 필요」·유예 끝 날·「채널 인증 재요청」 — 남은 요청 횟수는 없다(INV-V15)", () => {
-    // 시계를 유예 끝 날 앞으로 고정한다 — 고정하지 않으면 11-16 이 지난 날부터 「유예 끝남」 문구가 나와 실패한다(2026-11-17)
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-14T00:00:00Z"));
-    try {
-      renderChannel({ ...baseState, handle: "haru", verified: true, graceUntil: "2026-11-16T03:00:00Z" });
-      const verify = host.querySelector("#verify")!;
-      expect(verify.textContent).toContain("링크 확인 필요");
-      expect(verify.textContent).toContain("활동 중인 채널에서 팬꾹 링크를 찾지 못했어요. 11월 16일까지 다시 올려 주세요");
-      expect(buttonByText("채널 인증 재요청")).toBeDefined();
-      expect(verify.textContent).not.toMatch(/남은|[0-9]+ *(번|회)/);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 
@@ -482,93 +304,5 @@ describe("채널 없는 크리에이터 (signup INV-U21 · UX 명세 「가입 �
     renderChannel();
     expect(host.querySelector("#verify")?.textContent).not.toContain("내 팬꾹 만들기 전");
     expect([...host.querySelectorAll("#verify a")].map((a) => a.textContent)).not.toContain("내 팬꾹 만들기");
-  });
-});
-
-describe("본인 채널 인증 — 완료면 한 줄, 아니면 펼친 안내 판 (2026-12-06 v4, UX 명세 creator-profile 「v4」, design-rules 58절)", () => {
-  const waitingRow: MyVerification = { id: "v1", platform: "youtube", channelUrl: "https://www.youtube.com/@haru", linkHandle: "haru", method: "link", status: "posted", issuedAt: "2026-12-04T03:00:00Z", reasonCode: null, remainingCount: 2 };
-  const verifiedState: MyVerificationState = { ...baseState, handle: "haru", verified: true, channelUrl: "https://www.youtube.com/@haru", verifiedAt: "2026-11-02T03:00:00Z", nextRecheckAt: "2027-01-31T03:00:00Z" };
-
-  it("INV-V17: 인증 전이면 처음부터 펼쳐져 있다 — 제목 「본인 채널 인증」 옆에 지금 상태 「채널 인증 전」, 안내 단계가 바로 보이고 여닫는 버튼이 없다", () => {
-    renderChannel({ ...baseState, handle: "haru" }, [], false);
-    const head = host.querySelector("section h2")!;
-    expect(head.textContent?.trim()).toBe("본인 채널 인증");
-    expect(head.parentElement!.textContent).toBe("본인 채널 인증채널 인증 전");
-    expect(verifyToggle()).toBeNull();
-    expect(host.querySelector("#verify")!.textContent).toContain("활동 채널에 팬꾹 링크 올리기");
-  });
-
-  it("INV-V17·INV-V20: 할 일이 남았거나 기다리는 상태(인증 전·링크 없음·확인 중)는 펼친 판에 상태 뱃지, 완료만 한 줄 「✓ 본인 채널 인증 완료 · 보기」", () => {
-    renderChannel(unverified, [], false);
-    expect(verifyToggle()).toBeNull();
-    expect(host.querySelector("section h2")!.parentElement!.textContent).toBe("본인 채널 인증채널 인증 전");
-    renderChannel({ ...baseState, handle: "haru" }, [waitingRow], false);
-    expect(verifyToggle()).toBeNull();
-    expect(host.querySelector("section h2")!.parentElement!.textContent).toBe("본인 채널 인증확인 중");
-    act(() => root.unmount());
-    root = createRoot(host);
-    renderChannel(verifiedState, [], false);
-    expect(host.querySelector("#verify > p")!.textContent).toBe("✓본인 채널 인증 완료보기");
-    expect(verifyToggle()?.getAttribute("aria-expanded")).toBe("false");
-    expect(host.textContent).not.toContain("채널 인증이 완료되었습니다");
-  });
-
-  it("완료 한 줄을 펼쳐도 제목·상태를 다시 두지 않는다 — 제목 h2 하나, 상태 글자 한 번", () => {
-    renderChannel(verifiedState);
-    expect(verifyToggle()?.textContent).toBe("닫기");
-    expect([...host.querySelectorAll("section h2")].filter((h) => !h.closest("dialog"))).toHaveLength(1);
-    expect(host.querySelector("#verify")!.textContent!.split("채널 인증 완료").length - 1).toBe(1);
-  });
-
-  it("같은 화면에서 #verify 링크를 눌러 주소가 바뀌면(공지 이미지 안내 링크) 완료 한 줄도 펼친다", () => {
-    renderChannel(verifiedState, [], false);
-    expect(verifyToggle()?.getAttribute("aria-expanded")).toBe("false");
-    try {
-      act(() => {
-        window.history.replaceState(null, "", "/creator/profile?tab=channel#verify");
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
-      });
-      expect(verifyToggle()?.getAttribute("aria-expanded")).toBe("true");
-      expect(host.querySelector("#verify")!.textContent).toContain("채널 인증이 완료되었습니다");
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-  });
-
-  it("주소가 #verify 면 펼친 채 연다(옛 안내 링크) — 인증 전이면 안내 판이 이미 펼쳐져 있다", () => {
-    window.history.replaceState(null, "", "/creator/profile?tab=channel#verify");
-    try {
-      renderChannel(verifiedState, [], false);
-      expect(verifyToggle()?.getAttribute("aria-expanded")).toBe("true");
-      act(() => root.unmount());
-      root = createRoot(host);
-      renderChannel({ ...baseState, handle: "haru" }, [], false);
-      expect(host.querySelector("#verify")!.textContent).toContain("활동 채널에 팬꾹 링크 올리기");
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-  });
-});
-
-// 2026-12-06 사용자 「프로필 수정 전체 디자인이 바뀌었기 때문에 인증 탭의 본인 채널 인증 카드도 디자인을 바꿔야 함」 — 시안 profile-edit-v4-20261206 .verify-box,
-// design-rules 58절(복사는 밑줄 글자). 프로필 수정 채널 탭(nameless)에서만 바뀌고, 다른 자리(가입·옛 판)는 그대로다
-describe("채널 탭 인증 전 판 — v4 모양(안내 한 줄 · 닉네임 상자 없음 · 밑줄 복사)", () => {
-  const before = { ...baseState, handle: "haru" };
-  it("INV-V22: 채널 탭에서는 제목 아래 안내가 「인증을 마쳐야 선물을 받을 수 있습니다.」 한 줄 · 닉네임 상자 없음 · 링크 복사는 밑줄 글자 버튼", () => {
-    renderChannel(before);
-    const v = host.querySelector("#verify")!;
-    expect(v.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
-    expect(v.textContent).not.toContain("주로 활동하는 채널 한 곳에");
-    expect(v.textContent).not.toContain("닉네임");
-    const copy = v.querySelector<HTMLButtonElement>('button[aria-label="팬꾹 링크 복사"]')!;
-    expect(copy.className).toContain("btn--text");
-    expect(copy.className).not.toContain("btn--line");
-  });
-  it("INV-V22 (실패경로): 채널 탭이 아닌 판(nameless 아님)은 안내 세 줄 · 닉네임 상자 · 테두리 복사 버튼 그대로", () => {
-    act(() => root.render(<VerificationPanel variant="account" state={before} rows={[]} loginId="qa_c1029a" />));
-    expect(host.textContent).toContain("주로 활동하는 채널 한 곳에 팬꾹 링크를 올려 주세요.");
-    expect(host.textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
-    expect(host.textContent).toContain("닉네임");
-    expect(host.querySelector<HTMLButtonElement>('button[aria-label="팬꾹 링크 복사"]')!.className).toContain("btn--line");
   });
 });
