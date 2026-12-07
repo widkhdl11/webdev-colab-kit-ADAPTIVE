@@ -109,7 +109,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null }: P
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
       {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다 */}
-      <section className={`${f.heroBand} ${s.hero}`} aria-labelledby="hero-title">
+      <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
         <div className={`${f.col} ${s.heroIn}`}>
           <div className={s.heroCopy}>
             <p className={s.eyebrow}>크리에이터에게 선물을 보낼 때</p>
