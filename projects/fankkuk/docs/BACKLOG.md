@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **선물함 취소·마감·제외 실패 문구가 「저장하지 못했습니다. 잠시 후 다시 시도해 주세요.」** (2026-12-07 로컬 개발 서버 500 진단 중 발견) — 취소·마감은 저장이 아니고, 서버 500 이 다시 시도로 풀리지 않을 때도 같은 문구다(화면 문구 규칙 11). `src/features/revgift-box-manage/ui/box-manage-panel.tsx:71`·`:387`. 지금 안 하는 이유: 문구만의 얇은 수정이라 다음 선물함 화면 작업에 묶는다 · 되살릴 조건: 선물함 신청 관리 화면을 다시 고칠 때
 - [ ] **내 팬꾹 설정 닉네임 오류를 칸 아래에도** (2026-12-07 프로필 탭 배치 재작업 중 발견 — 바꾸기 전부터 같음) — 「이미 사용 중인 닉네임입니다.」 등 닉네임 오류가 저장 줄 안에만 뜨고 닉네임 칸 바로 아래·초점 이동이 없다(design-prompt 8-17의 2)·3)). 같은 카드의 생일과 기념일은 이름 빈 기념일 오류를 칸 아래에 두도록 이번에 고쳤다. 팬 계정 설정 이메일 오류(바로 아래 항목)와 같은 종류라 함께 고치면 된다 — `src/widgets/creator-profile-edit/ui/creator-profile-edit-page.tsx`.
 - [ ] **UX 기준 문서 없음: `docs/ux/admin-pages.md`** (2026-12-07 프로필 탭 ux-reviewer) — 내 팬꾹 설정 브리프의 페이지 유형이 「관리형」인데 그 유형 문서가 없어 리뷰어가 `docs/ux/task-pages.md`(이 화면을 목록에 넣어 둠)로 판정했다. 관리형 문서를 만들지, 브리프 유형을 작업형으로 고칠지 정한다.
 - [ ] **`profile-sections.module.css` 의 `.linkNow`·`.m` 을 쓰는 곳이 없다** (2026-12-07 프로필 탭 code-reviewer 낮음 — 이번 변경 전부터) — `src/widgets/creator-settings/ui/profile-sections.module.css`. 지워도 되는지 link-section 이력만 보고 지운다.
