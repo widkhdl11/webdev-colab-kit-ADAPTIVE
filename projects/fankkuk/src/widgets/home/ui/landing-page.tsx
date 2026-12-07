@@ -8,9 +8,11 @@ import { PROMISE } from "@/shared/config/site-copy";
 import { CreatorCardsSlot, guestTiles, NoticesSlot, PriceSlot, STEPS, type FrontNotice } from "./front-slots";
 import f from "./front.module.css";
 import s from "./landing.module.css";
+import { SlashShortcut } from "./slash-shortcut";
 
-// 로그인 전 첫 화면 — 시안 4(docs/design/mockups/home-landing-d-20261101/, 2026-11-01 사용자 「메인도 시안 4로 가자」, design-rules 34절).
-// 순서는 배포본 그대로: ① 첫 화면 → 바로가기 넷 → ② 소개 배너 → ③ 소개(띠) → ④ 신규 크리에이터 → ⑥ 요금 → ⑦ 공지 → 끝 검색 띠.
+// 메인(`/`) — 재구성 명세 docs/ux/pages/home.md(2026-12-07, 지시문 workspace/prompts/home-main-apply-20261207). 그 전 모양은 시안 4(design-rules 34절).
+// 순서: 검색 구역 → ① 첫 화면 → 바로가기 넷 → 배너 넘김 칸 → 신규 크리에이터 줄 → 「주소 공개 없이 전하는 선물」 띠 → 배송 요금 + 옆 카드 → 팬꾹 소식.
+// 끝 검색 띠는 뺐다(검색은 맨 위 구역 하나). 옆에 떠 있는 세로 배너는 화면에 고정되므로 main 밖(라우트)에 그린다.
 // 로그인 후 세 역할 홈(RoleHome)과 칸 모양이 달라져 따로 짠다. 신규 크리에이터·요금·공지 칸은 같은 부품을 쓴다(카드 모양·넘김·요금표가 한 곳에서 오게).
 // 채움 버튼은 검색 하나 — 첫 화면의 「선물 보내기」「크리에이터 찾기」 버튼은 바로가기·검색과 같은 일이라 뺐다.
 
@@ -20,7 +22,7 @@ type Props = {
   newest: readonly CreatorCard[];
   looks: Readonly<Record<string, CardLook>>;
   notices: readonly FrontNotice[];
-  /** 칸 ② 소개 배너 — 라우트가 사용자 선택 이미지를 넣는다. */
+  /** 바로가기 아래 배너 칸 — 라우트가 배너 넘김 칸(main-banner-carousel)을 넣는다 */
   banner?: ReactNode;
 };
 
@@ -33,19 +35,52 @@ function SearchGlyph() {
   );
 }
 
-/** 크리에이터 검색 — 첫 화면과 끝 띠에 같은 모양으로 둔다(id 만 다르다) */
+/** 크리에이터 검색 칸 — 알약 모양, 앞 돋보기, 오른쪽 「/」 표시와 40 하늘 원 단추(home.md 요소 2-1).
+ *  안내 글은 「크리에이터 이름」 하나로 고정 — 넘어가는 예시 이름의 출처는 보류(지시문 2-a) */
 function LandingSearch({ id }: { id: string }) {
   return (
-    <form className={s.search} role="search" action="/creators">
+    <form className={`${s.search} ${s.findForm}`} role="search" action="/creators">
+      <span className={s.findIcon} aria-hidden="true">
+        <SearchGlyph />
+      </span>
       <label className="sr-only" htmlFor={id}>
         크리에이터 검색
       </label>
-      <input id={id} type="search" name="q" placeholder="크리에이터 이름" autoComplete="off" />
+      <input id={id} type="search" name="q" placeholder="크리에이터 이름" autoComplete="off" aria-keyshortcuts="/" />
+      <kbd className={s.findKbd} aria-hidden="true">
+        /
+      </kbd>
       <button className={s.searchGo} type="submit" aria-label="검색">
-        <SearchGlyph />
+        <svg className={s.findGo} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
         <span className={s.searchLabel}>검색</span>
       </button>
     </form>
+  );
+}
+
+/** 요금 옆 카드 — 크리에이터가 아닌 사람(로그인 전·팬)에게(home.md 요소 7).
+ *  로그인 전 가입은 유형을 고르는 /signup 으로 — /signup/creator 는 로그인 전이면 로그인 화면으로 보낸다 */
+function PriceSide() {
+  return (
+    <aside className={s.side} aria-labelledby="side-title">
+      <div>
+        <p className={s.sideEyebrow}>크리에이터이신가요?</p>
+        <p className={s.sideTitle} id="side-title">
+          주소를 알리지 않고 팬의 선물을 받아 보세요
+        </p>
+      </div>
+      <Link className="btn" href="/signup">
+        내 팬꾹 만들기
+      </Link>
+      <div className={s.sideFan}>
+        <p className={s.sideEyebrow}>선물을 보내려면</p>
+        <Link className="btn btn--line" href="/creators">
+          선물 보낼 크리에이터 찾기
+        </Link>
+      </div>
+    </aside>
   );
 }
 
@@ -64,7 +99,7 @@ function IntroBand() {
     <section className={s.band} id="how" aria-labelledby="how-title">
       <div className={f.col}>
         <h2 id="how-title" className={s.bandTitle}>
-          주소 공개 없이 <span className={s.accent}>전하는 선물</span>
+          주소 공개 없이 전하는 <span className={s.seonmul}>선물</span>
         </h2>
         <p className={s.lede}>{PROMISE.approval}</p>
         <ol className={s.flow}>
@@ -108,7 +143,18 @@ function IntroBand() {
 export function LandingPage({ prices, newest, looks, notices, banner = null }: Props) {
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
-      {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다 */}
+      {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}
+      <section className={s.find} aria-labelledby="search-title">
+        <div className={`${f.col} ${s.findIn}`}>
+          <h2 id="search-title" className="sr-only">
+            크리에이터 검색
+          </h2>
+          <LandingSearch id="hero-q" />
+        </div>
+        <SlashShortcut targetId="hero-q" />
+      </section>
+
+      {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다. 검색 칸은 위 구역으로 옮겼다 */}
       <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
         <div className={`${f.col} ${s.heroIn}`}>
           <div className={s.heroCopy}>
@@ -126,7 +172,6 @@ export function LandingPage({ prices, newest, looks, notices, banner = null }: P
                 <strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.
               </span>
             </p>
-            <LandingSearch id="hero-q" />
           </div>
           <img className={s.heroArt} src="/images/home/creator-cat.webp" width={240} height={240} alt="" aria-hidden="true" fetchPriority="high" />
         </div>
@@ -150,21 +195,19 @@ export function LandingPage({ prices, newest, looks, notices, banner = null }: P
         {banner ? <div className={s.banner}>{banner}</div> : null}
       </div>
 
+      {/* 신규 크리에이터 줄 — 1200 이상은 배너 넘김 칸 안쪽 96 까지 넓어진다(home.md 요소 4). 0명이면 구역째 없다 */}
+      {newest.length > 0 ? (
+        <div className={`${f.col} ${s.creators}`}>
+          <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest} looks={looks} scroll main />
+        </div>
+      ) : null}
+
       <IntroBand />
 
       <div className={f.col}>
-        {newest.length > 0 ? <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest} looks={looks} scroll /> : null}
-        <PriceSlot prices={prices} joined />
-        <NoticesSlot notices={notices} />
+        <PriceSlot prices={prices} joined aside={<PriceSide />} />
+        <NoticesSlot notices={notices} title="팬꾹 소식" />
       </div>
-
-      {/* 끝 검색 띠 — 긴 페이지 끝에서 메인 행동을 한 번 더 */}
-      <section className={s.end} aria-labelledby="end-title">
-        <div className={f.col}>
-          <h2 id="end-title">크리에이터 검색</h2>
-          <LandingSearch id="end-q" />
-        </div>
-      </section>
     </main>
   );
 }

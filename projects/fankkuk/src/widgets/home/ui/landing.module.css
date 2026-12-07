@@ -9,8 +9,115 @@
   --hero-art: 240px;
   --search-max: 560px;
   --ico: 44px;
-  padding-bottom: 0;
   background: var(--surface);
+  /* 배너 넘김 칸·크리에이터 줄은 본문 기둥보다 넓다 — 그 폭을 화면 폭이 아니라 메인 폭(100cqi, 스크롤 막대 뺌)으로 잰다.
+     100vw 는 스크롤 막대를 포함해 가로 넘침이 난다. 화면에 고정되는 옆 배너는 main 밖에 그린다 */
+  container-type: inline-size;
+}
+
+/* 1200 이상 — 크리에이터 구역(제목·카드 줄)이 배너 넘김 칸 안쪽 96 까지 넓어진다(home.md 요소 4 — 1440 에서 1008, 카드 넷 234).
+   넘김 칸 폭 = min(기둥 880 + 320, 1360, 메인 폭). 1200 미만은 본문 기둥 그대로 */
+@media (min-width: 1200px) {
+  .page .creators { max-width: none; width: calc(min(calc(var(--col-list) + 320px), 1360px, 100cqi) - 2 * var(--space-24)); padding-inline: 0; }
+}
+
+/* 크리에이터 검색 구역(home.md 요소 2-1 · 시안 home-main-carousel-20261206 mockup.css 「검색 구역」 2026-12-07 블록들).
+   상단 바 바로 아래, 첫 화면 띠 위. 칸만 가운데(2-17·2-19, 최대 600·높이 56), 제목 「크리에이터 검색」은 화면 낭독기에만.
+   위 32·아래 56(767 이하 16·32, 폭 전체·높이 52). 칸 둘레에만 옅은 점 격자, 칸 뒤 흐린 하늘 빛(입력 중 진해짐),
+   입력 중 파랑 두 단계(--field-focus · --emph-ink, 둘 다 흰 바탕 3:1 이상) 테두리가 4초에 한 바퀴. 움직임 줄이기면 돌지 않는다.
+   팬 홈 첫 화면 검색은 같은 .search 를 쓰므로 여기서 바뀌는 것은 모두 .findForm 을 겹친 선택자로만 쓴다 */
+.find { position: relative; isolation: isolate; padding-block: var(--space-8) calc(var(--space-12) + var(--space-2)); }
+.find::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--tint-line) 1.2px, transparent 1.6px);
+  background-size: 20px 20px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 46% 85% at 50% 42%, var(--white) 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 46% 85% at 50% 42%, var(--white) 20%, transparent 78%);
+}
+.findIn { display: flex; justify-content: center; }
+/* 첫 화면 띠 위 공용 「구역 사이」 여백은 검색 구역 아래 56 이 맡는다 */
+.page > .hero.heroGifts { margin-top: 0; }
+.search.findForm {
+  /* token-exempt: 메인 크리에이터 검색 칸 하나의 높이(명세 home.md 요소 2-1 — 56, 767 이하 52). 공용 버튼·태그 규격이 아니다 */
+  position: relative;
+  flex: 0 1 600px;
+  max-width: 600px;
+  height: 56px;
+  margin: 0;
+  padding: 0 var(--space-2) 0 var(--space-6);
+  gap: var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--field-line), var(--card-shadow);
+  transition: box-shadow var(--dur-hover) var(--ease-micro);
+}
+@media (hover: hover) {
+  .search.findForm:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--card-shadow-hover); }
+}
+.search.findForm:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--field-focus) 16%, transparent), var(--card-shadow-hover); }
+/* 칸 뒤 빛 */
+.search.findForm::before {
+  content: "";
+  position: absolute;
+  inset: 6px 10%;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--grad-title);
+  filter: blur(22px);
+  opacity: 0.45;
+  transform: translateY(10px);
+  transition: opacity 0.3s var(--ease-micro), inset 0.3s var(--ease-micro);
+}
+.search.findForm:focus-within::before { opacity: 0.75; inset: 2px 4%; }
+/* 입력 중 도는 테두리 — 칸 둘레 --field-ring 두께만 남기고 안쪽은 가린다 */
+@property --find-spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.search.findForm::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--field-ring);
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--find-spin), var(--field-focus), var(--emph-ink), var(--field-focus), var(--emph-ink), var(--field-focus));
+  -webkit-mask: linear-gradient(var(--white) 0 0) content-box, linear-gradient(var(--white) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-micro);
+}
+.search.findForm:focus-within::after { opacity: 1; animation: findSpin 4s linear infinite; }
+@keyframes findSpin {
+  to { --find-spin: 360deg; }
+}
+.findIcon { display: grid; place-items: center; flex: none; color: var(--gray-500); }
+.findIcon svg { width: 22px; height: 22px; }
+.search.findForm:focus-within .findIcon { color: var(--ink); }
+/* 검색 단추 — 40 하늘 원 + 화살표, 이름 「검색」은 화면 낭독기에만. 누르는 칸은 44(8-12) */
+.findForm .searchGo { position: relative; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: var(--r-pill); }
+.findForm .searchGo::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; }
+.findForm .searchLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.findGo { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease-micro); }
+@media (hover: hover) {
+  .findForm .searchGo:hover .findGo { transform: translateX(2px); }
+}
+/* 「/」 단축키 표시 — 마우스를 쓰는 넓은 화면에서만, 입력 중에는 숨긴다 */
+.findKbd { display: none; flex: none; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--space-2); border-radius: var(--r-icon); background: var(--gray-50); box-shadow: inset 0 0 0 1px var(--gray-300), inset 0 -1px 0 var(--gray-300); color: var(--gray-600); font: inherit; font-size: var(--fs-badge); font-weight: var(--fw-btn); line-height: 1; }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .findKbd { display: grid; }
+  .search.findForm:focus-within .findKbd { display: none; }
+}
+/* 고대비 모드는 그림자·배경 테두리가 지워진다 — 입력 중 표시를 윤곽선으로 */
+@media (forced-colors: active) {
+  .search.findForm:focus-within { outline: 2px solid CanvasText; outline-offset: 2px; }
 }
 
 /* ① 첫 화면 — 아래 48 은 바로가기 줄이 걸쳐 올라오는 자리 */
@@ -27,7 +134,6 @@
 .value { margin: var(--space-4) 0 0; max-width: 34em; font-size: var(--fs-body); line-height: 1.7; color: var(--gray-600); }
 .value span { display: block; }
 .value strong { font-weight: 700; color: var(--emph-ink); }
-.value + .search { margin-top: var(--space-6); }
 .heroArt { width: var(--hero-art); height: auto; object-fit: contain; }
 
 /* 검색 — 채움 버튼은 화면에 이것 하나(설계 기준 1-2). 안쪽 반경 8 × 2 = 칸 16 */
@@ -54,10 +160,32 @@
 .banner { margin-top: var(--space-12); }
 .banner > * { margin: 0; }
 
+/* 요금 옆 카드(home.md 요소 7 · 시안 mockup.css .mk-side) — 옅은 하늘 면 + 하늘 선(16절 면 구분), 안쪽 24.
+   크리에이터가 아니면 가입 버튼 아래 선을 긋고 「선물을 보내려면」 + 「선물 보낼 크리에이터 찾기」 */
+.side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-6); border-radius: var(--r-card); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tint-line); }
+.sideEyebrow { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.5; color: var(--gray-600); }
+.sideTitle { margin: var(--space-1) 0 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; word-break: keep-all; overflow-wrap: break-word; }
+.side :global(.btn) { align-self: stretch; }
+.side > :global(.btn) { margin-top: auto; }
+.sideFan { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--tint-line); }
+
 /* ③ 소개 띠 — 주요 구역이라 낮은 농도 그라데이션, 위아래 하늘 선 */
 .band { margin-top: var(--section-gap); padding-block: var(--section-gap); background: linear-gradient(180deg, var(--primary-50), var(--tint)); box-shadow: inset 0 1px 0 var(--tint-line), inset 0 -1px 0 var(--tint-line); }
-.bandTitle { margin: 0; font-size: var(--fs-title); }
-.accent { padding-inline: 2px; background: var(--grad-title) no-repeat 0 90% / 100% 0.4em; }
+.bandTitle { margin: 0; font-size: var(--fs-title); word-break: keep-all; overflow-wrap: break-word; }
+/* 「주소 공개 없이 전하는 선물」 — 「선물」 두 글자만 고운바탕 Bold, 1.08배(home.md 열린 결정 「구역 제목 낱말 강조」 A, 지시문 8번).
+   색은 제목과 같다. 밑줄 띠·동그라미 같은 장식은 없다(그라데이션 글자·형광펜 밑줄·글자를 가리는 장식 금지).
+   글꼴: 고운바탕(Gowun Batang) Bold — SIL Open Font License 1.1(https://openfontlicense.org), 원본 https://fonts.google.com/specimen/Gowun+Batang.
+   「선」「물」 두 글자만 담은 서브셋(3KB)을 public/fonts 에 두고 자체 제공한다 — 바깥 글꼴 서버에 기대지 않는다.
+   unicode-range 로 두 글자에만 쓰이고, 파일을 못 받으면 기기의 명조 계열(나눔명조 → 애플명조 → 바탕) → serif 로 넘어간다 */
+@font-face {
+  font-family: "Fankkuk Seonmul";
+  src: url("/fonts/gowun-batang-700-seonmul.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+C120, U+BB3C;
+}
+.seonmul { font-family: "Fankkuk Seonmul", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Noto Serif KR", serif; font-weight: 700; font-size: 1.08em; letter-spacing: 0; }
 .lede { margin: var(--space-2) 0 0; color: var(--gray-600); }
 
 /* 가로 흐름 — 그림 칸 공통 높이, 캡션은 같은 높이에서 시작, 직선 화살표는 그림 칸 세로 중심·양쪽 같은 간격 */
@@ -92,11 +220,6 @@
 .stages li span { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); font-size: var(--fs-badge); line-height: 1.2; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--tint-line); }
 .stages li + li::before { content: ""; width: 16px; height: 2px; background: var(--gray-500); }
 
-/* 끝 검색 띠 */
-.end { margin-top: var(--section-gap); padding-block: var(--space-16); background: var(--tint); box-shadow: inset 0 1px 0 var(--tint-line); }
-.end h2 { font-size: var(--fs-title); }
-.end .search { margin-top: var(--space-6); }
-
 @media (max-width: 879.98px) {
   .page { --art-w: 112px; --art-h: 100px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -110,6 +233,14 @@
   .heroArt { order: -1; }
   .search { max-width: none; height: 56px; padding-left: var(--space-4); }
   .searchGo { min-height: 44px; padding: 0 var(--space-4); }
+  .find { padding-block: var(--space-4) var(--space-8); }
+  .find::before {
+    -webkit-mask-image: radial-gradient(ellipse 80% 90% at 50% 45%, var(--white) 15%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 90% at 50% 45%, var(--white) 15%, transparent 75%);
+  }
+  .search.findForm { flex: 1 1 auto; max-width: none; height: 52px; padding-left: var(--space-4); }
+  .findForm .searchGo { width: 36px; height: 36px; }
+  .findForm .searchGo::after { inset: -4px; }
   .tiles { margin-top: calc(-1 * var(--space-10)); }
   .band { padding-block: var(--space-12); }
   /* 세로 흐름 — 캡션은 그림 바로 아래 12, 화살표는 그림 칸 가로 중심 아래 위아래 16 */
@@ -130,7 +261,6 @@
   .cap { margin-top: var(--space-3); }
   .cap h3 { font-size: var(--fs-body); }
   .stages { margin-top: var(--space-8); }
-  .end { padding-block: var(--space-12); }
 }
 /* 두 장씩이면 칸 안 글 폭이 124 라 「상자별 팬꾹 주소 안내」가 두 줄로 떨어진다(360 실측) — 390 미만은 한 장씩 */
 @media (max-width: 389.98px) {
@@ -144,8 +274,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ico img, .searchGo { transition: none; transform: none !important; }
+  /* 검색 구역 — 테두리 회전·빛·화살표 움직임을 켜는 규칙과 같은 선택자로 끈다(12-9) */
+  .search.findForm, .search.findForm::before, .findGo { transition: none; }
+  .search.findForm:focus-within::after { animation: none; }
+  .findForm .searchGo:hover .findGo { transform: none; }
 }
 
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
 .page { background: var(--white); }
-.end { background: var(--white); }

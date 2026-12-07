@@ -14,7 +14,9 @@ function Chevron({ dir }: { dir: "prev" | "next" }) {
   );
 }
 
-export function CardRowScroller({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+/** main = 메인(`/`) 크리에이터 줄(home.md 요소 4) — 폭별 장수, 넘길 카드가 있는 쪽에만 옆 카드 16 엿보기, 흐림 없음, 「캐러셀」 묶음.
+ *  모양은 front.module.css 의 .scrollerMain 이 정하고 넘김 동작은 같다. 기본값(팬 홈)은 그대로 */
+export function CardRowScroller({ id, label, main = false, children }: { id: string; label: string; main?: boolean; children: ReactNode }) {
   const row = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -72,8 +74,10 @@ export function CardRowScroller({ id, label, children }: { id: string; label: st
     el.scrollBy({ left: dir * inner, behavior: reduce ? "auto" : "smooth" });
   };
 
+  // 메인 줄은 넘기는 목록이라 「캐러셀」로 묶는다(지시문 공통) — 역할 없는 div 에는 붙일 수 없어 group 으로
+  const group = main ? ({ role: "group", "aria-roledescription": "캐러셀", "aria-label": label } as const) : {};
   return (
-    <div className={s.scroller}>
+    <div className={main ? `${s.scroller} ${s.scrollerMain}` : s.scroller} {...group}>
       <button ref={prevBtn} type="button" className={`${s.rowArrow} ${s.rowPrev}`} aria-label="이전 크리에이터" aria-controls={id} hidden={!canPrev} onClick={() => step(-1)}>
         <Chevron dir="prev" />
       </button>

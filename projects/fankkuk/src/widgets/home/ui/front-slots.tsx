@@ -22,19 +22,6 @@ import l from "./landing.module.css";
 // ② 광고 배너는 스펙 승인 뒤에 만든다(DECISIONS 2026-10-18) — 그때까지 칸을 두지 않는다.
 // 약속 문장은 shared/config/site-copy 의 고정 문구를 그대로 읽는다. 요금 숫자는 결제와 같은 DB 요금표(라우트가 읽어 넘긴다).
 
-/** 로그인 전 소개 배너 — 사용자가 고른 버튼 없는 최종 이미지 한 장. */
-export function GuestIntroBanner() {
-  return (
-    <img
-      className={s.introBanner}
-      src="/images/banners/launch-01-introduction-no-button.png"
-      width={2172}
-      height={724}
-      alt="팬꾹. 팬의 마음을, 크리에이터에게. 승인된 선물을 검수 후 전달합니다."
-    />
-  );
-}
-
 /** ① 바로가기 한 칸. note = 그림 아래 작은 글 */
 export type FrontTile = { href: string; label: string; note: string; icon: string };
 
@@ -279,7 +266,8 @@ export const CARD_ROW_MAX = 3;
 /** ④-2 넘기는 줄에 놓는 최대 수 — 넘치면 「모두 보기」(2026-10-19 사용자 「양 옆으로 화살표로」) */
 export const SCROLL_ROW_MAX = 12;
 
-/** scroll = 한 줄로 두고 양옆 화살표로 넘긴다(④-2). 아니면 카드 셋(④) */
+/** scroll = 한 줄로 두고 양옆 화살표로 넘긴다(④-2). 아니면 카드 셋(④).
+ *  main = 메인(`/`) 크리에이터 줄 모양(home.md 요소 4 — 폭별 장수·옆 카드 16 엿보기·흐림 없음). 팬 홈·크리에이터 홈은 넘기지 않는다 */
 export function CreatorCardsSlot({
   id,
   title,
@@ -290,6 +278,7 @@ export function CreatorCardsSlot({
   action,
   empty,
   scroll = false,
+  main = false,
 }: {
   id: string;
   title: string;
@@ -300,6 +289,7 @@ export function CreatorCardsSlot({
   action?: (c: CreatorCard) => ReactNode;
   empty?: ReactNode;
   scroll?: boolean;
+  main?: boolean;
 }) {
   const cards = creators.slice(0, scroll ? SCROLL_ROW_MAX : CARD_ROW_MAX).map((c) => (
     <li key={c.id} className={creatorCardClass}>
@@ -326,7 +316,7 @@ export function CreatorCardsSlot({
       {creators.length === 0 ? (
         empty
       ) : scroll ? (
-        <CardRowScroller id={`${id}-row`} label={title}>
+        <CardRowScroller id={`${id}-row`} label={title} main={main}>
           {cards}
         </CardRowScroller>
       ) : (
@@ -458,8 +448,32 @@ const PARCEL_BOX_ART = {
 } as const;
 
 /** ⑥ 요금 — 결제와 같은 DB 요금표, 구간 기준은 size-tier.
- *  joined = 로그인 전 — 카드 셋 대신 경계 카드 한 장을 세 칸으로(칸 사이 세로 1px 선, 767 이하 위아래로) */
-export function PriceSlot({ prices, joined = false }: { prices: PublicPriceTable; joined?: boolean }) {
+ *  joined = 로그인 전 — 카드 셋 대신 경계 카드 한 장을 세 칸으로(칸 사이 세로 1px 선, 767 이하 위아래로)
+ *  aside = 요금 칸 오른쪽 카드(메인 home.md 요소 7 — 1023 이하는 요금 칸 아래). 없으면 지금 모양 그대로 */
+export function PriceSlot({ prices, joined = false, aside = null }: { prices: PublicPriceTable; joined?: boolean; aside?: ReactNode }) {
+  const table = (
+    <div className={joined ? s.priceJoined : s.grid3}>
+      {PRICED_TIERS.map((tier) => (
+        <article key={tier} className={joined ? s.priceTier : `card ${s.priceCard}`}>
+          <span className="tag">{PARCEL_TIER_GUIDE[tier].name}</span>
+          <div className={s.priceBoxArt}>
+            <svg className={s.priceBox} data-size={tier} viewBox={`0 0 ${PARCEL_BOX_ART[tier].width} ${PARCEL_BOX_ART[tier].height}`} width={144} height={136} aria-hidden="true" focusable="false">
+              <image href={`/images/home/gift-box-${tier}.png`} width={PARCEL_BOX_ART[tier].width} height={PARCEL_BOX_ART[tier].height} />
+            </svg>
+          </div>
+          <p className={s.amount}>
+            {prices[tier].priceKrw.toLocaleString("ko-KR")}
+            <span>원</span>
+          </p>
+          <p className={s.inc}>
+            <LineIcon name="check" />
+            검수 포함
+          </p>
+          <p className={s.caption}>{PARCEL_TIER_GUIDE[tier].rule}</p>
+        </article>
+      ))}
+    </div>
+  );
   return (
     <section className={s.block} id="price" aria-labelledby="price-title">
       <div className={s.head}>
@@ -468,27 +482,14 @@ export function PriceSlot({ prices, joined = false }: { prices: PublicPriceTable
         </h2>
         <p className="t-lead">상자 크기·무게 중 더 높은 요금 구간이 적용됩니다.</p>
       </div>
-      <div className={joined ? s.priceJoined : s.grid3}>
-        {PRICED_TIERS.map((tier) => (
-          <article key={tier} className={joined ? s.priceTier : `card ${s.priceCard}`}>
-            <span className="tag">{PARCEL_TIER_GUIDE[tier].name}</span>
-            <div className={s.priceBoxArt}>
-              <svg className={s.priceBox} data-size={tier} viewBox={`0 0 ${PARCEL_BOX_ART[tier].width} ${PARCEL_BOX_ART[tier].height}`} width={144} height={136} aria-hidden="true" focusable="false">
-                <image href={`/images/home/gift-box-${tier}.png`} width={PARCEL_BOX_ART[tier].width} height={PARCEL_BOX_ART[tier].height} />
-              </svg>
-            </div>
-            <p className={s.amount}>
-              {prices[tier].priceKrw.toLocaleString("ko-KR")}
-              <span>원</span>
-            </p>
-            <p className={s.inc}>
-              <LineIcon name="check" />
-              검수 포함
-            </p>
-            <p className={s.caption}>{PARCEL_TIER_GUIDE[tier].rule}</p>
-          </article>
-        ))}
-      </div>
+      {aside ? (
+        <div className={s.priceRow}>
+          {table}
+          {aside}
+        </div>
+      ) : (
+        table
+      )}
       <ul className={s.notes}>
         <li>접수 한도: {INTAKE_LIMIT_TEXT}</li>
         <li>실측 요금 구간이 선택한 구간을 초과하면 차액이 청구됩니다.</li>
@@ -502,10 +503,11 @@ export type FrontNotice = { id: string; title: string; date: string };
 /** "2026-09-28" → "09.28" */
 const shortDate = (date: string) => date.slice(5).replace("-", ".");
 
-/** ⑦ 공지 최신 셋. cardEmpty: 0건일 때 같은 문구를 흰 카드 안에(35절 두 역할 홈) — 로그인 전 메인은 34절대로 기존 빈 판 */
-export function NoticesSlot({ notices, cardEmpty = false }: { notices: readonly FrontNotice[]; cardEmpty?: boolean }) {
+/** ⑦ 공지 최신 셋. cardEmpty: 0건일 때 같은 문구를 흰 카드 안에(35절 두 역할 홈) — 로그인 전 메인은 34절대로 기존 빈 판.
+ *  title: 메인(`/`)은 「팬꾹 소식」(용어집 — 공지는 메인 구역 제목만 「팬꾹 소식」). 다른 화면은 「공지사항」 */
+export function NoticesSlot({ notices, cardEmpty = false, title = "공지사항" }: { notices: readonly FrontNotice[]; cardEmpty?: boolean; title?: string }) {
   return (
-    <SlotSection id="notice" title="공지사항" more={{ href: "/notices", label: "전체 보기" }}>
+    <SlotSection id="notice" title={title} more={{ href: "/notices", label: "전체 보기" }}>
       {notices.length === 0 ? (
         cardEmpty ? <EmptyCard icon="bell" text="등록된 공지사항이 없습니다." /> : <p className="empty">등록된 공지사항이 없습니다.</p>
       ) : (

@@ -1,0 +1,97 @@
+/* 메인 배너 넘김 칸(명세 home.md 요소 3, 시안 home-main-carousel-20261206 mockup.css 「A. 배너 넘김 칸」과 2026-12-07 「배너 화살표」 블록).
+   폭: 가운데 장 = 본문 기둥(880), 넘김 칸 = 기둥 + 320(최대 1360, 화면 폭 이하). 927 이하는 장 = 화면의 82%, 칸 = 화면 폭.
+   화면 폭은 100vw 가 아니라 메인의 컨테이너 폭(100cqi, landing.module.css .page)으로 잰다 — 100vw 는 스크롤 막대를 포함해 가로 넘침이 난다.
+   이 칸은 본문 기둥 안에 놓이므로 넘김 칸(.area)을 기둥 밖으로 같은 만큼 양옆에 내민다(2-9 화살표는 본문 폭 밖).
+   바깥 상자(.root)에는 여백을 두지 않는다 — 놓이는 자리(.banner > *)가 여백을 0 으로 맞춘다 */
+.root {
+  --col: min(var(--col-list), calc(100cqi - 2 * var(--gutter)));
+  --area: min(calc(var(--col) + 320px), 1360px, 100cqi);
+  --slide: var(--col);
+  --gap: var(--space-4);
+  --peek: calc((var(--area) - var(--slide)) / 2);
+}
+@media (max-width: 927.98px) {
+  .root { --slide: 82cqi; --area: 100cqi; }
+}
+
+.area { position: relative; width: var(--area); margin-inline: calc((100% - var(--area)) / 2); }
+/* 바깥 끝 흐림 — 엿보는 장이 잘린 것처럼 보이지 않게, 엿보는 칸 바깥 60% 에서 투명으로 */
+.viewport {
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--white) calc(var(--peek) * 0.6), var(--white) calc(100% - var(--peek) * 0.6), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--white) calc(var(--peek) * 0.6), var(--white) calc(100% - var(--peek) * 0.6), transparent);
+}
+/* --i 번째 장이 가운데 — 왼쪽 엿보는 칸 폭만큼 띄우고 장 하나(장 + 사이 16)씩 민다. --drag 는 끄는 동안 손가락 따라 */
+.track {
+  --i: 0;
+  --drag: 0px;
+  display: flex;
+  transform: translate3d(calc(var(--peek) - var(--i) * (var(--slide) + var(--gap)) + var(--drag)), 0, 0);
+}
+.track[data-animate] { transition: transform 0.45s var(--ease-out); }
+.slide { flex: 0 0 var(--slide); min-width: 0; margin-right: var(--gap); transition: opacity 0.3s var(--ease-micro); }
+.slide:not([data-active]) { opacity: 0.45; cursor: pointer; }
+.link { display: block; border-radius: var(--r-panel); color: inherit; text-decoration: none; }
+.link:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+/* 그림 자리를 먼저 잡는다(3:1) — 늦게 들어와도 아래를 밀지 않는다 */
+.img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--r-panel); user-select: none; -webkit-user-drag: none; }
+
+/* 한 장뿐(banner-single) — 가운데 한 장, 화살표·점·흐림 없음 */
+.single { width: var(--slide); margin-inline: auto; }
+
+/* 큰 화살표 — 짙은 반투명 원 + 흰 긴 화살표, 엿보는 칸 한가운데. 올리면 하늘 채움 + 짙은 아이콘, 화살표가 가는 쪽으로 2px.
+   52 = 누르는 칸 44 이상(8-12). 엿보는 칸이 화살표보다 좁아지는 999 이하는 숨기고 점·끌기로 넘긴다(960 실측 6px 넘침) */
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--overlay-dark);
+  color: var(--white);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 14%, transparent), var(--float);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: background-color var(--dur-hover) var(--ease-micro), color var(--dur-hover) var(--ease-micro);
+}
+.prev { left: calc(var(--peek) / 2); }
+.next { left: calc(100% - var(--peek) / 2); }
+.arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease-micro); }
+@media (hover: hover) {
+  .arrow:hover { background: var(--primary); color: var(--ink); }
+  .prev:hover svg { transform: translateX(-2px); }
+  .next:hover svg { transform: translateX(2px); }
+}
+.arrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.arrow:active { transform: translate(-50%, -50%) scale(0.96); }
+@media (max-width: 999.98px) {
+  .arrow { display: none; }
+}
+
+/* 위치 점 — 가운데 아래, 지금 장은 넓은 알약(4-2 점 폭으로도 구분). 누르는 칸은 높이 44(8-12) */
+.dots { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
+.dots button { display: grid; place-items: center; width: 24px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dots button::before { content: ""; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--gray-500); transition: width 0.2s var(--ease-micro); }
+.dots button[aria-current="true"] { width: 32px; }
+.dots button[aria-current="true"]::before { width: 24px; background: var(--gray-900); }
+/* 초점 테두리는 보이는 점(알약) 둘레에 — 누르는 칸(24×44) 둘레에 그리면 세로로 긴 상자가 된다 */
+.dots button:focus-visible { outline: none; }
+.dots button:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9) */
+@media (prefers-reduced-motion: reduce) {
+  .track[data-animate] { transition: none; }
+  .slide { transition: none; }
+  .arrow, .arrow svg { transition: none; }
+  .prev:hover svg, .next:hover svg { transform: none; }
+  .arrow:active { transform: translate(-50%, -50%); }
+  .dots button::before { transition: none; }
+}

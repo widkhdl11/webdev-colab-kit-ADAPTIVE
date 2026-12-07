@@ -1,0 +1,52 @@
+/* 옆에 떠 있는 세로 배너(명세 home.md 요소 9, 시안 home-main-carousel-20261206 mockup.css 「D」와 2026-12-07 블록들).
+   그림 132 × 247(받은 그림 비율 916:1717 — 잘리지 않게 그림 비율을 따른다). 받은 그림 안에 「광고」 표시(위 모서리)와 행동 띠(아래 끝)가 있어
+   조작 줄은 그림 밖으로 뺀다 — 위 줄 오른쪽에 접기, 아래 줄 가운데에 이전·「1/4」·다음·멈춤(각 줄 36).
+   화면 위 30% 자리에 고정. 스크롤 끌림·하단 밀림은 side-float-banner.tsx 가 transform 으로 */
+.root {
+  --w: 132px;
+  --img-h: calc(var(--w) * 1717 / 916);
+  --bar: 36px;
+  position: fixed;
+  top: 30vh;
+  right: var(--space-4);
+  z-index: 30;
+  width: var(--w);
+  height: calc(var(--img-h) + 2 * var(--bar));
+  will-change: transform;
+}
+.frame { position: absolute; inset: var(--bar) 0 auto 0; height: var(--img-h); overflow: hidden; border-radius: var(--r-card); background: var(--tint); box-shadow: var(--float); }
+.slide { display: block; width: 100%; height: 100%; object-fit: cover; }
+.slide[hidden] { display: none; }
+.slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+a.slide:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--r-card); }
+
+/* 짙은 반투명 단추 — 보이는 원 28, 누르는 칸은 높이 44(8-12) */
+.min, .pill { background: var(--overlay-dark); color: var(--white); }
+.min { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-pill); cursor: pointer; }
+.min::after { content: ""; position: absolute; inset: -8px; }
+.root svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pill { /* token-exempt: 옆 배너 아래 짙은 넘김 단추 줄(시안 값 28) — 태그·버튼 규격이 아니고 안의 단추는 ::after 로 누르는 칸 44 */ position: absolute; bottom: 0; left: 50%; display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 var(--space-1); border-radius: var(--r-pill); font-size: var(--fs-badge); font-weight: var(--fw-btn); white-space: nowrap; transform: translateX(-50%); }
+.pill button { position: relative; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: inherit; cursor: pointer; }
+.pill button::after { content: ""; position: absolute; inset: -10px 0; }
+.count { padding: 0 2px; font-variant-numeric: tabular-nums; }
+.div { width: 1px; height: 12px; margin: 0 var(--space-1); background: currentColor; opacity: 0.5; }
+.root button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; box-shadow: 0 0 0 4px var(--gray-900); }
+
+/* 접힘 — 52 둥근 흰 단추에 선물 그림 하나 */
+.root[data-min] { width: 52px; height: 52px; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--tint-line), var(--float); }
+.open { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.open img { width: 30px; height: 30px; object-fit: contain; transition: transform 0.2s var(--ease-micro); }
+@media (hover: hover) {
+  .open:hover img { transform: scale(1.08); }
+}
+.root .open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: none; }
+
+/* 1400 미만은 그리지 않는다(JS 가 먼저 막는다 — 이것은 창 폭이 바뀌는 사이의 겹침 방지) */
+@media (max-width: 1399.98px) {
+  .root { display: none; }
+}
+/* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9). 끌림은 JS 가 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .open img { transition: none; }
+  .open:hover img { transform: none; }
+}

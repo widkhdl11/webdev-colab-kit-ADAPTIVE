@@ -30,7 +30,6 @@
   padding-bottom: var(--section-gap);
 }
 .col { width: 100%; min-width: 0; max-width: calc(var(--col-list) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
-.introBanner { display: block; width: 100%; max-width: 100%; height: auto; border-radius: var(--r-panel); }
 .col > * { min-width: 0; }
 
 /* ① 첫 화면 띠 — 비눗방울 그림 + 하늘 그라데이션, 화면 끝까지. 안쪽 배치는 landing.module.css(.hero · .heroIn) */
@@ -61,6 +60,11 @@
 .priceTier { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; padding: var(--space-6); }
 .priceTier + .priceTier { border-left: 1px solid var(--gray-200); }
 .priceTier .amount { margin-top: 0; }
+/* 요금 칸 + 오른쪽 카드(메인 home.md 요소 7) — 오른쪽 카드는 두 단 화면의 오른쪽 칸 폭(--col-aside). 1023 이하는 요금 칸 아래 */
+.priceRow { display: grid; grid-template-columns: minmax(0, 1fr) var(--col-aside); gap: var(--space-6); align-items: stretch; }
+@media (max-width: 1023.98px) {
+  .priceRow { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* 로그인 전 구간 사이 — 공용 「section + section 은 위 48」(base.css)보다 앞서야 해서 선택자를 셋으로 둔다 */
 .landing .col > :is(.intro, .block, .slot) { margin-top: var(--section-gap); }
@@ -338,3 +342,55 @@
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
 .landing { background: var(--white); }
 .notices:global(.nlist) { border: 0; border-bottom: 1px solid var(--gray-200); border-radius: 0; background: none; box-shadow: none; }
+
+/* 메인(`/`) 크리에이터 줄(home.md 요소 4 · 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 ①② · 2차 A). CardRowScroller main 일 때만.
+   - 카드는 본문 기둥 안에 딱 맞게 --n 장: 1200 이상 4 · 680~1199 3 · 464~679 2 · 463 이하 1(카드가 200 보다 좁으면 이름이 잘린다, 시안 390 실측)
+   - 넘길 카드가 있는 쪽에만 옆 카드가 16 보인다 — 줄을 기둥보다 양옆으로 --m(「사이 + 16」, 화면 끝까지 남은 자리보다 크지 않게)만큼 넓힌다. 흐림 없음.
+     화면이 좁아 남은 자리가 모자라면 줄이 화면 끝까지 가고, 첫 카드는 기둥 선에서 시작하고, 오른쪽에만 「사이 + 16」을 둔다.
+     남은 자리는 메인의 컨테이너 폭(100cqi, landing.module.css .page) − 기둥 폭(100%) — 그래서 이 구역은 카드 줄 컨테이너를 쓰지 않는다
+   - 화살표는 넘길 수 있는 쪽에만(2-3·2-9): 1072~1199 는 줄 바깥 여백, 1200 이상(옆 배너 자리)과 769~1071(여백 부족)은 줄 안 끝, 768 이하는 없음(손가락·막대).
+     보이는 원 36, 누르는 칸 44(8-12) */
+.slot:has(> .scrollerMain) { container-type: normal; }
+.scrollerMain {
+  --peek: 16px;
+  --gap: var(--space-6);
+  --pad: calc(var(--gap) + var(--peek));
+  --m: min(var(--pad), (100cqi - 100%) / 2);
+  --n: 3;
+}
+@media (max-width: 767px) {
+  .scrollerMain { --gap: var(--space-4); }
+}
+@media (max-width: 679.98px) {
+  .scrollerMain { --n: 2; }
+}
+@media (max-width: 463.98px) {
+  .scrollerMain { --n: 1; }
+}
+@media (min-width: 1200px) {
+  .scrollerMain { --n: 4; }
+}
+.scroller.scrollerMain > .cardRow.cardRowScroll {
+  display: flex;
+  gap: var(--gap);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--m));
+  padding: var(--space-2) var(--pad) var(--space-2) var(--m);
+  overflow-x: auto;
+  scroll-padding-inline: var(--pad);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.scroller.scrollerMain > .cardRow.cardRowScroll > li { flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); }
+.scrollerMain > .rowArrow { --dot: 36px; --dot-gap: 4px; width: var(--hit); }
+.scrollerMain > .rowPrev { left: calc(-1 * var(--m)); }
+.scrollerMain > .rowNext { right: calc(-1 * var(--m)); }
+@media (min-width: 1072px) and (max-width: 1199.98px) {
+  .scrollerMain > .rowPrev { left: calc(-1 * var(--m) - 48px); }
+  .scrollerMain > .rowNext { right: calc(-1 * var(--m) - 48px); }
+}
+/* 위 .landing 의 「1024 미만은 화살표 없이 막대로」를 메인 줄에서는 769 이상까지 화살표로 되돌린다(숨김 [hidden] 은 그대로 따른다) */
+@media (min-width: 769px) {
+  .scrollerMain > .rowArrow:not([hidden]) { display: block; }
+  .scroller.scrollerMain > .cardRow.cardRowScroll { scrollbar-width: none; }
+  .scroller.scrollerMain > .cardRow.cardRowScroll::-webkit-scrollbar { display: none; }
+}

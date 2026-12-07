@@ -7,8 +7,11 @@ import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
-import { GuestIntroBanner, SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
+import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
+import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
+import { MainBannerCarousel } from "@/widgets/home/ui/main-banner-carousel";
+import { SideFloatBanner } from "@/widgets/home/ui/side-float-banner";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
@@ -38,7 +41,9 @@ const HOME_JSON_LD = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 // 소개 첫 화면(design-rules 16절). 로그인된 상태면 바로 메인으로(PRODUCT ③). 손님 헤더로 남겨 두면 로그인이 풀린 것처럼 보인다.
-// 칸 ②는 사용자 선택 소개 이미지 한 장(2026-10-19). 운영자 광고 배너는 다른 화면에서 기존대로 읽는다.
+// 바로가기 아래는 배너 넘김 칸(home.md 요소 3) — 1번 장은 사용자 선택 소개 그림, 나머지는 임시 그림(widgets/home/model/main-banners).
+// 옆에 떠 있는 세로 배너(요소 9)는 화면에 고정되므로 main 밖에 둔다. 광고 예시 그림은 개발 서버에서만 — 운영 빌드는 옆 배너 0장이라 그리지 않는다.
+// 운영자 광고 배너는 다른 화면에서 기존대로 읽는다.
 // 「신규 크리에이터」는 크리에이터 찾기와 같은 목록(본인 확인됨 + 찾기 노출 켜짐 — my-account INV-A10)을 최근 순으로 최대 열둘까지 넘겨 본다. 공지는 최신 셋.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
@@ -60,7 +65,14 @@ export default async function Page() {
     <>
       <script type="application/ld+json">{HOME_JSON_LD}</script>
       <SiteHeader role="guest" current="/" />
-      <LandingPage prices={prices} newest={newest} looks={toCardLooks(newest, looks, storageBase)} notices={notices} banner={<GuestIntroBanner />} />
+      <LandingPage
+        prices={prices}
+        newest={newest}
+        looks={toCardLooks(newest, looks, storageBase)}
+        notices={notices}
+        banner={<MainBannerCarousel slides={mainBannerSlides(process.env)} />}
+      />
+      <SideFloatBanner slides={sideBannerSlides(process.env)} />
       <SiteFooter />
     </>
   );
