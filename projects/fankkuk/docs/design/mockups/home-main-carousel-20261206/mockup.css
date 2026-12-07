@@ -504,10 +504,11 @@
         구역의 주인공을 숫자가 아니라 사람(이미 들어온 크리에이터 얼굴)과 캐릭터로 바꾼다. 면은 크림 그대로
    안 B 「어두운 띠」: 쇼핑몰·서비스 사이트가 한정 이벤트 구역을 흰 페이지에서 떼어 보이게 할 때 쓰는 짙은 면.
         짙은 회색 바탕에 모서리 두 곳만 주황·하늘 빛을 옅게 깔고, 숫자·점은 밝은 주황으로. 캐릭터는 판 위 끝에 걸친다
+   2026-12-07 사용자 「안 A로」 — 안 A 로 정하고 안 B 규칙은 지웠다. 지금(0) 모양은 비교용으로 주소 ?ep=0 에만 남긴다.
    두 안 모두 새 색 값 없이 기존 토큰(gray-900·gray-300·alert 단계·primary)과 color-mix 만 쓴다 */
 .mk-early__mascot { display: none; }
-:root[data-ep="1"] .mk-early, :root[data-ep="2"] .mk-early { position: relative; overflow: visible; margin-top: calc(var(--section-gap) + var(--space-12)); }
-:root[data-ep="1"] .mk-early__mascot, :root[data-ep="2"] .mk-early__mascot { display: block; position: absolute; z-index: 1; height: auto; pointer-events: none; }
+:root[data-ep="1"] .mk-early { position: relative; overflow: visible; margin-top: calc(var(--section-gap) + var(--space-12)); }
+:root[data-ep="1"] .mk-early__mascot { display: block; position: absolute; z-index: 1; height: auto; pointer-events: none; }
 
 /* 안 A */
 :root[data-ep="1"] .mk-early__mascot { width: 240px; top: calc(-1 * var(--space-16)); right: var(--space-16); transform: rotate(6deg); filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--alert-800) 18%, transparent)); }
@@ -525,35 +526,30 @@
 .mk-early__faces img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mk-early__faces b { position: relative; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--alert-800); color: var(--white); font-size: var(--fs-badge); box-shadow: 0 0 0 4px var(--white); font-variant-numeric: tabular-nums; }
 
-/* 안 B */
-:root[data-ep="2"] .mk-early {
-  background:
-    radial-gradient(60% 90% at 100% 0%, color-mix(in srgb, var(--alert-600) 32%, transparent) 0%, transparent 62%),
-    radial-gradient(50% 80% at 0% 100%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 60%),
-    var(--gray-900);
-  box-shadow: none;
-}
-:root[data-ep="2"] .mk-early__mascot { width: 168px; top: calc(-1 * var(--space-16) - var(--space-2)); right: calc(var(--space-24) + var(--space-10)); }
-:root[data-ep="2"] .mk-early__chip { background: var(--alert-200); color: var(--alert-900); }
-:root[data-ep="2"] .mk-early__title { color: var(--white); font-weight: var(--fw-title); }
-:root[data-ep="2"] .mk-early__desc { color: var(--gray-300); }
-:root[data-ep="2"] .mk-early__num b { color: var(--alert-200); }
-:root[data-ep="2"] .mk-early__num span, :root[data-ep="2"] .mk-early__left { color: var(--gray-300); }
-:root[data-ep="2"] .mk-early__left b { color: var(--white); }
-:root[data-ep="2"] .mk-early__seats i { background: color-mix(in srgb, var(--white) 14%, transparent); box-shadow: none; }
-:root[data-ep="2"] .mk-early__seats i.on { background: var(--alert-200); }
-:root[data-ep="2"] .mk-slot-empty { border-color: color-mix(in srgb, var(--white) 30%, transparent); background: color-mix(in srgb, var(--white) 6%, transparent); }
-:root[data-ep="2"] .mk-slot-empty__num { color: var(--alert-200); }
-:root[data-ep="2"] .mk-slot-empty__txt { color: var(--gray-300); }
-:root[data-ep="2"] .mk-early__rowwrap .mk-chev { box-shadow: var(--float); }
-
 @media (max-width: 1199.98px) {
   :root[data-ep="1"] .mk-early__mascot { width: 200px; right: var(--space-10); }
   :root[data-ep="1"] .mk-early__head { padding-right: 240px; }
-  :root[data-ep="2"] .mk-early__mascot { right: var(--space-10); }
 }
 @media (max-width: 767px) {
-  :root[data-ep="1"] .mk-early, :root[data-ep="2"] .mk-early { margin-top: calc(var(--section-gap) + var(--space-10)); }
-  :root[data-ep="1"] .mk-early__mascot, :root[data-ep="2"] .mk-early__mascot { width: 112px; top: calc(-1 * var(--space-12)); right: var(--gutter); }
+  :root[data-ep="1"] .mk-early { margin-top: calc(var(--section-gap) + var(--space-10)); }
+  :root[data-ep="1"] .mk-early__mascot { width: 112px; top: calc(-1 * var(--space-12)); right: var(--gutter); }
   :root[data-ep="1"] .mk-early__head { padding-right: 0; }
 }
+/* 2026-12-07 임시 배너 이미지: 받은 세로 배너가 916×1717(9:16 보다 조금 길다)이라 잘리지 않게 그림 비율을 따른다. 132 폭에서 높이 235 → 247 */
+.mk-float { aspect-ratio: 916 / 1717; }
+.mk-float.is-min { aspect-ratio: 1; }
+/* 받은 세로 배너는 그림 안에 「광고」 표시(위 모서리)와 행동 띠(아래 끝)가 들어 있다. 접기 버튼·넘김 알약이 그 위에 있으면 광고 표시와 행동 문구를 가린다(1440 실측).
+   그래서 조작 줄을 그림 밖으로 뺀다: 위 줄 오른쪽에 접기, 그림, 아래 줄 가운데에 이전·「1/4」·다음·멈춤 */
+.mk-float:not(.is-min) { --img-h: calc(132px * 1717 / 916); aspect-ratio: auto; height: calc(var(--img-h) + 2 * 36px); overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.mk-float:not(.is-min) .mk-float__slide { inset: 36px 0 auto 0; height: var(--img-h); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--float); }
+.mk-float:not(.is-min) .mk-float__min { top: 0; right: 0; }
+.mk-float:not(.is-min) .mk-float__pill { bottom: 0; }
+
+/* ══ 2026-12-07 댓글 「(「주소 공개 없이 전하는 선물」의 밑줄) 밑줄 말고 다른 방법 없어?」 — 상태 줄 「제목 강조」 ══
+   1 밑줄(전): 글자 아래 40% 높이 하늘 그라데이션 띠
+   2 글자색 + 굵게(기본): 강조 글자색(--emph-ink)과 굵기 700. 첫 화면 가치 문장 「주소를 몰라도」「승인한 선물만」과 같은 방식이라 한 페이지 안 강조가 한 가지로 맞는다
+   3 굵게만: 색은 그대로, 앞 낱말은 500 · 강조 낱말만 700 — 가장 조용하다
+   3-12: 이미 큰 제목에는 색면·그림자를 겹치지 않는다 → 2·3 모두 면 없이 글자 자체로만 */
+:root[data-em="2"] .landing-module__EpOJMq__accent, :root[data-em="3"] .landing-module__EpOJMq__accent { background: none; padding-inline: 0; font-weight: var(--fw-title); }
+:root[data-em="2"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
+:root[data-em="3"] #how-title { font-weight: var(--fw-sub); } /* 제목이 이미 700 이라 강조 낱말만 굵게 하려면 나머지를 500 으로 낮춘다 */

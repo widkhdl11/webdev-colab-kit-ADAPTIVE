@@ -5,19 +5,21 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const num = (name, def) => (q.has(name) && /^\d+$/.test(q.get(name)) ? Number(q.get(name)) : def);
 
-  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3&hero=0|1|2|3&arrow=1|2&ep=0|1|2) ──
+  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=7&float=4&hero=0|1|2|3&arrow=1|2&ep=0|1&em=1|2|3) ──
   const S = {
     role: ["guest", "fan", "creator"].includes(q.get("role")) ? q.get("role") : "guest",
     early: Math.min(50, num("early", 12)),
     follow: num("follow", 1) > 0,
     todo: num("todo", 1) > 0,
-    slides: Math.max(0, Math.min(4, num("slides", 4))),
-    float: Math.max(0, Math.min(3, num("float", 3))),
+    slides: Math.max(0, Math.min(7, num("slides", 7))),
+    float: Math.max(0, Math.min(4, num("float", 4))),
     hero: Math.min(3, num("hero", 1)), // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
     arrow: num("arrow", 1) === 2 ? 2 : 1, // 배너 화살표: 1 짙은 원 · 2 흰 원
-    ep: Math.max(0, Math.min(2, num("ep", 0))), // 2026-12-07 초기 판 비교안: 0 지금 · 1 안 A(마스코트 + 얼굴 묶음) · 2 안 B(어두운 띠)
+    em: Math.max(1, Math.min(3, num("em", 2))), // 2026-12-07 댓글 「밑줄 말고 다른 방법 없어?」 — 구역 제목 낱말 강조: 1 밑줄(전) · 2 글자색 + 굵게 · 3 굵게만
+    ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
   };
   document.documentElement.dataset.ep = String(S.ep);
+  document.documentElement.dataset.em = String(S.em);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
@@ -209,10 +211,12 @@
   });
 
   /* ── D. 옆에 떠 있는 세로 배너 ── */
+  // 2026-12-07 사용자 「임시 배너 이미지 넣어줘」 — 받은 세로 배너 4장(크리에이터 홍보 광고 예시, 916×1717 → 458 폭 webp)
   const FLOAT = [
-    { img: "/public/images/banners/gift-cat-v1.png", title: "처음 선물을 보내는 방법 보기", href: "/guide/fan" },
-    { img: "/public/images/home/revgift-pack.png", title: "크리에이터가 팬에게 보내는 선물 알아보기", href: "/fan-send" },
-    { img: "/public/images/home/parcel-boxes.png", title: "상자 크기별 요금 보기", href: "/pricing" },
+    { img: "banners/side-01-raon.webp", title: "광고. 라온, 오늘부터 같이 놀아요. 첫 방송. 라온 만나러 가기", href: "/raon" },
+    { img: "banners/side-02-momo.webp", title: "광고. 오늘은 모모 생일! 함께 축하해요. 생일 방송 보러 가기", href: "/momo" },
+    { img: "banners/side-03-iseo.webp", title: "광고. 잠들기 전, 한 곡 어때요? 이서 노래 방송. 노래 들으러 가기", href: "/iseo" },
+    { img: "banners/side-04-duri.webp", title: "광고. 두리, 오늘도 같이 한 판! 게임 방송 보러 가기", href: "/duri" },
   ].slice(0, S.float);
   const KEY = "fankkuk:float-banner-min";
   const WIDE = window.matchMedia("(min-width: 1400px)"); // 1400 미만이면 넓어진 크리에이터 줄 끝(옆 카드)과 겹친다(1381 실측 2px)
