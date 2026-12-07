@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @check-role: pending
-// @check-backlog: 작업 깊이 판정이 모델의 선언 한 줄에만 있고 기계가 확인하지 않는다
+// @check-role: standing
+// 위반 심기: scripts/check-rule-depth-hook.mjs 가 깊이 줄을 뺀 메모를 심어 이 훅이 exit 2 로 잡는지 본다(판정 본체는 check-rule-depth.mjs --self-test).
 //
 // check-rule-depth-on-edit.mjs — 편집 훅(PostToolUse)이 부르는 쪽. 고친 파일이 규칙 파일이나
 // feedback 메모면 「적용 깊이」 줄을 바로 검사한다. 검사 본체는 check-rule-depth.mjs 다.

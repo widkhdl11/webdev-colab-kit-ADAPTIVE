@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @check-role: pending
-// @check-backlog: 작업 깊이 판정이 모델의 선언 한 줄에만 있고 기계가 확인하지 않는다
+// @check-role: standing
+// 위반 심기: --self-test 가 임시 레포에 허용 목록 밖 파일·개인정보 화면·새 줄의 위험 코드를 심어 거부되는지 본다.
 //
 // check-thin-signoff.mjs — 「캡처 확인」 사인오프(reviewers: [capture-check])가 보안 리뷰어 없이 통과해도 되는지 본다.
 // 2026-12-07 사용자 결정 카드 fankkuk-20261207-1-d4(조건 1~6)·d5(개인정보 화면은 두 방식 모두).

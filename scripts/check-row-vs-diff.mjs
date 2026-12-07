@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @check-role: pending
-// @check-backlog: 작업 깊이 판정이 모델의 선언 한 줄에만 있고 기계가 확인하지 않는다
+// @check-role: standing
+// 위반 심기: --self-test 가 임시 레포에 얇은 수정으로 적고 공용 컴포넌트·토큰·결제 화면·약관 파일을 고친 변경을 심어 잡히는지 본다.
 //
 // check-row-vs-diff.mjs — 작업을 시작할 때 적은 행(CLAUDE.md 「표면별 판단」 표)과 실제로 고친 파일을 대조한다.
 //
