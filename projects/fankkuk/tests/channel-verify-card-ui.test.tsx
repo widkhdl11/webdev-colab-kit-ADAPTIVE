@@ -275,7 +275,10 @@ describe("상태마다 카드가 바뀐다", () => {
     expect(headText()).toBe("본인 채널 인증반려");
     // INV-V15: 남은 횟수(7)는 반려 화면 어디에도 없다
     expect(card().textContent).not.toContain("7");
-    expect(card().querySelector('[role="alert"]')!.textContent).toContain("팬꾹 링크를 찾지 못함");
+    // 사용자 12-07 「사유가 눈에 잘 띄게」 — 제목 줄과 사유 줄을 따로, 상자는 카드 안내 한 줄보다 먼저
+    const box = card().querySelector('[role="alert"]')!;
+    expect([...box.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["반려 사유", "팬꾹 링크를 찾지 못함"]);
+    expect(box.compareDocumentPosition([...card().querySelectorAll("p")].find((p) => p.textContent?.startsWith("인증을 마쳐야"))!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(steps()).toHaveLength(2);
     expect(filled()).toEqual(["채널 인증 재요청"]);
   });
@@ -295,7 +298,8 @@ describe("상태마다 카드가 바뀐다", () => {
     try {
       render({ ...verified, graceUntil: "2026-12-21T03:00:00Z" });
       expect(headText()).toBe("본인 채널 인증링크 확인 필요");
-      expect(card().textContent).toContain("활동 중인 채널에서 팬꾹 링크를 찾지 못했어요. 12월 21일까지 다시 올려 주세요");
+      const warnBox = card().querySelector('[role="alert"]')!;
+      expect([...warnBox.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다.", "12월 21일까지 다시 올려 주세요"]);
       expect(steps()).toEqual(["활동 채널에 팬꾹 링크 올리기", "링크를 올린 활동 채널 주소"]);
       expect(input()).toBeNull();
       expect(card().querySelectorAll("ol > li")[1]!.textContent).toContain("https://www.youtube.com/@haru");

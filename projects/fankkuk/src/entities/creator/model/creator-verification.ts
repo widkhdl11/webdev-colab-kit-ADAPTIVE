@@ -284,11 +284,42 @@ export function panelNotice(state: Pick<MyVerificationState, "verified" | "opera
 }
 
 /**
+ * 알림 상자를 제목·사유·덧말로 나눈 것 — 사유가 눈에 띄게 따로 그린다. 문장은 panelNotice 와 같은 근거에서 나온다.
+ * 카드 머리 뱃지가 이미 「반려」·「신청 마감」을 말하므로 제목은 같은 말을 되풀이하지 않고 담긴 내용(「반려 사유」)을 쓴다(문구 규칙 5).
+ */
+export type PanelNoticeParts = { title: string; reason: string | null; detail: string | null };
+
+/** panelNotice 와 같은 경우에 같은 내용을, 화면이 제목과 사유를 나눠 그릴 수 있게 돌려준다(INV-V9·V10·V15·V19). */
+export function panelNoticeParts(state: Pick<MyVerificationState, "verified" | "operatorOnly">, panel: Pick<MyVerificationPanel, "stage" | "last">): PanelNoticeParts | null {
+  if (!state.verified && state.operatorOnly) {
+    return { title: "인증 취소 사유", reason: REVOKE_REASON_LABEL.policy_violation, detail: "재확인은 운영자가 진행합니다." };
+  }
+  const last = panel.last;
+  if (panel.stage === "locked") return { title: LOCKED_MESSAGE, reason: null, detail: null };
+  if (panel.stage === "rejected") {
+    const reason = last ? reasonLabel("rejected", last.reasonCode) : null;
+    // 모르는 사유면 지어내지 않고 반려된 사실만
+    return reason ? { title: "반려 사유", reason, detail: null } : { title: "채널 인증이 반려되었습니다", reason: null, detail: null };
+  }
+  if ((panel.stage === "idle" || panel.stage === "link_needed") && last) {
+    if (last.status === "approved") {
+      const reason = reasonLabel("approved", last.reasonCode);
+      return reason ? { title: "인증 취소 사유", reason, detail: null } : null;
+    }
+    if (last.status === "closed") return { title: "요청이 종료되었습니다", reason: null, detail: reasonLabel("closed", last.reasonCode) };
+  }
+  return null;
+}
+
+/** 재확인 안내의 첫 문장 — 화면이 이 문장을 상자 제목으로 따로 그린다. */
+export const RECHECK_HEAD = "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다.";
+
+/**
  * 재확인 유예 중 크리에이터 화면의 안내(INV-V20). 유예 끝 전이면 그 날까지 다시 올리라고, 이미 지났으면(처리 작업이 아직 돌지 않음) 날짜 없이 기다린다고.
  * 다시 확인을 요청했으면 requested 한 줄을 버튼 대신 보인다(요청은 운영자 목록에 표시만 붙이고 유예 기간을 바꾸지 않는다).
  */
 export function recheckNotice(state: Pick<MyVerificationState, "graceUntil" | "recheckRequestedAt">, nowIso: string): { text: string; requested: string | null } {
-  const head = "활동 중인 채널에서 팬꾹 링크를 찾지 못했어요.";
+  const head = RECHECK_HEAD;
   const open = state.graceUntil !== null && Date.parse(state.graceUntil) > Date.parse(nowIso);
   return {
     text: open && state.graceUntil ? `${head} ${formatMonthDayKo(state.graceUntil)}까지 다시 올려 주세요` : `${head} 운영자 확인을 기다리고 있습니다`,

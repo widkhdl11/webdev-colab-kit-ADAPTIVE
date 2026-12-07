@@ -17,7 +17,8 @@ import { HANDLE_LOCK_DAYS, HANDLE_MAX, LINK_HOST, linkText } from "@/entities/cr
 import {
   myVerificationPanel,
   PANEL_STAGE_TAG,
-  panelNotice,
+  panelNoticeParts,
+  RECHECK_HEAD,
   recheckNotice,
   type MyVerification,
   type MyVerificationPanel,
@@ -80,14 +81,24 @@ const EXAMPLE_NOTE = "이해를 돕기 위한 가상 채널 예시예요.";
 const LINK_EMPTY = "만들 팬꾹 링크 주소를 입력해 주세요.";
 const LINK_CHECKING = "쓸 수 있는 주소인지 확인하고 있어요. 확인이 끝나면 다시 눌러 주세요.";
 
-function ErrorBox({ children }: { children: ReactNode }) {
+/**
+ * 반려 · 승인 취소 · 신청 마감 · 링크 확인 필요 상자 — 제목(상태 색, 「반려 사유」 등) 아래 사유 값을 크게 따로 둔다(사용자 2026-12-07 「사유가 눈에 잘 띄게」).
+ * 반려·취소·마감은 빨강(오류·거절 색), 링크 확인 필요는 노랑(주의 색). 색만으로 알리지 않게 앞에 「!」 원.
+ */
+function NoticeBox({ tone, title, reason, detail }: { tone: "danger" | "warn"; title: string; reason: string | null; detail: string | null }) {
   return (
-    <p className={s.err} role="alert">
+    <div className={`${s.err} ${tone === "warn" ? s.errWarn : ""}`} role="alert">
       <span className={s.mark} aria-hidden="true">
         !
       </span>
-      <span>{children}</span>
-    </p>
+      <div className={s.errBody}>
+        <p className={s.errTitle}>{title}</p>
+        {reason ? (
+          <p className={s.errReason}>{reason}</p>
+        ) : null}
+        {detail ? <p className={s.errDetail}>{detail}</p> : null}
+      </div>
+    </div>
   );
 }
 
@@ -203,7 +214,7 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
     return true;
   }
 
-  const notice = panelNotice(state, panel);
+  const notice = panelNoticeParts(state, panel);
   const lead = panel.stage === "idle" || panel.stage === "link_needed" || panel.stage === "rejected" || panel.stage === "locked";
 
   const form = (again: boolean) => (
@@ -304,7 +315,7 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
     const grace = recheckNotice(state, new Date().toISOString());
     body = (
       <>
-        <ErrorBox>{grace.text}</ErrorBox>
+        <NoticeBox tone="warn" title={RECHECK_HEAD} reason={null} detail={grace.text.slice(RECHECK_HEAD.length).trim() || null} />
         <ol className={s.steps}>
           {state.handle ? (
             <Step no={1} id={`${ids}-s1`} title="활동 채널에 팬꾹 링크 올리기">
@@ -335,7 +346,6 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
     // 확인 전 · 링크 없음 · 반려 · 신청 마감 — 1 · 2 · 요청 줄
     body = (
       <>
-        {notice ? <ErrorBox>{notice}</ErrorBox> : null}
         {panel.stage === "locked" ? (
           <div>
             <Link className="btn btn--line btn--sm" href="/support">
@@ -350,6 +360,10 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
 
   return (
     <div className={s.board}>
+      {/* 사유 상자는 카드 머리 바로 아래(명세 creator-profile 「머리 아래 사유 상자」) — 안내 한 줄보다 먼저 */}
+      {notice && (panel.stage === "idle" || panel.stage === "link_needed" || panel.stage === "rejected" || panel.stage === "locked") ? (
+        <NoticeBox tone="danger" title={notice.title} reason={notice.reason} detail={notice.detail} />
+      ) : null}
       {lead ? <p className={s.lead}>{LEAD}</p> : null}
       {body}
       {withdrawSheet}

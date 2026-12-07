@@ -11,6 +11,7 @@ import {
   LOCKED_MESSAGE,
   PANEL_STAGE_TAG,
   panelNotice,
+  panelNoticeParts,
   lastOutcomeText,
   myVerificationPanel,
   myVerificationsFromRows,
@@ -196,6 +197,32 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
     expect(panelNotice(st0, odd)).toBe("반려되었습니다");
   });
 
+  it("INV-V19: 알림 상자를 제목과 사유로 나눈다 — 반려 사유 · 승인 취소 사유 · 마감 문장, 모르는 사유는 지어내지 않는다", () => {
+    const st0 = { verified: false, operatorOnly: false };
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "link_not_found", remainingCount: 4 })]))).toEqual({
+      title: "반려 사유",
+      reason: "팬꾹 링크를 찾지 못함",
+      detail: null,
+    });
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "zzz", remainingCount: 4 })]))).toEqual({
+      title: "채널 인증이 반려되었습니다",
+      reason: null,
+      detail: null,
+    });
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "link_not_found", remainingCount: 0 })]))).toEqual({
+      title: LOCKED_MESSAGE,
+      reason: null,
+      detail: null,
+    });
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "approved", reasonCode: "link_removed" })]))).toEqual({
+      title: "인증 취소 사유",
+      reason: "팬꾹 링크가 채널에서 내려감",
+      detail: null,
+    });
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "withdrawn" })]))).toBeNull();
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), []))).toBeNull();
+  });
+
   it("INV-V15 (실패경로): 신청 마감이면 「이 채널로는 더 요청할 수 없습니다. 1:1 문의를 이용해 주세요.」, 남은 횟수 숫자는 문구에 없다", () => {
     const p = myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "link_not_found", remainingCount: 0 })]);
     expect(panelNotice({ verified: false, operatorOnly: false }, p)).toBe(LOCKED_MESSAGE);
@@ -236,11 +263,11 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
   it("INV-V20: 유예 안내 — 유예 끝 전이면 「○월 ○일까지 다시 올려 주세요」, 지났으면 날짜 없이 「운영자 확인을 기다리고 있습니다」", () => {
     const grace = "2026-11-16T03:00:00Z";
     expect(recheckNotice({ graceUntil: grace, recheckRequestedAt: null }, "2026-11-10T00:00:00Z")).toEqual({
-      text: "활동 중인 채널에서 팬꾹 링크를 찾지 못했어요. 11월 16일까지 다시 올려 주세요",
+      text: "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다. 11월 16일까지 다시 올려 주세요",
       requested: null,
     });
     const after = recheckNotice({ graceUntil: grace, recheckRequestedAt: null }, "2026-11-16T03:00:01Z");
-    expect(after.text).toBe("활동 중인 채널에서 팬꾹 링크를 찾지 못했어요. 운영자 확인을 기다리고 있습니다");
+    expect(after.text).toBe("활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다. 운영자 확인을 기다리고 있습니다");
     expect(after.text).not.toMatch(/[0-9]+월/);
   });
 
