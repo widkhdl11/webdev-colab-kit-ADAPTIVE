@@ -547,31 +547,6 @@
 .mk-float:not(.is-min) .mk-float__min { top: 0; right: 0; }
 .mk-float:not(.is-min) .mk-float__pill { bottom: 0; }
 
-/* ══ 2026-12-07 댓글 「(「주소 공개 없이 전하는 선물」의 밑줄) 밑줄 말고 다른 방법 없어?」 — 상태 줄 「제목 강조」 ══
-   1 밑줄(전): 글자 아래 40% 높이 하늘 그라데이션 띠
-   2 글자색 + 굵게(기본): 강조 글자색(--emph-ink)과 굵기 700. 첫 화면 가치 문장 「주소를 몰라도」「승인한 선물만」과 같은 방식이라 한 페이지 안 강조가 한 가지로 맞는다
-   3 굵게만: 색은 그대로, 앞 낱말은 500 · 강조 낱말만 700 — 가장 조용하다
-   3-12: 이미 큰 제목에는 색면·그림자를 겹치지 않는다 → 2·3 모두 면 없이 글자 자체로만 */
-:root[data-em="2"] .landing-module__EpOJMq__accent, :root[data-em="3"] .landing-module__EpOJMq__accent { background: none; padding-inline: 0; font-weight: var(--fw-title); }
-:root[data-em="2"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
-:root[data-em="3"] #how-title { font-weight: var(--fw-sub); } /* 제목이 이미 700 이라 강조 낱말만 굵게 하려면 나머지를 500 으로 낮춘다 */
-
-/* ══ 2026-12-07 댓글 「그냥 글자색만 바꾸면 너무 밋밋한 거 아냐? 이럴 때 쓰는 스타일링 법 몰라?」 — 「제목 강조」에 셋을 더한다 ══
-   3-11: 「밋밋하다」는 강조를 키우라는 뜻이다. 다만 3-12(큰 제목에 강한 색면·그라데이션·그림자를 겹치지 않는다)는 지킨다 — 그래서 면은 옅은 단색 하나, 선은 가는 손그림 하나
-   4 손글씨 동그라미(기본): 낱말을 손으로 그린 듯한 타원이 감싼다. 화면에 들어오면 0.8초 동안 그려진다. 소개 페이지들이 핵심 낱말에 가장 흔히 쓰는 방식
-   5 기운 알약 면: 낱말 뒤에 옅은 하늘 면(--brand-soft)을 −2도 기울여 깔고 글자는 강조 글자색. 스티커를 붙인 것처럼 보인다
-   6 글자색 + 선물 아이콘: 강조 글자색 뒤에 바로가기에서 쓰는 선물 아이콘을 글자 높이로 붙인다. 낱말이 가리키는 대상(선물)을 그림으로 한 번 더 */
-:root[data-em="4"] .landing-module__EpOJMq__accent, :root[data-em="5"] .landing-module__EpOJMq__accent, :root[data-em="6"] .landing-module__EpOJMq__accent { background: none; white-space: nowrap; }
-:root[data-em="4"] .landing-module__EpOJMq__accent { position: relative; display: inline-block; padding-inline: 0.15em; margin-inline: 0.1em; }
-#how-title .landing-module__EpOJMq__accent > svg.mk-circle { position: absolute; max-width: none; left: -0.35em; right: -0.35em; top: -0.32em; bottom: -0.36em; width: calc(100% + 0.7em); height: calc(100% + 0.68em); overflow: visible; pointer-events: none; }
-.mk-circle path { fill: none; stroke: var(--brand-hover); /* 하늘 띠 위라 기본 하늘(--primary)보다 한 단계 짙게 */ stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.is-drawn .mk-circle path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.8s cubic-bezier(.2,.8,.2,1) 0.1s; }
-:root[data-em="5"] .landing-module__EpOJMq__accent { position: relative; display: inline-block; color: var(--emph-ink); padding: 0 0.28em; margin-inline: 0.06em; isolation: isolate; }
-:root[data-em="5"] .landing-module__EpOJMq__accent::before { content: ""; position: absolute; inset: 0.06em 0 0.02em; z-index: -1; border-radius: var(--r-btn); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--tint-line); transform: rotate(-2deg); }
-:root[data-em="6"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
-.mk-accent-icon { display: inline-block; width: 1.05em; height: 1.05em; margin-left: 0.12em; vertical-align: -0.12em; object-fit: contain; transform: rotate(8deg); }
-@media (prefers-reduced-motion: reduce) { .is-drawn .mk-circle path { transition: none; } }
-
 /* ══ 2026-12-07 댓글 「위로 옮겼으니까 위치에 맞게 디자인 다시 해줘. 검색창이 중앙 정렬되면 좋겠어. 아래 공간도 더 있으면 좋겠고」 ══
    · 상단 바 바로 아래의 검색 줄은 「검색 칸 하나만 있는 짧은 묶음」이라 가운데 정렬 조건(2-17)에 맞는다 — 칸을 화면 가로 가운데에 둔다.
      칸 안의 입력 글자는 왼쪽 정렬 그대로(2-19)
@@ -670,3 +645,22 @@
 .mk-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (max-width: 959.98px) { :root[data-el="1"] .mk-early__row { padding-inline: var(--gutter); } }
 @media (prefers-reduced-motion: reduce) { :root[data-el="1"] .mk-early__row, .mk-fold svg { transition: none; } }
+
+/* ══ 2026-12-07 댓글 「"주소 공개 없이 전하는 선물" 강조 스타일을 바꿔줘」 — 시안 셋(주소 ?hero=a|b|c, 첫 화면 비교안과 함께 고를 때는 ?ht=a|b|c) ══
+   지금 문제(사용자): 손그림 동그라미가 글자를 가리고, 형광펜 밑줄·동그라미 모두 AI로 만든 사이트처럼 보인다
+   하지 말 것(사용자): 그라데이션 글자·반짝임·빛·네온·글리치 / 형광펜 밑줄·손그림 동그라미·반짝이 아이콘·이모지 / 글자를 가리는 장식
+   → 셋 다 장식 없이 글자 자체만 바꾼다. 원래 하늘 띠(--grad-title 밑줄)도 끈다
+   공통: 한글 낱말 중간에서 줄이 꺾이지 않게 keep-all. 서브 문구 「크리에이터가 승인한 선물만 배송합니다.」는 그대로 */
+#how-title { word-break: keep-all; overflow-wrap: break-word; }
+#how-title .landing-module__EpOJMq__accent { background: none; padding-inline: 0; }
+/* A 서체 섞기: 「선물」 두 글자만 고운바탕 Bold(세리프 계열 한글, SIL OFL). 나머지는 지금 서체(Pretendard)
+   글꼴 파일은 「선」「물」 두 글자만 담은 서브셋(3KB, fonts/ 안에 같이 둠 — 바깥 글꼴 서버에 기대지 않는다)
+   unicode-range 로 두 글자에만 쓰이고, 파일을 못 받으면 기기의 명조 계열(나눔명조·애플명조·바탕) → serif 로 넘어간다 */
+@font-face { font-family: "Fankkuk Seonmul"; src: url("fonts/gowun-batang-700-seonmul.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+C120, U+BB3C; }
+:root[data-ht="a"] #how-title .mk-ht-word { font-family: "Fankkuk Seonmul", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Noto Serif KR", serif; font-weight: 700; font-size: 1.08em; letter-spacing: 0; }
+/* B 굵기 대비: 「주소 공개 없이」 300 · 「전하는 선물」 800. 같은 서체(Pretendard Variable 은 100~900 을 다 가진다) */
+:root[data-ht="b"] #how-title .mk-ht-lead { font-weight: 300; }
+:root[data-ht="b"] #how-title .landing-module__EpOJMq__accent { font-weight: 800; }
+/* C 색만: 「전하는 선물」만 브랜드 색. 메인 하늘(--primary #89cff0)은 흰 바탕 대비 약 1.8:1 이라 큰 제목 기준(3:1)에도 못 미친다 —
+   그래서 같은 하늘 계열의 글자용 브랜드 색(--emph-ink #0369a1, 5.9:1)을 쓴다. 다른 장식 없음 */
+:root[data-ht="c"] #how-title .landing-module__EpOJMq__accent { color: var(--emph-ink); }

@@ -5,7 +5,7 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const num = (name, def) => (q.has(name) && /^\d+$/.test(q.get(name)) ? Number(q.get(name)) : def);
 
-  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=7&float=4&hero=0|1|2|3&arrow=1|2&ep=0|1&em=1..6) ──
+  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=7&float=4&hero=0|1|2|3&arrow=1|2&ep=0|1&el=0|1 · 제목 강조 hero=a|b|c 또는 ht=a|b|c) ──
   const S = {
     role: ["guest", "fan", "creator"].includes(q.get("role")) ? q.get("role") : "guest",
     early: Math.min(50, num("early", 12)),
@@ -13,29 +13,21 @@
     todo: num("todo", 1) > 0,
     slides: Math.max(0, Math.min(7, num("slides", 7))),
     float: Math.max(0, Math.min(4, num("float", 4))),
-    hero: Math.min(3, num("hero", 1)), // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
+    hero: /^\d+$/.test(q.get("hero") || "") ? Math.min(3, num("hero", 1)) : 1, // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
     arrow: num("arrow", 1) === 2 ? 2 : 1, // 배너 화살표: 1 짙은 원 · 2 흰 원
-    em: Math.max(1, Math.min(6, num("em", 4))), // 2026-12-07 댓글 「밑줄 말고 다른 방법 없어?」「글자색만 바꾸면 밋밋」 — 구역 제목 낱말 강조: 1 밑줄(전) · 2 글자색 · 3 굵게 · 4 손글씨 동그라미 · 5 기운 알약 면 · 6 글자색 + 선물 아이콘
+    // 2026-12-07 댓글 「"주소 공개 없이 전하는 선물" 강조 스타일을 바꿔줘 … ?hero=a|b|c 로 바꿔 볼 수 있게」 — 구역 제목 강조 시안: a 서체 섞기(기본) · b 굵기 대비 · c 색만.
+    // 첫 화면 비교안도 hero(숫자 0~3)를 쓰고 있어서, 글자(a|b|c)면 제목 강조, 숫자면 첫 화면으로 읽는다. 둘을 함께 고를 때는 제목 강조를 ht=a|b|c 로
+    ht: ["a", "b", "c"].includes(q.get("hero")) ? q.get("hero") : ["a", "b", "c"].includes(q.get("ht")) ? q.get("ht") : "a",
     el: num("el", 1) === 0 ? 0 : 1, // 2026-12-07 댓글 「슬라이드 말고 펼치기로」 — 초기 판 카드 줄: 1 펼치기(기본) · 0 옆으로 넘기기(전)
     ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
   };
   document.documentElement.dataset.ep = String(S.ep);
-  document.documentElement.dataset.em = String(S.em);
+  document.documentElement.dataset.ht = S.ht;
   document.documentElement.dataset.el = String(S.el);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
   document.documentElement.dataset.role = S.role;
-
-  /* 구역 제목 낱말 강조 — 4: 손으로 그린 듯한 동그라미(화면에 들어오면 0.8초 동안 그려진다, 움직임 줄이기면 처음부터 다 그려짐) · 6: 선물 아이콘 */
-  document.querySelectorAll(".landing-module__EpOJMq__accent").forEach((w) => {
-    if (S.em === 4) {
-      w.insertAdjacentHTML("beforeend", `<svg class="mk-circle" viewBox="0 0 200 64" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M58 9C104 2 176 6 193 25 206 41 168 58 104 59 44 60 6 51 7 33 8 19 46 9 92 8"/></svg>`);
-      if (reduced || !("IntersectionObserver" in window)) w.classList.add("is-drawn");
-      else new IntersectionObserver((es, io) => es.forEach((e) => { if (e.isIntersecting) { w.classList.add("is-drawn"); io.disconnect(); } }), { threshold: 0.8 }).observe(w);
-    }
-    if (S.em === 6) w.insertAdjacentHTML("beforeend", `<img class="mk-accent-icon" src="/public/images/home/icon-gift.webp" alt="">`);
-  });
 
   /* 상태 줄 링크 — 지금 고른 값 표시 */
   document.querySelectorAll(".mk-states a[data-k]").forEach((a) => {
