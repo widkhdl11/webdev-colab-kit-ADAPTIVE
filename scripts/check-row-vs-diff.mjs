@@ -53,7 +53,7 @@ const isScreenFile = (rel) => rel.startsWith("src/") && /\.(tsx|css)$/.test(rel)
 const isPage = (rel) => /^src\/app\/(.*\/)?page\.tsx$/.test(rel);
 const isLayout = (rel) => /^src\/app\/(.*\/)?layout\.tsx$/.test(rel);
 const PAY_TOKEN = /^(pay|payments?|checkout)$/;
-const isPaymentModule = (rel) =>
+const isPaymentModuleByPath = (rel) =>
   rel.startsWith("src/entities/payment/") || rel.split(/[/\-_.()[\]]+/).some((t) => PAY_TOKEN.test(t));
 
 function git(root, args) {
@@ -81,6 +81,10 @@ const CSS_IMPORT_RE = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
 export function buildGraph(projDir) {
   const files = walk(join(projDir, "src"), "src", []);
   const set = new Set(files);
+  // docs/copy 의 not_payment: 목록 — 결제 폴더에 있지만 결제 동작이 아닌 표시용 값(예: 차액 기한 일수).
+  // 이 파일에만 닿는 화면은 결제 화면으로 보지 않는다(2026-12-07 사용자 지시).
+  const notPayment = readCopySources(projDir, "not_payment").map((x) => x.path);
+  const isPaymentModule = (rel) => isPaymentModuleByPath(rel) && !notPayment.some((p) => matchesSource(rel, p));
   const resolveSpec = (from, spec) => {
     let base;
     if (spec.startsWith("@/")) base = `src/${spec.slice(2)}`;
@@ -132,14 +136,14 @@ export function buildGraph(projDir) {
 // ── 돈·법적 문구 목록 ───────────────────────────────────────────────────
 
 /** frontmatter 의 source: 목록. 인라인 [a, b] 와 블록 `- a` 둘 다 받는다. 없으면 null. */
-export function readSourceList(src) {
+export function readSourceList(src, key = "source") {
   const fm = frontmatterText(src);
   if (fm === null) return null;
   const lines = fm.split(/\r?\n/);
-  const i = lines.findIndex((l) => /^source:/.test(l));
+  const i = lines.findIndex((l) => l.startsWith(`${key}:`));
   if (i < 0) return null;
   const unq = (s) => s.trim().replace(/^['"]|['"]$/g, "").trim();
-  const inline = lines[i].slice("source:".length).trim();
+  const inline = lines[i].slice(key.length + 1).trim();
   if (inline.startsWith("[")) return inline.replace(/^\[|\]$/g, "").split(",").map(unq).filter(Boolean);
   if (inline) return [unq(inline)];
   const out = [];
@@ -151,13 +155,13 @@ export function readSourceList(src) {
   return out;
 }
 
-export function readCopySources(projDir) {
+export function readCopySources(projDir, key = "source") {
   const dir = join(projDir, "docs", "copy");
   const out = [];
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".md")) continue;
-    const list = readSourceList(readFileSync(join(dir, f), "utf-8"));
+    const list = readSourceList(readFileSync(join(dir, f), "utf-8"), key);
     for (const p of list ?? []) out.push({ doc: `docs/copy/${f}`, path: p });
   }
   return out;
@@ -242,6 +246,9 @@ export function run({ root = ROOT, project, session }) {
   const sources = readCopySources(projDir);
   for (const s of sources) {
     if (!existsSync(join(projDir, s.path))) problems.push(`목록 경로 없음: ${s.path} (${s.doc} 의 source)`);
+  }
+  for (const s of readCopySources(projDir, "not_payment")) {
+    if (!existsSync(join(projDir, s.path))) problems.push(`목록 경로 없음: ${s.path} (${s.doc} 의 not_payment)`);
   }
 
   const rec = readRecord(root, project, session);
@@ -349,7 +356,9 @@ export function selfTest() {
     put(`${P}/src/app/c/page.tsx`, 'import { PRICE } from "@/entities/payment/model/price";\nexport default () => PRICE;\n');
     put(`${P}/src/widgets/legal/terms-doc.ts`, "export const TERMS = '약관';\n");
     put(`${P}/src/features/mail/lib/welcome-mail.ts`, "export const MAIL = '환영';\n");
-    put(`${P}/docs/copy/legal.md`, "---\nsource:\n  - src/widgets/legal/terms-doc.ts\n  - src/features/mail/lib/\n---\n# 정본\n");
+    put(`${P}/src/entities/payment/config/deadline.ts`, "export const DAYS = 7;\n");
+    put(`${P}/src/app/d/page.tsx`, 'import { DAYS } from "@/entities/payment/config/deadline";\nexport default () => DAYS;\n');
+    put(`${P}/docs/copy/legal.md`, "---\nsource:\n  - src/widgets/legal/terms-doc.ts\n  - src/features/mail/lib/\nnot_payment:\n  - src/entities/payment/config/deadline.ts\n---\n# 정본\n");
     put(`${P}/docs/notes.md`, "메모\n");
     g("init", "-q");
     g("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A");
@@ -381,6 +390,13 @@ export function selfTest() {
     scenario("화면 둘이 쓰는 컴포넌트 수정 → 실패", { row: THIN_ROW, edit: "src/shared/ui/btn.tsx", expectFail: true, expectText: "둘 이상 화면" });
     scenario("토큰 CSS 수정 → 실패", { row: THIN_ROW, edit: "src/shared/ui/tokens.css", expectFail: true, expectText: "토큰 파일" });
     scenario("결제 모듈을 쓰는 화면 수정 → 실패", { row: THIN_ROW, edit: "src/app/c/page.tsx", expectFail: true, expectText: "결제·금액" });
+    scenario("결제 폴더지만 not_payment 에 적힌 값에만 닿는 화면 수정 → 통과", { row: THIN_ROW, edit: "src/app/d/page.tsx", expectFail: false });
+    scenario("not_payment 에 없는 경로 적음 → 실패", {
+      row: THIN_ROW,
+      edit: () => put(`${P}/docs/copy/legal.md`, "---\nsource: [src/widgets/legal/terms-doc.ts]\nnot_payment: [src/no/such.ts]\n---\n"),
+      expectFail: true,
+      expectText: "not_payment",
+    });
     scenario("source 에 적힌 약관 파일 수정 → 실패", { row: THIN_ROW, edit: "src/widgets/legal/terms-doc.ts", expectFail: true, expectText: "약관" });
     scenario("메일 템플릿 폴더 안 파일 수정 → 실패", { row: THIN_ROW, edit: "src/features/mail/lib/welcome-mail.ts", expectFail: true, expectText: "메일" });
     scenario("source 에 없는 경로 적음 → 실패", {

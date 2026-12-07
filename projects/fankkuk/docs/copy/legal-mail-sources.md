@@ -11,6 +11,14 @@ source:
   - src/features/inquiry-submit/lib/
   - src/shared/api/mail/
   - src/shared/config/mail-footer.ts
+  - src/widgets/legal/model/faq-doc.ts
+  - src/widgets/legal/model/guide-fan-doc.ts
+  - src/widgets/legal/model/inspection-doc.ts
+  - src/widgets/pricing/ui/pricing-page.tsx
+  - src/widgets/pricing/ui/pricing-fold.tsx
+  - src/widgets/support/ui/support-page.tsx
+not_payment:
+  - src/entities/payment/config/difference-deadline.ts
 ---
 # 약관·개인정보처리방침·메일 문구가 들어 있는 코드
 
@@ -22,3 +30,8 @@ source:
 - 메일: 각 메일 본문 파일이 든 폴더와 공통 양식(`src/shared/api/mail/`), 끝 안내(`mail-footer.ts`).
   한눈에 보는 사본은 `email-templates.md` 다 — 코드에서 뽑아 만드는 문서라 여기 목록을 같이 적지 않았다.
 - 알림톡 문구의 코드 위치는 `alimtalk-templates.md` 머리에 적었다.
+- 안내 화면(2026-12-07 추가): 자주 묻는 질문 `faq-doc.ts`, 팬 이용 안내 `guide-fan-doc.ts`, 검수 안내 `inspection-doc.ts`,
+  요금 안내 `pricing-page.tsx`·`pricing-fold.tsx`, 고객센터 `support-page.tsx`. 환불·차액·요금 약속이 문구로 들어 있어 약관처럼 다룬다.
+
+`not_payment` 는 결제 폴더에 있지만 결제 동작이 아닌 파일이다. 여기에만 닿는 화면은 결제 화면으로 보지 않는다.
+- `difference-deadline.ts`: 차액 결제 기한 일수(7일)를 화면 문구에 보여 주는 값. 기한 판정은 DB 가 한다.
