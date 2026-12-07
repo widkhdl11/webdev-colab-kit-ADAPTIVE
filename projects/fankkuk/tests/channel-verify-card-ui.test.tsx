@@ -80,7 +80,7 @@ describe("채널 인증 전 — 카드 하나에 번호 1·2 와 끝 줄", () =>
   it("INV-V17·INV-V22: 제목 옆 「채널 인증 전」, 아래 한 줄은 선물 조건, 번호는 1 · 2 둘(옛 3 「팬꾹 확인 및 승인」 없음)", () => {
     render();
     expect(headText()).toBe("본인 채널 인증채널 인증 전");
-    expect(card().textContent).toContain("인증을 마쳐야 선물을 받을 수 있어요.");
+    expect(card().textContent).toContain("인증을 마쳐야 선물을 받을 수 있습니다.");
     expect(steps()).toEqual(["활동 채널에 팬꾹 링크 올리기", "링크를 올린 활동 채널 주소 알려 주기"]);
     expect(card().textContent).not.toContain("팬꾹 확인 및 승인");
     // 끝 줄 — 왼쪽 한 줄 · 오른쪽 요청, 번호 목록 뒤
@@ -244,7 +244,7 @@ describe("상태마다 카드가 바뀐다", () => {
     const t = card().textContent!;
     expect(t).toContain("https://www.youtube.com/@haru");
     expect(t).toContain("fankkuk.com/haru");
-    expect(t).toContain("운영자가 확인하면 채널 인증이 끝나고, 그때부터 선물을 받을 수 있어요.");
+    expect(t).toContain("운영자가 확인하면 채널 인증이 끝나고, 그때부터 선물을 받을 수 있습니다.");
     expect(t).not.toContain("닉네임");
     expect(card().querySelector("input")).toBeNull();
     expect(card().querySelector("ol")).toBeNull();

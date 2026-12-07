@@ -69,11 +69,11 @@ export function VerificationStageTag({ state, rows }: { state: MyVerificationSta
 }
 
 // 인증 전에는 선물을 받을 수 없다(INV-V22) — 확인 전 상태의 머리 아래 한 줄
-const LEAD = "인증을 마쳐야 선물을 받을 수 있어요.";
+const LEAD = "인증을 마쳐야 선물을 받을 수 있습니다.";
 const PLACE_LINE = "채널 소개나 프로필의 링크 칸 한 곳에 올려 주세요.";
 const REQUEST_LINE = "요청하면 운영자가 채널에서 링크를 확인해요.";
 const RECHECK_LINE = "링크를 다시 올린 뒤 요청하면 운영자가 다시 확인해요.";
-const WAITING_VERIFY = "운영자가 확인하면 채널 인증이 끝나고, 그때부터 선물을 받을 수 있어요.";
+const WAITING_VERIFY = "운영자가 확인하면 채널 인증이 끝나고, 그때부터 선물을 받을 수 있습니다.";
 const WAITING_MOVE = "운영자가 확인하기 전까지는 지금 채널로 표시되고 새 선물을 받을 수 없어요.";
 const MOVE_LEAD = "새 채널로 다시 인증받아야 해요. 확인 중에는 지금 채널로 표시되고 새 선물을 받을 수 없어요.";
 const EMPTY_URL = "링크를 올린 채널 주소를 입력해 주세요.";
