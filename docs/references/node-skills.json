@@ -37,6 +37,21 @@
       "contract": "none: 산출물이 사람이 승인하는 문서이고 기계가 읽지 않는다 — 게이트 승격은 harness-backlog 「ux-spec 게이트 승격」"
     },
     {
+      "node": "design/page-designer",
+      "skill": "ux-designer",
+      "contract": "none: 외부 디자인 스킬 — 산출물이 사람이 보고 고르는 시안·검토 조언이고 기계가 읽지 않는다. 어느 스킬을 쓸지는 ui-design-procedure 와 프로젝트 디자인 문서가 정한다"
+    },
+    {
+      "node": "design/page-designer",
+      "skill": "impeccable",
+      "contract": "none: 외부 디자인 스킬 — 산출물이 사람이 보고 고르는 시안·검토 조언이고 기계가 읽지 않는다. 어느 스킬을 쓸지는 ui-design-procedure 와 프로젝트 디자인 문서가 정한다"
+    },
+    {
+      "node": "design/page-designer",
+      "skill": "design-taste-frontend",
+      "contract": "none: 외부 디자인 스킬 — 산출물이 사람이 보고 고르는 시안·검토 조언이고 기계가 읽지 않는다. 어느 스킬을 쓸지는 ui-design-procedure 와 프로젝트 디자인 문서가 정한다"
+    },
+    {
       "node": "implement",
       "skill": "scaffold",
       "contract": "pending: 계약 테스트 규약"
@@ -59,7 +74,7 @@
     {
       "node": "all",
       "skill": "retro",
-      "contract": "pending: 계약 테스트 규약"
+      "contract": "scripts/check-rule-depth.mjs"
     },
     {
       "node": "all",

@@ -32,7 +32,10 @@
       "skills": [
         "checkpoint",
         "design-interview",
-        "page-brief"
+        "design-taste-frontend",
+        "impeccable",
+        "page-brief",
+        "ux-designer"
       ]
     },
     {
@@ -121,9 +124,21 @@
       ]
     },
     {
+      "name": "design-taste-frontend",
+      "nodes": [
+        "design/page-designer"
+      ]
+    },
+    {
       "name": "goal",
       "nodes": [
         "all"
+      ]
+    },
+    {
+      "name": "impeccable",
+      "nodes": [
+        "design/page-designer"
       ]
     },
     {
@@ -178,6 +193,12 @@
       "name": "status",
       "nodes": [
         "all"
+      ]
+    },
+    {
+      "name": "ux-designer",
+      "nodes": [
+        "design/page-designer"
       ]
     },
     {
