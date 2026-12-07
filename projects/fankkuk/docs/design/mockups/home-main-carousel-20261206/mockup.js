@@ -16,10 +16,12 @@
     hero: Math.min(3, num("hero", 1)), // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
     arrow: num("arrow", 1) === 2 ? 2 : 1, // 배너 화살표: 1 짙은 원 · 2 흰 원
     em: Math.max(1, Math.min(6, num("em", 4))), // 2026-12-07 댓글 「밑줄 말고 다른 방법 없어?」「글자색만 바꾸면 밋밋」 — 구역 제목 낱말 강조: 1 밑줄(전) · 2 글자색 · 3 굵게 · 4 손글씨 동그라미 · 5 기운 알약 면 · 6 글자색 + 선물 아이콘
+    el: num("el", 1) === 0 ? 0 : 1, // 2026-12-07 댓글 「슬라이드 말고 펼치기로」 — 초기 판 카드 줄: 1 펼치기(기본) · 0 옆으로 넘기기(전)
     ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
   };
   document.documentElement.dataset.ep = String(S.ep);
   document.documentElement.dataset.em = String(S.em);
+  document.documentElement.dataset.el = String(S.el);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
@@ -208,7 +210,67 @@
     }
   }
 
-  document.querySelectorAll(".mk-rowwrap, .mk-early__rowwrap").forEach(wireRow);
+  /* 초기 판 펼치기(2026-12-07 댓글 「슬라이드 말고 펼치기로. 아래에 카드 윗부분만 살짝 보이게, 펼치기를 누르면 구역이 길어지고 안에서 스크롤, 접기도」)
+     · 접힘: 카드 첫 줄 + 둘째 줄 윗부분 56px만 보이고 아래로 흐려진다. 가려진 카드는 inert(탭으로 못 들어감)
+     · 펼침: 구역이 약 두 줄 반(화면 높이 80% 이하)까지 길어지고 그 안에서 세로로 스크롤한다
+     · 카드가 한 줄에 다 들어가면 단추·흐림 없음 */
+  const foldWrap = document.querySelector(".mk-early__rowwrap");
+  if (S.el === 1 && foldWrap) {
+    const row = foldWrap.querySelector("ul");
+    row.id = "early-row";
+    foldWrap.removeAttribute("aria-roledescription"); // 이제 넘기는 줄이 아니다
+    foldWrap.removeAttribute("aria-label");
+    foldWrap.querySelectorAll(".mk-chev").forEach((b) => b.remove());
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn--line mk-fold";
+    btn.setAttribute("aria-controls", "early-row");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = '<span data-fold-label>펼치기</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
+    foldWrap.after(btn);
+    const PEEK = 56;
+    let open = false, h = { shut: 0, open: 0, second: 0, fits: true };
+    const measure = () => {
+      const lis = [...row.children];
+      if (!lis.length) return;
+      const top = lis[0].offsetTop;
+      const second = lis.find((li) => li.offsetTop > top + 2);
+      h.fits = !second;
+      if (second) {
+        h.second = second.offsetTop;
+        h.shut = second.offsetTop + PEEK;
+        const rowH = second.offsetTop - top;
+        h.open = Math.min(top + rowH * 2.4, Math.round(window.innerHeight * 0.8)); // 셋째 줄 윗부분이 보여 안에서 더 내릴 수 있다는 게 보이게
+        h.open = Math.max(h.open, h.shut + 120);
+      }
+    };
+    const apply = () => {
+      measure();
+      foldWrap.toggleAttribute("data-fits", h.fits);
+      btn.hidden = h.fits;
+      if (h.fits) { row.style.maxHeight = ""; [...row.children].forEach((li) => (li.inert = false)); return; }
+      row.style.maxHeight = (open ? h.open : h.shut) + "px";
+      foldWrap.classList.toggle("is-open", open);
+      [...row.children].forEach((li) => (li.inert = !open && li.offsetTop >= h.second));
+      btn.setAttribute("aria-expanded", String(open));
+      btn.querySelector("[data-fold-label]").textContent = open ? "접기" : "펼치기";
+    };
+    btn.addEventListener("click", () => {
+      open = !open;
+      if (!open) row.scrollTo({ top: 0, behavior: "auto" });
+      apply();
+      if (!open) { // 접은 뒤 단추가 화면 위로 사라졌으면 구역 머리로 돌아온다
+        const r = btn.getBoundingClientRect();
+        if (r.top < 0) document.querySelector("[data-early]").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      }
+    });
+    const onEnd = () => foldWrap.classList.toggle("is-end", row.scrollTop + row.clientHeight >= row.scrollHeight - 2);
+    row.addEventListener("scroll", onEnd, { passive: true });
+    new ResizeObserver(() => { apply(); onEnd(); }).observe(row);
+    apply();
+  }
+
+  document.querySelectorAll(S.el === 1 ? ".mk-rowwrap" : ".mk-rowwrap, .mk-early__rowwrap").forEach(wireRow);
 
   /* ── E3. 링크 복사 ── */
   const copyBtn = document.querySelector("[data-copy]");
@@ -328,4 +390,37 @@
   window.addEventListener("resize", reveal);
   WIDE.addEventListener("change", () => (WIDE.matches ? mountFloat() : unmountFloat()));
   mountFloat();
+})();
+
+/* 2026-12-07 검색 칸: 넘어가는 예시 글 + 「/」 단축키 */
+(() => {
+  const form = document.querySelector(".mk-search");
+  if (!form) return;
+  const input = form.querySelector("input");
+  const roll = form.querySelector(".mk-search__roll");
+  const n = roll ? roll.children.length : 0;
+  if (input && roll) {
+    input.placeholder = " "; // 예시 글이 대신 보인다. 화면 낭독기는 label 「크리에이터 검색」을 읽는다
+    form.classList.add("is-rolling");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let i = 0;
+    if (!still && n > 1) {
+      roll.append(roll.children[0].cloneNode(true));
+      setInterval(() => {
+        if (document.activeElement === input && input.value) return;
+        i += 1;
+        roll.style.transform = `translateY(${-1.5 * i}em)`;
+        if (i === n) { // 맨 끝의 첫 글 복사본까지 올라간 뒤, 움직임 없이 맨 위로 되돌린다 — 늘 위로만 넘어가 보이게
+          setTimeout(() => { roll.style.transition = "none"; roll.style.transform = "translateY(0)"; i = 0; void roll.offsetHeight; roll.style.transition = ""; }, 500);
+        }
+      }, 2800);
+    }
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault();
+    input?.focus();
+  });
 })();

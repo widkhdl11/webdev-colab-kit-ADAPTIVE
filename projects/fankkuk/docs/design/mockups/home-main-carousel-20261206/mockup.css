@@ -586,3 +586,87 @@
   .mk-searchsec { padding-block: var(--space-4) var(--space-8); }
   .landing-module__EpOJMq__search.mk-search { flex: none; max-width: none; }
 }
+/* ══ 2026-12-07 댓글 「최근 웹디자인 트렌드를 반영해 조금 더 세련되고 차별화되게」 ══
+   요즘 서비스 첫 화면 검색(Linear·Vercel·Raycast·Perplexity 류)에서 자주 쓰는 네 가지를 팬꾹 토큰으로만 옮긴다. 새 색 값 없음
+   1. 뒤판: 옅은 점 격자(--tint-line)를 칸 둘레에만 보이고 가장자리로 갈수록 사라지게(마스크) — 흰 줄이 비어 보이지 않게
+   2. 칸 뒤 빛: 하늘 그라데이션(--grad-title)을 흐리게 깔아 칸이 살짝 떠 보이게. 입력 중에는 진해진다
+   3. 입력 중 테두리: 파랑 두 단계(--field-focus · --emph-ink)가 칸 둘레를 천천히 도는 띠. 둘 다 흰 바탕 대비 3:1 이상(1.4.11)
+   4. 칸 안: 넘어가는 예시 글(「크리에이터 이름」→「예: 구름빵」…, 2.8초마다 위로) + 오른쪽 「/」 단축키 표시(마우스 쓰는 넓은 화면만)
+   움직임 줄이기: 띠 회전·예시 넘김 모두 멈추고 첫 글만 보인다. 칸 높이 56·버튼 40은 그대로(크기 변경 없음) */
+@property --mk-spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.mk-searchsec { position: relative; isolation: isolate; }
+.mk-searchsec::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, var(--tint-line) 1.2px, transparent 1.6px);
+  background-size: 20px 20px; background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 46% 85% at 50% 42%, #000 20%, transparent 78%);
+          mask-image: radial-gradient(ellipse 46% 85% at 50% 42%, #000 20%, transparent 78%);
+}
+.landing-module__EpOJMq__search.mk-search { position: relative; background: var(--white); }
+.landing-module__EpOJMq__search.mk-search::before {
+  content: ""; position: absolute; inset: 6px 10%; z-index: -1; border-radius: inherit;
+  background: var(--grad-title); filter: blur(22px); opacity: 0.45;
+  transform: translateY(10px); transition: opacity 0.3s var(--ease-micro), inset 0.3s var(--ease-micro);
+}
+.landing-module__EpOJMq__search.mk-search:focus-within::before { opacity: 0.75; inset: 2px 4%; }
+.landing-module__EpOJMq__search.mk-search::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px;
+  background: conic-gradient(from var(--mk-spin), var(--field-focus), var(--emph-ink), var(--field-focus), var(--emph-ink), var(--field-focus));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity 0.2s var(--ease-micro);
+}
+.landing-module__EpOJMq__search.mk-search:focus-within::after { opacity: 1; animation: mk-spin 4s linear infinite; }
+.landing-module__EpOJMq__search.mk-search:focus-within {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--field-focus) 16%, transparent), var(--card-shadow-hover);
+}
+@keyframes mk-spin { to { --mk-spin: 360deg; } }
+/* 예시 글: 입력 칸 위에 겹친다. 입력 글자가 생기면 사라진다(JS가 placeholder를 빈 칸 하나로 바꿔 :placeholder-shown 으로 판정) */
+.mk-search__field { position: relative; display: flex; flex: 1 1 0%; min-width: 0; height: 100%; }
+.mk-search__field input { flex: 1 1 0%; width: 100%; }
+.mk-search__hint { display: none; }
+.mk-search.is-rolling .mk-search__hint {
+  display: block; position: absolute; left: 0; top: 50%; height: 1.5em; margin-top: -0.75em; right: 0;
+  overflow: hidden; pointer-events: none; color: var(--gray-600); line-height: 1.5; white-space: nowrap;
+}
+.mk-search__roll { display: flex; flex-direction: column; transition: transform 0.45s var(--ease-out); }
+.mk-search__roll > span { height: 1.5em; }
+.mk-search.is-rolling input:not(:placeholder-shown) + .mk-search__hint { display: none; }
+.mk-search__kbd {
+  display: none; flex: none; min-width: 24px; height: 24px; padding: 0 var(--space-2); place-items: center;
+  font: 500 var(--fs-badge)/1 var(--font); color: var(--gray-600); background: var(--gray-50);
+  border-radius: var(--r-icon); box-shadow: inset 0 0 0 1px var(--gray-300), inset 0 -1px 0 var(--gray-300);
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .mk-search__kbd { display: grid; }
+  .mk-search:focus-within .mk-search__kbd { display: none; }
+}
+@media (max-width: 767.98px) { .mk-searchsec::before { -webkit-mask-image: radial-gradient(ellipse 80% 90% at 50% 45%, #000 15%, transparent 75%); mask-image: radial-gradient(ellipse 80% 90% at 50% 45%, #000 15%, transparent 75%); } }
+@media (prefers-reduced-motion: reduce) {
+  .landing-module__EpOJMq__search.mk-search::after { animation: none; }
+  .landing-module__EpOJMq__search.mk-search::before, .mk-search__roll { transition: none; }
+}
+/* ══ 2026-12-07 댓글 「초기 크리에이터 — 슬라이드 말고 펼치기로」(:root[data-el="1"], 기본) ══
+   · 카드는 옆으로 넘기지 않고 칸에 맞춰 줄을 바꿔 쌓는다. 카드 폭·간격은 넘기던 때와 같다(크기 변경 없음) — 넓은 화면 4장, 959 이하 3장, 679 이하 2장, 463 이하 1장
+   · 접힘: 첫 줄 + 둘째 줄 윗부분 56px. 아래 64px은 흐려져 「더 있다」가 보인다
+   · 펼침: 구역 안에서 세로 스크롤(약 두 줄 반, 화면 높이 80% 이하). 바깥 페이지로 스크롤이 새지 않게 막는다
+   · 단추: 줄 아래 가운데 흰 알약 단추 「펼치기 ⌄」/「접기 ⌃」. 바깥선은 공용 btn--line */
+:root[data-el="1"] .mk-early__row {
+  display: grid; grid-template-columns: repeat(var(--mk-n), minmax(0, 1fr)); gap: var(--mk-gap);
+  position: relative; overflow: hidden; scroll-snap-type: none; overscroll-behavior: contain;
+  padding: var(--space-2) var(--mk-rowpad); align-items: start;
+  transition: max-height 0.4s var(--ease-out);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
+:root[data-el="1"] .mk-early__row > li { flex: none; width: auto; min-width: 0; }
+:root[data-el="1"] .mk-early__rowwrap.is-open .mk-early__row { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gray-300) transparent; }
+:root[data-el="1"] .mk-early__rowwrap.is-open .mk-early__row::-webkit-scrollbar { display: block; width: 6px; }
+:root[data-el="1"] .mk-early__rowwrap.is-open .mk-early__row::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: var(--r-pill); }
+:root[data-el="1"] .mk-early__rowwrap.is-open.is-end .mk-early__row,
+:root[data-el="1"] .mk-early__rowwrap[data-fits] .mk-early__row { -webkit-mask-image: none; mask-image: none; }
+.mk-fold { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-4) auto 0; padding-inline: var(--space-6) var(--space-4); border-radius: var(--r-pill); }
+.mk-fold svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease-out); }
+.mk-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (max-width: 959.98px) { :root[data-el="1"] .mk-early__row { padding-inline: var(--gutter); } }
+@media (prefers-reduced-motion: reduce) { :root[data-el="1"] .mk-early__row, .mk-fold svg { transition: none; } }
