@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 팬꾹 설정 › 프로필 탭 — 배치 제안 (2026-12-07)</title>
+<style>
+/* 확인용 모음 페이지 — 화면 값이 아니라 캡처를 나란히 보여 주는 틀이다. 캡처는 실제 /creator/profile 화면에 바뀔 부분만 덮어 그려 찍었다(실제 글꼴·토큰·카드 폭). */
+body{margin:0;padding:32px 32px 80px;font:15px/1.6 system-ui,"Malgun Gothic",sans-serif;color:#1f2937;background:#f3f4f6}
+h1{font-size:24px;margin:0}h2{font-size:20px;margin:48px 0 4px}h3{font-size:16px;margin:24px 0 8px}
+p{margin:4px 0}.sub{color:#4b5563;font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.pair.m{grid-template-columns:repeat(2,390px);justify-content:start}
+.trio.m{display:grid;grid-template-columns:repeat(3,390px);gap:24px}
+figure{margin:0}figcaption{font-size:14px;font-weight:700;margin-bottom:8px}
+figcaption span{font-weight:400;color:#4b5563}
+img{display:block;max-width:100%;height:auto;background:#fff;border-radius:8px;box-shadow:0 1px 3px #0000001a}
+.rec{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>내 팬꾹 설정 › 프로필 탭 — 배치 재작업</h1>
+<p class="sub">2026-12-07 · 위: 구현 결과(실제 화면을 눌러 저장하며 찍음, 로컬 시험 계정 haru_creator · 사진 있음은 momo_creator). 아래: 구현 전 제안 캡처와 결정(카드 「추천대로」 — B · 실선 값 칸 · 가).</p>
+<p class="sub">문구 전·후 원문: <a href="copy-before-after.md">copy-before-after.md</a></p>
+
+<h2>구현 결과 — 화면 전체</h2>
+<div class="pair">
+  <figure><figcaption>1440 <span>사진 없음 · 생일 없음 · 기념일 0</span></figcaption><img src="a-page-default-1440.png" alt=""></figure>
+  <figure><figcaption>390</figcaption><img src="a-page-default-390.png" alt="" style="max-width:390px"></figure>
+</div>
+<h2>구현 결과 — 기본 정보</h2>
+<div class="pair">
+  <figure><figcaption>사진 없음 1440</figcaption><img src="a-photo-none-1440.png" alt=""></figure>
+  <figure><figcaption>사진 있음 1440 <span>momo_creator</span></figcaption><img src="a-photo-set-1440.png" alt=""></figure>
+  <figure><figcaption>저장 줄 1440 <span>한 줄 소개를 바꿈</span></figcaption><img src="a-basic-dirty-1440.png" alt=""></figure>
+  <figure><figcaption>닉네임 오류 1440 <span>이미 쓰는 닉네임 「모모」로 저장</span></figcaption><img src="a-nick-error-1440.png" alt=""></figure>
+</div>
+<div class="trio m" style="margin-top:24px;grid-template-columns:repeat(4,390px)">
+  <figure><figcaption>사진 없음 390</figcaption><img src="a-photo-none-390.png" alt=""></figure>
+  <figure><figcaption>사진 있음 390</figcaption><img src="a-photo-set-390.png" alt=""></figure>
+  <figure><figcaption>저장 줄 390</figcaption><img src="a-basic-dirty-390.png" alt=""></figure>
+  <figure><figcaption>닉네임 오류 390</figcaption><img src="a-nick-error-390.png" alt=""></figure>
+</div>
+<h2>구현 결과 — 생일과 기념일</h2>
+<div class="pair">
+  <figure><figcaption>생일 없음 · 기념일 0</figcaption><img src="a-days-empty-1440.png" alt=""></figure>
+  <figure><figcaption>생일 칸을 누름 — 입력 열림</figcaption><img src="a-bday-open-1440.png" alt=""></figure>
+  <figure><figcaption>생일을 고름 — 저장 줄</figcaption><img src="a-bday-dirty-1440.png" alt=""></figure>
+  <figure><figcaption>생일 저장 뒤 — 「저장되었습니다.」</figcaption><img src="a-bday-set-1440.png" alt=""></figure>
+  <figure><figcaption>「+ 기념일 추가」를 누름 — 가장 긴 이름(12자)</figcaption><img src="a-ann-open-1440.png" alt=""></figure>
+  <figure><figcaption>기념일 1개</figcaption><img src="a-ann-one-1440.png" alt=""></figure>
+  <figure><figcaption>기념일 3개(가득) — 추가 칸 없음</figcaption><img src="a-ann-full-1440.png" alt=""></figure>
+  <figure><figcaption>값이 있는 기념일 칸을 누름</figcaption><img src="a-ann-edit-open-1440.png" alt=""></figure>
+  <figure><figcaption>이름 빈 기념일로 저장 — 거부되면 그 칸이 열리고 칸 아래 오류 <span>리뷰 반영</span></figcaption><img src="a-ann-name-error-1440.png" alt=""></figure>
+  <figure><figcaption>같은 장면 390</figcaption><img src="a-ann-name-error-390.png" alt="" style="max-width:390px"></figure>
+</div>
+<div class="trio m" style="margin-top:24px;grid-template-columns:repeat(4,390px)">
+  <figure><figcaption>비었음 390</figcaption><img src="a-days-empty-390.png" alt=""></figure>
+  <figure><figcaption>생일 입력 열림 390</figcaption><img src="a-bday-open-390.png" alt=""></figure>
+  <figure><figcaption>저장 줄 390</figcaption><img src="a-bday-dirty-390.png" alt=""></figure>
+  <figure><figcaption>생일 저장 뒤 390</figcaption><img src="a-bday-set-390.png" alt=""></figure>
+  <figure><figcaption>기념일 입력 열림 390</figcaption><img src="a-ann-open-390.png" alt=""></figure>
+  <figure><figcaption>기념일 1개 390</figcaption><img src="a-ann-one-390.png" alt=""></figure>
+  <figure><figcaption>가득 390</figcaption><img src="a-ann-full-390.png" alt=""></figure>
+  <figure><figcaption>값 칸 누름 390</figcaption><img src="a-ann-edit-open-390.png" alt=""></figure>
+</div>
+<h2>경계 폭 — 칸 줄 열 수</h2>
+<p class="sub">칸 줄 폭 560 이상 네 칸 · 그 아래 두 칸 · 280 아래 한 칸. 1101 은 사이드바와 미리보기 열 때문에 칸 줄이 가장 좁아지는 폭(두 칸), 320 은 한 칸.</p>
+<div class="trio m">
+  <figure><figcaption>1101</figcaption><img src="a-edge-1101.png" alt=""></figure>
+  <figure><figcaption>767</figcaption><img src="a-edge-767.png" alt=""></figure>
+  <figure><figcaption>320</figcaption><img src="a-edge-320.png" alt=""></figure>
+</div>
+
+<h2 style="margin-top:72px">구현 전 제안 (결정 기록)</h2>
+
+<h2>지금 화면</h2>
+<div class="pair">
+  <figure><figcaption>1440</figcaption><img src="before-default-1440.png" alt=""></figure>
+  <figure><figcaption>390</figcaption><img src="before-default-390.png" alt="" style="max-width:390px"></figure>
+</div>
+
+<h2>결정 ① 빈 기념일 칸 — A안과 B안</h2>
+<p class="sub">A: 늘 네 칸, 빈 칸 모두 눌러서 추가 · B: 다음에 추가할 칸 하나만</p>
+<h3>값이 없을 때 (1440)</h3>
+<div class="pair">
+  <figure><figcaption>A안 <span>빈 칸 셋 다 누를 수 있음 · 어느 칸을 눌러도 첫 빈 칸부터 채워짐</span></figcaption><img src="p1-empty-A-1440.png" alt=""></figure>
+  <figure><figcaption>B안<span class="rec">추천</span> <span>추가 칸 하나 · 「3개 더 등록할 수 있어요」</span></figcaption><img src="p2-empty-B-1440.png" alt=""></figure>
+</div>
+<h3>생일과 기념일 하나가 있을 때 (1440)</h3>
+<div class="pair">
+  <figure><figcaption>A안</figcaption><img src="p3-one-A-1440.png" alt=""></figure>
+  <figure><figcaption>B안<span class="rec">추천</span></figcaption><img src="p4-one-B-1440.png" alt=""></figure>
+</div>
+<h3>390</h3>
+<div class="trio m">
+  <figure><figcaption>A안 · 값 없음</figcaption><img src="p1-empty-A-390.png" alt=""></figure>
+  <figure><figcaption>B안 · 값 없음</figcaption><img src="p2-empty-B-390.png" alt=""></figure>
+  <figure><figcaption>B안 · 하나 있음</figcaption><img src="p4-one-B-390.png" alt=""></figure>
+</div>
+
+<h2>확인 ② 값이 있는 칸의 모양</h2>
+<p class="sub">흰 면 + 옅은 실선(점선은 빈 칸만) · 종류 이름 · 오른쪽 위 「변경」 · 이름과 날짜. 칸 전체를 누르면 고치는 칸이 열립니다. 가장 긴 이름(12자)을 넣은 장이 오른쪽입니다.</p>
+<div class="pair">
+  <figure><figcaption>가득 찬 상태 1440 <span>기념일 3개</span></figcaption><img src="p5-full-1440.png" alt=""></figure>
+  <figure><figcaption>가득 찬 상태 390</figcaption><img src="p5-full-390.png" alt="" style="max-width:390px"></figure>
+</div>
+
+<h2>확인 ③ 칸을 누르면 입력이 열리는 곳 — 가안과 나안</h2>
+<p class="sub">「활동 시작일」 칸을 누르고 이름을 「활동 시작한 날」로 고친 상태입니다(저장 전이라 저장 줄이 보임).</p>
+<div class="pair">
+  <figure><figcaption>가안<span class="rec">추천</span> <span>칸 줄 아래 옅은 면에 누른 칸 하나만 · 저장 줄 카드에 하나</span></figcaption><img src="p6-open-ga-1440.png" alt=""></figure>
+  <figure><figcaption>나안 <span>지금 방식 — 기념일 전체 목록이 열림</span></figcaption><img src="p7-open-na-1440.png" alt=""></figure>
+</div>
+<div class="trio m" style="margin-top:24px">
+  <figure><figcaption>가안 390</figcaption><img src="p6-open-ga-390.png" alt=""></figure>
+  <figure><figcaption>나안 390</figcaption><img src="p7-open-na-390.png" alt=""></figure>
+  <figure><figcaption>가안 · 생일 칸을 누른 상태 390</figcaption><img src="p8-bday-ga-390.png" alt=""></figure>
+</div>
+<div class="pair" style="margin-top:24px">
+  <figure><figcaption>가안 · 생일 칸을 누른 상태 1440</figcaption><img src="p8-bday-ga-1440.png" alt=""></figure>
+</div>
+</body>
+</html>

@@ -10,18 +10,16 @@
 /* 선 버튼 짙은 선 --gray-500(이 화면 범위에서만 — 공용 .btn--line 은 그대로, 41절) */
 .col.col :global(.btn--line) { box-shadow: inset 0 0 0 1px var(--gray-500); }
 
-/* 기본 정보 — 사진 열 150 왼쪽 · 칸 오른쪽(시안 .basic). 휴대폰은 사진 줄 → 칸 */
-.basic { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
-.fields { display: grid; gap: 20px; min-width: 0; }
+/* 기본 정보 — 사진 줄(사진 왼쪽 · 「사진 변경」과 안내 한 줄 오른쪽) → 닉네임 → 한 줄 소개(2026-12-07 배치 재작업, 58절).
+   사진 줄과 칸 사이 32 — 사진 줄 안(사진↔버튼 16)의 2배(design-prompt 2-2·16-2의 1)). 사진은 고르는 즉시 저장이라 아래 칸(저장 줄로 저장)과 다른 묶음이다 */
+.basic { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+.fields { display: grid; gap: var(--space-4); min-width: 0; } /* 닉네임 ↔ 한 줄 소개 16 — 사진 줄과 칸 사이 32 의 절반(2-2), 칸 안 라벨↔입력 8 의 2배 */
 .field { display: grid; gap: var(--space-2); min-width: 0; }
 /* 닉네임 칸 폭 320 상한(58절) */
 .capped { max-width: 320px; }
 /* 라벨 줄 — 이름 14 굵게 · 오른쪽 글자 수 */
 .lab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
 .lab label { cursor: pointer; }
-/* 입력하는 동안에만 보이는 도움말(58절) — 보이지 않아도 aria-describedby 로 읽힌다 */
-.focusHint { display: none; }
-.field:focus-within .focusHint { display: block; }
 .bio { height: auto; min-height: 80px; resize: vertical; line-height: 1.6; }
 
 /* 프로필 사진 원 96(휴대폰 72). 사진이 없으면 기본 얼굴 · 옅은 하늘 면, 테두리 1px --tint-line(41절) */
@@ -44,7 +42,6 @@
 @media (max-width: 767px) {
   .grid { margin-top: 0; row-gap: 28px; }
   .pv { order: 2; max-width: none; }
-  .basic { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .face { width: 72px; height: 72px; }
   .capped { max-width: none; }
 }

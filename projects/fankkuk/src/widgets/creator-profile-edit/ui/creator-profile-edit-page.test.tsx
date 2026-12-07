@@ -156,13 +156,19 @@ describe("프로필 수정 — 카드 모양 (2026-12-06 v4: 카드 하나 = 함
     expect(host.querySelector("button[aria-expanded]")).toBeNull();
   });
 
-  it("사진은 왼쪽 열, 칸은 오른쪽 — 사진 열이 form 보다 앞이고 form 밖(고르는 즉시 저장)", async () => {
+  it("사진 줄이 닉네임·한 줄 소개보다 위 — 사진 줄은 form 밖(고르는 즉시 저장), 사진 옆에 「사진 변경」과 안내 한 줄(2026-12-07)", async () => {
     await render();
     const form = host.querySelector("form")!;
     const photo = host.querySelector("#pe-photo")!;
     expect(form.contains(photo)).toBe(false);
     expect(photo.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(form.querySelector("#pe-name")).not.toBeNull();
+    // 사진 줄 = 사진 · (버튼 · 안내 한 줄) — 같은 묶음 안
+    const group = photo.closest("[role='group']")!;
+    expect(group.getAttribute("aria-labelledby")).toBe("pe-ph");
+    expect(group.querySelector("label[for='pe-photo']")?.textContent).toBe("사진 변경");
+    expect(group.querySelector("#pe-photo-hint")).not.toBeNull();
+    expect(group.querySelector("img, svg")).not.toBeNull();
   });
 
   it("사진 올리기 안내는 점 목록이 아니라 한 줄 — 형식 · 용량 · 크기(58절), 파일 칸의 설명으로 읽힌다", async () => {
@@ -174,7 +180,7 @@ describe("프로필 수정 — 카드 모양 (2026-12-06 v4: 카드 하나 = 함
     expect(host.querySelector("#pe-photo")?.getAttribute("aria-describedby")).toContain("pe-photo-hint");
   });
 
-  it("글자 수는 라벨 줄 오른쪽 — 닉네임 n/최대 · 한 줄 소개 n/최대, 닉네임 도움말은 칸의 설명으로 이어진다", async () => {
+  it("글자 수는 라벨 줄 오른쪽 — 닉네임 n/최대 · 한 줄 소개 n/최대, 닉네임 도움말 한 줄은 칸 바로 아래이고 칸의 설명으로 이어진다", async () => {
     await render();
     const nameLab = host.querySelector("label[for='pe-name']")!.parentElement!;
     expect(nameLab.textContent).toMatch(/^닉네임\d+\/\d+$/);
@@ -182,6 +188,7 @@ describe("프로필 수정 — 카드 모양 (2026-12-06 v4: 카드 하나 = 함
     expect(bioLab.textContent).toMatch(/^한 줄 소개\d+\/\d+$/);
     expect(host.querySelector("#pe-name")?.getAttribute("aria-describedby")).toBe("pe-name-h");
     expect(host.querySelector("#pe-name-h")?.textContent).toContain("팬에게 표시되는 이름");
+    expect(host.querySelector("#pe-name")?.nextElementSibling?.id).toBe("pe-name-h");
   });
 
   it("오른쪽 미리보기 아래 안내 문장이 없다 — 미리보기 제목과 카드뿐", async () => {

@@ -24,9 +24,10 @@
 
 /* 2026-12-06 v4(design-rules 58절) — 크리에이터 프로필 수정만 쓰는 배치·안내 한 줄 */
 .helpLine { margin: 0; color: var(--sub); font-size: var(--fs-help); line-height: var(--lh-caption); overflow-wrap: anywhere; }
-/* 사진 열 — 사진 · 버튼 · 안내 한 줄이 가운데로 위아래(PC), 휴대폰은 사진 옆에 버튼 · 안내 */
-.photo { justify-items: center; gap: var(--space-3); text-align: center; }
-.photoMain { display: grid; justify-items: center; gap: var(--space-3); min-width: 0; }
+/* 사진 줄 — 사진 왼쪽, 오른쪽에 버튼 · 안내 한 줄(2026-12-07 배치 재작업 — PC 도 휴대폰과 같은 줄, design-rules 58절). 사진과 버튼 묶음은 세로 가운데.
+   사진↔버튼 16 — 사진 줄과 아래 칸 사이(32, creator-profile-edit .basic)의 절반(design-prompt 2-2) */
+.photo { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-4); text-align: left; }
+.photoMain { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
 /* 그림 칸 — 칸 96 아래 밑줄 글자 버튼. 비었으면 칸 자체가 점선 올리기 버튼 */
 .mark { justify-items: center; gap: var(--space-1); }
 /* 「변경」·「삭제」는 그림 아래 한 줄(시안 .mark-acts) — 글자 버튼 좌우 여백 0, 사이 20 으로 두 버튼(글자 폭 24) 가운데가 44 떨어지게 하고
@@ -39,7 +40,5 @@
 .markEmpty:hover { background: var(--gray-100); }
 .mark:has(.file:focus-visible) .pick { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 767px) {
-  .photo { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-4); text-align: left; }
-  .photoMain { justify-items: start; gap: var(--space-2); }
   .markEmpty { width: 72px; height: 72px; }
 }

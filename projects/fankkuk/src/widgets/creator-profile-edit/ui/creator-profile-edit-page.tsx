@@ -35,6 +35,9 @@ import s from "./creator-profile-edit.module.css";
 //   글자 수는 라벨 줄 오른쪽, 닉네임 도움말은 입력하는 동안에만. 사진 안내는 한 줄. 그 아래 앱 레이어가 넘긴 「생일과 기념일」 카드.
 // - 머리말은 세 탭 같은 제목·같은 설명. 미리보기는 세 탭 같은 자리(오른쪽 320, 따라 내려옴)·같은 카드(팬에게 보이는 크리에이터 카드) —
 //   프로필 탭은 입력 중인 닉네임·소개, 채널 탭은 저장된 값, 꾸미기 탭은 앱 레이어가 넘긴 카드(입력 중 팬덤 값)다. 휴대폰은 카드들 아래.
+// 2026-12-07 배치 재작업(UX 명세 「2026-12-07 바뀌는 것 — 프로필 탭」, 카드 fankkuk-20261207-3-d1, design-rules 58절): 「기본 정보」는 사진 줄
+//   (사진 왼쪽 · 「사진 변경」과 안내 한 줄 오른쪽) → 닉네임 → 한 줄 소개로 위아래 한 줄기(PC·휴대폰 같음). 닉네임 도움말은 늘 보인다.
+//   「생일과 기념일」은 접힌 줄 대신 가로 칸(days-section).
 // 다른 위젯의 구역은 이 위젯이 import 하지 않고 ReactNode 로 받는다(FSD — 같은 레이어 슬라이스끼리 import 하지 않는다).
 // 배치: 세 탭이 같은 두 열(채널 탭은 오른쪽 열이 없다) — 왼쪽 기둥(--col-form) · 오른쪽 미리보기 열(나머지, 따라옴).
 // 저장 줄(design-prompt 9-5의 4)·2-21의 4)): 닉네임·한 줄 소개를 바꿨을 때만 보이고 [되돌리기][저장] 둘뿐. 저장하면 줄이 닫히고 「저장되었습니다.」가
@@ -175,7 +178,7 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                   기본 정보
                 </h2>
                 <div className={s.basic}>
-                  {/* 프로필 사진 — 고르는 즉시 저장(creator-link INV-E9), 그래서 「저장」 form 밖. 사진 열 150: 사진 · 「사진 변경」 · 안내 한 줄(58절) */}
+                  {/* 프로필 사진 — 고르는 즉시 저장(creator-link INV-E9), 그래서 「저장」 form 밖. 사진 줄: 사진 왼쪽 · 「사진 변경」과 안내 한 줄 오른쪽(58절, 2026-12-07) */}
                   <div>
                     <span className="sr-only" id="pe-ph">
                       프로필 사진
@@ -223,8 +226,9 @@ export function CreatorProfileEditPage({ tab = "profile", profileSections, lookS
                         onChange={(e) => setName(clipChars(e.currentTarget.value, NICKNAME_MAX))}
                         aria-describedby="pe-name-h"
                       />
-                      {/* 도움말은 입력하는 동안에만 보인다(58절). 보이지 않을 때도 칸의 설명으로 읽힌다 */}
-                      <p className={`${panel.hint} ${s.focusHint}`} id="pe-name-h">
+                      {/* 도움말 한 줄은 늘 보인다(2026-12-07 — 입력하는 동안에만 보이던 때는 칸에서 커서가 빠지는 순간 줄이 사라져
+                          바로 아래 「저장」이 29px 올라가 누른 것이 빗나갔다). 칸의 설명으로 읽힌다 */}
+                      <p className={panel.hint} id="pe-name-h">
                         {`팬에게 표시되는 이름 · 최대 ${NICKNAME_MAX}자`}
                       </p>
                     </div>

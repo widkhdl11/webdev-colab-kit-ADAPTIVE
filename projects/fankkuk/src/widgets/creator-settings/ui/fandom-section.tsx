@@ -527,7 +527,7 @@ export function LookForm(p: LookFormProps) {
               aria-describedby="fd-name-h"
               onChange={(e) => setFanName(clipChars(oneLine(e.currentTarget.value), FAN_NAME_MAX))}
             />
-            {/* 도움말은 입력하는 동안에만 보인다(58절 — 닉네임과 같다). 보이지 않을 때도 칸의 설명으로 읽힌다 */}
+            {/* 도움말은 입력하는 동안에만 보인다(58절 — 닉네임은 2026-12-07 부터 늘 보인다. 여기는 저장 줄이 화면 아래에 붙어 있어 줄이 사라져도 버튼이 움직이지 않는다). 보이지 않을 때도 칸의 설명으로 읽힌다 */}
             <p className={`${panel.hint} ${s.focusHint}`} id="fd-name-h">
               팬 배지에 표시되는 이름 · 최대 {FAN_NAME_MAX}자 · 사용할 수 없는 표현은 저장되지 않습니다.
             </p>
