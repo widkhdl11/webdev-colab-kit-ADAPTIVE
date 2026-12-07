@@ -286,6 +286,31 @@ function fmList(fmText, key) {
 // 왜 필요한가: basis 는 graph-stop 이 화면에 찍어주는 값이라, 그것만 검사하면 리뷰를 돌린 것과
 // 두 줄을 적은 것이 구분되지 않는다. 표면별 판단으로 파견 여부를 모델에 맡긴 만큼 기록은 대조한다.
 // 실패 이유를 문자열로 돌려준다 — "왜 안 되는지"가 안 보이면 사용자가 고칠 수 없다.
+// 캡처 확인 사인오프(2026-12-07 사용자 결정 카드 fankkuk-20261207-1-d4·d5).
+// reviewers 에 capture-check 가 있고 basis_commit(마지막 정식 사인오프 커밋)이 적혀 있으면, 그 뒤 바뀐 파일이
+// 전부 허용 조건을 만족할 때만 security-reviewer 요구를 건너뛴다. 판정은 scripts/check-thin-signoff.mjs 가 한다.
+// 스크립트가 없거나 돌지 못하면 건너뛰지 않는다 — 지금처럼 보안 리뷰어를 요구하는 쪽으로 틀린다.
+// 한 턴에 사인오프 판정이 두 번 돌아서(노드 상태·안내 문구) 결과를 basis_commit 별로 한 번만 계산한다.
+const thinSignoffCache = new Map();
+function thinSignoff(fmText, reviewers, reviewer) {
+  if (reviewer !== "security-reviewer" || !reviewers.includes("capture-check")) return { ok: false, why: null };
+  const bc = fmText.match(/^basis_commit:[ \t]*([0-9a-f]{7,40})[ \t]*$/m);
+  if (!bc) return { ok: false, why: "basis_commit(마지막 정식 사인오프 커밋)이 없다" };
+  if (thinSignoffCache.has(bc[1])) return thinSignoffCache.get(bc[1]);
+  const script = join(ROOT, "scripts", "check-thin-signoff.mjs");
+  let out;
+  if (!existsSync(script)) out = { ok: false, why: "판정 스크립트(scripts/check-thin-signoff.mjs)가 없다" };
+  else {
+    const r = spawnSync("node", [script, "--project", active, "--basis-commit", bc[1]], { cwd: ROOT, encoding: "utf-8" });
+    if (r.status === 0) out = { ok: true };
+    else if (r.status === 1 && (r.stdout ?? "").includes("[thin-signoff/FAIL]"))
+      out = { ok: false, why: (r.stdout ?? "").split("\n").filter((l) => l.startsWith("✗")).slice(0, 5).map((l) => l.slice(2).trim()).join(" / ") };
+    else out = { ok: false, why: `판정 스크립트가 돌지 못했다(exit ${r.status})` };
+  }
+  thinSignoffCache.set(bc[1], out);
+  return out;
+}
+
 function signoffCheck(so, detectedSurfaces) {
   const files = matchProduces([so.marker]);
   if (!files.length) return { ok: false, why: `${so.marker} 없음` };
@@ -303,12 +328,16 @@ function signoffCheck(so, detectedSurfaces) {
       return { ok: false, why: `${so.reviewers_field}: 필드가 없거나 비었다 — 어떤 리뷰어를 돌렸는지 적어야 사인오프다` };
     for (const [reviewer, surfaces] of Object.entries(so.require_reviewer ?? {})) {
       const touched = surfaces.filter((s) => detectedSurfaces.has(s));
-      if (touched.length > 0 && !reviewers.includes(reviewer))
+      if (touched.length > 0 && !reviewers.includes(reviewer)) {
+        const thin = thinSignoff(fm[1], reviewers, reviewer);
+        if (thin.ok) continue;                    // 캡처 확인 사인오프: 바뀐 파일이 전부 허용 조건 안
         return {
           ok: false,
           why: `코드에 ${touched.map((s) => `${s}(${detectedSurfaces.get(s)})`).join("·")} 표면이 있는데 ${so.reviewers_field} 에 ${reviewer} 가 없다 ` +
-            `(기록: ${reviewers.join(", ")}). 파견하고 결과를 적거나, 표면이 사라졌으면 그때 다시 사인오프한다`,
+            `(기록: ${reviewers.join(", ")}). 파견하고 결과를 적거나, 표면이 사라졌으면 그때 다시 사인오프한다` +
+            (thin.why ? ` — 캡처 확인 사인오프도 안 된다: ${thin.why}` : ""),
         };
+      }
     }
   }
   return { ok: true };
@@ -787,4 +816,35 @@ if (g.status === 2) {
     console.error(
     `   하류는 그대로 막혀 있다. 다음에 할 일: ${f.length ? f.join(", ") : "없음"} — 진행이 아니라 턴 종료만 허용된 것이다.`,
   );
+}
+
+// ── 적은 행과 고친 파일 대조 (2026-12-07 사용자 결정 카드 fankkuk-20261207-1-d2) ──────────
+// 「얇은 수정」으로 적고 토큰·둘 이상 화면이 쓰는 파일·결제 화면·약관/메일 본문을 고쳤거나, 화면 파일을
+// 고쳤는데 행을 적지 않았으면 턴을 막는다(exit 2). 판정은 scripts/check-row-vs-diff.mjs(보호 파일 아님)가 한다.
+// 판정 실패 = exit 1 + 표지 줄 [row-vs-diff/FAIL]. node 가 예외로 죽어도 exit 1 이라 표지로 가른다.
+// 스크립트가 없거나 돌지 못하면 막지 않고 건너뛰되, 조용히 넘기지 않는다(2026-12-07 사용자 지시):
+//   · report/row-check-skips.jsonl 에 한 줄 남긴다 — check-row-vs-diff --day 가 그날 몫을 모아 보여 준다
+//   · exit 1 로 끝낸다 — Stop 훅이 exit 0 으로 끝나면 stderr 는 아무에게도 안 보인다. exit 1 은 막지 않으면서
+//     「훅 실패」 알림으로 화면에 뜬다(Claude Code 훅 문서의 종료 코드 규칙)
+{
+  const rowCheck = join(ROOT, "scripts", "check-row-vs-diff.mjs");
+  const skipRowCheck = (why) => {
+    try {
+      mkdirSync(join(projDir, "report"), { recursive: true });
+      writeFileSync(join(projDir, "report", "row-check-skips.jsonl"), JSON.stringify({ at: new Date().toISOString(), project: active, why }) + "\n", { flag: "a" });
+    } catch { /* 기록을 못 남겨도 경고는 낸다 */ }
+    console.error(`⚠ [row-vs-diff/SKIP] ${why} — 행 대조를 건너뛰었다(턴은 막지 않는다). 기록: projects/${active}/report/row-check-skips.jsonl`);
+    process.exit(1);
+  };
+  if (!existsSync(rowCheck)) skipRowCheck("검사 스크립트가 없다");
+  const r = spawnSync("node", [rowCheck, "--project", active], { cwd: ROOT, encoding: "utf-8" });
+  if (r.status === 1 && (r.stdout ?? "").includes("[row-vs-diff/FAIL]")) {
+    process.stderr.write(`${r.stdout ?? ""}${r.stderr ?? ""}`);
+    console.error("적은 행과 고친 파일이 맞지 않는다 — 행을 고쳐 적거나(report-note --row) 그 행의 절차를 따른다.");
+    process.exit(2);
+  }
+  if (r.status !== 0) {
+    const last = (r.stderr ?? "").trim().split("\n").pop() ?? "";
+    skipRowCheck(`검사가 돌지 못했다(exit ${r.status}): ${last.slice(0, 160)}`);
+  }
 }
