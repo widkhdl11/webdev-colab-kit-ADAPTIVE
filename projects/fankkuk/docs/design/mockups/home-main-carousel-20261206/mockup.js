@@ -123,7 +123,7 @@
   const creators = document.querySelector("[data-creators]");
   const earlyShown = true; // 시안: 오픈 이벤트 기간
   if (creators) {
-    if (!member && earlyShown && S.early < 50) creators.hidden = true;
+    // 2026-12-07 댓글 「신규 크리에이터 섹션은 로그인 전 화면에서도 나와야 한다」 — 지시문 B절의 「초기 판이 50명 미만이면 로그인 전에는 숨김」 규칙을 뺐다
     const tabs = creators.querySelector(".mk-tabs");
     const title = creators.querySelector("h2");
     const panels = { follow: creators.querySelector("[data-list=follow]"), newest: creators.querySelector("[data-list=newest]") };
@@ -157,20 +157,24 @@
     }
   }
 
-  /* ── B-2. 초기 크리에이터 판 ── */
+  /* ── B-2. 초기 크리에이터 판 — 큰 숫자 + 50칸 자리표(채워진 자리만 색) ── */
   const early = document.querySelector("[data-early]");
   if (early) {
     const n = S.early;
     early.querySelector("[data-count]").textContent = String(n);
     const bar = early.querySelector("[data-bar]");
-    if (n >= 50) bar.remove();
-    else {
+    if (n >= 50) {
+      // 마감: 자리표·남은 자리·가입 버튼 없음(상태표 early-full)
+      bar.remove();
+      early.querySelectorAll("[data-early-open]").forEach((el) => el.remove());
+    } else {
       bar.setAttribute("aria-valuenow", String(n));
       bar.setAttribute("aria-valuetext", `50명 중 ${n}명 참여`);
-      bar.querySelector("span").style.width = `${(n / 50) * 100}%`;
+      bar.innerHTML = Array.from({ length: 50 }, (_, k) => `<i${k < n ? ' class="on"' : ""}></i>`).join("");
+      early.querySelector("[data-left2]").textContent = String(50 - n);
     }
     const cards = [...early.querySelectorAll("li[data-card]")];
-    cards.forEach((li, i) => { if (i >= n) li.remove(); });
+    cards.forEach((li, k) => { if (k >= n) li.remove(); });
     const empty = early.querySelector("li[data-empty]");
     if (n >= 50) empty.remove();
     else empty.querySelector("[data-left]").textContent = String(50 - n);
@@ -194,12 +198,12 @@
     { img: "/public/images/home/revgift-pack.png", title: "크리에이터가 팬에게 보내는 선물 알아보기", href: "/fan-send" },
     { img: "/public/images/home/parcel-boxes.png", title: "상자 크기별 요금 보기", href: "/pricing" },
   ].slice(0, S.float);
-  const KEY = "fankkuk:float-banner-closed";
-  const WIDE = window.matchMedia("(min-width: 1381px)");
+  const KEY = "fankkuk:float-banner-min";
+  const WIDE = window.matchMedia("(min-width: 1400px)"); // 1400 미만이면 넓어진 크리에이터 줄 끝(옆 카드)과 겹친다(1381 실측 2px)
   let floatEl = null, timer = null, idx = 0, paused = reduced, hover = false;
 
   function mountFloat() {
-    if (floatEl || FLOAT.length === 0 || sessionStorage.getItem(KEY) || !WIDE.matches) return;
+    if (floatEl || FLOAT.length === 0 || !WIDE.matches) return;
     floatEl = document.createElement("aside");
     floatEl.className = "mk-float" + (FLOAT.length === 1 ? " is-single" : "");
     floatEl.setAttribute("aria-roledescription", "캐러셀");
@@ -207,7 +211,8 @@
     floatEl.dataset.shown = "false";
     floatEl.innerHTML =
       FLOAT.map((b, i) => `<a class="mk-float__slide" href="${b.href}" aria-label="${b.title}"${i ? " hidden" : ""}><img src="${b.img}" alt=""></a>`).join("") +
-      `<button type="button" class="mk-float__close" aria-label="배너 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` +
+      `<button type="button" class="mk-float__min" aria-label="배너 접기" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>` +
+      `<button type="button" class="mk-float__open" aria-label="배너 펼치기" aria-expanded="false"><img src="/public/images/home/icon-gift.webp" alt=""></button>` +
       `<div class="mk-float__pill">` +
       `<button type="button" data-f="prev" aria-label="이전 배너"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>` +
       `<span class="mk-float__count" aria-live="polite"></span>` +
@@ -215,10 +220,10 @@
       `<span class="mk-float__div" aria-hidden="true"></span>` +
       `<button type="button" data-f="toggle"></button></div>`;
     document.body.append(floatEl);
-    floatEl.querySelector(".mk-float__close").addEventListener("click", () => {
-      sessionStorage.setItem(KEY, "1");
-      unmountFloat();
-    });
+    // 2026-12-07 댓글 「x 대신 최소화 버튼으로」 — 닫아서 없애지 않고 작은 선물 버튼으로 접는다. 접힌 상태는 탭을 닫을 때까지 기억한다
+    floatEl.querySelector(".mk-float__min").addEventListener("click", () => setMin(true));
+    floatEl.querySelector(".mk-float__open").addEventListener("click", () => setMin(false));
+    if (sessionStorage.getItem(KEY)) floatEl.classList.add("is-min");
     floatEl.querySelector("[data-f=prev]").addEventListener("click", () => go(idx - 1));
     floatEl.querySelector("[data-f=next]").addEventListener("click", () => go(idx + 1));
     floatEl.querySelector("[data-f=toggle]").addEventListener("click", () => { paused = !paused; paint(); });
@@ -227,6 +232,14 @@
     floatEl.addEventListener("focusin", () => { hover = true; paint(); });
     floatEl.addEventListener("focusout", () => { hover = false; paint(); });
     paint();
+    reveal();
+  }
+  function setMin(on) {
+    if (!floatEl) return;
+    floatEl.classList.toggle("is-min", on);
+    if (on) sessionStorage.setItem(KEY, "1"); else sessionStorage.removeItem(KEY);
+    paint();
+    floatEl.querySelector(on ? ".mk-float__open" : ".mk-float__min").focus();
     reveal();
   }
   function unmountFloat() { clearInterval(timer); timer = null; floatEl && floatEl.remove(); floatEl = null; }
@@ -244,32 +257,44 @@
     c.setAttribute("aria-live", paused || hover ? "polite" : "off");
     clearInterval(timer);
     timer = null;
-    if (!paused && !hover && FLOAT.length > 1) timer = setInterval(() => go(idx + 1), 3500);
+    if (!paused && !hover && FLOAT.length > 1 && !floatEl.classList.contains("is-min")) timer = setInterval(() => go(idx + 1), 3500);
   }
-  // 2026-12-07 댓글: 처음부터 보이고, 배너 위 끝이 화면 위에서 30% 자리로 스크롤을 따라 부드럽게 온다
-  let curY = null, raf = 0;
-  function target() {
+  // 2026-12-07 댓글: 처음부터 보이고, 배너 위 끝이 화면 위에서 30% 자리에 있다.
+  // 2차 댓글 「부드럽게 따라다니도록」: 1차 때는 문서에 붙어 있다가 스크롤이 멈추면 따라왔다 — 그래서 빨리 내리면 화면 밖으로
+  // 밀려났다가 돌아왔다(1200px 한 번에 내리면 위로 600px 넘게 나갔다 들어옴, 실측). 이제는 화면에 고정해 두고,
+  // 스크롤한 거리의 35%만큼(최대 40px) 페이지 쪽으로 끌려갔다가 제자리로 돌아온다. 돌아오는 거리는 TAU(0.32초)마다 1/e 로 준다.
+  // 위치는 transform 으로만 바꾼다(소수점 이동, 배치 재계산 없음). 하단이 올라오면 하단 위 24px 에서 같이 밀려 올라간다.
+  // 움직임 줄이기: 끌림 없이 고정, 하단 밀림만
+  const TAU = 320, PULL = 0.35, MAXLAG = 40;
+  let lag = 0, lastScroll = scrollY, raf = 0, last = 0;
+  function footPush() {
     const foot = document.querySelector("footer, .site-footer");
-    const h = floatEl ? floatEl.offsetHeight : 0;
-    const want = scrollY + innerHeight * 0.3;
-    const limit = foot ? foot.getBoundingClientRect().top + scrollY - h - 24 : want; // 하단 위에서 멈춘다
-    return Math.min(want, limit);
+    if (!foot || !floatEl) return 0;
+    const bottom = innerHeight * 0.3 + floatEl.offsetHeight;
+    return Math.min(0, foot.getBoundingClientRect().top - 24 - bottom);
   }
-  function step() {
+  function step(now) {
     raf = 0;
     if (!floatEl) return;
-    const t = target();
-    curY = curY === null || reduced ? t : curY + (t - curY) * 0.14;
-    if (Math.abs(t - curY) < 0.5) curY = t;
-    floatEl.style.top = `${Math.round(curY)}px`;
-    if (curY !== t) raf = requestAnimationFrame(step);
+    const dt = last ? Math.min(now - last, 64) : 16;
+    last = now;
+    lag *= Math.exp(-dt / TAU);
+    if (Math.abs(lag) < 0.2) lag = 0;
+    floatEl.style.transform = `translate3d(0, ${(footPush() + lag).toFixed(2)}px, 0)`;
+    if (lag !== 0) raf = requestAnimationFrame(step); else last = 0;
+  }
+  function onScroll() {
+    const d = scrollY - lastScroll;
+    lastScroll = scrollY;
+    if (!reduced) lag = Math.max(-MAXLAG, Math.min(MAXLAG, lag - d * PULL));
+    reveal();
   }
   function reveal() {
     if (!floatEl) return;
     floatEl.dataset.shown = "true";
     if (!raf) raf = requestAnimationFrame(step);
   }
-  window.addEventListener("scroll", reveal, { passive: true });
+  window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", reveal);
   WIDE.addEventListener("change", () => (WIDE.matches ? mountFloat() : unmountFloat()));
   mountFloat();

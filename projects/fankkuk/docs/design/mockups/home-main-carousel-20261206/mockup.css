@@ -383,3 +383,118 @@
 @media (prefers-reduced-motion: reduce) { .mk-float { position: fixed; top: 30vh !important; } }
 /* 2026-12-07: 엿보는 칸(=(화면 폭 − 880)/2)이 큰 화살표(52)+여백보다 좁아지면 화살표가 화면 밖으로 나간다(960 폭 6px 실측) — 1000 미만은 숨김, 점·밀기로 넘긴다 */
 @media (max-width: 999.98px) { .mk-bigarrow { display: none; } }
+
+/* ══ 2026-12-07 2차 댓글 ══════════════════════════════════════════════════════
+   A 「(신규) 카드가 너무 큰 거 같다, 폭 더 길게」 「(초기) 폭을 더 넓게」
+     화면이 1200 이상이면 두 크리에이터 구역이 배너 넘김 칸(--mk-area, 1440 에서 1200) 안쪽 96px 까지 쓴다(1008).
+     같은 폭에 카드를 넷 넣어 카드가 277 → 234 로 작아진다. 화살표는 줄 안 끝으로 — 바깥에 두면 옆 배너와 겹친다(1440 실측).
+     제목·탭 줄도 같은 선에서 시작한다(2-9). 1200 미만은 1차 댓글 때 모양 그대로 */
+@media (min-width: 1200px) {
+  :root {
+    --mk-wide: calc(var(--mk-area) - 2 * var(--space-24));
+    --mk-n: 4;
+    --row-w: calc(var(--mk-wide) + 2 * var(--mk-rowpad));
+    --mk-card: calc((var(--mk-wide) - (var(--mk-n) - 1) * var(--mk-gap)) / var(--mk-n));
+  }
+  [data-creators] > .mk-col { max-width: none; width: var(--mk-wide); padding-inline: 0; }
+  .mk-rowwrap > .mk-chev--prev, .mk-early__rowwrap > .mk-chev--prev { left: var(--space-1); }
+  .mk-rowwrap > .mk-chev--next, .mk-early__rowwrap > .mk-chev--next { right: var(--space-1); }
+  .mk-early { width: var(--mk-area); margin-inline: calc((var(--mk-col) - var(--mk-area)) / 2); padding-inline: var(--space-24); }
+  .mk-early__rowwrap { margin-inline: calc((var(--mk-wide) - var(--row-w)) / 2); }
+}
+
+/* B 「(초기 크리에이터) 디자인이 구리다」 — 판을 「오픈 이벤트 안내판」으로 다시 그린다. 새 색 값 없이 경고 색 단계(50~800)만.
+     · 배경: 한 가지 색 면 → 왼쪽 위 밝은 빛 + 50→100 으로 비스듬히 짙어지는 면. 테두리는 200 한 줄
+     · 머리: 왼쪽 칩·제목·한 줄 설명·행동 버튼 / 오른쪽 큰 숫자 「12 / 50명 참여」와 자리표(50칸 점)
+     · 진행 막대 대신 자리표: 「50명 한정」이 한눈에 보이도록 자리 하나를 점 하나로. 찬 자리는 600, 빈 자리는 흰 점에 200 고리
+     · 남은 자리 칸의 버튼은 머리 버튼과 같은 일이라 뺐다(13-1) */
+.mk-early {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--white) 80%, transparent) 0%, transparent 55%),
+    linear-gradient(135deg, var(--alert-50) 0%, var(--alert-100) 100%);
+  box-shadow: inset 0 0 0 1px var(--alert-200);
+  padding-block: var(--space-12) var(--space-10);
+}
+.mk-early__head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-8); margin-bottom: var(--space-8); }
+.mk-early__intro { display: grid; justify-items: start; }
+.mk-early__chip { background: var(--alert-800); color: var(--white); box-shadow: none; }
+.mk-early__title { margin-top: var(--space-4); font-size: var(--fs-title); letter-spacing: -0.01em; }
+.mk-early__desc { margin-top: var(--space-2); color: var(--alert-900); }
+.mk-early__cta { margin-top: var(--space-6); }
+.mk-early__count { min-width: 0; text-align: left; display: grid; gap: var(--space-3); justify-items: end; }
+.mk-early__num { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; }
+.mk-early__num b { font-family: var(--font-round); font-size: var(--fs-hero); line-height: 1; font-weight: var(--fw-title); color: var(--alert-800); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.mk-early__num span { font-size: var(--fs-body); font-weight: var(--fw-btn); color: var(--alert-900); }
+.mk-early__seats { display: grid; grid-template-columns: repeat(25, 12px); gap: 4px; }
+.mk-early__seats i { width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--alert-200); }
+.mk-early__seats i.on { background: var(--alert-600); box-shadow: none; }
+.mk-early__left { margin: 0; font-size: var(--fs-help); color: var(--alert-900); }
+.mk-early__left b { font-variant-numeric: tabular-nums; }
+.mk-slot-empty { border: 2px dashed var(--alert-200); background: color-mix(in srgb, var(--white) 70%, transparent); }
+.mk-slot-empty__num { color: var(--alert-800); }
+@media (max-width: 1239.98px) { .mk-early { border-radius: 0; } }
+@media (max-width: 767px) {
+  .mk-early { padding-block: var(--space-8) var(--space-6); }
+  .mk-early__head { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .mk-early__count { justify-items: start; }
+  .mk-early__seats { grid-template-columns: repeat(25, minmax(0, 10px)); gap: 3px; width: 100%; }
+  .mk-early__seats i { width: auto; height: auto; aspect-ratio: 1; }
+  .mk-early__num b { font-size: var(--fs-title); }
+}
+
+/* C 「(옆 배너) 부드럽게 따라다니도록, 폭은 살짝 줄이고, x 대신 최소화 버튼으로」
+     · 폭 148 → 132(높이 263 → 235, 9:16 그대로)
+     · 자리 이동은 transform 으로만(mockup.js) — top 을 바꾸면 매 프레임 배치를 다시 계산하고 1px 단위로 끊겨 보인다
+     · 오른쪽 위 버튼: 닫기(×) → 접기(−). 접으면 52px 둥근 선물 버튼만 남고, 누르면 다시 펼쳐진다. 접힌 동안 자동 넘김은 멈춘다 */
+.mk-float { width: 132px; will-change: transform; transition: opacity 0.25s, visibility 0.25s, width 0.22s cubic-bezier(.2,.8,.2,1), border-radius 0.22s; }
+.mk-float__min { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 2; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--overlay-dark); color: var(--white); display: grid; place-items: center; cursor: pointer; }
+.mk-float__min svg { width: 14px; height: 14px; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; }
+.mk-float__open { display: none; }
+.mk-float.is-min { width: 52px; aspect-ratio: 1; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--tint-line), var(--float); overflow: visible; }
+.mk-float.is-min > :not(.mk-float__open) { display: none; }
+.mk-float.is-min .mk-float__open { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.mk-float.is-min .mk-float__open img { width: 30px; height: 30px; object-fit: contain; transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) { .mk-float__open:hover img { transform: scale(1.08); } }
+.mk-float.is-min .mk-float__open:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .mk-float { transition: none; }
+  .mk-float__open img { transition: none; }
+}
+
+/* D 「검색바 디자인을 조금 더 세련되게(다른 사이트 참고)」 — 큰 검색 칸을 쓰는 사이트들이 공통으로 쓰는 모양으로
+     · 네모(16) → 알약 모양. 칸 높이 64·56 은 그대로
+     · 돋보기는 입력 앞에(회색), 버튼 안 돋보기는 오른쪽 화살표로 — 같은 그림이 두 번 나오지 않게
+     · 버튼도 알약 모양, 「검색 →」. 휴대폰에서는 글자를 빼고 둥근 화살표 버튼만(이름 「검색」은 읽힌다)
+     · 평소 그림자는 옅게, 마우스를 올리면 한 단계 뜨고, 입력 중에는 파란 고리 + 바깥 옅은 고리(포커스가 더 잘 보이게)
+     · 테두리 색은 입력 칸 규칙(--field-line)을 그대로 쓴다 — 칸 경계 대비 3:1 을 지키려고 */
+.landing-module__EpOJMq__search.mk-hero-search {
+  height: var(--mk-search-h); padding: 0 var(--space-2) 0 var(--space-5, 20px); gap: var(--space-3);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--field-line), var(--card-shadow);
+  transition: box-shadow var(--dur-hover, 0.2s) cubic-bezier(.2,.8,.2,1);
+}
+@media (hover: hover) { .landing-module__EpOJMq__search.mk-hero-search:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--card-shadow-hover); } }
+.landing-module__EpOJMq__search.mk-hero-search:focus-within {
+  box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus), 0 0 0 4px color-mix(in srgb, var(--field-focus) 18%, transparent), var(--card-shadow-hover);
+}
+.mk-search__icon { display: grid; place-items: center; flex: none; color: var(--gray-500); }
+.mk-search__icon svg { fill: none; stroke: currentcolor; stroke-width: 2.2; stroke-linecap: round; }
+.mk-hero-search:focus-within .mk-search__icon { color: var(--ink); }
+.mk-hero-search input { font-size: var(--fs-lead); }
+.mk-hero-search input::-webkit-search-cancel-button { display: none; }
+.mk-hero-search .landing-module__EpOJMq__searchGo { height: calc(var(--mk-search-h) - 16px); min-height: 0; padding: 0 var(--space-4) 0 var(--space-6); border-radius: var(--r-pill); gap: var(--space-2); }
+.mk-search__go { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) { .mk-hero-search .landing-module__EpOJMq__searchGo:hover .mk-search__go { transform: translateX(2px); } }
+:root[data-herov="1"] .mk-hero-search { box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
+@media (max-width: 767.98px) {
+  .landing-module__EpOJMq__search.mk-hero-search { padding-left: var(--space-4); }
+  .mk-hero-search input { font-size: var(--fs-body); }
+  .mk-hero-search .landing-module__EpOJMq__searchGo { width: 40px; height: 40px; padding: 0; }
+  .mk-hero-search .landing-module__EpOJMq__searchLabel { display: none; } /* 버튼 이름 「검색」은 aria-label 로 읽힌다 */
+}
+@media (prefers-reduced-motion: reduce) { .landing-module__EpOJMq__search.mk-hero-search, .mk-search__go { transition: none; } .mk-search__go { transform: none !important; } }
+/* C 보충: 화면에 고정(위 30%). 스크롤 때 잠깐 끌렸다가 돌아오는 움직임과 하단 밀림은 mockup.js 가 transform 으로 */
+.mk-float { position: fixed; top: 30vh; }
+/* D 보충: 안 1(검색 칸 걸침)의 그림자 규칙이 더 구체적이라 마우스·포커스 상태를 덮었다 — 같은 무게로 다시 건다 */
+@media (hover: hover) { :root[data-herov] .landing-module__EpOJMq__search.mk-hero-search:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--float); } }
+:root[data-herov] .landing-module__EpOJMq__search.mk-hero-search:focus-within { box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus), 0 0 0 4px color-mix(in srgb, var(--field-focus) 18%, transparent), var(--float); }
