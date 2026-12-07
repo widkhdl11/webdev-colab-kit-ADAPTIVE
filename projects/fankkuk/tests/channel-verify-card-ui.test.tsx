@@ -108,15 +108,21 @@ describe("채널 인증 전 — 카드 하나에 번호 1·2 와 끝 줄", () =>
     const fig = card().querySelector("figure")!;
     expect(document.getElementById(btn("예시 닫기")!.getAttribute("aria-controls")!)).toBe(fig);
     expect(fig.textContent).toContain("예시");
-    expect(fig.textContent).toContain("채널 소개에 올린 예");
-    expect(fig.textContent).toContain("링크 칸에 올린 예");
+    // 두 곳: A 프로필 소개 · B 정보 탭의 링크
+    expect(fig.textContent).toContain("A소개에 팬꾹 링크");
+    expect(fig.textContent).toContain("B링크로 추가해도 돼요");
     expect(fig.textContent).toContain("fankkuk.com/haru");
     act(() => btn("예시 닫기")!.click());
     expect(card().querySelector("figure")).toBeNull();
   });
 
-  it("INV-V2: 플랫폼 칩은 코드 값 넷(치지직 먼저), 칩이 주소 칸 예시 글자를 바꾸고, 맞는 주소를 넣으면 칩이 따라간다", () => {
+  it("INV-V2: 주소 칸 아래 「주소 예시」 글자 버튼 넷(코드 값, 치지직 먼저)이 칸 예시 글자를 바꾸고, 맞는 주소를 넣으면 따라간다", () => {
     render();
+    // 고르는 칸이 아니라 예시 — 주소 칸 뒤에 「주소 예시」 이름표와 함께 온다
+    const group = card().querySelector('[role="group"]')!;
+    expect(group.getAttribute("aria-label")).toBe("주소 예시");
+    expect(group.textContent!.startsWith("주소 예시")).toBe(true);
+    expect(input()!.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const chips = [...card().querySelectorAll<HTMLButtonElement>('[role="group"] button')];
     expect(chips.map((c) => c.textContent)).toEqual(["치지직", "유튜브", "SOOP", "인스타그램"]);
     expect(chips).toHaveLength(CHANNEL_PLATFORMS.length);

@@ -385,24 +385,33 @@ function LinkExample({ id, handle }: { id: string; handle: string }) {
   return (
     <figure className={s.example} id={id} aria-label="팬꾹 링크를 올린 예시">
       <span className={s.exTag}>예시</span>
-      <div className={s.exCols}>
-        <div className={s.exCol}>
-          <p className={s.exTitle}>채널 소개에 올린 예</p>
-          <div className={s.exMock} aria-hidden="true">
-            <b>놀이터 채널</b>
-            <span>매주 화 · 목 저녁 8시 방송</span>
-            <span>
-              선물은 여기로 <mark className={s.exLink}>{link}</mark>
-            </span>
+      <div className={s.exShot} aria-hidden="true">
+        <div className={s.exHead}>
+          <span className={s.exAvatar} />
+          <div className={s.exWho}>
+            <b className={s.exName}>예시 크리에이터</b>
+            <span>팔로워 120명 · 프로필 보기 ›</span>
+            <span>함께 게임하고 이야기해요.</span>
+            <div className={s.exRow}>
+              <span className={s.exPill}>{link}</span>
+              <span className={s.exCall}>
+                <i>A</i>소개에 팬꾹 링크
+              </span>
+            </div>
           </div>
         </div>
-        <div className={s.exCol}>
-          <p className={s.exTitle}>링크 칸에 올린 예</p>
-          <div className={s.exMock} aria-hidden="true">
-            <b>링크</b>
-            <span>팬카페 · cafe.example.com/play</span>
-            <span>
-              팬꾹 · <mark className={s.exLink}>{link}</mark>
+        <div className={s.exTabs}>
+          <span>홈</span>
+          <span>동영상</span>
+          <span>커뮤니티</span>
+          <span className={s.exTabOn}>정보</span>
+        </div>
+        <div className={s.exInfo}>
+          <b>정보</b>
+          <div className={s.exRow}>
+            <span className={s.exBox}>팬꾹</span>
+            <span className={s.exCall}>
+              <i>B</i>링크로 추가해도 돼요
             </span>
           </div>
         </div>
@@ -477,13 +486,6 @@ function RequestForm({
           <LinkStep ids={ids} handle={handle} />
         </Step>
         <Step no={2} id={`${ids}-s2`} title="링크를 올린 활동 채널 주소 알려 주기">
-          <div className={s.chips} role="group" aria-label="플랫폼">
-            {CHIP_ORDER.map((p) => (
-              <button key={p} type="button" className={s.chip} aria-pressed={platform === p} onClick={() => setPlatform(p)}>
-                {CHANNEL_PLATFORM_LABEL[p]}
-              </button>
-            ))}
-          </div>
           <div className={s.fieldWrap}>
             <label htmlFor={`${ids}-url`} className={s.fieldLabel}>
               활동 채널 주소
@@ -505,6 +507,14 @@ function RequestForm({
                 onClearNote();
               }}
             />
+            <div className={s.chips} role="group" aria-label="주소 예시">
+              <span className={s.chipsLabel}>주소 예시</span>
+              {CHIP_ORDER.map((p) => (
+                <button key={p} type="button" className={s.chip} aria-pressed={platform === p} onClick={() => setPlatform(p)}>
+                  {CHANNEL_PLATFORM_LABEL[p]}
+                </button>
+              ))}
+            </div>
             {urlError ? (
               <p className={s.msg} id={`${ids}-url-err`}>
                 <span className={s.mark} aria-hidden="true">

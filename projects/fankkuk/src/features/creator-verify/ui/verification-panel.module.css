@@ -44,23 +44,10 @@
 /* 「예시」 상자 — 점선 + 「예시」 표시(16-3의 6)). 안쪽 두 칸은 상자 없이 얇은 구분선(16-4의 2)) */
 .example { position: relative; display: grid; gap: var(--space-3); margin: var(--space-2) 0 0; padding: var(--space-6) var(--space-4) var(--space-4); border: 1px dashed var(--field-line); border-radius: var(--r-card); background: var(--white); min-width: 0; }
 .exTag { position: absolute; top: calc(var(--tag-h) / -2); left: var(--space-4); display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-600); font-size: var(--fs-badge); font-weight: var(--fw-btn); line-height: 1; }
-.exCols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
-.exCol { display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: 0 var(--space-4); }
-.exCol:first-child { padding-left: 0; }
-.exCol + .exCol { padding-right: 0; border-left: 1px solid var(--gray-200); }
-.exTitle { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.5; }
-.exMock { display: grid; gap: 2px; color: var(--sub); font-size: var(--fs-small); line-height: 1.6; overflow-wrap: anywhere; }
-.exMock b { color: var(--ink); font-weight: var(--fw-bold); }
-.exLink { padding: 0 2px; border-radius: var(--r-mark); background: var(--primary-50); color: var(--tag-state-ink); font-weight: var(--fw-bold); }
 .exNote { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
 
 /* 플랫폼 칩 — 흰 면 + 하늘 선 */
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
-.chip { display: inline-flex; align-items: center; min-height: var(--btn-h-sm); padding: 0 var(--space-4); border: 0; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--notice-sky-line); color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-btn); cursor: pointer; }
-.chip:hover { background: var(--surface-hover); }
 /* 고른 칩 — 선택 면 + 2px 선 + 체크(16-3의 5)). 주 버튼보다 진해 보이지 않게(17-5의 4)) 진한 면은 쓰지 않는다 */
-.chip[aria-pressed="true"] { gap: var(--space-1); background: var(--surface-selected); box-shadow: inset 0 0 0 2px var(--brand-line); color: var(--brand-ink); font-weight: var(--fw-bold); }
-.chip[aria-pressed="true"]::before { content: "✓"; }
 
 /* 활동 채널 주소 — PC 는 본문 약 3분의 2(--col-auth 480), 휴대폰은 칸 전체. 높이 48, 짙은 선(입력창 경계 3:1) */
 .fieldWrap { display: grid; gap: var(--space-2); max-width: var(--col-auth); min-width: 0; }
@@ -112,6 +99,29 @@
 /* 처리 결과 알림 칸 — 늘 두되(낭독기가 바뀐 글을 읽게) 비었을 때는 묶음 사이 간격을 차지하지 않는다 */
 .board > .status:empty, .move > .status:empty { margin-top: calc(-1 * var(--space-6)); }
 
+/* 예시 그림 — 사용자 그림(previews/두 곳의 팬꾹 링크를 안내하는 크리에이터 프로필.png)을 화면 요소로 옮김: 프로필 소개(A) · 정보 탭 링크(B) */
+.exShot { display: grid; gap: var(--space-3); min-width: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+.exHead { display: flex; gap: var(--space-4); align-items: flex-start; min-width: 0; }
+.exAvatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--notice-sky-line); }
+.exWho { display: grid; gap: var(--space-1); min-width: 0; }
+.exName { color: var(--ink); font-size: var(--fs-body); font-weight: var(--fw-bold); }
+.exRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.exPill { display: inline-flex; align-items: center; min-height: var(--btn-h-sm); padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); color: var(--ink); font-weight: var(--fw-bold); overflow-wrap: anywhere; }
+.exBox { display: inline-flex; align-items: center; min-height: var(--btn-h-sm); min-width: 160px; padding: 0 var(--space-3); border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--field-line); color: var(--ink); font-weight: var(--fw-bold); }
+.exCall { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink); font-weight: var(--fw-btn); }
+.exCall i { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); color: var(--brand-ink); font-style: normal; font-weight: var(--fw-bold); }
+.exTabs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); padding-bottom: var(--space-2); border-bottom: 1px solid var(--gray-200); }
+.exTabOn { color: var(--ink); font-weight: var(--fw-bold); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 10px; }
+.exInfo { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--gray-100); }
+.exInfo > b { color: var(--ink); font-weight: var(--fw-bold); }
+
+/* 주소 예시 — 칸 아래 글자 버튼 줄. 고르는 칸이 아니라 예시 글자만 바꾼다(사용자 12-07 「예시보기로 보이게」) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--fs-small); line-height: 1.5; }
+.chipsLabel { color: var(--sub); }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; color: var(--sub); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.chip:hover { color: var(--ink); }
+.chip[aria-pressed="true"] { color: var(--ink); font-weight: var(--fw-bold); }
+
 @media (max-width: 767px) {
   .step { padding-bottom: var(--space-6); }
   .fieldWrap, .vrow { max-width: none; }
@@ -122,9 +132,6 @@
   /* 링크 만들기는 번호 하나뿐이라 세로 선이 없다 — 최대 20자 아이디가 칸 안에 보이게 번호 아래 폭 전체를 쓴다 */
   .step:has(.handle) > .stepBody { grid-column: 1 / -1; }
   /* 예시 두 칸은 위아래로 쌓고 가로선으로 나눈다 */
-  .exCols { grid-template-columns: minmax(0, 1fr); }
-  .exCol { padding: 0; }
-  .exCol + .exCol { margin-top: var(--space-3); padding-top: var(--space-3); border-left: 0; border-top: 1px solid var(--gray-200); }
   /* 끝 줄: 한 줄 아래 폭 전체 버튼(2-21의 2)) */
   .foot { flex-direction: column; align-items: stretch; }
   .footAct { justify-content: stretch; }
