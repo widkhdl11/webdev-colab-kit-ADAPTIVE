@@ -57,8 +57,37 @@ function isFeedbackMemo(text) {
   return Boolean(fm && /^\s*type:\s*feedback\s*$/m.test(fm[1]));
 }
 
-/** 파일 하나를 본다. 문제가 없으면 null, 있으면 사람이 읽을 한 줄. */
-export function checkText(text, rowNames) {
+// 절차를 늘리는 규칙이 「전부」에 걸리면 사용자 확인(결정 카드)이 있어야 한다 (2026-12-07 사용자 결정, 카드 d2).
+// 낱말로만 가르면 오탐이 많아(「절차를 줄이자」 메모도 「돌려」에 걸림) 쓰는 쪽이 `늘리는 절차:` 로 밝히고,
+// 낱말 검사는 「없음」이라 적었는데 절차 낱말이 있을 때 경고만 낸다.
+const PROC_LINE = /^늘리는 절차:\s*(.+)$/m;
+const CONFIRM_LINE = /^확인:\s*(\S+)/m;
+const PROC_WORDS = /캡처|스크린샷|찍(는다|어)|시안을? (만들|뽑)|리뷰어|reviewer|검색(한다|해서)|찾는다|돌린다|돌려|Playwright|확인받/g;
+const NONE = "없음";
+
+/** 결정 이력에서 승인된 카드 id 집합. 답이 「보류·아니·거부」로 시작하면 승인이 아니다. */
+export function loadApprovedCards(root) {
+  const approved = new Set();
+  const projects = join(root, "projects");
+  if (!existsSync(projects)) return approved;
+  for (const p of readdirSync(projects)) {
+    const f = join(projects, p, "report", "decisions-history.jsonl");
+    if (!existsSync(f)) continue;
+    for (const line of readFileSync(f, "utf-8").split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      try {
+        const o = JSON.parse(line);
+        if (o.status === "답변됨" && typeof o.answer === "string" && !/^(보류|아니|거부)/.test(o.answer.trim())) approved.add(o.id);
+      } catch {
+        /* 깨진 줄은 승인 근거가 아니다 */
+      }
+    }
+  }
+  return approved;
+}
+
+/** 파일 하나를 본다. 문제가 없으면 null, 있으면 사람이 읽을 한 줄. warnings 배열에 경고를 넣는다. */
+export function checkText(text, rowNames, approvedCards = new Set(), warnings = []) {
   const m = text.match(DEPTH_LINE);
   if (!m) return "「적용 깊이:」 줄이 없다";
   const values = m[1]
@@ -70,6 +99,20 @@ export function checkText(text, rowNames) {
   const allowed = new Set([...rowNames, EVERY]);
   const unknown = values.filter((v) => !allowed.has(v));
   if (unknown.length > 0) return `표에 없는 행 이름: ${unknown.join(", ")}`;
+  const proc = text.match(PROC_LINE);
+  if (!proc) return "「늘리는 절차:」 줄이 없다 — 늘리는 절차가 없으면 「없음」";
+  const procValue = proc[1].trim();
+  if (procValue === NONE) {
+    const body = text.replace(DEPTH_LINE, "").replace(PROC_LINE, "");
+    const words = [...new Set(body.match(PROC_WORDS) ?? [])];
+    if (words.length > 0) warnings.push(`「늘리는 절차: 없음」인데 절차 낱말이 있다: ${words.join(", ")} — 맞는지 한 번 본다`);
+    return null;
+  }
+  if (values.includes(EVERY)) {
+    const c = text.match(CONFIRM_LINE);
+    if (!c) return `절차를 늘리는 규칙(「${procValue}」)이 「전부」에 걸려 있는데 「확인: <결정 카드 번호>」 줄이 없다`;
+    if (!approvedCards.has(c[1])) return `「확인: ${c[1]}」 — 그 결정 카드가 이력에 없거나 승인되지 않았다`;
+  }
   return null;
 }
 
@@ -121,9 +164,12 @@ export function run({ root = ROOT, memoryDir = defaultMemoryDir(root), file } = 
     targets = listTargets(root, memoryDir);
   }
   const problems = [];
+  const approved = loadApprovedCards(root);
   for (const p of targets) {
-    const why = checkText(readFileSync(p, "utf-8"), rowNames);
+    const warnings = [];
+    const why = checkText(readFileSync(p, "utf-8"), rowNames, approved, warnings);
     if (why) problems.push(`${p} — ${why}`);
+    for (const w of warnings) notes.push(`경고: ${p} — ${w}`);
   }
   return { problems, rowNames, checked: targets.length, notes };
 }
@@ -148,11 +194,28 @@ export function selfTest() {
       ].join("\n"),
     );
     const memo = (body) => `---\nname: x\nmetadata:\n  type: feedback\n---\n\n${body}\n`;
-    writeFileSync(join(dir, ".claude", "rules", "good.md"), "규칙\n\n적용 깊이: 무거운 행\n");
+    const hist = join(dir, "projects", "p", "report");
+    mkdirSync(hist, { recursive: true });
+    writeFileSync(
+      join(hist, "decisions-history.jsonl"),
+      [
+        JSON.stringify({ id: "card-ok", status: "답변됨", answer: "추천대로" }),
+        JSON.stringify({ id: "card-held", status: "답변됨", answer: "보류" }),
+      ].join("\n") + "\n",
+    );
+    const N = "\n늘리는 절차: 없음";
+    writeFileSync(join(dir, ".claude", "rules", "good.md"), `규칙\n\n적용 깊이: 무거운 행${N}\n`);
     writeFileSync(join(dir, ".claude", "rules", "missing.md"), "규칙인데 깊이 줄이 없다\n");
-    writeFileSync(join(mem, "good.md"), memo("적용 깊이: 가벼운 행, 무거운 행(설명은 괄호 안)"));
-    writeFileSync(join(mem, "every.md"), memo("적용 깊이: 전부"));
-    writeFileSync(join(mem, "unknown.md"), memo("적용 깊이: 없는 행"));
+    writeFileSync(join(mem, "good.md"), memo(`적용 깊이: 가벼운 행, 무거운 행(설명은 괄호 안)${N}`));
+    writeFileSync(join(mem, "every.md"), memo(`적용 깊이: 전부${N}`));
+    writeFileSync(join(mem, "unknown.md"), memo(`적용 깊이: 없는 행${N}`));
+    writeFileSync(join(mem, "no-proc-line.md"), memo("적용 깊이: 전부"));
+    writeFileSync(join(mem, "proc-every-noconfirm.md"), memo("적용 깊이: 전부\n늘리는 절차: 매번 캡처"));
+    writeFileSync(join(mem, "proc-every-ok.md"), memo("적용 깊이: 전부\n늘리는 절차: 매번 캡처\n확인: card-ok"));
+    writeFileSync(join(mem, "proc-every-held.md"), memo("적용 깊이: 전부\n늘리는 절차: 매번 캡처\n확인: card-held"));
+    writeFileSync(join(mem, "proc-every-ghost.md"), memo("적용 깊이: 전부\n늘리는 절차: 매번 캡처\n확인: card-none"));
+    writeFileSync(join(mem, "proc-row.md"), memo("적용 깊이: 무거운 행\n늘리는 절차: 매번 캡처"));
+    writeFileSync(join(mem, "none-but-word.md"), memo(`화면을 캡처한다\n적용 깊이: 전부${N}`));
     writeFileSync(join(mem, "MEMORY.md"), "- 색인\n");
     writeFileSync(join(mem, "user-note.md"), "---\nname: y\nmetadata:\n  type: user\n---\n깊이 줄 없음\n");
 
@@ -161,9 +224,16 @@ export function selfTest() {
     expect("표에서 행 이름 둘을 읽는다", all.rowNames.join("|") === "가벼운 행|무거운 행");
     expect("깊이 줄이 없는 규칙을 잡는다", flagged("missing.md"));
     expect("표에 없는 행 이름을 잡는다", flagged("unknown.md"));
-    expect("정상 규칙·메모·「전부」는 통과", !flagged("good.md") && !flagged("every.md"));
+    expect("정상 규칙·메모·「전부」+없음은 통과", !flagged("good.md") && !flagged("every.md"));
     expect("색인(MEMORY.md)과 feedback 아닌 메모는 보지 않는다", !flagged("MEMORY.md") && !flagged("user-note.md"));
-    expect("문제는 정확히 둘", all.problems.length === 2);
+    expect("「늘리는 절차:」 줄이 없으면 잡는다", flagged("no-proc-line.md"));
+    expect("절차를 늘리는 「전부」 규칙에 확인이 없으면 잡는다", flagged("proc-every-noconfirm.md"));
+    expect("승인된 카드로 확인하면 통과", !flagged("proc-every-ok.md"));
+    expect("보류된 카드로는 통과하지 못한다", flagged("proc-every-held.md"));
+    expect("이력에 없는 카드 번호로는 통과하지 못한다", flagged("proc-every-ghost.md"));
+    expect("특정 행에만 걸린 절차 규칙은 확인 없이 통과", !flagged("proc-row.md"));
+    expect("「없음」인데 절차 낱말이 있으면 실패 대신 경고", !flagged("none-but-word.md") && all.notes.some((n) => n.includes("none-but-word.md")));
+    expect("문제는 정확히 여섯(깊이 줄 없음·없는 행·절차 줄 없음·확인 없음·보류 카드·없는 카드)", all.problems.length === 6);
 
     const one = run({ root: dir, memoryDir: mem, file: join(mem, "unknown.md") });
     expect("--file 로 위반 메모 하나를 잡는다", one.problems.length === 1);

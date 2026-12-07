@@ -15,6 +15,7 @@ paths:
 # UI 레이어 규칙
 
 적용 깊이: 전부
+늘리는 절차: 사인오프 전 최대 길이·빈 값·경계 폭을 브라우저로 확인한다
 - 비즈니스 규칙 금지 — 판단은 features/entities에서 가져오고 여기선 조합·표시만
 - 작업 전 projects/<이름>/docs/design/design-rules.md를 읽는다. checkpoint로 승인된 기준이 취향보다 우선
 - **pages/widgets 구현은 승인된 projects/<이름>/docs/design/design-rules.md(status: approved)를 전제로 한다 — 게이트가 강제(design/BEFORE_UI). 미승인이면 화면 구현 전 디자인 국면 먼저.**

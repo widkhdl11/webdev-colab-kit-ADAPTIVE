@@ -41,7 +41,7 @@ try {
   const bad = join(mem, "planted-no-depth.md");
   const good = join(mem, "planted-good.md");
   writeFileSync(bad, memo("깊이 줄을 일부러 뺀 메모"));
-  writeFileSync(good, memo("적용 깊이: 전부"));
+  writeFileSync(good, memo("적용 깊이: 전부\n늘리는 절차: 없음"));
   const fire = (file) =>
     command === null
       ? null

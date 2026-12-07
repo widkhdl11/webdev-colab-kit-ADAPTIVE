@@ -6,6 +6,7 @@ paths:
 # Supabase — wama 전용 (학원 멀티테넌트 격리)
 
 적용 깊이: 데이터 모델, 위험 표면, 동시성
+늘리는 절차: 없음
 
 킷 공통 규칙(`.claude/rules/supabase.md`)에 더해, wama의 테넌시 불변식.
 
