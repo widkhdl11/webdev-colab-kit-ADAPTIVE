@@ -124,6 +124,11 @@ export function buildGraph(projDir) {
       const up = closure(f, importers);
       return { pages: [...up].filter(isPage), layout: [...up].some(isLayout) };
     },
+    /** 이 파일이 (간접적으로) 쓰는 파일 중 조건에 맞는 것 하나(자기 자신 포함, 없으면 null). */
+    reaches(f, pred) {
+      for (const x of closure(f, imports)) if (pred(x)) return x;
+      return null;
+    },
     /** 이 파일이 (간접적으로) 쓰는 결제 모듈 하나(없으면 null). */
     paymentOf(f) {
       if (isPaymentModule(f)) return f;
