@@ -257,14 +257,8 @@
 :root { --mk-search-h: 64px; }
 @media (max-width: 767.98px) { :root { --mk-search-h: 56px; } }
 
-/* 1 · 검색 칸 걸침 */
-:root[data-herov="1"] [data-hero] { padding-bottom: 0; }
-:root[data-herov="1"] [class*="__heroIn"] { padding-bottom: 0; align-items: end; }
-:root[data-herov="1"] [class*="__heroCopy"] { align-self: center; padding-bottom: var(--space-8); }
-:root[data-herov="1"] [class*="__heroArt"] { margin-bottom: calc(-1 * var(--space-8) + 4px); } /* 그림 아래 투명 여백 4px 보정(2-8) */
-:root[data-herov="1"] .mk-me { align-self: center; margin-bottom: var(--space-8); }
-:root[data-herov="1"] .mk-hero-search { position: relative; z-index: 3; margin-bottom: calc(var(--mk-search-h) / -2); box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
-:root[data-herov="1"] [class*="__tiles"] { margin-top: calc(var(--mk-search-h) / 2 + var(--space-8)); }
+/* 1 · 검색 칸 걸침 — 2026-12-07 댓글로 검색 칸이 첫 화면 밖 별도 구역으로 나가서 이 안의 차이(검색 칸이 띠 끝에 걸침)가 없어졌다.
+   규칙을 지우고, 안 1 은 지금 모양과 같게 보인다 */
 
 /* 2 · 둥근 판 */
 :root[data-herov="2"] [data-hero] { background: none; padding: var(--space-4) 0 0; }
@@ -461,40 +455,105 @@
   .mk-float__open img { transition: none; }
 }
 
-/* D 「검색바 디자인을 조금 더 세련되게(다른 사이트 참고)」 — 큰 검색 칸을 쓰는 사이트들이 공통으로 쓰는 모양으로
-     · 네모(16) → 알약 모양. 칸 높이 64·56 은 그대로
-     · 돋보기는 입력 앞에(회색), 버튼 안 돋보기는 오른쪽 화살표로 — 같은 그림이 두 번 나오지 않게
-     · 버튼도 알약 모양, 「검색 →」. 휴대폰에서는 글자를 빼고 둥근 화살표 버튼만(이름 「검색」은 읽힌다)
-     · 평소 그림자는 옅게, 마우스를 올리면 한 단계 뜨고, 입력 중에는 파란 고리 + 바깥 옅은 고리(포커스가 더 잘 보이게)
-     · 테두리 색은 입력 칸 규칙(--field-line)을 그대로 쓴다 — 칸 경계 대비 3:1 을 지키려고 */
-.landing-module__EpOJMq__search.mk-hero-search {
-  height: var(--mk-search-h); padding: 0 var(--space-2) 0 var(--space-5, 20px); gap: var(--space-3);
+/* C 보충: 화면에 고정(위 30%). 스크롤 때 잠깐 끌렸다가 돌아오는 움직임과 하단 밀림은 mockup.js 가 transform 으로 */
+.mk-float { position: fixed; top: 30vh; }
+/* D 검색 구역 — 2026-12-07 댓글 둘
+     「검색바 디자인을 조금 더 세련되게(다른 사이트 참고)」
+     「히어로 섹션 밖으로 꺼내서 검색바가 있는 섹션을 따로. 입력창 길이도 줄이고」
+     · 첫 화면 띠 바로 아래 흰 구역. 왼쪽에 제목 「크리에이터 검색」, 오른쪽에 검색 칸(최대 520). 둘 다 본문 기둥 선 안(2-9)
+     · 휴대폰: 제목 아래 검색 칸, 기둥 폭 전체
+     · 검색 칸: 알약 모양, 높이 56(휴대폰 52), 입력 앞 회색 돋보기, 오른쪽 끝 40px 둥근 하늘 버튼(화살표, 이름 「검색」은 읽힌다)
+     · 평소 옅은 그림자 → 마우스를 올리면 테두리가 짙어지고 한 단계 뜬다 → 입력 중 파란 고리 + 바깥 옅은 고리
+     · 테두리 색은 입력 칸 규칙(--field-line) 그대로 — 칸 경계 대비 3:1(WCAG 1.4.11) */
+.mk-searchsec { padding-block: var(--space-12) 0; }
+.mk-searchsec__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
+.mk-searchsec__title { margin: 0; font-size: var(--fs-page); font-weight: var(--fw-title); }
+.landing-module__EpOJMq__search.mk-search {
+  flex: 0 1 520px; max-width: 520px; height: 56px; margin: 0;
+  padding: 0 var(--space-2) 0 var(--space-5); gap: var(--space-3);
   border-radius: var(--r-pill);
   box-shadow: inset 0 0 0 1px var(--field-line), var(--card-shadow);
   transition: box-shadow var(--dur-hover, 0.2s) cubic-bezier(.2,.8,.2,1);
 }
-@media (hover: hover) { .landing-module__EpOJMq__search.mk-hero-search:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--card-shadow-hover); } }
-.landing-module__EpOJMq__search.mk-hero-search:focus-within {
+@media (hover: hover) { .landing-module__EpOJMq__search.mk-search:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--card-shadow-hover); } }
+.landing-module__EpOJMq__search.mk-search:focus-within {
   box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus), 0 0 0 4px color-mix(in srgb, var(--field-focus) 18%, transparent), var(--card-shadow-hover);
 }
 .mk-search__icon { display: grid; place-items: center; flex: none; color: var(--gray-500); }
 .mk-search__icon svg { fill: none; stroke: currentcolor; stroke-width: 2.2; stroke-linecap: round; }
-.mk-hero-search:focus-within .mk-search__icon { color: var(--ink); }
-.mk-hero-search input { font-size: var(--fs-lead); }
-.mk-hero-search input::-webkit-search-cancel-button { display: none; }
-.mk-hero-search .landing-module__EpOJMq__searchGo { height: calc(var(--mk-search-h) - 16px); min-height: 0; padding: 0 var(--space-4) 0 var(--space-6); border-radius: var(--r-pill); gap: var(--space-2); }
+.mk-search:focus-within .mk-search__icon { color: var(--ink); }
+.mk-search input::-webkit-search-cancel-button { display: none; }
+.mk-search .landing-module__EpOJMq__searchGo { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: var(--r-pill); flex: none; }
+.mk-search .landing-module__EpOJMq__searchLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mk-search__go { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
-@media (hover: hover) { .mk-hero-search .landing-module__EpOJMq__searchGo:hover .mk-search__go { transform: translateX(2px); } }
-:root[data-herov="1"] .mk-hero-search { box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
+@media (hover: hover) { .mk-search .landing-module__EpOJMq__searchGo:hover .mk-search__go { transform: translateX(2px); } }
 @media (max-width: 767.98px) {
-  .landing-module__EpOJMq__search.mk-hero-search { padding-left: var(--space-4); }
-  .mk-hero-search input { font-size: var(--fs-body); }
-  .mk-hero-search .landing-module__EpOJMq__searchGo { width: 40px; height: 40px; padding: 0; }
-  .mk-hero-search .landing-module__EpOJMq__searchLabel { display: none; } /* 버튼 이름 「검색」은 aria-label 로 읽힌다 */
+  .mk-searchsec { padding-top: var(--space-8); }
+  .mk-searchsec__in { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .landing-module__EpOJMq__search.mk-search { flex: none; max-width: none; height: 52px; padding-left: var(--space-4); }
+  .mk-search .landing-module__EpOJMq__searchGo { width: 36px; height: 36px; }
 }
-@media (prefers-reduced-motion: reduce) { .landing-module__EpOJMq__search.mk-hero-search, .mk-search__go { transition: none; } .mk-search__go { transform: none !important; } }
-/* C 보충: 화면에 고정(위 30%). 스크롤 때 잠깐 끌렸다가 돌아오는 움직임과 하단 밀림은 mockup.js 가 transform 으로 */
-.mk-float { position: fixed; top: 30vh; }
-/* D 보충: 안 1(검색 칸 걸침)의 그림자 규칙이 더 구체적이라 마우스·포커스 상태를 덮었다 — 같은 무게로 다시 건다 */
-@media (hover: hover) { :root[data-herov] .landing-module__EpOJMq__search.mk-hero-search:hover { box-shadow: inset 0 0 0 1px var(--gray-600), var(--float); } }
-:root[data-herov] .landing-module__EpOJMq__search.mk-hero-search:focus-within { box-shadow: inset 0 0 0 var(--field-ring) var(--field-focus), 0 0 0 4px color-mix(in srgb, var(--field-focus) 18%, transparent), var(--float); }
+@media (prefers-reduced-motion: reduce) { .landing-module__EpOJMq__search.mk-search, .mk-search__go { transition: none; } .mk-search__go { transform: none !important; } }
+/* 검색 칸이 첫 화면 밖으로 나가서, 첫 화면 비교안 중 검색 칸 자리에 기대던 규칙을 고친다
+   안 3: 고양이는 검색 칸 위가 아니라 띠 아래 끝에 앉는다 */
+:root[data-herov="3"] [class*="__heroArt"] { bottom: calc(var(--space-12) - 6px); }
+
+/* ══ 2026-12-07 댓글 「(초기 크리에이터) 너무 디자인이 없고 그냥 색 있는 배경만 적용한 거 아냐? 다른 사이트 참고」 — 비교안 둘(상태 줄 「초기 판」) ══
+   지금(0): 크림 면 + 큰 숫자 + 50칸 점. 사용자 지적대로 바뀐 것은 면 색과 숫자 크기뿐이고 구조(왼쪽 글·오른쪽 숫자·아래 카드 줄)는 그대로다
+   안 A 「마스코트 + 얼굴 묶음」: 펀딩·모집 페이지가 쓰는 「이미 N명이 함께해요」 얼굴 겹침 + 이벤트 판 모서리에 걸친 캐릭터 그림.
+        구역의 주인공을 숫자가 아니라 사람(이미 들어온 크리에이터 얼굴)과 캐릭터로 바꾼다. 면은 크림 그대로
+   안 B 「어두운 띠」: 쇼핑몰·서비스 사이트가 한정 이벤트 구역을 흰 페이지에서 떼어 보이게 할 때 쓰는 짙은 면.
+        짙은 회색 바탕에 모서리 두 곳만 주황·하늘 빛을 옅게 깔고, 숫자·점은 밝은 주황으로. 캐릭터는 판 위 끝에 걸친다
+   두 안 모두 새 색 값 없이 기존 토큰(gray-900·gray-300·alert 단계·primary)과 color-mix 만 쓴다 */
+.mk-early__mascot { display: none; }
+:root[data-ep="1"] .mk-early, :root[data-ep="2"] .mk-early { position: relative; overflow: visible; margin-top: calc(var(--section-gap) + var(--space-12)); }
+:root[data-ep="1"] .mk-early__mascot, :root[data-ep="2"] .mk-early__mascot { display: block; position: absolute; z-index: 1; height: auto; pointer-events: none; }
+
+/* 안 A */
+:root[data-ep="1"] .mk-early__mascot { width: 240px; top: calc(-1 * var(--space-16)); right: var(--space-16); transform: rotate(6deg); filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--alert-800) 18%, transparent)); }
+:root[data-ep="1"] .mk-early__head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0; padding-right: 300px; }
+:root[data-ep="1"] .mk-early__intro { display: contents; }
+:root[data-ep="1"] .mk-early__count { order: 4; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin-top: var(--space-6); justify-items: start; }
+:root[data-ep="1"] .mk-early__cta { order: 5; }
+:root[data-ep="1"] .mk-early__seats { display: none; }
+:root[data-ep="1"] .mk-early__title { font-size: var(--fs-title); font-weight: var(--fw-title); }
+:root[data-ep="1"] .mk-early__num b { font-size: var(--fs-page); }
+:root[data-ep="1"] .mk-early__left { gap: var(--space-1); padding: 0 var(--space-3); min-height: 28px; display: inline-flex; align-items: center; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--alert-200); }
+.mk-early__faces { display: flex; align-items: center; }
+.mk-early__faces span { width: 40px; height: 40px; border-radius: var(--r-pill); box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--white); background: var(--white); overflow: hidden; }
+.mk-early__faces span + span, .mk-early__faces b { margin-left: -8px; }
+.mk-early__faces img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-early__faces b { position: relative; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--alert-800); color: var(--white); font-size: var(--fs-badge); box-shadow: 0 0 0 4px var(--white); font-variant-numeric: tabular-nums; }
+
+/* 안 B */
+:root[data-ep="2"] .mk-early {
+  background:
+    radial-gradient(60% 90% at 100% 0%, color-mix(in srgb, var(--alert-600) 32%, transparent) 0%, transparent 62%),
+    radial-gradient(50% 80% at 0% 100%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 60%),
+    var(--gray-900);
+  box-shadow: none;
+}
+:root[data-ep="2"] .mk-early__mascot { width: 168px; top: calc(-1 * var(--space-16) - var(--space-2)); right: calc(var(--space-24) + var(--space-10)); }
+:root[data-ep="2"] .mk-early__chip { background: var(--alert-200); color: var(--alert-900); }
+:root[data-ep="2"] .mk-early__title { color: var(--white); font-weight: var(--fw-title); }
+:root[data-ep="2"] .mk-early__desc { color: var(--gray-300); }
+:root[data-ep="2"] .mk-early__num b { color: var(--alert-200); }
+:root[data-ep="2"] .mk-early__num span, :root[data-ep="2"] .mk-early__left { color: var(--gray-300); }
+:root[data-ep="2"] .mk-early__left b { color: var(--white); }
+:root[data-ep="2"] .mk-early__seats i { background: color-mix(in srgb, var(--white) 14%, transparent); box-shadow: none; }
+:root[data-ep="2"] .mk-early__seats i.on { background: var(--alert-200); }
+:root[data-ep="2"] .mk-slot-empty { border-color: color-mix(in srgb, var(--white) 30%, transparent); background: color-mix(in srgb, var(--white) 6%, transparent); }
+:root[data-ep="2"] .mk-slot-empty__num { color: var(--alert-200); }
+:root[data-ep="2"] .mk-slot-empty__txt { color: var(--gray-300); }
+:root[data-ep="2"] .mk-early__rowwrap .mk-chev { box-shadow: var(--float); }
+
+@media (max-width: 1199.98px) {
+  :root[data-ep="1"] .mk-early__mascot { width: 200px; right: var(--space-10); }
+  :root[data-ep="1"] .mk-early__head { padding-right: 240px; }
+  :root[data-ep="2"] .mk-early__mascot { right: var(--space-10); }
+}
+@media (max-width: 767px) {
+  :root[data-ep="1"] .mk-early, :root[data-ep="2"] .mk-early { margin-top: calc(var(--section-gap) + var(--space-10)); }
+  :root[data-ep="1"] .mk-early__mascot, :root[data-ep="2"] .mk-early__mascot { width: 112px; top: calc(-1 * var(--space-12)); right: var(--gutter); }
+  :root[data-ep="1"] .mk-early__head { padding-right: 0; }
+}

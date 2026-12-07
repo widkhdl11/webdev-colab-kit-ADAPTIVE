@@ -5,7 +5,7 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const num = (name, def) => (q.has(name) && /^\d+$/.test(q.get(name)) ? Number(q.get(name)) : def);
 
-  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3&hero=0|1|2|3&arrow=1|2) ──
+  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3&hero=0|1|2|3&arrow=1|2&ep=0|1|2) ──
   const S = {
     role: ["guest", "fan", "creator"].includes(q.get("role")) ? q.get("role") : "guest",
     early: Math.min(50, num("early", 12)),
@@ -15,7 +15,9 @@
     float: Math.max(0, Math.min(3, num("float", 3))),
     hero: Math.min(3, num("hero", 1)), // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
     arrow: num("arrow", 1) === 2 ? 2 : 1, // 배너 화살표: 1 짙은 원 · 2 흰 원
+    ep: Math.max(0, Math.min(2, num("ep", 0))), // 2026-12-07 초기 판 비교안: 0 지금 · 1 안 A(마스코트 + 얼굴 묶음) · 2 안 B(어두운 띠)
   };
+  document.documentElement.dataset.ep = String(S.ep);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
@@ -178,6 +180,20 @@
     const empty = early.querySelector("li[data-empty]");
     if (n >= 50) empty.remove();
     else empty.querySelector("[data-left]").textContent = String(50 - n);
+    // 안 A: 자리표 대신 이미 들어온 크리에이터의 얼굴을 겹쳐 보여 준다(앞 6명 + 「+n명」). 얼굴 둘레는 카드의 개인 색
+    if (S.ep === 1 && n > 0) {
+      const faces = document.createElement("div");
+      faces.className = "mk-early__faces";
+      faces.setAttribute("aria-hidden", "true"); // 같은 정보(참여 인원)는 숫자와 카드 줄이 이미 읽어 준다
+      const shown = cards.slice(0, Math.min(n, 6));
+      faces.innerHTML = shown.map((li) => {
+        const head = li.querySelector("[data-card-head]");
+        const ring = head ? head.style.getPropertyValue("--personal") : "";
+        const src = li.querySelector("img.face").getAttribute("src");
+        return `<span style="--ring:${ring || "var(--white)"}"><img src="${src}" alt=""></span>`;
+      }).join("") + (n > shown.length ? `<b>+${n - shown.length}</b>` : "");
+      early.querySelector(".mk-early__num").before(faces);
+    }
   }
 
   document.querySelectorAll(".mk-rowwrap, .mk-early__rowwrap").forEach(wireRow);
