@@ -5,7 +5,7 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const num = (name, def) => (q.has(name) && /^\d+$/.test(q.get(name)) ? Number(q.get(name)) : def);
 
-  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3) ──
+  // ── 시안 상태(주소 뒤 ?role=guest|fan|creator&early=12&follow=1&todo=1&slides=4&float=3&hero=0|1|2|3&arrow=1|2) ──
   const S = {
     role: ["guest", "fan", "creator"].includes(q.get("role")) ? q.get("role") : "guest",
     early: Math.min(50, num("early", 12)),
@@ -13,7 +13,11 @@
     todo: num("todo", 1) > 0,
     slides: Math.max(0, Math.min(4, num("slides", 4))),
     float: Math.max(0, Math.min(3, num("float", 3))),
+    hero: Math.min(3, num("hero", 1)), // 2026-12-07 첫 화면 비교안: 0 지금 · 1 검색 칸 걸침 · 2 둥근 판 · 3 한 줄기
+    arrow: num("arrow", 1) === 2 ? 2 : 1, // 배너 화살표: 1 짙은 원 · 2 흰 원
   };
+  document.documentElement.dataset.herov = String(S.hero);
+  document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
   document.documentElement.dataset.role = S.role;
 

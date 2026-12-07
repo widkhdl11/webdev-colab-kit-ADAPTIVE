@@ -252,3 +252,83 @@
 /* 요금 옆 카드의 팬 쪽 끝 행동(열린 질문 6 — 추천대로) */
 .mk-side__fan { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--tint-line); }
 .mk-side__fan .btn { align-self: stretch; }
+
+/* ══ 2026-12-07 사용자 「히어로 재 디자인」 — 비교안 셋(상태 줄 「첫 화면」). 색·간격·반경은 기존 토큰만 ══
+   0 지금: 글·그림 두 칸 + 아래 검색 줄(12-06 모양)
+   1 검색 칸 걸침: 검색 칸이 하늘 띠 아래 끝에 반쯤 걸친다. 고양이 그림은 검색 칸 위에 앉는다. 바로가기는 띠 밖으로
+   2 둥근 판: 첫 화면을 배너 넘김 칸과 같은 폭의 둥근 판에 담는다. 글은 본문 기둥 선에 맞춘다. 바로가기가 판 아래 끝에 걸친다
+   3 한 줄기: 제목 한 줄 → 가치 두 줄 → 검색 칸을 왼쪽 한 줄기로. 고양이는 작게 검색 칸 오른쪽 끝 위에. 로그인 후 개인 카드는 검색 아래 가로 판 */
+:root { --mk-search-h: 64px; }
+@media (max-width: 767.98px) { :root { --mk-search-h: 56px; } }
+
+/* 1 · 검색 칸 걸침 */
+:root[data-herov="1"] [data-hero] { padding-bottom: 0; }
+:root[data-herov="1"] [class*="__heroIn"] { padding-bottom: 0; align-items: end; }
+:root[data-herov="1"] [class*="__heroCopy"] { align-self: center; padding-bottom: var(--space-8); }
+:root[data-herov="1"] [class*="__heroArt"] { margin-bottom: calc(-1 * var(--space-8) + 4px); } /* 그림 아래 투명 여백 4px 보정(2-8) */
+:root[data-herov="1"] .mk-me { align-self: center; margin-bottom: var(--space-8); }
+:root[data-herov="1"] .mk-hero-search { position: relative; z-index: 3; margin-bottom: calc(var(--mk-search-h) / -2); box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
+:root[data-herov="1"] [class*="__tiles"] { margin-top: calc(var(--mk-search-h) / 2 + var(--space-8)); }
+
+/* 2 · 둥근 판 */
+:root[data-herov="2"] [data-hero] { background: none; padding: var(--space-4) 0 0; }
+:root[data-herov="2"] [class*="__heroIn"] {
+  max-width: none; width: var(--mk-area);
+  padding-inline: calc((var(--mk-area) - var(--mk-col)) / 2);
+  padding-block: var(--space-16) calc(var(--space-12) * 2);
+  border-radius: var(--r-panel);
+  background: url("/public/images/home/hero-bubbles.png") 100% center / cover no-repeat, var(--grad-hero);
+}
+@media (max-width: 1199.98px) { :root[data-herov="2"] [class*="__heroIn"] { border-radius: 0; } }
+@media (max-width: 767.98px) { :root[data-herov="2"] [data-hero] { padding-top: 0; } :root[data-herov="2"] [class*="__heroIn"] { padding-block: var(--space-8) calc(var(--space-10) + var(--space-12)); } }
+
+/* 3 · 한 줄기 */
+:root[data-herov="3"] [class*="__heroIn"] { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); }
+:root[data-herov="3"] .t-hero br { display: none; }
+:root[data-herov="3"] .mk-hero-search { order: 1; }
+:root[data-herov="3"] .mk-me { order: 2; }
+:root[data-herov="3"] [class*="__heroArt"] {
+  position: absolute; z-index: 2; width: 136px;
+  right: calc(var(--gutter) + var(--space-6));
+  bottom: calc(var(--space-12) + var(--mk-search-h) - 6px); /* 고양이 발이 검색 칸 위 끝에 닿게 — 그림 아래 투명 여백 6px 보정(2-8) */
+}
+@media (max-width: 767.98px) {
+  /* 휴대폰: 검색 칸 위에 앉히면 가치 문장 끝을 가린다(390 실측) — 다른 안처럼 제목 위 제자리로 */
+  :root[data-herov="3"] [class*="__heroArt"] { position: static; width: var(--hero-art); }
+}
+:root[data-herov="3"] .mk-hero-search { position: relative; z-index: 1; }
+/* 로그인 후 개인 카드: 검색 칸 아래 가로 판 — 위 줄 인사·숫자 칸, 아래 줄 지금 할 일 */
+:root[data-herov="3"] .mk-me { width: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hi stats" "todo todo"; align-items: center; column-gap: var(--space-6); }
+:root[data-herov="3"] .mk-me__hi { grid-area: hi; }
+:root[data-herov="3"] .mk-me__stats { grid-area: stats; grid-template-columns: repeat(3, 88px); }
+:root[data-herov="3"] .mk-me__todo { grid-area: todo; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4); }
+:root[data-herov="3"] .mk-me__todohead { gap: var(--space-3); }
+:root[data-herov="3"] .mk-me__todo .btn { justify-self: end; }
+@media (max-width: 767.98px) {
+  :root[data-herov="3"] .mk-me { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hi" "todo" "stats"; }
+  :root[data-herov="3"] .mk-me__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root[data-herov="3"] .mk-me__todo { grid-template-columns: minmax(0, 1fr); }
+  :root[data-herov="3"] .mk-me__todo .btn { justify-self: start; }
+}
+
+/* ══ 2026-12-07 사용자 「배너 화살표 조금 더 세련된 화살표로」 — 상태 줄 「배너 화살표」 ══
+   공통: 선 굵기 2 → 1.75, 화살 머리를 짧게, 원은 반투명 + 뒤 흐림, 고운 그림자, 마우스를 올리면 화살표가 가는 쪽으로 2px 움직인다
+   1 짙은 원(기본): 지시문 A의 「짙은 채움 + 흰 긴 화살표, 올리면 하늘 채움 + 짙은 아이콘」을 지킨다
+   2 흰 원: 흰 반투명 원 + 짙은 화살표, 올리면 짙은 채움 + 흰 화살표 */
+.mk-bigarrow {
+  width: 52px; height: 52px; /* 48 → 52: 선을 가늘게 한 만큼 원을 키워 눈에 띄는 정도를 맞춘다(2-8 보정) */
+  background: var(--overlay-dark); color: var(--white);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 14%, transparent), var(--float);
+  transition: background-color var(--dur-hover, 0.2s) cubic-bezier(.2,.8,.2,1), color var(--dur-hover, 0.2s) cubic-bezier(.2,.8,.2,1), box-shadow 0.2s;
+}
+.mk-bigarrow svg { width: 24px; height: 24px; stroke-width: 1.75; transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) {
+  .mk-bigarrow:hover { background: var(--primary); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 30%, transparent), var(--float); }
+  .mk-bigarrow--prev:hover svg { transform: translateX(-2px); }
+  .mk-bigarrow--next:hover svg { transform: translateX(2px); }
+}
+.mk-bigarrow:active { transform: translate(-50%, -50%) scale(0.96); }
+:root[data-arrow="2"] .mk-bigarrow { background: color-mix(in srgb, var(--white) 88%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field-line), var(--float); }
+@media (hover: hover) { :root[data-arrow="2"] .mk-bigarrow:hover { background: var(--gray-900); color: var(--white); box-shadow: var(--float); } }
+@media (prefers-reduced-motion: reduce) { .mk-bigarrow svg { transition: none; } .mk-bigarrow:hover svg { transform: none !important; } }
