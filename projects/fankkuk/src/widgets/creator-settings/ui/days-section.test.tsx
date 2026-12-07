@@ -159,13 +159,19 @@ describe("생일과 기념일 — 가로 칸(2026-12-07 배치 재작업, design
     expect(annSlot(0).textContent).toBe("기념일닫기첫 방송3월 1일");
   });
 
-  it("생일 입력은 월·일, 월의 「정하지 않음」이 지우기 — 고르면 일 칸이 잠긴다", async () => {
+  it("생일 입력은 월·일, 비어 있을 때 첫 줄은 「월」·「일」 — 월에서 「월」을 고르면 지우고 일 칸이 잠긴다", async () => {
     await render({ birthday: { month: 5, day: 17 }, anniversaries: [] });
     await click(bdaySlot());
+    const monthSel = host.querySelector<HTMLSelectElement>("#bday-m")!;
+    expect(monthSel.options[0]?.value).toBe("");
+    expect(monthSel.options[0]?.textContent).toBe("월");
+    expect(monthSel.textContent).not.toContain("정하지 않음");
     expect(editor()?.querySelector("[role='group']")?.getAttribute("aria-labelledby")).toBe("bday-l");
     expect(host.querySelector("#bday-l")?.textContent).toBe("날짜"); // 바로 위 칸이 이미 「생일」(9-4)
     pick("bday-m", "");
-    expect(host.querySelector<HTMLSelectElement>("#bday-d")?.disabled).toBe(true);
+    const daySel = host.querySelector<HTMLSelectElement>("#bday-d")!;
+    expect(daySel.disabled).toBe(true);
+    expect(daySel.options[daySel.selectedIndex]?.textContent).toBe("일");
     expect(bdaySlot().textContent).toBe("생일닫기+ 생일 정하기월·일만 받아요");
   });
 

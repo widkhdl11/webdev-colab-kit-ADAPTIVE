@@ -33,7 +33,7 @@ import s from "./profile-sections.module.css";
 //   (저장 중에 값을 더 고쳤으면 닫지 않는다 — 치던 칸이 사라지지 않게, 2026-12-07 code-reviewer).
 // - 기념일 이름이 검사에 걸리면 보내기 전에 그 칸을 열고 이름 칸에 초점 · 칸 아래와 저장 줄에 검사 문구(design-prompt 8-17, 2026-12-07 ux·ui-reviewer).
 //   검사는 서버와 같은 daysInputSchema 하나다 — 화면은 어느 칸인지 찾는 데만 먼저 돌리고, 서버가 다시 검사한다. 서버·통신 실패는 저장 줄에만.
-// 입력·검사·보내는 곳은 그대로다: 생일은 월·일(월의 「정하지 않음」이 지우기), 기념일은 이름(최대 ANNIVERSARY_NAME_MAX 자)·월·일·「삭제」,
+// 입력·검사·보내는 곳은 그대로다: 생일은 월·일(월 목록 첫 줄 「월」을 고르면 지우기), 기념일은 이름(최대 ANNIVERSARY_NAME_MAX 자)·월·일·「삭제」,
 // /api/creator/days 에 생일과 기념일을 함께 보낸다(서버가 다시 검사한다). 저장은 로그인 세션으로만 — 크리에이터 ID 를 보내지 않는다.
 
 type AnniversaryDraft = {
@@ -87,7 +87,8 @@ function MonthDaySelect({
           onChange(m, m === null ? null : Math.min(day ?? 1, daysInMonth(m)));
         }}
       >
-        {allowEmpty ? <option value="">정하지 않음</option> : null}
+        {/* 비어 있을 때 첫 줄은 칸 이름 「월」·「일」 — 가입 화면들이 생년월일 선택 칸에 흔히 쓰는 꼴(2026-12-07 사용자: 「정하지 않음」 대신). 「월」을 다시 고르면 지운다 */}
+        {allowEmpty ? <option value="">월</option> : null}
         {MONTHS.map((m) => (
           <option key={m} value={m}>
             {m}월
@@ -98,7 +99,7 @@ function MonthDaySelect({
         {label} 일
       </label>
       <select id={`${idBase}-d`} className="field" value={day ?? ""} disabled={month === null} onChange={(e) => onChange(month, Number(e.currentTarget.value))}>
-        {month === null ? <option value="">—</option> : null}
+        {month === null ? <option value="">일</option> : null}
         {daysOf(month ?? 1).map((d) => (
           <option key={d} value={d}>
             {d}일
