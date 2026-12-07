@@ -553,3 +553,19 @@
 :root[data-em="2"] .landing-module__EpOJMq__accent, :root[data-em="3"] .landing-module__EpOJMq__accent { background: none; padding-inline: 0; font-weight: var(--fw-title); }
 :root[data-em="2"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
 :root[data-em="3"] #how-title { font-weight: var(--fw-sub); } /* 제목이 이미 700 이라 강조 낱말만 굵게 하려면 나머지를 500 으로 낮춘다 */
+
+/* ══ 2026-12-07 댓글 「그냥 글자색만 바꾸면 너무 밋밋한 거 아냐? 이럴 때 쓰는 스타일링 법 몰라?」 — 「제목 강조」에 셋을 더한다 ══
+   3-11: 「밋밋하다」는 강조를 키우라는 뜻이다. 다만 3-12(큰 제목에 강한 색면·그라데이션·그림자를 겹치지 않는다)는 지킨다 — 그래서 면은 옅은 단색 하나, 선은 가는 손그림 하나
+   4 손글씨 동그라미(기본): 낱말을 손으로 그린 듯한 타원이 감싼다. 화면에 들어오면 0.8초 동안 그려진다. 소개 페이지들이 핵심 낱말에 가장 흔히 쓰는 방식
+   5 기운 알약 면: 낱말 뒤에 옅은 하늘 면(--brand-soft)을 −2도 기울여 깔고 글자는 강조 글자색. 스티커를 붙인 것처럼 보인다
+   6 글자색 + 선물 아이콘: 강조 글자색 뒤에 바로가기에서 쓰는 선물 아이콘을 글자 높이로 붙인다. 낱말이 가리키는 대상(선물)을 그림으로 한 번 더 */
+:root[data-em="4"] .landing-module__EpOJMq__accent, :root[data-em="5"] .landing-module__EpOJMq__accent, :root[data-em="6"] .landing-module__EpOJMq__accent { background: none; white-space: nowrap; }
+:root[data-em="4"] .landing-module__EpOJMq__accent { position: relative; display: inline-block; padding-inline: 0.15em; margin-inline: 0.1em; }
+#how-title .landing-module__EpOJMq__accent > svg.mk-circle { position: absolute; max-width: none; left: -0.35em; right: -0.35em; top: -0.32em; bottom: -0.36em; width: calc(100% + 0.7em); height: calc(100% + 0.68em); overflow: visible; pointer-events: none; }
+.mk-circle path { fill: none; stroke: var(--brand-hover); /* 하늘 띠 위라 기본 하늘(--primary)보다 한 단계 짙게 */ stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-drawn .mk-circle path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.8s cubic-bezier(.2,.8,.2,1) 0.1s; }
+:root[data-em="5"] .landing-module__EpOJMq__accent { position: relative; display: inline-block; color: var(--emph-ink); padding: 0 0.28em; margin-inline: 0.06em; isolation: isolate; }
+:root[data-em="5"] .landing-module__EpOJMq__accent::before { content: ""; position: absolute; inset: 0.06em 0 0.02em; z-index: -1; border-radius: var(--r-btn); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--tint-line); transform: rotate(-2deg); }
+:root[data-em="6"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
+.mk-accent-icon { display: inline-block; width: 1.05em; height: 1.05em; margin-left: 0.12em; vertical-align: -0.12em; object-fit: contain; transform: rotate(8deg); }
+@media (prefers-reduced-motion: reduce) { .is-drawn .mk-circle path { transition: none; } }
