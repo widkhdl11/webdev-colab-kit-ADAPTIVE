@@ -15,11 +15,21 @@
 // result 는 task 종료 전환에만 채운다.
 //
 // 정본 규약: docs/references/report-contract.md
+//
+// 작업 깊이(행) 기록 — 2026-12-07:
+//   node scripts/report-note.mjs --row "<CLAUDE.md 표면별 판단 표의 행 이름>" [--project <slug>]
+//   작업을 시작할 때 어느 행인지 적는다. 턴 끝에 scripts/check-row-vs-diff.mjs 가 적은 행과
+//   실제로 고친 파일을 대조한다. 기록은 세션마다 따로(report/rows/<세션>.json, 세션은
+//   CLAUDE_CODE_SESSION_ID, 없으면 default) 덮어쓰고, 적을 때마다 report/row-log.jsonl 에 한 줄을
+//   덧붙인다 — 그때 이미 바뀌어 있던 파일(대조에서 빼는 파일)을 남겨 하루치를 모아 볼 수 있게.
+//   --node/--task/--now 를 같이 주면 행을 적은 뒤 평소 기록도 한다.
 
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readRowNames } from "./check-rule-depth.mjs";
 import { validateState, validateTransition, chainErrors, parseJsonl, NOW_MAX } from "./lib/report-model.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -170,9 +180,95 @@ export function seed(reportDir, { node, task, now, sessionId }) {
   return readJson(statePath, null);
 }
 
+// ── 작업 깊이(행) 기록 ────────────────────────────────────────────────
+
+function git(root, args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/** 지금 HEAD sha. 커밋이 하나도 없으면 null. */
+export function headSha(root) {
+  try {
+    return git(root, ["rev-parse", "HEAD"]).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** git status 의 바뀐·미추적 파일(레포 루트 기준 경로, 폴더가 아니라 파일 단위). */
+export function statusFiles(root) {
+  const parts = git(root, ["status", "--porcelain", "-z", "--untracked-files=all"]).split("\0");
+  const files = [];
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i];
+    if (entry.length < 4) continue;
+    const code = entry.slice(0, 2);
+    files.push(entry.slice(3));
+    // 이름 바꾸기·복사는 다음 칸이 옛 이름이다 — 옛 이름도 바뀐 파일로 친다.
+    if (code[0] === "R" || code[0] === "C") {
+      i++;
+      if (parts[i]) files.push(parts[i]);
+    }
+  }
+  return [...new Set(files)];
+}
+
+export function sessionIdFromEnv() {
+  return (process.env.CLAUDE_CODE_SESSION_ID || "").trim() || "default";
+}
+
+/** 세션 이름을 파일 이름으로 쓸 수 있게 다듬는다. */
+export function sessionFileName(session) {
+  return `${String(session).replace(/[^A-Za-z0-9._-]/g, "_") || "default"}.json`;
+}
+
+/**
+ * 행을 기록한다. 표에 없는 행이면 Error 를 던지고 err.allowed 에 쓸 수 있는 값을 담는다.
+ * 반환: 기록한 내용.
+ */
+export function recordRow(root, slug, session, row) {
+  const claudeMd = join(root, "CLAUDE.md");
+  const allowed = existsSync(claudeMd) ? readRowNames(readFileSync(claudeMd, "utf-8")) : [];
+  if (!allowed.includes(row)) {
+    const err = new Error(`표에 없는 행 이름: ${row}`);
+    err.allowed = allowed;
+    throw err;
+  }
+  const reportDir = join(root, "projects", slug, "report");
+  mkdirSync(join(reportDir, "rows"), { recursive: true });
+  const rec = { row, at: new Date().toISOString(), head: headSha(root), excluded: statusFiles(root).sort() };
+  writeFileSync(join(reportDir, "rows", sessionFileName(session)), `${JSON.stringify(rec, null, 2)}\n`, "utf-8");
+  appendFileSync(
+    join(reportDir, "row-log.jsonl"),
+    `${JSON.stringify({ at: rec.at, session, row: rec.row, head: rec.head, excluded: rec.excluded })}\n`,
+    "utf-8",
+  );
+  return rec;
+}
+
 // ── CLI ────────────────────────────────────────────────────────────────
 if (resolve(process.argv[1] ?? "") === resolve(fileURLToPath(import.meta.url))) {
   const slug = (arg("project") ?? activeSlug()).trim();
+  if (process.argv.includes("--row")) {
+    const row = arg("row");
+    if (!slug || !row) {
+      console.error('사용: node scripts/report-note.mjs --row "<행 이름>" [--project <slug>]');
+      process.exit(2);
+    }
+    try {
+      const rec = recordRow(ROOT, slug, sessionIdFromEnv(), row);
+      console.log(`행 기록: ${rec.row} · 기준 ${rec.head ? rec.head.slice(0, 8) : "(커밋 없음)"} · 대조에서 뺀 파일 ${rec.excluded.length}개`);
+    } catch (e) {
+      console.error(`행 기록 거부 — ${e.message}`);
+      if (e.allowed) {
+        console.error("쓸 수 있는 값:");
+        for (const a of e.allowed) console.error(`  ${a}`);
+      }
+      process.exit(2);
+    }
+    // 평소 기록 인자가 없으면 행만 적고 끝낸다.
+    if (!arg("node") && !process.argv.includes("--off-graph") && !arg("task") && !arg("now")) process.exit(0);
+  }
   const offGraph = arg("off-graph");
   const isOff = offGraph !== undefined || process.argv.includes("--off-graph");
   const node = isOff ? null : arg("node");
