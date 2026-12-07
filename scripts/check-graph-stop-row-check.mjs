@@ -46,10 +46,11 @@ try {
     }
     const harness = [
       'import { spawnSync } from "node:child_process";',
-      'import { existsSync } from "node:fs";',
+      'import { existsSync, mkdirSync, writeFileSync } from "node:fs";',
       'import { join } from "node:path";',
       `const ROOT = ${JSON.stringify(dir)};`,
       'const active = "p";',
+      `const projDir = ${JSON.stringify(join(dir, "projects", "p"))};`,
       block,
       'console.log("블록 통과");',
     ].join("\n");
@@ -61,16 +62,25 @@ try {
     expect("G3 검사가 실패(exit 1)하면 턴을 막는다(exit 2)", fail.status === 2 && fail.stderr.includes("가짜 판정"), `exit ${fail.status}`);
     const pass = run("process.exit(0);");
     expect("G4 검사가 통과하면 막지 않는다", pass.status === 0 && pass.stdout.includes("블록 통과"), `exit ${pass.status}`);
+    // 건너뛸 때: 막지 않되(exit 2 아님) 화면에 뜨게 exit 1, 그리고 기록 파일에 한 줄.
+    // Stop 훅이 exit 0 이면 stderr 가 아무에게도 안 보인다(Claude Code 훅 문서) — 그래서 0 이 아니라 1 을 본다.
+    const skipLog = join(dir, "projects", "p", "report", "row-check-skips.jsonl");
+    const logLines = () => { try { return readFileSync(skipLog, "utf-8").trim().split("\n").filter(Boolean); } catch { return []; } };
+    rmSync(join(dir, "projects"), { recursive: true, force: true });
     const missing = run(null);
-    expect("G5 검사 스크립트가 없으면 경고만 내고 막지 않는다", missing.status === 0 && missing.stderr.includes("검사 스크립트가 없다"), `exit ${missing.status}`);
+    const afterMissing = logLines();
+    expect("G5 검사 스크립트가 없으면 막지 않고(exit 1) 화면용 경고를 낸다", missing.status === 1 && missing.stderr.includes("[row-vs-diff/SKIP]") && missing.stderr.includes("검사 스크립트가 없다"), `exit ${missing.status}`);
+    expect("G6 그때 기록 파일에 한 줄 남는다", afterMissing.length === 1 && afterMissing[0].includes("검사 스크립트가 없다"), `${afterMissing.length}줄`);
     const crash = run('throw new Error("돌지 못함");');
-    expect("G6 검사가 돌지 못하면(exit 1·0 외) 경고만 내고 막지 않는다", crash.status === 0 && crash.stderr.includes("돌지 못했다"), `exit ${crash.status}`);
+    const afterCrash = logLines();
+    expect("G7 검사가 예외로 죽으면(exit 1, 표지 없음) 막지 않고(exit 1) 경고를 낸다", crash.status === 1 && crash.stderr.includes("[row-vs-diff/SKIP]") && crash.stderr.includes("돌지 못했다"), `exit ${crash.status}`);
+    expect("G8 그때도 기록 파일에 한 줄 더 남는다", afterCrash.length === 2 && afterCrash[1].includes("돌지 못했다"), `${afterCrash.length}줄`);
     const args = run('import { writeFileSync } from "node:fs"; writeFileSync(new URL("./args.txt", import.meta.url), process.argv.slice(2).join(" "));');
     let got = "";
     try { got = readFileSync(join(dir, "scripts", "args.txt"), "utf-8"); } catch { /* 없음 */ }
-    expect("G7 활성 프로젝트 이름을 --project 로 넘긴다", args.status === 0 && got === "--project p", got);
+    expect("G9 활성 프로젝트 이름을 --project 로 넘긴다", args.status === 0 && got === "--project p", got);
   } else {
-    for (const n of ["G3", "G4", "G5", "G6", "G7"]) expect(`${n} (블록 없음 — 돌릴 수 없다)`, false);
+    for (const n of ["G3", "G4", "G5", "G6", "G7", "G8", "G9"]) expect(`${n} (블록 없음 — 돌릴 수 없다)`, false);
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });

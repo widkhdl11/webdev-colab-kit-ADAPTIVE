@@ -285,6 +285,21 @@ function localDay(iso) {
 }
 
 export function dayReport(root, project, day) {
+  return [...rowLogReport(root, project, day), ...skipReport(root, project, day)];
+}
+
+/** 턴 끝 연결부(graph-stop)가 검사를 건너뛴 기록 — 스크립트가 없거나 돌지 못한 턴. */
+function skipReport(root, project, day) {
+  const p = join(root, "projects", project, "report", "row-check-skips.jsonl");
+  if (!existsSync(p)) return [`${day}: 행 대조를 건너뛴 턴 없음`];
+  const rows = readFileSync(p, "utf-8").split(/\r?\n/).filter(Boolean).map((l) => {
+    try { return JSON.parse(l); } catch { return null; }
+  }).filter((r) => r && localDay(r.at) === day);
+  if (rows.length === 0) return [`${day}: 행 대조를 건너뛴 턴 없음`];
+  return [`${day}: 행 대조를 건너뛴 턴 ${rows.length}건`, ...rows.map((r) => `- ${new Date(r.at).toTimeString().slice(0, 5)} ${r.why}`)];
+}
+
+function rowLogReport(root, project, day) {
   const p = join(root, "projects", project, "report", "row-log.jsonl");
   const lines = [];
   if (!existsSync(p)) return [`${day}: 기록 없음 (${p} 이 없다)`];
