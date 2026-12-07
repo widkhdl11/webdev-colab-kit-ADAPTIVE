@@ -571,3 +571,18 @@
 :root[data-em="6"] .landing-module__EpOJMq__accent { color: var(--emph-ink); }
 .mk-accent-icon { display: inline-block; width: 1.05em; height: 1.05em; margin-left: 0.12em; vertical-align: -0.12em; object-fit: contain; transform: rotate(8deg); }
 @media (prefers-reduced-motion: reduce) { .is-drawn .mk-circle path { transition: none; } }
+
+/* ══ 2026-12-07 댓글 「위로 옮겼으니까 위치에 맞게 디자인 다시 해줘. 검색창이 중앙 정렬되면 좋겠어. 아래 공간도 더 있으면 좋겠고」 ══
+   · 상단 바 바로 아래의 검색 줄은 「검색 칸 하나만 있는 짧은 묶음」이라 가운데 정렬 조건(2-17)에 맞는다 — 칸을 화면 가로 가운데에 둔다.
+     칸 안의 입력 글자는 왼쪽 정렬 그대로(2-19)
+   · 제목 「크리에이터 검색」은 화면에서 숨기고 화면 낭독기에만 남긴다. 칸 안 「크리에이터 이름」과 돋보기가 같은 말을 해서,
+     가운데에 제목까지 얹으면 같은 말이 두 번 보인다
+   · 칸 폭 최대 600(전 520), 높이 56. 위 32 · 아래 56(휴대폰 16 · 32) — 아래를 더 비워 첫 화면 띠와 떨어져 보이게 */
+.mk-searchsec { padding-block: var(--space-8) calc(var(--space-12) + var(--space-2)); }
+.mk-searchsec__in { justify-content: center; }
+.mk-searchsec__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.landing-module__EpOJMq__search.mk-search { flex: 0 1 600px; max-width: 600px; }
+@media (max-width: 767.98px) {
+  .mk-searchsec { padding-block: var(--space-4) var(--space-8); }
+  .landing-module__EpOJMq__search.mk-search { flex: none; max-width: none; }
+}
