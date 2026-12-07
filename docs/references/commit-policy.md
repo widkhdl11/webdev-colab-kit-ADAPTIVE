@@ -99,8 +99,13 @@ signal 은 그 폴더가 안 바뀐 push 에서는 빌드 자체를 건너뛴다
 
 push 직전 전체 검사(`.git/hooks/pre-push` 가 `node gates/run-gates.mjs` 를 돌리던 것)는 이것으로 대신하고 같은 날 없앴다.
 원문은 `docs/references/hook-archive/2026-12-04-pre-push-full-gates.sh`, 되살리는 절차(그날 같이 바꾼 턴 끝 검사 되돌리기 포함)는
-`docs/references/hook-archive/README.md`. pre-push 에는 약관 브랜치 검사만 남아 있으므로
-`git push --no-verify` 로 건너뛰는 것은 여전히 사용자가 시킬 때만이다.
+`docs/references/hook-archive/README.md`. `git push --no-verify` 로 건너뛰는 것은 여전히 사용자가 시킬 때만이다.
+
+**2026-12-07 부터 pre-push 는 두 검사를 돈다** — 사인오프 대조(`scripts/check-push-signoff.mjs`)와 약관 브랜치 검사.
+main 으로 push 되는 범위에서 `src` 가 바뀐 배포 프로젝트(vercel.json 이 있는 프로젝트)마다, 그 커밋의 코드로 사인오프 해시를 다시 떠서
+`workspace/review.md` 의 `status: passed`·`basis` 와 맞는지 본다. 안 맞으면 push 를 거부한다 — main push 가 곧 운영 배포라서다.
+다른 프로젝트만 바뀐 push 와 main 이 아닌 브랜치 push 는 보지 않는다. 실측 0.1~1.3초.
+훅은 레포에 저장되지 않으므로 지워졌으면 `node scripts/check-push-signoff.mjs --install` 로 다시 넣는다(두 검사가 같은 입력을 받게 맨 앞에서 입력을 받아 둔다).
 
 **push 한 뒤의 규칙:**
 

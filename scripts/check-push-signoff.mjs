@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @check-role: manual
-// @check-why-manual: .git/hooks/pre-push 에서 부른다(레포에 저장되지 않는 훅이라 배선 대조가 볼 수 없다). 설치 전에는 사람이 --self-test·--range 로 판정한다
+// @check-why-manual: .git/hooks/pre-push 에서 부른다(레포에 저장되지 않는 훅이라 배선 대조가 볼 수 없다). 2026-12-07 설치 — 훅이 지워졌으면 --install 로 다시 넣는다
 //
 // check-push-signoff.mjs — main 에 push 되는 커밋에 사인오프 안 된 배포 프로젝트 코드가 섞였으면 push 를 막는다.
 //
@@ -22,9 +22,10 @@
 //   pre-push:  node scripts/check-push-signoff.mjs --pre-push   (stdin 에 git 이 주는 ref 줄)
 //   손으로:    node scripts/check-push-signoff.mjs --range <원격sha> <로컬sha>
 //   시험:      node scripts/check-push-signoff.mjs --self-test
-import { execFileSync, spawn } from "node:child_process";
+//   설치:      node scripts/check-push-signoff.mjs --install   (.git/hooks/pre-push 에 두 줄 — 아래 「설치」 절)
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,13 +208,92 @@ async function selfTest() {
   return results;
 }
 
+// ── 설치 ────────────────────────────────────────────────────────────────────
+// 훅 파일(.git/hooks/pre-push)은 레포에 저장되지 않고, 모든 작업 폴더(worktree)·세션·Codex 가 같이 쓴다.
+// 같은 훅에 guard-terms-branch 도 있다. 둘 다 git 이 주는 ref 줄을 표준 입력으로 읽는데, 표준 입력은 한 번 읽으면
+// 끝이라 앞 검사가 다 읽으면 뒤 검사는 빈 입력을 받고 **조용히 통과**한다. 그래서:
+//   ① 맨 앞에서 입력을 임시 파일에 받고 표준 입력을 그 파일로 바꾼다(exec <)
+//   ② 이 검사는 그 파일을 따로 열어 읽는다(< "$PS_IN") — 표준 입력의 읽은 위치를 움직이지 않는다
+//   ③ 뒤의 다른 검사는 표준 입력을 처음부터 그대로 읽는다
+// 두 줄 다 「push-signoff」 표지를 달아, 다시 설치하면 지우고 새로 넣는다(중복 없음). 다른 줄은 손대지 않는다.
+// 스크립트가 없는 작업 폴더(옛 커밋)에서는 건너뛰고 알린다 — guard-terms-branch 와 같은 처리.
+export const HOOK_LINES = [
+  `PS_IN="$(mktemp)"; trap 'rm -f "$PS_IN"' EXIT; cat > "$PS_IN"; exec < "$PS_IN"  # push-signoff: 입력을 받아 둔다`,
+  `S="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/scripts/check-push-signoff.mjs"; if [ -f "$S" ]; then node "$S" --pre-push < "$PS_IN" || exit 1; else echo "[push-signoff] 검사 스크립트 없음 — 건너뜀: $S" >&2; fi  # push-signoff`,
+];
+
+export function install(repoDir) {
+  const p = join(git(repoDir, ["rev-parse", "--path-format=absolute", "--git-path", "hooks"]).trim(), "pre-push");
+  const prev = existsSync(p) ? readFileSync(p, "utf-8").replace(/\r\n/g, "\n") : "#!/bin/sh\n";
+  const lines = prev.split("\n").filter((l) => !l.includes("push-signoff"));
+  const shebang = lines[0]?.startsWith("#!") ? lines.shift() : "#!/bin/sh";
+  const rest = lines.join("\n").replace(/^\s+|\s+$/g, "");
+  writeFileSync(p, `${shebang}\n${HOOK_LINES.join("\n")}\n${rest ? `${rest}\n` : ""}`);
+  try {
+    chmodSync(p, 0o755);
+  } catch {
+    /* 윈도우 */
+  }
+  return p;
+}
+
+/** 설치 시험: 임시 레포에 가짜 검사 둘을 두고, 설치한 훅을 실제로 sh 로 돌려 둘 다 같은 입력을 받는지 본다. */
+export function installTest() {
+  const results = [];
+  const expect = (name, ok, detail = "") => results.push({ name, ok, detail });
+  const dir = mkdtempSync(join(tmpdir(), "push-install-"));
+  try {
+    git(dir, ["init", "-q"]);
+    mkdirSync(join(dir, "scripts"), { recursive: true });
+    const recorder = (name, exitCode) =>
+      `import { readFileSync, writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(join(dir, `${name}.txt`))}, readFileSync(0, "utf-8"));\nprocess.exit(${exitCode});\n`;
+    writeFileSync(join(dir, "scripts", "guard-terms-branch.mjs"), recorder("guard", 0));
+    const hookPath = join(git(dir, ["rev-parse", "--path-format=absolute", "--git-path", "hooks"]).trim(), "pre-push");
+    mkdirSync(dirname(hookPath), { recursive: true });
+    // 지금 레포와 같은 모양: 약관 검사 줄이 먼저 있다
+    writeFileSync(hookPath, `#!/bin/sh\nG="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/scripts/guard-terms-branch.mjs"; if [ -f "$G" ]; then node "$G" --pre-push || exit 1; fi\n`);
+    const input = "refs/heads/main aaa refs/heads/main bbb\n";
+    const fire = () => spawnSync("sh", [hookPath], { cwd: dir, input, encoding: "utf-8" });
+    const read = (n) => (existsSync(join(dir, `${n}.txt`)) ? readFileSync(join(dir, `${n}.txt`), "utf-8") : null);
+    const clear = () => { for (const n of ["guard", "signoff"]) rmSync(join(dir, `${n}.txt`), { force: true }); };
+
+    writeFileSync(join(dir, "scripts", "check-push-signoff.mjs"), recorder("signoff", 0));
+    install(dir);
+    install(dir); // 두 번 설치해도 한 벌
+    const text = readFileSync(hookPath, "utf-8");
+    expect("I1 다시 설치해도 줄이 겹치지 않는다", text.split("\n").filter((l) => l.includes("push-signoff")).length === 2);
+    expect("I2 약관 검사 줄은 그대로 남는다", text.includes("guard-terms-branch.mjs"));
+    clear();
+    const r1 = fire();
+    expect("I3 두 검사가 같은 입력을 받는다(뒤 검사가 빈 입력을 받지 않는다)", read("signoff") === input && read("guard") === input, `signoff=${JSON.stringify(read("signoff"))} guard=${JSON.stringify(read("guard"))}`);
+    expect("I4 둘 다 통과하면 push 진행(exit 0)", r1.status === 0, `exit ${r1.status}`);
+
+    writeFileSync(join(dir, "scripts", "check-push-signoff.mjs"), recorder("signoff", 1));
+    clear();
+    const r2 = fire();
+    expect("I5 사인오프 검사가 거부하면 push 거부(exit 1)", r2.status === 1, `exit ${r2.status}`);
+
+    rmSync(join(dir, "scripts", "check-push-signoff.mjs"));
+    clear();
+    const r3 = fire();
+    expect("I6 스크립트가 없는 작업 폴더면 알리고 건너뛴다 — 약관 검사는 그대로 돈다", r3.status === 0 && r3.stderr.includes("검사 스크립트 없음") && read("guard") === input, `exit ${r3.status}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  return results;
+}
+
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const cwd = git(process.cwd(), ["rev-parse", "--show-toplevel"]).trim();
   const t0 = performance.now();
   const ms = () => `${Math.round(performance.now() - t0)}ms`;
+  if (process.argv.includes("--install")) {
+    console.log(`설치: ${install(cwd)}`);
+    process.exit(0);
+  }
   if (process.argv.includes("--self-test")) {
-    const results = await selfTest();
+    const results = [...(await selfTest()), ...installTest()];
     for (const r of results) console.log(`${r.ok ? "통과" : "실패"} — ${r.name}`);
     const failed = results.filter((r) => !r.ok).length;
     console.log(failed === 0 ? `\n전부 통과 (${results.length}개)` : `\n실패 ${failed}건`);
