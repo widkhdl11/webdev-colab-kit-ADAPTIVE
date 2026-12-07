@@ -18,11 +18,13 @@
     // 2026-12-07 댓글 「"주소 공개 없이 전하는 선물" 강조 스타일을 바꿔줘 … ?hero=a|b|c 로 바꿔 볼 수 있게」 — 구역 제목 강조 시안: a 서체 섞기(기본) · b 굵기 대비 · c 색만.
     // 첫 화면 비교안도 hero(숫자 0~3)를 쓰고 있어서, 글자(a|b|c)면 제목 강조, 숫자면 첫 화면으로 읽는다. 둘을 함께 고를 때는 제목 강조를 ht=a|b|c 로
     ht: ["a", "b", "c"].includes(q.get("hero")) ? q.get("hero") : ["a", "b", "c"].includes(q.get("ht")) ? q.get("ht") : "a",
+    hbg: Math.max(0, Math.min(3, num("hbg", 0))), // 2026-12-07 댓글 「이 섹션 배경 색감이나 디자인이 구린 것 같은데」 — 첫 화면 띠 배경: 0 지금 · 1 흰 바탕·원 하나 · 2 남색 띠 · 3 하늘 메시
     el: num("el", 1) === 0 ? 0 : 1, // 2026-12-07 댓글 「슬라이드 말고 펼치기로」 — 초기 판 카드 줄: 1 펼치기(기본) · 0 옆으로 넘기기(전)
     ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
   };
   document.documentElement.dataset.ep = String(S.ep);
   document.documentElement.dataset.ht = S.ht;
+  if (S.hbg) document.documentElement.dataset.hbg = String(S.hbg);
   document.documentElement.dataset.el = String(S.el);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
