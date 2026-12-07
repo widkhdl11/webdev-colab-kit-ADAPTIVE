@@ -7,6 +7,8 @@ paths:
 
 # Supabase — fankkuk 전용 (개인정보 격리)
 
+적용 깊이: 데이터 모델, 위험 표면, 동시성
+
 킷 공통 규칙(`.claude/rules/supabase.md`)에 더해, fankkuk 의 격리 규칙.
 출처: projects/fankkuk/docs/reference/fankkuk-design.md 「배포 규칙」. 불변식의 정본은 해당 스펙(docs/specs/)이다.
 

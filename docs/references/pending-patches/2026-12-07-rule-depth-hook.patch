@@ -1,0 +1,15 @@
+diff --git a/.claude/settings.json b/.claude/settings.json
+index 33db3d2..b609f20 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -85,6 +85,10 @@
+           {
+             "type": "command",
+             "command": "node \"C:/Users/PC/Desktop/dev/webdeb-colab-kit-ADAPTIVE/scripts/check-hooks-on-edit.mjs\""
++          },
++          {
++            "type": "command",
++            "command": "node \"C:/Users/PC/Desktop/dev/webdeb-colab-kit-ADAPTIVE/scripts/check-rule-depth-on-edit.mjs\""
+           }
+         ]
+       },
