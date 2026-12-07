@@ -3,8 +3,8 @@
 ## 현재 상태
 
 - **오늘의 목표**: (12-07) 「내 팬꾹 설정 > 채널 인증」 탭 배치 재작업(배치 재작업 행) — 「본인 채널 인증」 카드 하나에 번호 1·2
-- **완료**: 명세 creator-profile 「2026-12-07 바뀌는 것」 승인(카드 d1·d2) · 구현·리뷰 다섯 반영 커밋 235ff8e2 · 사인오프 64절 7070e8a0(push 안 함) · 상태별 캡처 28장 docs/design/audits/channel-verify-20261207/
-- **멈춘 지점**: 사용자 확인 대기 — 상태별 화면 http://localhost:4322/audits/channel-verify-20261207/index.html(미리보기 서버, 꺼졌으면 node scripts/preview.mjs --dir projects/fankkuk/docs/design 4322). 시안 이미지는 끝내 도착하지 않아 칩·예시 그림 대조 못 함
+- **완료**: 채널 인증 카드 235ff8e2 · 사인오프 64절 · 12-07 보탬 42b59121(칩 → 「주소 예시」 글자 줄, 예시를 사용자 그림대로) · 사인오프 65절(캡처 확인), push 안 함
+- **멈춘 지점**: 사용자 확인 대기 — 예시 연 화면 docs/design/audits/channel-verify-20261207/idle-example-open-1440.png · -390.png (실제 화면 http://localhost:3000/creator/profile?tab=channel)
 - **다음 할 일**: 확인 답이 오면 고칠 곳 반영 · 시안 이미지가 오면 칩 넷·예시와 대조 · push 는 사용자가 말할 때 · 그 밖에는 대기 중인 결정 → BACKLOG 미결
 - **대기 중인 결정**: 채널 인증 카드 확인 · 출고 마감 시각(사용자가 기사님께 듣고 알려 줌, 요일은 월~금) · 선물함 만들기 창 확인(http://localhost:3000/creator/revgift-boxes/new)
 
