@@ -268,28 +268,16 @@ export const PANEL_STAGE_TAG: Record<PanelStage, { label: string; tone: PanelTag
 /** INV-V15: 그 채널로 끝난 요청이 한도에 닿았을 때 크리에이터 화면 문구(스펙 문장 그대로 — 남은 횟수는 보이지 않는다). */
 export const LOCKED_MESSAGE = "이 채널로는 더 요청할 수 없습니다. 1:1 문의를 이용해 주세요.";
 
-/**
- * 확인 칸 맨 위 알림 상자 한 줄(INV-V9·V10·V15·V19). 없으면 null.
- * - 운영자 확인만이고 확인 전이면 위반 취소를 먼저(INV-V10, d32).
- * - 신청 마감: LOCKED_MESSAGE. 반려: 사유 값 한 줄만(INV-V19 — 운영자 메모·남은 횟수 없음).
- * - 확인 전에 지난 요청이 승인 취소·닫힘이면 그 한 줄. 거둠(본인이 한 일)·기간 지남은 알리지 않는다.
- */
-export function panelNotice(state: Pick<MyVerificationState, "verified" | "operatorOnly">, panel: Pick<MyVerificationPanel, "stage" | "last">): string | null {
-  if (!state.verified && state.operatorOnly) return panelOutcomeText(state, panel.last);
-  const last = panel.last;
-  if (panel.stage === "locked") return LOCKED_MESSAGE;
-  if (panel.stage === "rejected") return (last && reasonLabel("rejected", last.reasonCode)) ?? "반려되었습니다";
-  if ((panel.stage === "idle" || panel.stage === "link_needed") && last && (last.status === "approved" || last.status === "closed")) return lastOutcomeText(last);
-  return null;
-}
-
-/**
- * 알림 상자를 제목·사유·덧말로 나눈 것 — 사유가 눈에 띄게 따로 그린다. 문장은 panelNotice 와 같은 근거에서 나온다.
- * 카드 머리 뱃지가 이미 「반려」·「신청 마감」을 말하므로 제목은 같은 말을 되풀이하지 않고 담긴 내용(「반려 사유」)을 쓴다(문구 규칙 5).
- */
+/** 알림 상자 — 제목 · 사유 · 덧말. 사유를 눈에 띄게 따로 그린다(사용자 2026-12-07). */
 export type PanelNoticeParts = { title: string; reason: string | null; detail: string | null };
 
-/** panelNotice 와 같은 경우에 같은 내용을, 화면이 제목과 사유를 나눠 그릴 수 있게 돌려준다(INV-V9·V10·V15·V19). */
+/**
+ * 확인 칸 맨 위 알림 상자(INV-V9·V10·V15·V19). 없으면 null.
+ * - 운영자 확인만이고 확인 전이면 위반 취소를 먼저(INV-V10, d32).
+ * - 신청 마감: LOCKED_MESSAGE. 반려: 사유 값만(INV-V19 — 운영자 메모·남은 횟수 없음), 모르는 사유면 지어내지 않고 반려된 사실만.
+ * - 확인 전에 지난 요청이 승인 취소·닫힘이면 그것. 거둠(본인이 한 일)·기간 지남은 알리지 않는다.
+ * 카드 머리 뱃지가 이미 「반려」·「신청 마감」을 말하므로 제목은 같은 말을 되풀이하지 않고 담긴 내용(「반려 사유」)을 쓴다(화면 문구 규칙 5).
+ */
 export function panelNoticeParts(state: Pick<MyVerificationState, "verified" | "operatorOnly">, panel: Pick<MyVerificationPanel, "stage" | "last">): PanelNoticeParts | null {
   if (!state.verified && state.operatorOnly) {
     return { title: "인증 취소 사유", reason: REVOKE_REASON_LABEL.policy_violation, detail: "재확인은 운영자가 진행합니다." };
@@ -311,18 +299,18 @@ export function panelNoticeParts(state: Pick<MyVerificationState, "verified" | "
   return null;
 }
 
-/** 재확인 안내의 첫 문장 — 화면이 이 문장을 상자 제목으로 따로 그린다. */
-export const RECHECK_HEAD = "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다.";
-
 /**
  * 재확인 유예 중 크리에이터 화면의 안내(INV-V20). 유예 끝 전이면 그 날까지 다시 올리라고, 이미 지났으면(처리 작업이 아직 돌지 않음) 날짜 없이 기다린다고.
  * 다시 확인을 요청했으면 requested 한 줄을 버튼 대신 보인다(요청은 운영자 목록에 표시만 붙이고 유예 기간을 바꾸지 않는다).
  */
-export function recheckNotice(state: Pick<MyVerificationState, "graceUntil" | "recheckRequestedAt">, nowIso: string): { text: string; requested: string | null } {
-  const head = RECHECK_HEAD;
+export function recheckNotice(
+  state: Pick<MyVerificationState, "graceUntil" | "recheckRequestedAt">,
+  nowIso: string,
+): { head: string; detail: string; requested: string | null } {
   const open = state.graceUntil !== null && Date.parse(state.graceUntil) > Date.parse(nowIso);
   return {
-    text: open && state.graceUntil ? `${head} ${formatMonthDayKo(state.graceUntil)}까지 다시 올려 주세요` : `${head} 운영자 확인을 기다리고 있습니다`,
+    head: "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다.",
+    detail: open && state.graceUntil ? `${formatMonthDayKo(state.graceUntil)}까지 다시 올려 주세요` : "운영자 확인을 기다리고 있습니다",
     requested: state.recheckRequestedAt ? `다시 요청했어요 · ${formatMonthDayKo(state.recheckRequestedAt)}` : null,
   };
 }
@@ -338,25 +326,6 @@ export function channelStepDone(stage: PanelStage): boolean {
  */
 export function canLoginCheck(platform: string, loginPlatforms: ReadonlySet<string>, state: Pick<MyVerificationState, "operatorOnly">): boolean {
   return !state.operatorOnly && isChannelPlatform(platform) && loginPlatforms.has(platform);
-}
-
-/**
- * 확인 칸 맨 위 한 줄. 운영자 확인만이고 아직 확인 전이면(INV-V10, d32) 지난 요청보다 위반 취소를 먼저 알린다.
- */
-export function panelOutcomeText(state: Pick<MyVerificationState, "verified" | "operatorOnly">, last: MyVerification | null): string | null {
-  if (!state.verified && state.operatorOnly) return "이용 규칙 위반으로 승인이 취소되었습니다. 재확인은 운영자가 진행합니다.";
-  return last ? lastOutcomeText(last) : null;
-}
-
-/** 지난 요청이 화면에 알릴 한 줄 — 승인 취소·반려·닫힘·기간 지남·거둠. 승인됐고 취소되지 않았으면 null. */
-export function lastOutcomeText(v: MyVerification): string | null {
-  const reason = reasonLabel(v.status, v.reasonCode);
-  if (v.status === "approved") return reason ? `승인이 취소되었습니다 — ${reason}` : null;
-  if (v.status === "rejected") return reason ? `승인이 반려되었습니다 — ${reason}` : "승인이 반려되었습니다";
-  if (v.status === "closed") return `요청이 종료되었습니다. ${reason ?? ""}`.trim();
-  if (v.status === "expired") return "확인 기한이 지났습니다";
-  if (v.status === "withdrawn") return "요청을 취소했습니다";
-  return null;
 }
 
 // ── 운영자 요청 목록 (admin_creator_verifications) ──────────

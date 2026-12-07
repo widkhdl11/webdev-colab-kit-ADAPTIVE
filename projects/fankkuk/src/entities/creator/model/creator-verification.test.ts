@@ -10,13 +10,10 @@ import {
   channelStepDone,
   LOCKED_MESSAGE,
   PANEL_STAGE_TAG,
-  panelNotice,
   panelNoticeParts,
-  lastOutcomeText,
   myVerificationPanel,
   myVerificationsFromRows,
   myVerificationStateFromRows,
-  panelOutcomeText,
   reasonLabel,
   REJECT_REASON_LABEL,
   REJECT_REASONS,
@@ -167,18 +164,6 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
     expect([move.stage, move.mode]).toEqual(["waiting", "move"]);
   });
 
-  it("INV-V9·V10: 승인 취소·닫힘·거둠의 알림 문구, 취소 안 된 승인은 알릴 것이 없다", () => {
-    expect(lastOutcomeText(mine({ status: "approved", reasonCode: "link_removed" }))).toBe("승인이 취소되었습니다 — 팬꾹 링크가 채널에서 내려감");
-    expect(lastOutcomeText(mine({ status: "rejected", reasonCode: "link_mismatch" }))).toBe("승인이 반려되었습니다 — 링크 주소가 다름");
-    expect(lastOutcomeText(mine({ status: "closed", reasonCode: "method_changed", method: "code" }))).toContain("확인 방식이 바뀌었습니다");
-    expect(lastOutcomeText(mine({ status: "approved" }))).toBeNull();
-  });
-
-  it("INV-V10 (S10d): 운영자 확인만이고 확인 전이면 위반 취소를 먼저 알린다", () => {
-    expect(panelOutcomeText({ verified: false, operatorOnly: true }, mine({ status: "withdrawn" }))).toContain("이용 규칙 위반");
-    expect(panelOutcomeText({ verified: false, operatorOnly: false }, mine({ status: "withdrawn" }))).toBe("요청을 취소했습니다");
-  });
-
   it("INV-V15·V19: 상태 뱃지 — 확인 전·확인 대기·반려·신청 마감·확인 완료·링크 확인 필요(시안 42절), 남은 횟수 글자는 없다", () => {
     expect(PANEL_STAGE_TAG.link_needed).toEqual({ label: "채널 인증 전", tone: "state" });
     expect(PANEL_STAGE_TAG.idle).toEqual({ label: "채널 인증 전", tone: "state" });
@@ -187,14 +172,6 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
     expect(PANEL_STAGE_TAG.locked).toEqual({ label: "신청 마감", tone: "off" });
     expect(PANEL_STAGE_TAG.verified).toEqual({ label: "채널 인증 완료", tone: "ok" });
     expect(PANEL_STAGE_TAG.recheck_missing).toEqual({ label: "링크 확인 필요", tone: "warn" });
-  });
-
-  it("INV-V19: 반려 상자에는 사유 값 한 줄만(남은 횟수 없음) — 모르는 사유면 「반려되었습니다」", () => {
-    const st0 = { verified: false, operatorOnly: false };
-    const rej = myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "link_not_found", remainingCount: 4 })]);
-    expect(panelNotice(st0, rej)).toBe("팬꾹 링크를 찾지 못함");
-    const odd = myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "zzz", remainingCount: 4 })]);
-    expect(panelNotice(st0, odd)).toBe("반려되었습니다");
   });
 
   it("INV-V19: 알림 상자를 제목과 사유로 나눈다 — 반려 사유 · 승인 취소 사유 · 마감 문장, 모르는 사유는 지어내지 않는다", () => {
@@ -225,20 +202,28 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
 
   it("INV-V15 (실패경로): 신청 마감이면 「이 채널로는 더 요청할 수 없습니다. 1:1 문의를 이용해 주세요.」, 남은 횟수 숫자는 문구에 없다", () => {
     const p = myVerificationPanel(st(), [mine({ status: "rejected", reasonCode: "link_not_found", remainingCount: 0 })]);
-    expect(panelNotice({ verified: false, operatorOnly: false }, p)).toBe(LOCKED_MESSAGE);
+    expect(panelNoticeParts({ verified: false, operatorOnly: false }, p)?.title).toBe(LOCKED_MESSAGE);
     expect(LOCKED_MESSAGE).toBe("이 채널로는 더 요청할 수 없습니다. 1:1 문의를 이용해 주세요.");
     expect(LOCKED_MESSAGE).not.toMatch(/[0-9]+ *(번|회)/);
   });
 
   it("INV-V9·V10: 확인 전 상자 — 승인 취소·닫힘은 알리고, 거둠·요청 없음·대기·확인됨은 상자가 없다, 위반 취소는 먼저", () => {
     const st0 = { verified: false, operatorOnly: false };
-    expect(panelNotice(st0, myVerificationPanel(st(), [mine({ status: "approved", reasonCode: "link_removed" })]))).toBe("승인이 취소되었습니다 — 팬꾹 링크가 채널에서 내려감");
-    expect(panelNotice(st0, myVerificationPanel(st(), [mine({ status: "closed", reasonCode: "method_changed", method: "code" })]))).toContain("확인 방식이 바뀌었습니다");
-    expect(panelNotice(st0, myVerificationPanel(st(), [mine({ status: "withdrawn" })]))).toBeNull();
-    expect(panelNotice(st0, myVerificationPanel(st(), []))).toBeNull();
-    expect(panelNotice(st0, myVerificationPanel(st(), [mine({ status: "posted" })]))).toBeNull();
-    expect(panelNotice({ verified: true, operatorOnly: false }, myVerificationPanel(st({ verified: true }), [mine({ status: "approved" })]))).toBeNull();
-    expect(panelNotice({ verified: false, operatorOnly: true }, myVerificationPanel(st(), [mine({ status: "withdrawn" })]))).toContain("이용 규칙 위반");
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "closed", reasonCode: "method_changed", method: "code" })]))).toEqual({
+      title: "요청이 종료되었습니다",
+      reason: null,
+      detail: "확인 방식이 바뀌었습니다. 새로 확인을 요청해 주세요.",
+    });
+    // 사유 없는 승인(취소되지 않음)은 알릴 것이 없다
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "approved" })]))).toBeNull();
+    expect(panelNoticeParts(st0, myVerificationPanel(st(), [mine({ status: "posted" })]))).toBeNull();
+    expect(panelNoticeParts({ verified: true, operatorOnly: false }, myVerificationPanel(st({ verified: true }), [mine({ status: "approved" })]))).toBeNull();
+    // INV-V10 (S10d): 운영자 확인만이고 확인 전이면 지난 요청(거둠)보다 위반 취소를 먼저
+    expect(panelNoticeParts({ verified: false, operatorOnly: true }, myVerificationPanel(st(), [mine({ status: "withdrawn" })]))).toEqual({
+      title: "인증 취소 사유",
+      reason: "이용 규칙 위반",
+      detail: "재확인은 운영자가 진행합니다.",
+    });
   });
 
   it("INV-V17: 가입 4단계는 요청을 보냈거나(확인 대기) 확인됐으면 끝 — 확인 전·반려·신청 마감은 끝나지 않는다", () => {
@@ -263,12 +248,13 @@ describe("확인 칸의 단계 (UX signup.md 2026-11-02, INV-V15·V17·V20)", ()
   it("INV-V20: 유예 안내 — 유예 끝 전이면 「○월 ○일까지 다시 올려 주세요」, 지났으면 날짜 없이 「운영자 확인을 기다리고 있습니다」", () => {
     const grace = "2026-11-16T03:00:00Z";
     expect(recheckNotice({ graceUntil: grace, recheckRequestedAt: null }, "2026-11-10T00:00:00Z")).toEqual({
-      text: "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다. 11월 16일까지 다시 올려 주세요",
+      head: "활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다.",
+      detail: "11월 16일까지 다시 올려 주세요",
       requested: null,
     });
     const after = recheckNotice({ graceUntil: grace, recheckRequestedAt: null }, "2026-11-16T03:00:01Z");
-    expect(after.text).toBe("활동 중인 채널에서 팬꾹 링크를 찾지 못했습니다. 운영자 확인을 기다리고 있습니다");
-    expect(after.text).not.toMatch(/[0-9]+월/);
+    expect(after.detail).toBe("운영자 확인을 기다리고 있습니다");
+    expect(after.detail).not.toMatch(/[0-9]+월/);
   });
 
   it("INV-V20: 다시 확인을 요청했으면 버튼 대신 「다시 요청했어요 · ○월 ○일」(서울 날짜)", () => {

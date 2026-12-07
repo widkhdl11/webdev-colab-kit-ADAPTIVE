@@ -18,7 +18,6 @@ import {
   myVerificationPanel,
   PANEL_STAGE_TAG,
   panelNoticeParts,
-  RECHECK_HEAD,
   recheckNotice,
   type MyVerification,
   type MyVerificationPanel,
@@ -315,7 +314,7 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
     const grace = recheckNotice(state, new Date().toISOString());
     body = (
       <>
-        <NoticeBox tone="warn" title={RECHECK_HEAD} reason={null} detail={grace.text.slice(RECHECK_HEAD.length).trim() || null} />
+        <NoticeBox tone="warn" title={grace.head} reason={null} detail={grace.detail} />
         <ol className={s.steps}>
           {state.handle ? (
             <Step no={1} id={`${ids}-s1`} title="활동 채널에 팬꾹 링크 올리기">
@@ -361,7 +360,7 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
   return (
     <div className={s.board}>
       {/* 사유 상자는 카드 머리 바로 아래(명세 creator-profile 「머리 아래 사유 상자」) — 안내 한 줄보다 먼저 */}
-      {notice && (panel.stage === "idle" || panel.stage === "link_needed" || panel.stage === "rejected" || panel.stage === "locked") ? (
+      {notice && lead ? (
         <NoticeBox tone="danger" title={notice.title} reason={notice.reason} detail={notice.detail} />
       ) : null}
       {lead ? <p className={s.lead}>{LEAD}</p> : null}
