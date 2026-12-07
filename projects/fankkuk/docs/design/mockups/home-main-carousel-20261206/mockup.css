@@ -465,7 +465,9 @@
      · 검색 칸: 알약 모양, 높이 56(휴대폰 52), 입력 앞 회색 돋보기, 오른쪽 끝 40px 둥근 하늘 버튼(화살표, 이름 「검색」은 읽힌다)
      · 평소 옅은 그림자 → 마우스를 올리면 테두리가 짙어지고 한 단계 뜬다 → 입력 중 파란 고리 + 바깥 옅은 고리
      · 테두리 색은 입력 칸 규칙(--field-line) 그대로 — 칸 경계 대비 3:1(WCAG 1.4.11) */
-.mk-searchsec { padding-block: var(--space-12) 0; }
+/* 2026-12-07 이어서 「이걸 히어로 섹션 위에 위치하고 싶어」 — 상단 바 바로 아래, 첫 화면 띠 위의 흰 줄. 위아래 24(휴대폰 16) */
+.mk-searchsec { padding-block: var(--space-6); }
+.mk-searchsec + [data-hero] { margin-top: 0; } /* 첫 화면 띠 위 48 여백은 상단 바와 띠 사이를 띄우던 값 — 검색 줄이 그 자리를 맡는다 */
 .mk-searchsec__in { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
 .mk-searchsec__title { margin: 0; font-size: var(--fs-page); font-weight: var(--fw-title); }
 .landing-module__EpOJMq__search.mk-search {
@@ -488,7 +490,7 @@
 .mk-search__go { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
 @media (hover: hover) { .mk-search .landing-module__EpOJMq__searchGo:hover .mk-search__go { transform: translateX(2px); } }
 @media (max-width: 767.98px) {
-  .mk-searchsec { padding-top: var(--space-8); }
+  .mk-searchsec { padding-block: var(--space-4); }
   .mk-searchsec__in { flex-direction: column; align-items: stretch; gap: var(--space-4); }
   .landing-module__EpOJMq__search.mk-search { flex: none; max-width: none; height: 52px; padding-left: var(--space-4); }
   .mk-search .landing-module__EpOJMq__searchGo { width: 36px; height: 36px; }
