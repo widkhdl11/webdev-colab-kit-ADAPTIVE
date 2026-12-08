@@ -24,6 +24,7 @@ import { countProgress } from "@/widgets/creator-gift-progress/model/gift-progre
 import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-board";
 import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
+import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
 import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
 import { MainBannerCarousel } from "@/widgets/home/ui/main-banner-carousel";
 import { creatorMemberCard, fanMemberCard, type MemberCardData } from "@/widgets/home/ui/member-card";
@@ -159,6 +160,7 @@ export default async function Page() {
         followMode={followModeOf(viewer)}
         ownCreatorId={ownCreatorId}
         followed={followed}
+        canSend={giftSendOpenFor(viewer)}
         // 판의 「내 팬꾹 만들기」는 로그인 전에만 — 로그인한 팬은 계정 하나에 역할 하나라 크리에이터 가입으로 갈 수 없고, 크리에이터는 이미 만들었다(BACKLOG 2026-12-08)
         early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: viewer ? null : "/signup" } : null}
       />

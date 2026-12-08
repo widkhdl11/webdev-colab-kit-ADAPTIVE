@@ -38,6 +38,8 @@ type Props = {
   side?: PriceSideKind;
   /** 「신규 크리에이터」 카드의 팔로우 버튼 — 로그인 전은 로그인으로 보내는 「팔로우」, 운영자는 없음(followModeOf). 기본 로그인 전 */
   followMode?: FollowMode;
+  /** 팔로우 중인 카드에 「선물 보내기」를 그릴지 — 찾기 화면과 같은 판정(giftSendOpenFor). 기본 그린다(2026-12-09 사용자 「선물 보내기 버튼은 왜 없어졌지?」 — 기본형태로 돌린 뒤 찾기와 같게) */
+  canSend?: boolean;
   /** 로그인한 크리에이터 자신 — 자기 카드에는 팔로우 버튼이 없다(INV-L8) */
   ownCreatorId?: string | null;
   /** 로그인한 팬·크리에이터가 팔로우한 크리에이터(home.md 요소 4·6) — 있으면 크리에이터 구역이 「크리에이터」 + 탭(팔로우·신규). 손님·운영자·읽기 실패는 null */
@@ -184,11 +186,11 @@ function sideOf(side: PriceSideKind): ReactNode {
   return <PriceSide signedIn={side.kind === "fan"} />;
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null, followed = null }: Props) {
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null, followed = null, canSend = true }: Props) {
   // 「신규 크리에이터」·초기 크리에이터 판 카드의 버튼 — 팔로우·팔로우 취소 하나(「선물 보내기」 없음). 운영자·본인 카드는 없음
   const followAction = (c: CreatorCard) =>
     followMode === "hidden" || c.id === ownCreatorId ? null : (
-      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />
+      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
     );
   const aside = sideOf(side);
   return (
