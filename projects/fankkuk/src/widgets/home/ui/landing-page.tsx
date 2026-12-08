@@ -5,13 +5,15 @@ import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { FAN_STEP_LABEL } from "@/entities/order/ui/fan-stage-copy";
 import type { PublicPriceTable } from "@/entities/payment/model/price-table";
 import { PROMISE } from "@/shared/config/site-copy";
+import type { EarlyBoardData } from "../model/early-board";
+import { EarlyCreatorBoard } from "./early-creator-board";
 import { CreatorCardsSlot, guestTiles, NoticesSlot, PriceSlot, STEPS, type FrontNotice } from "./front-slots";
 import f from "./front.module.css";
 import s from "./landing.module.css";
 import { SlashShortcut } from "./slash-shortcut";
 
 // 메인(`/`) — 재구성 명세 docs/ux/pages/home.md(2026-12-07, 지시문 workspace/prompts/home-main-apply-20261207). 그 전 모양은 시안 4(design-rules 34절).
-// 순서: 검색 구역 → ① 첫 화면 → 바로가기 넷 → 배너 넘김 칸 → 신규 크리에이터 줄 → 「주소 공개 없이 전하는 선물」 띠 → 배송 요금 + 옆 카드 → 팬꾹 소식.
+// 순서: 검색 구역 → ① 첫 화면 → 바로가기 넷 → 배너 넘김 칸 → 신규 크리에이터 줄 → 초기 크리에이터 판(이벤트 기간) → 「주소 공개 없이 전하는 선물」 띠 → 배송 요금 + 옆 카드 → 팬꾹 소식.
 // 끝 검색 띠는 뺐다(검색은 맨 위 구역 하나). 옆에 떠 있는 세로 배너는 화면에 고정되므로 main 밖(라우트)에 그린다.
 // 로그인 후 세 역할 홈(RoleHome)과 칸 모양이 달라져 따로 짠다. 신규 크리에이터·요금·공지 칸은 같은 부품을 쓴다(카드 모양·넘김·요금표가 한 곳에서 오게).
 // 채움 버튼은 검색 하나 — 첫 화면의 「선물 보내기」「크리에이터 찾기」 버튼은 바로가기·검색과 같은 일이라 뺐다.
@@ -24,6 +26,8 @@ type Props = {
   notices: readonly FrontNotice[];
   /** 바로가기 아래 배너 칸 — 라우트가 배너 넘김 칸(main-banner-carousel)을 넣는다 */
   banner?: ReactNode;
+  /** 초기 크리에이터 판(home.md 요소 5) — 이벤트 기간이 아니거나 읽지 못했으면 null(판 없음). cards 는 들어온 순서 */
+  early?: { data: EarlyBoardData; cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>> } | null;
 };
 
 function SearchGlyph() {
@@ -140,7 +144,7 @@ function IntroBand() {
   );
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null }: Props) {
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null }: Props) {
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
       {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}
@@ -199,6 +203,13 @@ export function LandingPage({ prices, newest, looks, notices, banner = null }: P
       {newest.length > 0 ? (
         <div className={`${f.col} ${s.creators}`}>
           <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest} looks={looks} scroll main />
+        </div>
+      ) : null}
+
+      {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 로그인 전 「내 팬꾹 만들기」는 가입으로(요금 옆 카드와 같은 주소) */}
+      {early ? (
+        <div className={`${f.col} ${s.creators}`}>
+          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join="/signup" />
         </div>
       ) : null}
 
