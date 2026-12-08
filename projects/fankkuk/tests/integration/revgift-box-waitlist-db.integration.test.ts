@@ -300,7 +300,7 @@ describe("Q21 · my-account INV-A15·A16: 0명 마감은 끝난 선물함으로 
 });
 
 describe("INV-GB7 · INV-GB20: 대기 신청의 주소 사본 — 고르지 않으면 마감 때, 선물함 취소면 모두 지운다", () => {
-  it("INV-GB7 S7d (2026-12-08 개정): 대기 구름빵·솜사탕 중 구름빵만 골라 마감 → 「다음」에서 솜사탕 사본 0·지운 기록 한 줄, 구름빵 사본 그대로, 솜사탕에게는 「마감」 (manual/0036 뒤)", async () => {
+  it("INV-GB7 S7d (2026-12-09 개정 Q23): 대기 구름빵·솜사탕 중 구름빵만 골라 마감 → 「다음」 뒤에도 남고 상자 요청 + 1주에 솜사탕 사본 0·지운 기록 한 줄, 구름빵 사본 그대로, 솜사탕에게는 「마감」 (manual/0036 뒤)", async () => {
     const boxId = makeBox({ capacity: 1 });
     addApp(boxId, PROFILE.byeolbit);
     const g = (await apply(gureum, boxId)).data as string;
@@ -310,6 +310,9 @@ describe("INV-GB7 · INV-GB20: 대기 신청의 주소 사본 — 고르지 않�
     expect(copyOf(s)).not.toBe(""); // 「이전 단계」로 다시 넣을 수 있게 「다음」까지 남긴다(INV-GB8b)
     const all = psql(`select string_agg(id::text, ',') from public.revgift_box_applications where box_id = '${boxId}' and status = 'selected'`).split(",");
     expect((await haru.rpc("revgift_box_submit_tiers", { p_box_id: boxId, p_tiers: Object.fromEntries(all.map((x) => [x, "small"])) })).error).toBeNull();
+    expect(copyOf(s)).not.toBe(""); // 첫 큰 상자 입고나 상자 요청 + 1주까지 남긴다(INV-GB7 Q23)
+    psql(`update public.revgift_boxes set box_requested_at = now() - make_interval(hours => (public.revgift_box_rules() ->> 'unselected_copy_hours')::integer) - interval '1 minute' where id = '${boxId}'`);
+    psql(`select public.revgift_box_tick()`);
     expect(copyOf(s)).toBe("");
     expect(copyEvents(s)).toEqual(["entered", "deleted:waitlist_at_close"]);
     expect(copyOf(g)).not.toBe("");

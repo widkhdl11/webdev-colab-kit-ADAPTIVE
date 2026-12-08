@@ -547,6 +547,10 @@
 - [ ] **채널 변경 요청이 반려·마감돼도 인증 완료 카드에 사유가 안 보인다** (2026-12-07 채널 인증 카드 재작업 code-reviewer, 바꾸기 전부터 같은 동작) — 진행 중 요청이 없으면 `myVerificationPanel` 이 인증된 크리에이터를 늘 `verified` 로 보고 `panelNotice` 가 null 을 돌려준다(`src/entities/creator/model/creator-verification.ts:240`·`:280`). 반려 사유를 완료 카드에 보일지 정하고, 보이면 모델에 채널 변경 갈래를 더한다.
 - [ ] **채널 인증 카드의 드문 빈 값 처리** (같은 리뷰, 낮음) — 인증 완료인데 채널 주소·날짜가 모두 없으면 빈 값 목록이 그려지고, 링크 없이 「채널 변경」을 누르면 링크 만들기만 나온다(`src/features/creator-verify/ui/verification-panel.tsx` 완료 갈래). 주소 오류 문구 고르는 순서를 `entities/creator/model/channel-url` 로 옮기는 정리도 같이 본다.
 
+- [ ] **마감 뒤 뺀 팬·대기 팬의 「신청 취소」가 화면에 없다** (2026-12-09 사본 지우는 때 개정 INV-GB7 Q23) — DB 는 첫 큰 상자 입고 전까지 제외·대기 신청의 취소를 받는데, 팬 신청 판(`src/features/revgift-box-apply/ui/box-apply-panel.tsx`)은 마감 뒤 취소 버튼을 보이지 않고 `src/app/api/revgift-boxes/[boxId]/withdraw/route.ts` 주석도 「신청 받는 중에만」. 노출 조건 변경이라 UX 명세부터.
+- [ ] **선물함·탈퇴·자동 취소 화면에 자동 기한이 안 보인다** (2026-12-09) — 마감 단계 7일(Q22)·상자 30일·고르지 않은 팬 주소 1주(Q23)가 크리에이터 화면에 없다. 「이전 단계」로 돌아갔을 때 뺀 팬을 다시 넣을 수 있는 기한도 안 보인다.
+- [ ] **고르지 않은 팬 사본을 입고·1주 기한으로 지워도 까닭이 「마감 때」(excluded_at_close·waitlist_at_close)로 남는다** (2026-12-09 코드·보안 리뷰 낮음) — 지운 기록으로 언제 왜 지웠는지 가를 수 없다. 까닭 목록은 `pii.revgift_box_drop_copies`(사람이 적용하는 manual SQL)가 정해서, 새 까닭(예: unselected_at_arrival·unselected_expired)은 manual 스크립트로 넘겨야 한다.
+- [ ] **신청 취소(revgift_box_withdraw)가 신청 주인을 보기 전에 선물함 줄을 잠근다** (2026-12-09 보안 리뷰 낮음, 이번 변경 전부터) — 로그인한 누구나 남의 선물함 줄을 잠깐 잡을 수 있다. 신청을 먼저 찾아 주인을 확인한 뒤 잠그도록.
 ## 닫힘
 - [x] **design-rules 51절에 주 버튼 가안 바뀜 표시** (2026-12-06) — 다른 세션이 design-rules.md 를 미커밋으로 고치는 중이라 미룸, 값은 tokens.css --btn-fill-edge·--btn-fill-ink · **닫힘 2026-12-06** — 51절 첫 항목에 가장자리선·남색 글자와 전 원문을 적음(계정 설정 ui 리뷰 반영 커밋, 다른 세션의 43절 미커밋 줄은 빼고 이 절만 올림)
 - [x] **사진 자르기 창 ux 리뷰 낮음** (2026-12-06 ux-reviewer — 높음·중간은 9b5a38d3) — `docs/ux/pages/creator-profile.md` 상태표에 「자르는 중」「자르기 실패」 상태가 없다(코드에는 있다: 자르는 중에는 「저장 중…」·취소 막힘, 사진을 못 열거나 자르지 못하면 실패를 부르는 쪽에 넘긴다) · 자르기 구역 낭독기 안내는 22e08bff 에서 고침 · 되살릴 조건: 프로필 수정 명세를 고칠 때(v4) · **닫힘 2026-12-06** — ffb6f642 ux 리뷰가 같은 것을 중간으로 다시 짚어 `docs/ux/pages/creator-profile.md` 상태표에 (제안) crop_loading·crop_busy·crop_failed 로 적음(동작은 그대로)

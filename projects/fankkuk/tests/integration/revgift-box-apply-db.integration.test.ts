@@ -517,7 +517,7 @@ describe("INV-GB5 · INV-GB8: 마지막 자리·마감과 신청이 겹쳐도 �
 });
 
 describe("INV-GB7 · INV-GB1 · Q5: 마감·취소·신청 취소가 주소 사본을 같은 처리에서 지운다 (manual/0031 뒤)", () => {
-  it("INV-GB7 S7c (2026-12-08 개정): 제외된 달토끼가 있는 선물함 마감 → 사본은 남고, 「다음」에서 달토끼 사본 삭제·지운 기록 한 줄, 담긴 별빛 사본은 그대로", async () => {
+  it("INV-GB7 S7c (2026-12-09 개정 Q23): 제외된 달토끼가 있는 선물함 마감 → 「다음」 뒤에도 사본은 남고, 상자 요청 + 1주에 달토끼 사본 삭제·지운 기록 한 줄, 담긴 별빛 사본은 그대로", async () => {
     const boxId = makeBox();
     followForTest(PROFILE.daltokki, HARU_CREATOR);
     const a = (await apply(byeolbit, boxId, { envelope: sampleEnvelope(), region: "none" })).data as string;
@@ -529,6 +529,9 @@ describe("INV-GB7 · INV-GB1 · Q5: 마감·취소·신청 취소가 주소 사�
     expect([appStatus(a), appStatus(d)]).toEqual(["selected", "excluded"]);
     expect(copyOf(d)).not.toBe(""); // 「이전 단계」로 다시 넣을 수 있게 「다음」까지 남긴다(INV-GB8b)
     expect((await haru.rpc("revgift_box_submit_tiers", { p_box_id: boxId, p_tiers: { [a]: "small" } })).error).toBeNull();
+    expect(copyOf(d)).not.toBe(""); // 첫 큰 상자 입고나 상자 요청 + 1주까지 남긴다(INV-GB7 Q23)
+    psql(`update public.revgift_boxes set box_requested_at = now() - make_interval(hours => (public.revgift_box_rules() ->> 'unselected_copy_hours')::integer) - interval '1 minute' where id = '${boxId}'`);
+    psql(`select public.revgift_box_tick()`);
     expect(copyOf(d)).toBe("");
     expect(copyEvents(d)).toEqual(["entered", "deleted:excluded_at_close"]);
     expect(copyOf(a)).not.toBe("");

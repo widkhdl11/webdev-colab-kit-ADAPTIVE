@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { holdRowLock, psql, signedInClient } from "./helpers";
 import { PROFILE, sampleEnvelope } from "./revgift-helpers";
 
-// 선물 보내기 「이전 단계」 (revgift-box INV-GB8b · GB7 · GB8 · GB1 2026-12-08 개정, S7c·S7d·S7e·S8g~S8m).
+// 선물 보내기 「이전 단계」 (revgift-box INV-GB8b · GB7 · GB8 · GB1 2026-12-08 개정, S7c·S7d·S7e·S8g~S8m) · 사본 지우는 때(INV-GB7 Q23 2026-12-09, S7f·S7g).
 // 선물함 주인은 시드 크리에이터 하루, 다른 크리에이터는 모모. 신청 줄과 주소 사본은 DB 에 바로 넣는다(pii, manual/0031 이 만든 표).
 
 const HARU_CREATOR = "00000000-0000-4000-b000-000000000001";
@@ -73,8 +73,15 @@ beforeAll(async () => {
 beforeEach(() => deleteBoxes());
 afterAll(() => deleteBoxes());
 
-describe("INV-GB7 · INV-GB8 (2026-12-08 개정): 제외·고르지 않은 대기 사본은 마감이 아니라 「다음」에서 지운다", () => {
-  it("INV-GB7 S7c·S7d: 마감 뒤에는 제외·대기 사본이 남고, 「다음」 처리 안에서 지워진다(까닭 둘), 담긴 신청 사본은 그대로", async () => {
+const unselectedHours = () => Number(psql(`select (public.revgift_box_rules() ->> 'unselected_copy_hours')::integer`));
+/** 처음 상자 요청 시각을 지금 - (기한 - minutesLeft 분) 으로 옮긴다. minutesLeft 가 음수면 기한이 지난 것. */
+function askedAgo(boxId: string, minutesLeft: number): void {
+  psql(`update public.revgift_boxes set box_requested_at = now() - make_interval(hours => ${unselectedHours()}) + make_interval(mins => ${minutesLeft}) where id = '${boxId}'`);
+}
+const tick = () => psql(`select public.revgift_box_tick()`);
+
+describe("INV-GB7 Q23 (2026-12-09 개정): 제외·고르지 않은 대기 사본은 첫 큰 상자 입고나 처음 상자 요청 + 1주 중 먼저 오는 때 지운다", () => {
+  it("INV-GB7 S7c·S7d: 마감·「다음」 뒤에도 제외·대기 사본이 남고, 첫 큰 상자 입고 처리 안에서 지워진다(까닭 둘), 담긴 신청 사본은 그대로", async () => {
     const boxId = makeBox();
     const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
     const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
@@ -84,10 +91,71 @@ describe("INV-GB7 · INV-GB8 (2026-12-08 개정): 제외·고르지 않은 대�
     expect([appStatus(a), appStatus(d), appStatus(g), appStatus(s)]).toEqual(["selected", "excluded", "selected", "waitlisted"]);
     expect([hasCopy(d), hasCopy(s)]).toEqual([true, true]);
     expect((await submit(boxId, [a, g])).error).toBeNull();
+    expect([hasCopy(d), hasCopy(s)]).toEqual([true, true]);
+    expect(((await receive(codeAndAsked(boxId).split("|")[0]!)).data as { result: string }).result).toBe("received");
     expect([hasCopy(d), hasCopy(s)]).toEqual([false, false]);
     expect(copyEvents(d)).toEqual(["deleted:excluded_at_close"]);
     expect(copyEvents(s)).toEqual(["deleted:waitlist_at_close"]);
     expect([hasCopy(a), hasCopy(g)]).toEqual([true, true]);
+  });
+
+  it("INV-GB7 S7f: 처음 상자 요청 + 기한 1분 전에는 자동 처리가 사본을 두고, 지나면 제외·대기 사본만 지운다 — 선물함은 awaiting_box 그대로", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
+    const s = addApp(boxId, PROFILE.somsatang, "waitlisted", 2);
+    {
+      await close(boxId);
+      await submit(boxId, [a]);
+      askedAgo(boxId, 1);
+      tick();
+      expect([hasCopy(d), hasCopy(s)]).toEqual([true, true]);
+      askedAgo(boxId, -1);
+      // 돌려주는 「지운 사본 수」는 선물함 수가 아니라 지운 사본 건수다(이 선물함에서 2건)
+      expect(Number((JSON.parse(tick()) as { copies_dropped: number }).copies_dropped)).toBeGreaterThanOrEqual(2);
+      expect([hasCopy(d), hasCopy(s)]).toEqual([false, false]);
+      expect(copyEvents(d)).toEqual(["deleted:excluded_at_close"]);
+      expect(copyEvents(s)).toEqual(["deleted:waitlist_at_close"]);
+      expect(hasCopy(a)).toBe(true);
+      expect(boxStatus(boxId)).toBe("awaiting_box");
+      expect([appStatus(a), appStatus(d), appStatus(s)]).toEqual(["selected", "excluded", "waitlisted"]);
+    }
+  });
+
+  it("INV-GB7 S7f: 「이전 단계」로 돌아와 있어도 처음 상자 요청부터 센다 — 지나면 지워지고 선물함은 closed 그대로", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
+    await close(boxId);
+    await submit(boxId, [a]);
+    await back(haru, boxId);
+    askedAgo(boxId, 1);
+    tick();
+    expect(hasCopy(d)).toBe(true);
+    askedAgo(boxId, -1);
+    tick();
+    expect(hasCopy(d)).toBe(false);
+    expect(hasCopy(a)).toBe(true);
+    expect(boxStatus(boxId)).toBe("closed");
+  });
+
+  it("INV-GB7 (실패경로): 상자를 아직 요청하지 않은 마감 선물함은 1주 기한 대상이 아니다, 「이전 단계」로 돌아와 보류된 큰 상자는 사본을 지우지 않는다", async () => {
+    const boxId = makeBox();
+    addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
+    await close(boxId);
+    psql(`update public.revgift_boxes set closed_at = now() - interval '1 minute' where id = '${boxId}'`);
+    tick();
+    expect(hasCopy(d)).toBe(true);
+    const box2 = makeBox();
+    const a2 = addApp(box2, PROFILE.byeolbit, "applied", 0);
+    const d2 = addApp(box2, PROFILE.daltokki, "excluded", 1);
+    await close(box2);
+    await submit(box2, [a2]);
+    const code = codeAndAsked(box2).split("|")[0]!;
+    await back(haru, box2);
+    expect(((await receive(code)).data as { result: string }).result).toBe("held");
+    expect(hasCopy(d2)).toBe(true);
   });
 
   it("INV-GB7 S7e: 보낼 팬 0명 마감은 끝이라 제외·대기 사본을 마감 처리에서 바로 지운다", async () => {
@@ -102,7 +170,7 @@ describe("INV-GB7 · INV-GB8 (2026-12-08 개정): 제외·고르지 않은 대�
 });
 
 describe("INV-GB8b ①: 상자 고르기 → 보낼 팬 정하기 (마감한 채 다시 고르기)", () => {
-  it("INV-GB8b S8g: 마감 뒤 별빛을 빼고 대기 구름빵을 넣으면 둘 다 바뀌고 사본은 「다음」 전까지 남는다", async () => {
+  it("INV-GB8b S8g: 마감 뒤 별빛을 빼고 대기 구름빵을 넣으면 둘 다 바뀌고 사본은 첫 큰 상자 입고 전까지 남는다", async () => {
     const boxId = makeBox();
     const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
     const d = addApp(boxId, PROFILE.daltokki, "applied", 1);
@@ -116,6 +184,8 @@ describe("INV-GB8b ①: 상자 고르기 → 보낼 팬 정하기 (마감한 채
     expect((await repick(haru, boxId, a, "selected")).data).toBe("selected");
     expect((await repick(haru, boxId, g, "waitlisted")).data).toBe("waitlisted");
     expect((await submit(boxId, [a, d])).error).toBeNull();
+    expect([hasCopy(a), hasCopy(d), hasCopy(g)]).toEqual([true, true, true]);
+    await receive(codeAndAsked(boxId).split("|")[0]!);
     expect([hasCopy(a), hasCopy(d), hasCopy(g)]).toEqual([true, true, false]);
   });
 
@@ -241,7 +311,19 @@ describe("INV-GB8b ②: 큰 상자 보내기 → 상자 고르기", () => {
     expect((await back(haru, c)).error?.code).toBe("P0022");
   });
 
-  it("INV-GB8b S8l (실패경로): 첫 「다음」에서 사본이 지워진 신청은 돌아가서도 다시 넣지 못한다 — 주인 화면에 copy_kept 거짓", async () => {
+  it("INV-GB8b S8l: 1주 기한 전에 돌아오면 뺀 팬을 다시 넣을 수 있다", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
+    await close(boxId);
+    await submit(boxId, [a]);
+    await back(haru, boxId);
+    expect((await ownerApps(boxId)).find((x) => x.id === d)?.copy_kept).toBe(true);
+    expect((await repick(haru, boxId, d, "selected")).error).toBeNull();
+    expect(appStatus(d)).toBe("selected");
+  });
+
+  it("INV-GB8b S8l (실패경로): 1주 기한으로 사본이 지워진 신청은 돌아가서도 다시 넣지 못한다 — 주인 화면에 copy_kept 거짓", async () => {
     const boxId = makeBox();
     const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
     const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
@@ -249,6 +331,8 @@ describe("INV-GB8b ②: 큰 상자 보내기 → 상자 고르기", () => {
     expect((await ownerApps(boxId)).find((x) => x.id === d)?.copy_kept).toBe(true);
     await submit(boxId, [a]);
     await back(haru, boxId);
+    askedAgo(boxId, -1);
+    tick();
     expect((await ownerApps(boxId)).map((x) => [x.id, x.copy_kept])).toEqual([
       [a, true],
       [d, false],
@@ -308,5 +392,76 @@ describe("INV-GB8b: 탈퇴한 팬은 돌아가 있는 선물함에 다시 담기
     expect((await repick(haru, boxId, d, "selected")).error?.code).toBe("P0002");
     expect((await repick(haru, box2, g, "selected")).error?.code).toBe("P0002");
     expect(psql(`select public.revgift_box_close_excluded_for_withdrawal('${PROFILE.byeolbit}')`)).toBe("0");
+  });
+});
+
+describe("INV-GB7 Q23: 사본이 남은 동안 고르지 않은 팬은 스스로 신청을 취소하고, 탈퇴도 큰 상자 입고 전까지 닫는다", () => {
+  it("INV-GB7 S7g: 「다음」 뒤 뺀 팬은 신청을 취소할 수 있다 — 신청 취소·사본 삭제, 담긴 팬과 선물함은 그대로", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.daltokki, "applied", 0);
+    const d = addApp(boxId, PROFILE.byeolbit, "excluded", 1);
+    await close(boxId);
+    await submit(boxId, [a]);
+    expect((await byeolbit.rpc("revgift_box_withdraw", { p_box_id: boxId })).error).toBeNull();
+    expect(appStatus(d)).toBe("withdrawn");
+    expect(hasCopy(d)).toBe(false);
+    expect(copyEvents(d)).toEqual(["deleted:withdrawn"]);
+    expect([appStatus(a), hasCopy(a), boxStatus(boxId)]).toEqual(["selected", true, "awaiting_box"]);
+  });
+
+  it("INV-GB7 S7g: 「이전 단계」로 돌아와 closed 인 선물함의 대기 팬도 신청을 취소할 수 있다. 1주 기한으로 사본이 이미 지워진 뒤의 취소는 상태만 바뀌고 지운 기록은 늘지 않는다", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.daltokki, "applied", 0);
+    const w = addApp(boxId, PROFILE.byeolbit, "waitlisted", 1);
+    await close(boxId);
+    await submit(boxId, [a]);
+    await back(haru, boxId);
+    expect((await byeolbit.rpc("revgift_box_withdraw", { p_box_id: boxId })).error).toBeNull();
+    expect([appStatus(w), hasCopy(w), boxStatus(boxId)]).toEqual(["withdrawn", false, "closed"]);
+    expect(copyEvents(w)).toEqual(["deleted:withdrawn"]);
+    const box2 = makeBox();
+    const a2 = addApp(box2, PROFILE.daltokki, "applied", 0);
+    const d2 = addApp(box2, PROFILE.byeolbit, "excluded", 1);
+    await close(box2);
+    await submit(box2, [a2]);
+    askedAgo(box2, -1);
+    tick();
+    expect(copyEvents(d2)).toEqual(["deleted:excluded_at_close"]);
+    expect((await byeolbit.rpc("revgift_box_withdraw", { p_box_id: box2 })).error).toBeNull();
+    expect(appStatus(d2)).toBe("withdrawn");
+    expect(copyEvents(d2)).toEqual(["deleted:excluded_at_close"]);
+  });
+
+  it("INV-GB7 S7g (실패경로): 담긴 팬은 마감 뒤 취소하지 못하고, 첫 큰 상자가 들어온 뒤의 뺀 팬도 취소하지 못한다", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    await close(boxId);
+    expect((await byeolbit.rpc("revgift_box_withdraw", { p_box_id: boxId })).error?.code).toBe("P0022");
+    expect([appStatus(a), hasCopy(a)]).toEqual(["selected", true]);
+    const box2 = makeBox();
+    const a2 = addApp(box2, PROFILE.daltokki, "applied", 0);
+    const d2 = addApp(box2, PROFILE.byeolbit, "excluded", 1);
+    await close(box2);
+    await submit(box2, [a2]);
+    await receive(codeAndAsked(box2).split("|")[0]!);
+    expect((await byeolbit.rpc("revgift_box_withdraw", { p_box_id: box2 })).error?.code).toBe("P0022");
+    expect(appStatus(d2)).toBe("excluded");
+  });
+
+  it("INV-GB7: awaiting_box 선물함의 제외·대기 신청도 탈퇴 처리에서 닫히고 사본이 지워진다, 입고 뒤(arrived)는 대상 아님", async () => {
+    const boxId = makeBox();
+    const a = addApp(boxId, PROFILE.byeolbit, "applied", 0);
+    const d = addApp(boxId, PROFILE.daltokki, "excluded", 1);
+    await close(boxId);
+    await submit(boxId, [a]);
+    const box2 = makeBox();
+    const a2 = addApp(box2, PROFILE.byeolbit, "applied", 0);
+    const g2 = addApp(box2, PROFILE.daltokki, "waitlisted", 1);
+    await close(box2);
+    await submit(box2, [a2]);
+    psql(`update public.revgift_boxes set status = 'arrived' where id = '${box2}'`);
+    expect(psql(`select public.revgift_box_close_excluded_for_withdrawal('${PROFILE.daltokki}')`)).toBe("1");
+    expect([appStatus(d), hasCopy(d)]).toEqual(["withdrawn", false]);
+    expect(appStatus(g2)).toBe("waitlisted");
   });
 });
