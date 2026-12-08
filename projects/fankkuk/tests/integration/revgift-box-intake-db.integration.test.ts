@@ -19,6 +19,7 @@ type Rules = {
   tier_limits: Limit[];
   carton_wait_hours: number;
   awaiting_box_hours: number;
+  closed_hours: number;
   hold_hours: number;
   cancelled_arrival_hours: number;
   cod_max_krw: number;
@@ -510,6 +511,58 @@ describe("INV-GB1 Q10: 상자 보내 주세요 30일 동안 큰 상자가 없으
     const { boxId, code } = await awaitingBox([PROFILE.byeolbit]);
     await receive(code);
     expect((await haru.rpc("revgift_box_cancel", { p_box_id: boxId })).error?.code).toBe("P0022");
+  });
+});
+
+describe("INV-GB1 Q22: 마감 단계에서 7일 동안 「다음」을 누르지 않으면 자동 취소", () => {
+  /** 신청 하나(applied)·제외 하나·대기 하나로 마감한 선물함 */
+  async function closedBox(): Promise<{ boxId: string; picked: string; excluded: string; waiting: string }> {
+    const boxId = makeBox({ status: "open" });
+    const picked = addApp(boxId, PROFILE.byeolbit, { status: "applied", tier: null });
+    const excluded = addApp(boxId, PROFILE.gureumppang, { status: "excluded", tier: null });
+    const waiting = addApp(boxId, PROFILE.somsatang, { status: "waitlisted", tier: null });
+    const r = await haru.rpc("revgift_box_close", { p_box_id: boxId, p_waitlisted: [] });
+    if (r.error) throw new Error(`close: ${r.error.message}`);
+    return { boxId, picked, excluded, waiting };
+  }
+  const closedAgo = (boxId: string, hours: number, plusMinute = false) =>
+    psql(`update public.revgift_boxes set closed_at = now() - interval '${hours} hours'${plusMinute ? " + interval '1 minute'" : ""} where id = '${boxId}'`);
+
+  it("INV-GB1 Q22: 마감이 마감 시각을 적고, 마감 + 정한 시간이면 취소 — 신청 모두 끝·제외·대기 사본까지 삭제. 1분 전이면 그대로", async () => {
+    const { boxId, picked, excluded, waiting } = await closedBox();
+    expect(psql(`select closed_at > now() - interval '1 minute' from public.revgift_boxes where id = '${boxId}'`)).toBe("t");
+    closedAgo(boxId, rules.closed_hours, true);
+    tick();
+    expect([boxStatus(boxId), hasCopy(excluded), hasCopy(waiting)]).toEqual(["closed", true, true]);
+    closedAgo(boxId, rules.closed_hours);
+    tick();
+    expect([boxStatus(boxId), appStatus(picked), appStatus(excluded), appStatus(waiting)]).toEqual(["cancelled", "ended", "ended", "ended"]);
+    expect([hasCopy(picked), hasCopy(excluded), hasCopy(waiting)]).toEqual([false, false, false]);
+    expect(psql(`select cancelled_from from public.revgift_boxes where id = '${boxId}'`)).toBe("closed");
+  });
+
+  it("INV-GB1 Q22 (실패경로): 0명 마감(끝난 선물함)은 기한이 지나도 취소로 바뀌지 않는다", async () => {
+    const boxId = makeBox({ status: "open" });
+    expect((await haru.rpc("revgift_box_close", { p_box_id: boxId, p_waitlisted: [] })).error).toBeNull();
+    closedAgo(boxId, rules.closed_hours * 2);
+    tick();
+    expect(boxStatus(boxId)).toBe("closed");
+  });
+
+  it("INV-GB1 Q22: 「이전 단계」로 돌아온 선물함은 마감 시각이 아니라 처음 상자 요청 + 720시간으로 센다 — 돌아가서 기한이 늘지 않는다", async () => {
+    const { boxId } = await awaitingBox([PROFILE.byeolbit]);
+    expect((await haru.rpc("revgift_box_back_to_tiers", { p_box_id: boxId })).error).toBeNull();
+    expect(boxStatus(boxId)).toBe("closed");
+    // 마감 시각이 오래됐어도 상자 요청이 최근이면 그대로
+    psql(`update public.revgift_boxes set closed_at = now() - interval '${rules.closed_hours * 2} hours' where id = '${boxId}'`);
+    tick();
+    expect(boxStatus(boxId)).toBe("closed");
+    psql(`update public.revgift_boxes set box_requested_at = now() - interval '${rules.awaiting_box_hours} hours' + interval '1 minute', closed_at = now() where id = '${boxId}'`);
+    tick();
+    expect(boxStatus(boxId)).toBe("closed");
+    psql(`update public.revgift_boxes set box_requested_at = now() - interval '${rules.awaiting_box_hours} hours' where id = '${boxId}'`);
+    tick();
+    expect(boxStatus(boxId)).toBe("cancelled");
   });
 });
 
