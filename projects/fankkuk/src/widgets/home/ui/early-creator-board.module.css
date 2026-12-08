@@ -116,7 +116,8 @@
   padding: var(--space-2);
   list-style: none;
   overflow: hidden;
-  overscroll-behavior: contain;
+  /* overscroll-behavior: contain 을 두지 않는다 — 접힌 줄(overflow hidden)은 그 위에서 굴린 휠을 페이지로 넘기지 못해 페이지가 멈췄다(2026-12-09 사용자).
+     펼친 줄도 안쪽 끝까지 내리면 페이지가 이어서 내려가는 것이 보통의 동작이다 */
   transition: max-height 0.4s var(--ease-out);
 }
 /* 접혔거나 펼쳤는데 아래가 더 있으면 아래 64px 이 흐려진다(「더 있다」). 맨 아래까지 내리면 흐림 없음 */
