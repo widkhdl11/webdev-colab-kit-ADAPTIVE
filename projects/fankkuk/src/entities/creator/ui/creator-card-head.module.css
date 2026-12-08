@@ -1,9 +1,10 @@
 /* 크리에이터 카드(creator-card-head.tsx · creator-card-tags.tsx) — 시안 docs/design/mockups/site/v28-card-redesign/index.html(design-rules 17절).
    카드(감싸는 li)는 안쪽 여백 24(--card-pad) · 줄 사이 8 · position: relative · overflow: hidden. 머리 칸은 카드와 같은 간격의 세로 줄이고,
    카드를 덮는 이름 링크·하단 버튼은 카드를 기준으로 놓인다 — 그래서 머리 칸은 position 을 갖지 않는다. */
-/* 카드 겉 틀(li) — 찾기·팔로우·홈이 같이 쓴다(creatorCardClass). 안쪽 24(--card-pad) · 반경 16 · 줄 사이 8. 카드 전체가 프로필 링크(이름 링크가 덮는다).
+/* 2026-12-09 사용자 「카드 크기를 조금 더 줄일 수 있나」→「높이만 줄이기」: 안쪽 24→16 · 줄 사이 8→4 · 이름 줄 28→24 · 칩 줄 위 4→0 · 버튼 띠 위아래 12→8(353 → 약 321, 사진 2:1·소개 두 줄 자리는 그대로).
+   카드 겉 틀(li) — 찾기·팔로우·홈이 같이 쓴다(creatorCardClass). 안쪽 16(--card-pad) · 반경 16 · 줄 사이 4. 카드 전체가 프로필 링크(이름 링크가 덮는다).
    테두리는 배너 사진 위에 그리는 층 — 안쪽 그림자로 그리면 사진이 덮어 hover 가 위쪽에서 안 보인다. 클릭은 통과(pointer-events: none) */
-.card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--card-pad); border-radius: var(--r-card); background: var(--white); cursor: pointer; box-shadow: var(--card-shadow); } /* 몸통 흰색(2026-11-13 — 면 효과 --card-fx 를 쓰지 않는다) */
+.card { --card-pad: var(--space-4); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--card-pad); border-radius: var(--r-card); background: var(--white); cursor: pointer; box-shadow: var(--card-shadow); } /* 몸통 흰색(2026-11-13 — 면 효과 --card-fx 를 쓰지 않는다) */
 .card::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--gray-200); pointer-events: none; transition: box-shadow 0.15s; }
 .card:hover::before, .card:focus-within::before { box-shadow: inset 0 0 0 1px var(--gray-500); }
 /* 카드 전체가 누르는 자리 — 마우스를 올리면 위로 2px + 그림자, 누르면 98%(2026-10-18 재진단). 손가락 기기는 떠오르지 않는다 */
@@ -38,7 +39,7 @@
 
 /* 이름(한 줄 말줄임 — 전체 이름은 title). 이름 칸이 뱃지와 폭을 나누지 않는다 */
 /* 2026-12-08 사용자 「그렇게 해」(frontend-design 비교안 중 이름만) — 이름 16·600 → 카드 제목 크기 20·700(--fs-card · --fw-title), 줄 28. 카드에서 이름이 가장 먼저 읽히게 */
-.name { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 28px; white-space: nowrap; } /* 2026-12-09 사용자 「닉네임 크기를 조금 줄여라」 — 20(--fs-card) 에서 한 단계 아래 16 */
+.name { display: flex; align-items: center; gap: var(--space-1); height: 24px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 24px; white-space: nowrap; } /* 2026-12-09 사용자 「닉네임 크기를 조금 줄여라」 — 20(--fs-card) 에서 한 단계 아래 16 */
 .name > a, .name > span { color: inherit; text-decoration: none; }
 /* 이름 글자만 줄어 말줄임 — 확인 체크(.nameMark)는 줄지 않는다(INV-V22 ①, 한 줄에 늘어나는 것은 이름 하나) */
 .name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -61,7 +62,7 @@
 .line { display: -webkit-box; height: calc(var(--fs-small) * var(--lh-caption) * 2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-height: calc(var(--fs-small) * var(--lh-caption) * 2); margin: 0; overflow: hidden; font-size: var(--fs-small); line-height: var(--lh-caption); color: var(--gray-600); overflow-wrap: anywhere; }
 
 /* 칩 줄 — 소개 줄과 12(카드 줄 사이 8 + 4). 칩이 카드 폭을 다 쓰고 넘치면 +N(2026-10-18 「팔로우」를 아래 버튼 줄로 내렸다) */
-.foot { display: flex; align-items: center; min-height: 22px; margin-top: var(--space-1); min-width: 0; }
+.foot { display: flex; align-items: center; min-height: 22px; margin-top: 0; min-width: 0; }
 .foot > .tags.tags { flex: 1 1 auto; min-width: 0; }
 
 /* 아래 버튼 줄 — 카드 맨 아래, 카드 안쪽 여백만큼 바깥으로 나가 좌·우·아래 가장자리에 붙는다(카드 반경·overflow 로 잘림).
@@ -69,7 +70,7 @@
    z-index 2 = 카드를 덮는 이름 링크(z-index 1) 위 — 눌러도 카드로 이동하지 않는다. 2026-10-18 사용자 「두 버튼의 크기를 다르게」.
    줄 바꿈(wrap)은 저장 실패 알림 한 줄(FollowButton, 폭 100%)이 버튼 아래로 내려가게 하려는 것 — 버튼 둘은 「선물 보내기」가 줄어들어 한 줄에 남는다 */
 /* margin-top: auto — 소개·칩이 짧아도 버튼 줄은 카드 맨 아래(같은 줄 카드끼리 버튼 높이가 같다, 2026-11-13). 몸통과의 최소 간격은 카드 줄 사이 8 */
-.acts { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: calc(var(--btn-h-sm) + var(--space-3) * 2); margin: auto calc(var(--card-pad) * -1) calc(var(--card-pad) * -1); padding: var(--space-3) var(--card-pad); background: var(--white); }
+.acts { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: calc(var(--btn-h-sm) + var(--space-2) * 2); margin: auto calc(var(--card-pad) * -1) calc(var(--card-pad) * -1); padding: var(--space-2) var(--card-pad); background: var(--white); }
 /* 띠 버튼 공통 — 보이는 높이 36(2026-11-17 얇은 버튼, 누름 칸 44 는 ::before 덧칸 — 말줄임은 .btnText 가 맡아 버튼에는 overflow 를 두지 않는다), 반경 12, 글자 #111827(--badge-ink) 14, 아이콘 16 + 사이 8(글자는 넘치면 말줄임 — .btnText).
    data-card-btn 이 붙은 직계 자식만 바꾼다 — 같은 칸에 붙는 팔로우 취소 확인 창(<dialog>)·저장 실패 알림은 그대로.
    .acts 를 두 번 써서 사이트 공통 버튼(base.css 의 .btn--line.btn--sm 테두리·면)보다 한 단계 세게 — 실린 순서에 따라 덮이지 않게 */
@@ -155,8 +156,8 @@
      이름 줄에 position 을 주면 카드 전체를 덮는 이름 링크(a::after)가 이름 줄만 덮게 되므로 주지 않는다 */
 /* 2026-12-08 사용자 「프로필 사진 비율 줄여라」·「하단 정보칸도 조금 더 키워」 — 사진 56 → 40, 아래 칸은 위 16 · 줄 높이 36 · 아래 16 = 68.
    버튼이 배너 위로 간 뒤에도 줄 높이 36 은 남긴다 — 「하단 정보칸 키워」로 정한 아래 칸 높이를 지키는 값이다 */
-/* --who-h: 이름 칸 높이 = 이름 줄 28 + 4 + 뱃지 줄 22 = 54(위 .name · .badgeRow 높이) — 덮개 높이·이름 칸 끌어올림·이름 칸 높이가 같은 값을 쓴다 */
-.compact { --card-pad: var(--space-4); --who-h: calc(28px + var(--space-1) + 22px); isolation: isolate; display: grid; row-gap: var(--space-4); }
+/* --who-h: 이름 칸 높이 = 이름 줄 24 + 4 + 뱃지 줄 22 = 50(12-09 이름 줄 28→24)(위 .name · .badgeRow 높이) — 덮개 높이·이름 칸 끌어올림·이름 칸 높이가 같은 값을 쓴다 */
+.compact { --card-pad: var(--space-4); --who-h: calc(24px + var(--space-1) + 22px); isolation: isolate; display: grid; row-gap: var(--space-4); }
 .compact .cover { z-index: -1; aspect-ratio: 16 / 10; } /* 2026-12-08 사용자 「간소형 크기 조금만 더 키워」 — 2:1 에서 16:10 */
 .compact .cover::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--who-h) + var(--space-4) * 3); background: linear-gradient(to top, var(--overlay-dark) 0, var(--overlay-dark) 70%, transparent 100%); } /* 2026-12-08 ui-design-procedure 점검 — 배너 62% 를 덮어 올린 사진 대부분이 어두웠다. 이름 칸(--who-h 54) + 여백만 덮는다 */
 /* 이름 칸(--who-h 54)이 사진 40 보다 높아 이름 칸을 배너 위로 올린다(배너 아래 끝에서 16 띄움). 높이는 --who-h 고정(카드 높이가 같게).
