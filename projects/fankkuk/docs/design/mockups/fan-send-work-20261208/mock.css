@@ -1,0 +1,87 @@
+/* 이 시안에서 새로 만든 부품 — 값은 전부 tokens.css 의 토큰이다(새 색·새 크기 값 없음).
+   1) .dock       하단 고정 줄: 합계·주 버튼을 스크롤해도 늘 보이게 (design-prompt 16-1의 3) 고정 줄 = 다른 층, 16-2의 5) 그림자)
+   2) .sumCard 외  보낼 팬 정하기 C 요약 카드와 빼는 팬·대기 줄
+   3) .feeOpt     요금 카드를 「모두 같은 크기」 고르는 칸으로 쓴 것 (고른 상태 = 하늘 면 + 짙은 테두리 + 라디오 표시, 16-3의 5))
+   4) .addBox     「다른 크기로 보낼 팬」 추가 고르기 (그 자리 펼침, 9-5의 2))
+   5) .rosterBox  명단·빼는 팬 목록을 가두는 스크롤 칸 */
+
+/* 1) 하단 고정 줄 */
+.dock {
+  position: sticky; bottom: var(--space-4); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-8); padding: var(--space-4) var(--space-6);
+  border-radius: var(--r-card); background: var(--white); box-shadow: var(--float);
+}
+.dockSum { display: grid; gap: var(--space-1); margin: 0; min-width: 0; }
+.dockSum b { font-size: var(--fs-card); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; line-height: 1.4; }
+.dockSum span { color: var(--sub); font-size: var(--fs-small); }
+.dockBtns { display: flex; gap: var(--space-2); }
+.dockBtns > .btn { min-width: 160px; }
+@media (max-width: 767px) {
+  .dock { flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-4); }
+  .dockBtns > .btn { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); }
+}
+
+/* 2) 보낼 팬 정하기 C */
+.sumCard { display: grid; gap: var(--space-4); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); }
+.sumH { margin: 0; font-family: var(--font); font-size: var(--fs-card); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.4; }
+.sumRows { display: grid; margin: 0; padding: 0; list-style: none; }
+.sumRow { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); min-height: 64px; border-top: 1px solid var(--divider); }
+.sumK { font-weight: var(--fw-bold); }
+.sumV { color: var(--sub); font-variant-numeric: tabular-nums; }
+.roster summary { list-style: none; width: fit-content; }
+.roster summary::-webkit-details-marker { display: none; }
+.roster[open] summary { margin-bottom: var(--space-2); }
+.pickBox { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-card); background: var(--muted-fx); box-shadow: var(--muted-shadow); }
+.pickHint { margin: 0; color: var(--sub); font-size: var(--fs-small); }
+.rosterBox { max-height: 360px; overflow-y: auto; padding: var(--space-2); border-radius: var(--r-btn); background: var(--white); }
+.rosterBox:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .sumRow { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding-block: var(--space-2); }
+  .sumK { grid-column: 1; grid-row: 1; }
+  .sumV { grid-column: 1; grid-row: 2; font-size: var(--fs-small); }
+  .sumRow > .btn { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* 3) 요금 카드 = 크기 고르는 칸 */
+.feeOpt { position: relative; cursor: pointer; align-content: start; }
+.feeOpt .feeImg { width: var(--art-step); height: var(--art-step); margin: 0 auto var(--space-1); }
+.feeOpt input { position: absolute; top: var(--space-3); right: var(--space-3); width: var(--icon-xs); height: var(--icon-xs); margin: 0; accent-color: var(--brand-line); }
+.feeOpt.isOn { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); }
+.feeOpt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tierPick { margin-top: var(--space-4); }
+.exNone { margin: var(--space-3) 0 0; color: var(--sub); }
+
+/* 4) 다른 크기로 보낼 팬 */
+.addBox { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--r-card); background: var(--muted-fx); box-shadow: var(--muted-shadow); }
+.addHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.addHead .pickSearch { flex: 1; }
+.addList { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.addRow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); min-height: 56px; padding: var(--space-2) var(--space-4); border-radius: var(--r-btn); background: var(--white); }
+.exRow { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media (max-width: 767px) {
+  .addRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .addRow .when { display: none; }
+  .exRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .exRow .nick { grid-column: 1 / -1; }
+  .exRow .tierSelect { width: 100%; }
+}
+
+/* 안내판(index.html) */
+.board { max-width: var(--col-wide); margin: 0 auto; padding: var(--space-10) var(--gutter); display: grid; gap: var(--space-8); }
+.board h1 { font-size: var(--fs-page); line-height: 1.3; margin: 0; }
+.mtable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mtable th, .mtable td { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--divider); text-align: right; }
+.mtable th:first-child, .mtable td:first-child, .mtable th:nth-child(2), .mtable td:nth-child(2) { text-align: left; }
+.mtable thead th { color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+.mtable tr.mine td { background: var(--primary-50); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--space-6); align-items: start; }
+.bcard { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); justify-items: start; }
+.bcard h2 { margin: 0; font-size: var(--fs-card); line-height: 1.4; }
+.bcard p { margin: 0; color: var(--sub); font-size: var(--fs-small); }
+.bcard iframe { width: 390px; max-width: 100%; height: 844px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--white); }
+@media (max-width: 480px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+.sumMeta { margin: 0; color: var(--sub); font-variant-numeric: tabular-nums; }
+.roster summary { margin-left: calc(-1 * var(--space-4)); }
+.feeOpt .feeImg { mix-blend-mode: multiply; }
+.mtable th:nth-child(5), .mtable td:nth-child(5) { text-align: left; }
