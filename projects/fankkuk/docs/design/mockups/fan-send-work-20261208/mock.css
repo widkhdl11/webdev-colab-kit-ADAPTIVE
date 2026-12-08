@@ -85,3 +85,15 @@
 .roster summary { margin-left: calc(-1 * var(--space-4)); }
 .feeOpt .feeImg { mix-blend-mode: multiply; }
 .mtable th:nth-child(5), .mtable td:nth-child(5) { text-align: left; }
+
+/* 2026-12-08 C 안 고치기 — 「빼는 팬」「대기에서 더하기」 두 줄 대신 명단 하나(전체 선택 + 체크 목록, 신청·대기 줄 탭). 새 값 없음 */
+.sumAct { margin: 0; }
+.pickTabs.pickTabs { justify-content: flex-start; margin: 0; padding: 0; }
+.pickTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.pickTools .check { font-weight: var(--fw-bold); }
+.pickTools .pickSearch { flex: 1 1 200px; }
+.pickEnd { display: flex; justify-content: flex-end; }
+@media (max-width: 767px) { .pickEnd > .btn { flex: 1; } }
+/* 「전체 선택」 일부만 고른 상태 — 체크와 같은 면·선 토큰에 가로줄(메일 받는 사람 목록의 표준 표시) */
+.pickTools input[type="checkbox"]:indeterminate { background: var(--fill-on-fx); border-color: var(--brand-line); box-shadow: var(--check-shadow-on); }
+.pickTools input[type="checkbox"]:indeterminate::before { opacity: 1; transform: scale(1); -webkit-mask: none; mask: none; width: 12px; height: 3px; border-radius: var(--r-pill); }
