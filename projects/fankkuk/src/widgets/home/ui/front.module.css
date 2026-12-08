@@ -396,3 +396,11 @@
   .scroller.scrollerMain > .cardRow.cardRowScroll { scrollbar-width: none; }
   .scroller.scrollerMain > .cardRow.cardRowScroll::-webkit-scrollbar { display: none; }
 }
+
+/* 2026-12-09 사용자 「메인 페이지도 찾기 카드 크기로 · 크리에이터 상세 페이지 카드 말고는 다 그 크기로」 — 769 이상은 카드 폭을 찾기 격자 한 칸(--card-w 277)으로 고정한다.
+   넘기는 줄은 한 장씩 277, 격자 줄은 277 칸을 들어가는 만큼(남는 자리는 오른쪽). 768 이하는 찾기도 한 장이 칸을 채우는 배치라 그대로 */
+@media (min-width: 769px) {
+  .cardRow:not(.cardRowScroll) { grid-template-columns: repeat(auto-fill, min(100%, var(--card-w))); }
+  .cardRow.cardRowScroll > li,
+  .scroller.scrollerMain > .cardRow.cardRowScroll > li { flex: 0 0 min(100%, var(--card-w)); }
+}

@@ -26,6 +26,10 @@
 @media (max-width: 767px) {
   .board { --gap: var(--space-4); margin-top: calc(var(--section-gap) + var(--space-10)); padding-block: var(--space-8) var(--space-6); }
 }
+/* 2026-12-09 사용자 「크리에이터 상세 페이지 카드 말고는 다 그 크기로」 — 769 이상은 카드 칸을 찾기 격자 한 칸(--card-w 277)으로, 들어가는 만큼 */
+@media (min-width: 769px) {
+  .board .row { grid-template-columns: repeat(auto-fill, min(100%, var(--card-w))); }
+}
 @media (max-width: 679.98px) {
   .board { --n: 2; }
 }
