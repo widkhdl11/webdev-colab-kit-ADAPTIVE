@@ -91,6 +91,18 @@ export const FAN_TODO_TITLE: Record<Exclude<ActionItem["kind"], "revgift">, stri
   unpaid: "결제 대기",
 };
 
+/**
+ * 팬 할 일 줄의 글 — 일 이름 · 어느 선물인지. 지금 할 일 화면의 줄과 메인(`/`) 개인 카드의 첫 줄이 같은 글자를 쓴다.
+ * 도착이 늦어요에 붙던 태그 「송장번호 입력」은 뺐다 — 아직 보내지 않은 팬에게는 맞지 않는 말이다(2026-10-22 d113 진단 C-1).
+ */
+export function fanTodoCopy(item: ActionItem): { title: string; meta: string } {
+  if (item.kind === "difference") return { title: FAN_TODO_TITLE.difference, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}` };
+  if (item.kind === "missing_box") return { title: FAN_TODO_TITLE.missing_box, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}` };
+  if (item.kind === "unpaid") return { title: FAN_TODO_TITLE.unpaid, meta: `${item.creatorName}님께 보낼 선물` };
+  if (item.kind === "return_address") return { title: FAN_TODO_TITLE.return_address, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}` };
+  return { title: `${item.creatorName}님이 보낸 선물 받기`, meta: "선물 수락 여부 선택" };
+}
+
 /** 선물 상세 맨 위 「지금 할 일」 칸(action-center INV-J13) — 같은 읽기 결과에서 그 주문(역조공은 몫)의 줄만. 상세가 따로 계산하지 않는다 */
 export function actionItemsOfOrder(items: readonly ActionItem[], orderNo: string): ActionItem[] {
   return items.filter((it) => it.orderNo === orderNo);

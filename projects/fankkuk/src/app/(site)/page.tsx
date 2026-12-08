@@ -1,16 +1,28 @@
-import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
+import { readMyCreatorLink } from "@/entities/creator/api/creator-link-reads";
 import { readCreatorCards, readCreatorSearchLooks } from "@/entities/creator/api/creator-reads";
+import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
 import { toCardLooks } from "@/entities/creator/model/card-look";
 import { newestFirst } from "@/entities/creator/model/newest-creators";
+import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
+import { readMyReceivedBoxes } from "@/entities/gift-reply/api/gift-reply-reads";
 import { readNotices } from "@/entities/notice/api/notice-reads";
+import { readMyGiftViews } from "@/entities/order/api/fan-gift-rows";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
+import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
+import { viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
+import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
+import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
+import { countProgress } from "@/widgets/creator-gift-progress/model/gift-progress";
 import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
-import { LandingPage } from "@/widgets/home/ui/landing-page";
+import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
 import { MainBannerCarousel } from "@/widgets/home/ui/main-banner-carousel";
+import { creatorMemberCard, fanMemberCard, type MemberCardData } from "@/widgets/home/ui/member-card";
 import { SideFloatBanner } from "@/widgets/home/ui/side-float-banner";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
@@ -40,7 +52,57 @@ const HOME_JSON_LD = JSON.stringify({
   ],
 }).replace(/</g, "\\u003c");
 
-// 소개 첫 화면(design-rules 16절). 로그인된 상태면 바로 메인으로(PRODUCT ③). 손님 헤더로 남겨 두면 로그인이 풀린 것처럼 보인다.
+/** 읽기 하나가 실패해도 메인은 그린다 — 그 칸의 숫자만 빠진다. 기록에는 오류 문장만(사람 정보 없음) */
+function orNull<T>(p: Promise<T>, what: string): Promise<T | null> {
+  return p.catch((e: unknown) => {
+    console.error(`메인 개인 카드 — ${what}:`, e instanceof Error ? e.message : "읽지 못했다");
+    return null;
+  });
+}
+
+/**
+ * 로그인한 사람의 개인 카드(home.md 요소 1-1)와 요금 옆 카드(요소 7) — 새 읽기 경로를 만들지 않고 역할 홈(/home · /creator)이 부르는 읽기를 그대로 부른다.
+ * 모두 그 사람의 세션으로 부르는 본인 읽기다(INV-L2 로 확인한 사람 — 남의 값은 읽기 함수 쪽 권한 규칙이 막는다). 손님·운영자(아직 화면 없음)는 null.
+ */
+async function readMine(supabase: SupabaseClient, viewer: Viewer | null): Promise<{ member: MemberCardData; side: PriceSideKind } | null> {
+  if (viewer?.role === "fan") {
+    const [profile, actions, gifts, received] = await Promise.all([
+      readFanProfile(supabase, viewer.userId),
+      readActionItemsOrNull(supabase),
+      orNull(readMyGiftViews(supabase), "보낸 선물"),
+      readReceivedRevgiftsOrNull(supabase),
+    ]);
+    const nickname = profile?.nickname || viewerOwnName(viewer);
+    return { member: fanMemberCard({ nickname, actions, gifts, receivedCount: received?.length ?? null }), side: { kind: "fan" } };
+  }
+  if (viewer?.role === "creator") {
+    const [settings, actions, progress, boxes, gifts, link] = await Promise.all([
+      orNull(readMyCreatorSettings(supabase), "공개 이름"),
+      readCreatorActionItemsOrNull(supabase),
+      orNull(readMyGiftProgress(supabase), "선물 현황"),
+      orNull(readMyReceivedBoxes(supabase), "받은 선물"),
+      orNull(readMyGiftViews(supabase), "보낸 선물"),
+      orNull(readMyCreatorLink(supabase), "팬꾹 링크"),
+    ]);
+    // 크리에이터 홈 인사와 같은 이름 — 공개 이름, 없으면 본인 이름(채널을 만들기 전이면 로그인 아이디)
+    const nickname = settings?.publicName || viewerOwnName(viewer);
+    return {
+      member: creatorMemberCard({
+        nickname,
+        actions,
+        ongoingCount: progress ? countProgress(progress) : null,
+        receivedCount: boxes ? boxes.length : null,
+        sentGifts: gifts,
+      }),
+      side: link?.handle ? { kind: "creator", handle: link.handle } : { kind: "none" },
+    };
+  }
+  return null;
+}
+
+// 소개 첫 화면(design-rules 16절). 2026-12-06 사용자 답 ① — 로그인한 사람도 `/` 에서 이 메인을 본다(전에는 역할 홈으로 보냈다).
+// 로그인 후에는 세 군데만 바뀐다(home.md 「이 페이지만의 특이점」): 상단 바 입구 「내 홈」 하나(결정 4) · 첫 화면 오른쪽 개인 카드 · 요금 옆 카드.
+// 상단 바는 사이드바가 아니라 위쪽 상단 바 그대로 — 역할 홈(/home · /creator)은 「내 홈」으로 가고 모양은 그대로다.
 // 바로가기 아래는 배너 넘김 칸(home.md 요소 3) — 1번 장은 사용자 선택 소개 그림, 나머지는 임시 그림(widgets/home/model/main-banners).
 // 옆에 떠 있는 세로 배너(요소 9)는 화면에 고정되므로 main 밖에 둔다. 광고 예시 그림은 개발 서버에서만 — 운영 빌드는 옆 배너 0장이라 그리지 않는다.
 // 운영자 광고 배너는 다른 화면에서 기존대로 읽는다.
@@ -48,13 +110,13 @@ const HOME_JSON_LD = JSON.stringify({
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
   const home = signedInHome(viewer);
-  if (home) redirect(home);
   const storageBase = readPublicStorageBase();
-  const [prices, creators, looks, noticeRows] = await Promise.all([
+  const [prices, creators, looks, noticeRows, mine] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: false, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
+    readMine(supabase, viewer),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const notices = noticeRows
@@ -64,13 +126,15 @@ export default async function Page() {
   return (
     <>
       <script type="application/ld+json">{HOME_JSON_LD}</script>
-      <SiteHeader role="guest" current="/" />
+      <SiteHeader role="guest" current="/" member={home && viewer ? { homeHref: home, viewerId: viewer.userId } : undefined} />
       <LandingPage
         prices={prices}
         newest={newest}
         looks={toCardLooks(newest, looks, storageBase)}
         notices={notices}
         banner={<MainBannerCarousel slides={mainBannerSlides(process.env)} />}
+        member={mine?.member ?? null}
+        side={mine?.side ?? { kind: "guest" }}
       />
       <SideFloatBanner slides={sideBannerSlides(process.env)} />
       <SiteFooter />

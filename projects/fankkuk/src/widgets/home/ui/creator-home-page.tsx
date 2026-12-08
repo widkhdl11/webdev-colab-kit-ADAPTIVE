@@ -84,32 +84,35 @@ function SummaryRows({ rows, href, label }: { rows: readonly HomeProgressRow[]; 
 
 /** 홈 「지금 할 일」 한 줄 — 채널 만들기 줄은 가입 단계 화면, 배송지 등록 줄은 설정의 주소 칸, 승인 서명 연결 줄(signup INV-U20)은 연결 화면으로, 나머지는 처리할 일 화면으로 간다 */
 export function creatorActionRows(actions: readonly CreatorActionItem[]): HomeProgressRow[] {
-  return actions.map((item): HomeProgressRow => {
-    // signup INV-U21: 채널을 만들기 전 — 가입 4단계(채널 만들기)로
-    if (item.kind === "channel_create") {
-      return { id: item.kind, title: "내 팬꾹 만들기", description: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
-    }
-    // signup INV-U23: 채널은 있고 채널 인증을 마치지 않음(확인 대기 포함) — 프로필 「채널」 탭의 확인 칸으로
-    if (item.kind === "channel_verify") {
-      // 보안 줄(design-rules 53절) — 연초록 면 + 방패, 제목 + 보조 한 줄(시안 channel-verify-gift-gate-20261204 [3] B안·[4])
-      const line = CHANNEL_VERIFY_LINE[item.stage];
-      return { id: item.kind, title: line.title, titleKeep: line.keep, description: line.note, status: line.status, tone: "success", href: creatorActionHref(item), security: true };
-    }
-    // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
-    if (item.kind === "address_register") {
-      return { id: item.kind, title: "배송지 등록", description: "선물을 받으려면 주소가 필요합니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
-    }
-    if (item.kind === "signature_link") {
-      return { id: item.kind, title: "카카오톡 인증 알림 연결", description: "선물을 받으려면 연결이 필요합니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
-    }
-    return {
-      id: `${item.kind}-${item.orderNo}-${"boxId" in item ? item.boxId ?? "" : "shareId" in item ? item.shareId ?? "" : "boxSeq" in item ? item.boxSeq : ""}`,
-      title: `${"nickname" in item ? item.nickname : item.creatorName}님`,
-      description: "itemKind" in item ? item.itemKind : item.orderNo,
-      status: ACTION_LABEL[item.kind],
-      tone: "warn",
-    };
-  });
+  return actions.map(creatorActionRow);
+}
+
+/** 크리에이터 할 일 한 줄 — 크리에이터 홈 「지금 할 일」 줄과 메인 개인 카드 첫 줄이 같은 글을 쓴다 */
+export function creatorActionRow(item: CreatorActionItem): HomeProgressRow {
+  // signup INV-U21: 채널을 만들기 전 — 가입 4단계(채널 만들기)로
+  if (item.kind === "channel_create") {
+    return { id: item.kind, title: "내 팬꾹 만들기", description: "선물함과 팬꾹 링크는 내 팬꾹을 만든 뒤 쓸 수 있습니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+  }
+  // signup INV-U23: 채널은 있고 채널 인증을 마치지 않음(확인 대기 포함) — 프로필 「채널」 탭의 확인 칸으로
+  if (item.kind === "channel_verify") {
+    // 보안 줄(design-rules 53절) — 연초록 면 + 방패, 제목 + 보조 한 줄(시안 channel-verify-gift-gate-20261204 [3] B안·[4])
+    const line = CHANNEL_VERIFY_LINE[item.stage];
+    return { id: item.kind, title: line.title, titleKeep: line.keep, description: line.note, status: line.status, tone: "success", href: creatorActionHref(item), security: true };
+  }
+  // signup INV-U22: 주소가 없음 — 설정의 주소 칸으로
+  if (item.kind === "address_register") {
+    return { id: item.kind, title: "배송지 등록", description: "선물을 받으려면 주소가 필요합니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+  }
+  if (item.kind === "signature_link") {
+    return { id: item.kind, title: "카카오톡 인증 알림 연결", description: "선물을 받으려면 연결이 필요합니다", status: ACTION_LABEL[item.kind], tone: "warn", href: creatorActionHref(item) };
+  }
+  return {
+    id: `${item.kind}-${item.orderNo}-${"boxId" in item ? item.boxId ?? "" : "shareId" in item ? item.shareId ?? "" : "boxSeq" in item ? item.boxSeq : ""}`,
+    title: `${"nickname" in item ? item.nickname : item.creatorName}님`,
+    description: "itemKind" in item ? item.itemKind : item.orderNo,
+    status: ACTION_LABEL[item.kind],
+    tone: "warn",
+  };
 }
 
 export function CreatorHomePage({ profile, actionCount, actions, accessLog, notices, ongoingCount, progressRows = [], sentGifts, banner = null }: Props) {

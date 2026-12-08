@@ -6,10 +6,12 @@ import { FAN_STEP_LABEL } from "@/entities/order/ui/fan-stage-copy";
 import type { PublicPriceTable } from "@/entities/payment/model/price-table";
 import { PROMISE } from "@/shared/config/site-copy";
 import type { EarlyBoardData } from "../model/early-board";
+import { CreatorPriceSide } from "./creator-price-side";
 import { EarlyCreatorBoard } from "./early-creator-board";
 import { CreatorCardsSlot, guestTiles, NoticesSlot, PriceSlot, STEPS, type FrontNotice } from "./front-slots";
 import f from "./front.module.css";
 import s from "./landing.module.css";
+import { MemberCard, type MemberCardData } from "./member-card";
 import { SlashShortcut } from "./slash-shortcut";
 
 // 메인(`/`) — 재구성 명세 docs/ux/pages/home.md(2026-12-07, 지시문 workspace/prompts/home-main-apply-20261207). 그 전 모양은 시안 4(design-rules 34절).
@@ -28,7 +30,17 @@ type Props = {
   banner?: ReactNode;
   /** 초기 크리에이터 판(home.md 요소 5) — 이벤트 기간이 아니거나 읽지 못했으면 null(판 없음). cards 는 들어온 순서 */
   early?: { data: EarlyBoardData; cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>> } | null;
+  /** 로그인한 사람의 개인 카드(home.md 요소 1-1) — 있으면 첫 화면 그림 자리에. 로그인 전은 null */
+  member?: MemberCardData | null;
+  /** 요금 옆 카드(요소 7·9) — 기본은 로그인 전 */
+  side?: PriceSideKind;
 };
+
+/**
+ * 요금 옆 카드의 갈래. guest 로그인 전(가입 + 찾기) · fan 로그인한 팬(찾기만 — 번호 하나에 계정 하나(signup INV-U3)라 팬 계정으로 크리에이터 가입을 못 하고, 가입 화면은 로그인한 사람을 홈으로 돌려보낸다) ·
+ * creator 팬꾹 링크(아이디)가 있는 크리에이터 · none 아이디가 아직 없는 크리에이터(카드 없음 — 알릴 링크가 없다. 만들기는 개인 카드의 지금 할 일 줄이 안내한다)
+ */
+export type PriceSideKind = { kind: "guest" } | { kind: "fan" } | { kind: "creator"; handle: string } | { kind: "none" };
 
 function SearchGlyph() {
   return (
@@ -64,9 +76,23 @@ function LandingSearch({ id }: { id: string }) {
   );
 }
 
+/** 요금 옆 카드 — 로그인한 크리에이터(home.md 요소 7 · 상태 `creator`): 「내 팬꾹 알리기」 + 팬꾹 링크 + 「링크 복사」.
+ *  링크 표기·복사 값은 채널 인증 화면의 팬꾹 링크와 같다(fankkuk.com/아이디, 복사는 https:// 붙인 주소) */
 /** 요금 옆 카드 — 크리에이터가 아닌 사람(로그인 전·팬)에게(home.md 요소 7).
  *  로그인 전 가입은 유형을 고르는 /signup 으로 — /signup/creator 는 로그인 전이면 로그인 화면으로 보낸다 */
-function PriceSide() {
+function PriceSide({ signedIn }: { signedIn: boolean }) {
+  if (signedIn) {
+    return (
+      <aside className={`${s.side} ${s.sideShort}`} aria-labelledby="side-title">
+        <p className={s.sideEyebrow} id="side-title">
+          선물을 보내려면
+        </p>
+        <Link className="btn btn--line" href="/creators">
+          선물 보낼 크리에이터 찾기
+        </Link>
+      </aside>
+    );
+  }
   return (
     <aside className={s.side} aria-labelledby="side-title">
       <div>
@@ -144,7 +170,14 @@ function IntroBand() {
   );
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null }: Props) {
+function sideOf(side: PriceSideKind): ReactNode {
+  if (side.kind === "creator") return <CreatorPriceSide handle={side.handle} />;
+  if (side.kind === "none") return null;
+  return <PriceSide signedIn={side.kind === "fan"} />;
+}
+
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" } }: Props) {
+  const aside = sideOf(side);
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
       {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}
@@ -160,7 +193,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
 
       {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다. 검색 칸은 위 구역으로 옮겼다 */}
       <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
-        <div className={`${f.col} ${s.heroIn}`}>
+        <div className={`${f.col} ${s.heroIn} ${member ? s.heroMember : ""}`}>
           <div className={s.heroCopy}>
             <p className={s.eyebrow}>크리에이터에게 선물을 보낼 때</p>
             <h1 className="t-hero" id="hero-title">
@@ -177,7 +210,12 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
               </span>
             </p>
           </div>
-          <img className={s.heroArt} src="/images/home/creator-cat.webp" width={240} height={240} alt="" aria-hidden="true" fetchPriority="high" />
+          {/* 로그인 후에는 그림 자리에 개인 카드(home.md 요소 1-1) */}
+          {member ? (
+            <MemberCard data={member} />
+          ) : (
+            <img className={s.heroArt} src="/images/home/creator-cat.webp" width={240} height={240} alt="" aria-hidden="true" fetchPriority="high" />
+          )}
         </div>
       </section>
 
@@ -216,7 +254,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
       <IntroBand />
 
       <div className={f.col}>
-        <PriceSlot prices={prices} joined aside={<PriceSide />} />
+        <PriceSlot prices={prices} joined aside={aside ?? undefined} />
         <NoticesSlot notices={notices} title="팬꾹 소식" />
       </div>
     </main>

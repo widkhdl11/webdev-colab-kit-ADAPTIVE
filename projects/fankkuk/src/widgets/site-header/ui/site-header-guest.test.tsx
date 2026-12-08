@@ -49,3 +49,42 @@ describe("로그인 전 휴대폰 상단 바·메뉴의 로그인·회원가입"
     expect(signup[0].className).toBe("btn btn--line");
   });
 });
+
+describe("메인(`/`)의 로그인 변형 상단 바 — 입구는 「내 홈」 하나(home.md 결정 4)", () => {
+  function render(member?: { homeHref: string; viewerId: string }) {
+    act(() =>
+      root.render(
+        <HeaderMemoryProvider>
+          <SiteHeader role="guest" current="/" member={member} />
+        </HeaderMemoryProvider>,
+      ),
+    );
+  }
+
+  it("상단 바와 펼친 메뉴 모두 「내 홈」 하나 — 로그인·회원가입이 없다", () => {
+    render({ homeHref: "/home", viewerId: "A" });
+    expect([...host.querySelectorAll(".header-actions .auth a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 홈", "/home"]]);
+    expect([...host.querySelectorAll(".mobile-menu .btn-row a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 홈", "/home"]]);
+    expect(host.querySelector('a[href="/login"], a[href="/signup"]')).toBeNull();
+    // 주요 메뉴는 로그인 전과 같다 — 사이드바가 아니다
+    expect(host.querySelector('nav[aria-label="주요 메뉴"]')).not.toBeNull();
+  });
+
+  it("session-login INV-L20: 로그인 변형 상단 바를 열면 다른 계정의 임시 저장을 지우고 내 것은 둔다", () => {
+    const now = Date.now();
+    localStorage.setItem("fk-draft:B:notice", JSON.stringify({ savedAt: now, values: {} }));
+    localStorage.setItem("fk-draft:A:notice", JSON.stringify({ savedAt: now, values: {} }));
+    render({ homeHref: "/creator", viewerId: "A" });
+    expect(localStorage.getItem("fk-draft:B:notice")).toBeNull();
+    expect(localStorage.getItem("fk-draft:A:notice")).not.toBeNull();
+    localStorage.clear();
+  });
+
+  it("INV-L20 (실패경로): 손님 상단 바(로그인 안 함)는 남의 임시 저장을 계정으로 가르지 않는다", () => {
+    const now = Date.now();
+    localStorage.setItem("fk-draft:B:notice", JSON.stringify({ savedAt: now, values: {} }));
+    render();
+    expect(localStorage.getItem("fk-draft:B:notice")).not.toBeNull();
+    localStorage.clear();
+  });
+});

@@ -1,0 +1,36 @@
+/* 메인(`/`) 첫 화면 오른쪽 개인 카드(home.md 요소 1-1) — 참고 시안 home-main-carousel-20261206 mockup.css 「E1」 값 그대로, 값은 모두 토큰.
+   첫 화면 그림 자리(--hero-art)를 --col-aside 로 넓혀 그 칸에 들어간다. 767 이하는 글 아래 폭 전체. */
+.card {
+  width: var(--col-aside);
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow);
+}
+/* 닉네임 최대 길이(20자)에서도 카드 밖으로 나가지 않게 */
+.hi { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+
+.todo { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--r-btn); background: var(--tint); box-shadow: inset 0 0 0 1px var(--tint-line); }
+.todoHead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--fs-small); color: var(--gray-600); }
+/* 「모두 보기」 누르는 칸 높이 44(design-prompt 8-12) — 보이는 줄 높이는 그대로 두려고 위아래를 겹친다 */
+.todoHead a { display: inline-flex; align-items: center; min-height: var(--hit); margin-block: -12px; color: var(--ink); font-weight: var(--fw-btn); text-underline-offset: 3px; }
+.todoLine { margin: 0; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
+.todo :global(.btn) { justify-self: start; }
+
+.stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.stats a { display: grid; align-content: start; gap: var(--space-1); min-height: 64px; padding: var(--space-2); border-radius: var(--r-btn); background: var(--surface); color: inherit; text-decoration: none; }
+@media (hover: hover) {
+  .stats a:hover { background: var(--surface-hover); }
+}
+/* 휴대폰은 마우스 올림이 없다 — 누르는 동안에도 같은 면으로(design-prompt 12-1·12-5) */
+.stats a:active { background: var(--surface-hover); }
+.stats a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.stats b { font-size: var(--fs-card); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.stats span { font-size: var(--fs-small); color: var(--gray-600); white-space: nowrap; }
+
+@media (max-width: 767.98px) {
+  .card { width: 100%; }
+}

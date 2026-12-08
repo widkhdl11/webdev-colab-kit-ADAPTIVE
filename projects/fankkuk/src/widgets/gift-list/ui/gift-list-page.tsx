@@ -5,7 +5,7 @@ import type { FanGiftView } from "@/entities/order/model/fan-view";
 import { actionItemsOfOrder, byUrgency, FAN_TODO_TITLE, giftDetailHref, type ActionItem } from "@/entities/action-item/model/action-items";
 import { CreatorFace } from "@/entities/creator/ui/creator-face";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
-import { FAN_STEP_LABEL, fanBadge, fanGiftBucket, fanProgress } from "@/entities/order/ui/fan-stage-copy";
+import { FAN_STEP_LABEL, fanBadge, fanGiftBucket, fanProgress, sentGiftCounts } from "@/entities/order/ui/fan-stage-copy";
 import { formatDate, formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { recentFirst, type CreatorCard } from "../model/creator-cards";
 import { GiftTabs } from "./gift-tabs";
@@ -281,8 +281,9 @@ export function GiftListPage({
   const all = recentFirst(gifts);
   // 탭 기준은 fanGiftBucket 하나 — 메인 「진행 중인 선물」과 같은 수가 나온다
   // 결제를 마치지 않은 선물 카드도 「진행 중」에 보이므로 머리 숫자와 「진행 중」 탭 숫자에 넣는다(시안 ux-pilot gifts-2-after)
-  const unpaidN = unpaidOf(todos).length;
-  const ongoingN = all.filter(ongoing).length + unpaidN;
+  // 숫자 셈은 sentGiftCounts 하나 — 메인 개인 카드의 「진행 중」·「보낸 선물」과 같은 수가 나온다
+  const counts = sentGiftCounts(all, todos);
+  const ongoingN = counts.ongoing;
   const panelProps = { gifts: all, todos, faceToneByName };
   return (
     <>
@@ -290,7 +291,7 @@ export function GiftListPage({
         <div className="ph-row">
           <h1 className="ph-title">
             {title}
-            <span className="ph-count">{all.length + unpaidN}</span>
+            <span className="ph-count">{counts.all}</span>
           </h1>
           <Link className="btn" href="/gifts/new">
             선물 보내기

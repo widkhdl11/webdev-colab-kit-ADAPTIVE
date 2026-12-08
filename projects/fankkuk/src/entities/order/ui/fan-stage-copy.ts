@@ -168,3 +168,13 @@ export function fanGiftBucket(view: FanGiftView): FanGiftBucket {
   if (view.outcome !== "in_progress") return "ended";
   return currentKey(view) ? "ongoing" : "ended";
 }
+
+/**
+ * 보낸 선물 숫자 — 선물 내역(/gifts) 머리 숫자(all)와 「진행 중」 탭 숫자(ongoing). 메인 개인 카드도 같은 값을 쓴다(그 칸이 /gifts 로 간다).
+ * 결제를 마치지 않은 선물은 아직 선물 목록(gifts)에 없지만 「진행 중」 맨 위 카드로 보이므로(action-center INV-J14) 그 줄 수를 둘 다에 더한다.
+ * todos 는 지금 할 일 읽기 결과(팬 줄이든 크리에이터 줄이든 결제 대기는 kind "unpaid") — 그 읽기를 못 했으면 빈 목록(선물 내역 화면도 그렇다).
+ */
+export function sentGiftCounts(gifts: readonly FanGiftView[], todos: readonly { kind: string }[]): { all: number; ongoing: number } {
+  const unpaid = todos.filter((it) => it.kind === "unpaid").length;
+  return { all: gifts.length + unpaid, ongoing: gifts.filter((g) => fanGiftBucket(g) === "ongoing").length + unpaid };
+}

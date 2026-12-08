@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { byUrgency, FAN_TODO_TITLE, giftDetailHref, type ActionItem } from "@/entities/action-item/model/action-items";
+import { byUrgency, fanTodoCopy, giftDetailHref, type ActionItem } from "@/entities/action-item/model/action-items";
 import { formatMonthDayKo, seoulDaysUntil } from "@/shared/lib/format/datetime";
 import s from "./action-center.module.css";
 
@@ -12,16 +12,17 @@ import s from "./action-center.module.css";
 /** now = 남은 날을 셀 기준 시각(라우트가 그린 때) */
 type Props = { items: readonly ActionItem[]; now: string };
 
-/**
- * 줄 하나의 글 — 일 이름 · 어느 선물인지 · 그림.
- * 도착이 늦어요에 붙던 태그 「송장번호 입력」은 뺐다 — 아직 보내지 않은 팬에게는 맞지 않는 말이다(2026-10-22 d113 진단 C-1). 처리 갈래는 상세 칸이 보여 준다.
- */
+const ROW_ART: Record<ActionItem["kind"], string> = {
+  difference: "/images/home/icon-fee.webp",
+  missing_box: "/images/home/icon-truck.webp",
+  unpaid: "/images/home/icon-fee.webp",
+  return_address: "/images/home/icon-truck.webp",
+  revgift: "/images/home/icon-gift.webp",
+};
+
+/** 줄 하나의 글(메인 개인 카드와 같은 글 — fanTodoCopy) + 그림. 처리 갈래는 상세 칸이 보여 준다 */
 function rowCopy(item: ActionItem): { title: string; meta: string; art: string } {
-  if (item.kind === "difference") return { title: FAN_TODO_TITLE.difference, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}`, art: "/images/home/icon-fee.webp" };
-  if (item.kind === "missing_box") return { title: FAN_TODO_TITLE.missing_box, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}`, art: "/images/home/icon-truck.webp" };
-  if (item.kind === "unpaid") return { title: FAN_TODO_TITLE.unpaid, meta: `${item.creatorName}님께 보낼 선물`, art: "/images/home/icon-fee.webp" };
-  if (item.kind === "return_address") return { title: FAN_TODO_TITLE.return_address, meta: `${item.creatorName}님께 보낸 선물 · 상자 ${item.boxSeq}`, art: "/images/home/icon-truck.webp" };
-  return { title: `${item.creatorName}님이 보낸 선물 받기`, meta: "선물 수락 여부 선택", art: "/images/home/icon-gift.webp" };
+  return { ...fanTodoCopy(item), art: ROW_ART[item.kind] };
 }
 
 /** 남은 날(서울 날짜) — 기한 당일이면 0. 기한이 아직 없으면(검수 완료 스캔 전 차액) null */
