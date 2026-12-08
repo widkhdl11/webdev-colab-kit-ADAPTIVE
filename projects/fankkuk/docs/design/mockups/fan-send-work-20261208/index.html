@@ -3,88 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>팬에게 보내기 · 두 작업 화면 비교 시안</title>
+<title>선물함 마감 · 두 단계 시안</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
 <link rel="stylesheet" href="shared.css">
 <link rel="stylesheet" href="mock.css">
 </head>
 <body>
-<!-- 안내판. 값은 tokens.css 토큰만 쓴다. 시안 높이는 푸터 없이 잰 값이다(지금 화면 측정값은 푸터 포함). -->
+<!-- 참고 그림(previews/선물함 마감 — 보낼 팬 고르기 → 상자 고르기)을 옮긴 두 화면. 카드마다 PC 1440 + 휴대폰 390. -->
 <main class="board">
-  <h1>팬에게 보내기 · 보낼 팬 정하기와 상자 선택 (100명 + 대기 5명)</h1>
-
-  <section aria-labelledby="m-h">
-    <h2 class="secH" id="m-h">지금 화면(A)과 시안의 페이지 길이</h2>
-    <table class="mtable">
-      <thead>
-        <tr><th>화면</th><th>안</th><th>1440</th><th>390</th><th>합계·주 버튼 위치 (1440 / 390)</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>보낼 팬 정하기</td><td>A 지금</td><td>3,086px</td><td>9,456px</td><td>합계 2,593 / 8,419 · 마감 버튼 2,709 / 8,585</td></tr>
-        <tr class="mine"><td>보낼 팬 정하기</td><td>B 고정</td><td>2,775px</td><td>8,620px</td><td>늘 화면 안</td></tr>
-        <tr class="mine"><td>보낼 팬 정하기</td><td>C 요약</td><td>900px</td><td>844px</td><td>늘 화면 안</td></tr>
-        <tr class="mine"><td>보낼 팬 정하기</td><td>C · 명단 연 상태</td><td>1,252px</td><td>1,382px</td><td>늘 화면 안</td></tr>
-        <tr><td>상자 선택</td><td>A 지금</td><td>8,194px</td><td>9,082px</td><td>예상 금액 7,727 / 8,121 · 다음 7,842 / 8,236 · 「전부 ○형」은 390 에서 972</td></tr>
-        <tr class="mine"><td>상자 선택</td><td>B 모두 같은 크기</td><td>906px</td><td>1,168px</td><td>늘 화면 안</td></tr>
-        <tr class="mine"><td>상자 선택</td><td>B · 2명 다른 크기</td><td>1,364px</td><td>1,709px</td><td>늘 화면 안</td></tr>
-      </tbody>
-    </table>
-  </section>
-
+  <h1>선물함 마감 · 보낼 팬 고르기 → 상자 고르기 (신청 130명, 보낼 팬 102명)</h1>
   <section class="cards" aria-label="시안 목록">
     <article class="bcard">
-      <h2>보낼 팬 정하기 B</h2>
-      <p>카드 목록은 그대로 두고, 합계와 두 버튼을 아래에 고정.</p>
+      <h2>1단계 · 보낼 팬 고르기</h2>
       <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="pick-b.html" title="보낼 팬 정하기 B (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="pick-b.html" title="보낼 팬 정하기 B (390×844)"></iframe></figure>
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="close-step1.html" title="보낼 팬 고르기 (1440×900)" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="close-step1.html" title="보낼 팬 고르기 (390×844)"></iframe></figure>
       </div>
-      <a class="btn btn--line btn--sm" href="pick-b.html">새 창에서 실제 크기로 보기</a>
+      <a class="btn btn--line btn--sm" href="close-step1.html">새 창에서 실제 크기로 보기</a>
     </article>
     <article class="bcard">
-      <h2>보낼 팬 정하기 C</h2>
-      <p>전원 보냄 요약 한 화면. 고칠 때만 「보낼 팬 고르기」로 명단을 연다.</p>
+      <h2>2단계 · 상자 고르기</h2>
       <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="pick-c.html" title="보낼 팬 정하기 C (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="pick-c.html" title="보낼 팬 정하기 C (390×844)"></iframe></figure>
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="close-step2.html" title="상자 고르기 (1440×900)" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="close-step2.html" title="상자 고르기 (390×844)"></iframe></figure>
       </div>
-      <a class="btn btn--line btn--sm" href="pick-c.html">새 창에서 실제 크기로 보기</a>
-    </article>
-    <article class="bcard">
-      <h2>보낼 팬 정하기 C · 명단 (신청한 팬)</h2>
-      <p>「보낼 팬 고르기」를 누른 상태. 체크한 팬을 보낸다 — 처음엔 전원 체크, 3명을 해제해 97명.</p>
-      <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="pick-c-exclude.html" title="보낼 팬 정하기 C 명단 신청한 팬 (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="pick-c-exclude.html" title="보낼 팬 정하기 C 명단 신청한 팬 (390×844)"></iframe></figure>
-      </div>
-      <a class="btn btn--line btn--sm" href="pick-c-exclude.html">새 창에서 실제 크기로 보기</a>
-    </article>
-    <article class="bcard">
-      <h2>보낼 팬 정하기 C · 명단 (대기)</h2>
-      <p>같은 명단의 「대기」 탭. 처음엔 체크가 없고, 1명을 체크해 98명.</p>
-      <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="pick-c-wait.html" title="보낼 팬 정하기 C 명단 대기 (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="pick-c-wait.html" title="보낼 팬 정하기 C 명단 대기 (390×844)"></iframe></figure>
-      </div>
-      <a class="btn btn--line btn--sm" href="pick-c-wait.html">새 창에서 실제 크기로 보기</a>
-    </article>
-    <article class="bcard">
-      <h2>상자 선택 B</h2>
-      <p>크기 넷을 한 번에 고르는 칸으로 맨 위에, 예상 금액과 두 버튼을 아래에 고정.</p>
-      <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="tier-b.html" title="상자 선택 B (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="tier-b.html" title="상자 선택 B (390×844)"></iframe></figure>
-      </div>
-      <a class="btn btn--line btn--sm" href="tier-b.html">새 창에서 실제 크기로 보기</a>
-    </article>
-    <article class="bcard">
-      <h2>상자 선택 B · 다른 크기 2명</h2>
-      <p>예외 팬만 줄로 따로. 팬 추가 고르기를 펼친 모습 포함.</p>
-      <div class="frames">
-        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="tier-b-except.html" title="상자 선택 B 다른 크기 (1440×900)" tabindex="-1"></iframe></div></figure>
-        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="tier-b-except.html" title="상자 선택 B 다른 크기 (390×844)"></iframe></figure>
-      </div>
-      <a class="btn btn--line btn--sm" href="tier-b-except.html">새 창에서 실제 크기로 보기</a>
+      <a class="btn btn--line btn--sm" href="close-step2.html">새 창에서 실제 크기로 보기</a>
     </article>
   </section>
 </main>
