@@ -20,6 +20,9 @@ const row = {
   refund_error: null,
   needs_review: false,
   refund_retry_closed: false,
+  approval_state: "approved",
+  approval_at: "2026-10-04T05:00:00+00:00",
+  approval_due_at: null,
 };
 
 describe("INV-K8: 정해진 칸으로만 받는다", () => {
@@ -40,6 +43,7 @@ describe("INV-K8: 정해진 칸으로만 받는다", () => {
         refund: { status: "due", amountKrw: 6900, error: null },
         needsReview: false,
         retryClosed: false,
+        approval: { state: "approved", at: "2026-10-04T05:00:00+00:00", dueAt: null },
       },
     ]);
   });
@@ -83,5 +87,27 @@ describe("INV-K8: 정해진 칸으로만 받는다", () => {
 
   it("환불 대상이 아닌 줄은 금액이 없다", () => {
     expect(paymentRowsFrom([{ ...row, refund_status: "none", refund_krw: null }])?.[0]?.refund).toEqual({ status: "none", amountKrw: null, error: null });
+  });
+});
+
+describe("INV-K21: 크리에이터 승인 상태", () => {
+  it("다섯 상태를 받고, 승인 대기는 기한을 같이 받는다", () => {
+    for (const state of ["approved", "waiting", "expired", "declined", "canceled"] as const) {
+      const parsed = paymentRowsFrom([{ ...row, approval_state: state }]);
+      expect(parsed?.[0]?.approval?.state).toBe(state);
+    }
+    const waiting = paymentRowsFrom([{ ...row, approval_state: "waiting", approval_at: null, approval_due_at: "2026-10-11T03:20:00+00:00" }]);
+    expect(waiting?.[0]?.approval).toEqual({ state: "waiting", at: null, dueAt: "2026-10-11T03:20:00+00:00" });
+  });
+
+  it("역조공·선물함처럼 승인 대상이 아닌 줄은 상태가 없다(null)", () => {
+    const rg = paymentRowsFrom([{ ...row, unit_kind: "revgift", payment_kind: "revgift", approval_state: null, approval_at: null, approval_due_at: null }]);
+    expect(rg?.[0]?.approval).toBeNull();
+  });
+
+  it("INV-K21 (실패경로): 모르는 승인 상태·승인 칸이 빠진 줄은 받지 않는다", () => {
+    expect(paymentRowsFrom([{ ...row, approval_state: "maybe" }])).toBeNull();
+    const { approval_state: _drop, ...missing } = row;
+    expect(paymentRowsFrom([missing])).toBeNull();
   });
 });

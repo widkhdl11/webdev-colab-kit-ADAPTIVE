@@ -12,6 +12,7 @@ import { ReceivedCancelForm } from "@/features/admin-order-cancel/ui/received-ca
 import { PendingBoxesSection } from "@/features/admin-pending-box/ui/pending-boxes-section";
 import { ReviewPaymentsSection } from "@/features/admin-review-cancel/ui/review-payments-section";
 import a from "@/shared/ui/admin.module.css";
+import { approvalCell, formatStamp, type ApprovalTone } from "../model/approval-cell";
 import { countByTab, filterPayments, PAYMENT_TABS, REVIEW_NOTICE, type PaymentTab } from "../model/payment-filter";
 import { splitPgError } from "@/shared/lib/format/pg-error-text";
 
@@ -22,17 +23,9 @@ import { splitPgError } from "@/shared/lib/format/pg-error-text";
 // 결제사 기록과 달라 확인 필요인 줄(payment INV-M19)은 환불 상태 칸에 그 표시를 단다 — 환불 버튼은 없다(결제가 끝나지 않았다, canRefund).
 // 그 결제의 전액 취소는 표 아래 「확인 필요 결제」 칸에서 한다(INV-M20).
 // 그 줄의 시각은 결제 시각이 아니라 승인을 시도한 시각이라 「(승인 시도)」를 붙인다.
+// 팬 선물 줄에는 크리에이터 승인 상태 칸이 있다(INV-K21) — 승인 완료는 승인 시각, 승인 대기는 기한을 아래 줄에.
 
 const won = new Intl.NumberFormat("ko-KR");
-const stamp = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
-/** "10-03 09:30" (서울 시각) */
-function formatStamp(iso: string): string {
-  const parts = stamp.formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
-}
-
 const STATUS_TAG: Record<RefundStatus, { text: string; className: string } | null> = {
   none: null,
   due: { text: "환불 대기", className: a.tagWarn },
@@ -40,6 +33,8 @@ const STATUS_TAG: Record<RefundStatus, { text: string; className: string } | nul
   failed: { text: "환불 실패", className: a.tagInk },
   done: { text: "환불 완료", className: a.tagBrand },
 };
+
+const APPROVAL_TAG: Record<ApprovalTone, string> = { brand: `${a.tag} ${a.tagBrand}`, warn: `${a.tag} ${a.tagWarn}`, ink: `${a.tag} ${a.tagInk}`, plain: a.tag };
 
 const KIND_LABEL: Record<PaymentRow["paymentKind"], string | null> = { initial: null, difference: "차액", missing_box: "도착하지 않은 상자", revgift: "팬에게 보내기", revgift_box: "선물함" };
 
@@ -111,7 +106,7 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
           {shown.length}건
         </p>
         <div className={a.tblWrap}>
-          <table className={a.tbl} style={{ minWidth: 1060 }}>
+          <table className={a.tbl} style={{ minWidth: 1180 }}>
             <caption className="sr-only">결제 및 환불 내역</caption>
             <thead>
               <tr>
@@ -132,6 +127,7 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
                 <th scope="col" className={a.num}>
                   배송비
                 </th>
+                <th scope="col">크리에이터 승인</th>
                 <th scope="col">환불 상태</th>
                 <th scope="col" className={a.num}>
                   환불 금액
@@ -145,7 +141,7 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
             <tbody>
               {shown.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className={a.empty}>
+                  <td colSpan={12} className={a.empty}>
                     {rows.length === 0 ? "아직 결제 내역이 없어요." : "조건에 맞는 내역이 없어요."}
                   </td>
                 </tr>
@@ -153,6 +149,7 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
                 shown.map((r) => {
                   const tag = STATUS_TAG[r.refund.status];
                   const kind = KIND_LABEL[r.paymentKind];
+                  const approval = approvalCell(r.approval);
                   return (
                     <tr key={`${r.unitKind}-${r.unitId}`}>
                       <td className={`${a.mono} ${a.nowrap}`}>
@@ -167,6 +164,16 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
                       <td className={`${a.num} ${a.mono}`}>{won.format(r.serviceFeeKrw)}</td>
                       <td className={`${a.num} ${a.mono}`}>{won.format(r.inspectionFeeKrw)}</td>
                       <td className={`${a.num} ${a.mono}`}>{won.format(r.shippingFeeKrw)}</td>
+                      <td className={a.nowrap}>
+                        {approval ? (
+                          <>
+                            <span className={APPROVAL_TAG[approval.tone]}>{approval.label}</span>
+                            {approval.detail && <span className={`${a.sub} ${a.mono}`} style={{ display: "block", marginTop: 2 }}>{approval.detail}</span>}
+                          </>
+                        ) : (
+                          <span className={a.faint}>—</span>
+                        )}
+                      </td>
                       <td>
                         {r.needsReview ? (
                           <span className={`${a.tag} ${a.tagWarn}`}>{REVIEW_NOTICE}</span>

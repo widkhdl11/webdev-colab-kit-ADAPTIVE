@@ -393,6 +393,10 @@ describe("INV-M9 · INV-R11: 환불 합계 상한은 DB 표가 지킨다", () =>
 describe("INV-K1 · INV-K8: 결제·환불 내역 읽기", () => {
   const COLUMNS = [
     "amount_krw",
+    // INV-K21: 팬 선물 줄의 크리에이터 승인 상태·승인 시각·기한(서명 값은 없다)
+    "approval_at",
+    "approval_due_at",
+    "approval_state",
     "goods_krw",
     "inspection_fee_krw",
     // payment INV-M19: 결제사와 금액이 달라 확인 필요인 결제 표시
@@ -478,7 +482,7 @@ describe("INV-K1 · INV-K8: 결제·환불 내역 읽기", () => {
     expect(await rowsAs("haru_creator")).toEqual([]);
   });
 
-  it("INV-K8 S8: 응답 칸은 정해진 열네 개뿐 — 주소·실명·전화번호 칸이 없다", async () => {
+  it("INV-K8 S8: 응답 칸은 정해진 칸뿐 — 주소·실명·전화번호 칸이 없다", async () => {
     const g = await paidGift();
     setOrder(g.orderId, "status = 'rejected'");
     const rows = await rowsAs("fankkuk_admin");

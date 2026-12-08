@@ -18,6 +18,7 @@ function row(orderNo: string, payer: string, status: RefundStatus, needsReview =
     refund: { status, amountKrw: status === "none" ? null : 6900, error: null },
     needsReview,
     retryClosed: false,
+    approval: null,
   };
 }
 
