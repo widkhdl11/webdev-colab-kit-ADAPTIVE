@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { NO_CARD_LOOK, type CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
-import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass, creatorCardCompactClass } from "@/entities/creator/ui/creator-card-head";
+import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
 import { CreatorFace } from "@/entities/creator/ui/creator-face";
 import type { FanGiftView } from "@/entities/order/model/fan-view";
 import { FAN_STEP_LABEL, fanBadge } from "@/entities/order/ui/fan-stage-copy";
@@ -334,8 +334,8 @@ export function CreatorCardRow({
     return node ? <CreatorCardActions>{node}</CreatorCardActions> : null;
   };
   const cards = creators.slice(0, scroll ? SCROLL_ROW_MAX : CARD_ROW_MAX).map((c) => (
-    // 넘기는 줄(캐러셀)은 간소화형태 — 소개 없이 배너 위 이름·뱃지와 칩 한 줄(2026-12-08 사용자 「C안은 캐러셀에서」)
-    <li key={c.id} className={scroll ? creatorCardCompactClass : creatorCardClass}>
+    // 넘기는 줄(캐러셀)도 기본형태 — 2026-12-09 사용자 「간소화 카드 없애고 기본 카드만 쓰자. 간소화 카드는 나중에 적용」(creatorCardCompactClass 는 그때 다시 쓴다)
+    <li key={c.id} className={creatorCardClass}>
       <CreatorCardHead
         name={c.name}
         href={creatorPagePath(c)}
@@ -344,7 +344,7 @@ export function CreatorCardRow({
         faceTone={c.faceTone}
         verified={c.verified}
       />
-      {scroll ? null : <CreatorCardLine intro={c.intro} />}
+      <CreatorCardLine intro={c.intro} />
       <CreatorCardFoot tags={c.tags} />
       {/* 팔로우 버튼을 주는 화면(로그인한 홈)만 버튼 줄 — 한 줄의 카드가 모두 같은 화면이라 높이가 같다 */}
       {act(c)}

@@ -38,7 +38,7 @@
 
 /* 이름(한 줄 말줄임 — 전체 이름은 title). 이름 칸이 뱃지와 폭을 나누지 않는다 */
 /* 2026-12-08 사용자 「그렇게 해」(frontend-design 비교안 중 이름만) — 이름 16·600 → 카드 제목 크기 20·700(--fs-card · --fw-title), 줄 28. 카드에서 이름이 가장 먼저 읽히게 */
-.name { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin: 0; overflow: hidden; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 28px; white-space: nowrap; }
+.name { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 28px; white-space: nowrap; } /* 2026-12-09 사용자 「닉네임 크기를 조금 줄여라」 — 20(--fs-card) 에서 한 단계 아래 16 */
 .name > a, .name > span { color: inherit; text-decoration: none; }
 /* 이름 글자만 줄어 말줄임 — 확인 체크(.nameMark)는 줄지 않는다(INV-V22 ①, 한 줄에 늘어나는 것은 이름 하나) */
 .name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
