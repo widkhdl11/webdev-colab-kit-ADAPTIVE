@@ -109,6 +109,47 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
     host.remove();
   });
 
+  it("서버가 다시 그려 넘긴 팔로우 여부가 바뀌면 따라간다 — 같은 크리에이터가 한 화면에 둘일 때 다른 쪽에서 바꾼 값이 맞게(초점은 옮기지 않는다)", async () => {
+    const draw = (initialFollowing: boolean) =>
+      act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={initialFollowing} variant="card" mode="save" receiverVerified canSend={false} />));
+    await draw(false);
+    expect(host.querySelector("[data-follow-cta]")).not.toBeNull();
+    const before = document.activeElement;
+    await draw(true);
+    expect(host.querySelector("[data-follow-cta]")).toBeNull();
+    expect(host.querySelector("[data-following]")!.getAttribute("aria-label")).toBe("모모 팔로우 취소");
+    expect(document.activeElement).toBe(before);
+    await draw(false);
+    expect(host.querySelector("[data-follow-cta]")).not.toBeNull();
+    expect(saveFollow).not.toHaveBeenCalled();
+  });
+
+  it("(실패경로) 따라갈 때 「저장하지 못했습니다」 줄을 지운다 · 저장하는 동안 늦게 도착한 옛 값은 따라가지 않는다(방금 누른 값이 되돌아가지 않게)", async () => {
+    const draw = (initialFollowing: boolean) =>
+      act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={initialFollowing} variant="card" mode="save" receiverVerified canSend={false} />));
+    const msg = () => host.querySelector<HTMLElement>("[role='status'], [role='alert']")!.textContent;
+    await draw(false);
+    saveFollow.mockResolvedValueOnce("failed");
+    await act(async () => (host.querySelector("[data-follow-cta]") as HTMLButtonElement).click());
+    expect(msg()).not.toBe("");
+    await draw(true);
+    expect(host.querySelector("[data-following]")).not.toBeNull();
+    expect(msg()).toBe("");
+
+    await draw(false);
+    let finish: (v: string) => void = () => {};
+    saveFollow.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    await act(async () => (host.querySelector("[data-follow-cta]") as HTMLButtonElement).click());
+    expect(host.querySelector("[data-following]")).not.toBeNull();
+    // 저장하는 동안 앞서 떠난 새로고침이 옛 값(false)을 다시 넘겨도 누른 값 그대로
+    await draw(true);
+    await draw(false);
+    expect(host.querySelector("[data-following]")).not.toBeNull();
+    await act(async () => finish("ok"));
+    await draw(true);
+    expect(host.querySelector("[data-following]")).not.toBeNull();
+  });
+
   it("「팔로우」 → 「선물 보내기」+「팔로우 취소」 → 확인 창(닫으면 초점 복귀) → 「팔로우 취소」 → 다시 「팔로우」 하나", async () => {
     await act(async () => root.render(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     await act(async () => cardButtons(host)[0]!.click());

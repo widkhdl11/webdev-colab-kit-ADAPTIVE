@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
 import { readMyCreatorLink } from "@/entities/creator/api/creator-link-reads";
-import { readCreatorCards, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
+import { readCreatorCards, readCreatorLooks, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
 import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
-import { toCardLooks } from "@/entities/creator/model/card-look";
+import { toCardLooks, type CardLook } from "@/entities/creator/model/card-look";
+import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { newestFirst } from "@/entities/creator/model/newest-creators";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
 import { readMyReceivedBoxes } from "@/entities/gift-reply/api/gift-reply-reads";
@@ -103,6 +104,17 @@ async function readMine(supabase: SupabaseClient, viewer: Viewer | null): Promis
   return null;
 }
 
+/**
+ * 크리에이터 구역 「팔로우」 탭의 카드(home.md 요소 4·6) — 팬 홈(/home)과 같은 읽기다. 팔로우한 크리에이터는 찾기 노출을 꺼도 그 팬에게 보이므로(list_creators)
+ * 찾기 목록이 아니라 팔로우 목록에서 고르고, 꾸밈도 보이는 카드만 ID 로 읽는다. 팬·크리에이터만 — 손님·운영자는 null(탭 없음).
+ */
+async function readFollowRow(supabase: SupabaseClient, viewer: Viewer | null, storageBase: string): Promise<{ cards: CreatorCard[]; looks: Record<string, CardLook> } | null> {
+  if (viewer?.role !== "fan" && viewer?.role !== "creator") return null;
+  const cards = (await readCreatorCards(supabase, { signedIn: true })).filter((c) => c.following).slice(0, SCROLL_ROW_MAX);
+  if (cards.length === 0) return { cards, looks: {} };
+  return { cards, looks: toCardLooks(cards, await readCreatorLooks(supabase, cards.map((c) => c.id)), storageBase) };
+}
+
 // 소개 첫 화면(design-rules 16절). 2026-12-06 사용자 답 ① — 로그인한 사람도 `/` 에서 이 메인을 본다(전에는 역할 홈으로 보냈다).
 // 로그인 후에는 세 군데만 바뀐다(home.md 「이 페이지만의 특이점」): 상단 바 입구 「내 홈」 하나(결정 4) · 첫 화면 오른쪽 개인 카드 · 요금 옆 카드.
 // 상단 바는 사이드바가 아니라 위쪽 상단 바 그대로 — 역할 홈(/home · /creator)은 「내 홈」으로 가고 모양은 그대로다.
@@ -116,7 +128,7 @@ export default async function Page() {
   const storageBase = readPublicStorageBase();
   // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 크리에이터 찾기와 같게 로그인했으면 팔로우 상태를 같이 읽는다
   // 초기 크리에이터 판(home.md 요소 5) — 누구나 읽는 판 읽기(revgift-box INV-GB24)가 한도·찬 자리 수·ID 순서만 준다. 카드는 위의 찾기 목록에서 그 순서로 고른다.
-  const [prices, creators, looks, noticeRows, mine, ownCreatorId, board] = await Promise.all([
+  const [prices, creators, looks, noticeRows, mine, ownCreatorId, board, followed] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
     readCreatorSearchLooks(supabase),
@@ -124,6 +136,7 @@ export default async function Page() {
     readMine(supabase, viewer),
     viewer?.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
+    orNull(readFollowRow(supabase, viewer, storageBase), "팔로우한 크리에이터"),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
@@ -145,6 +158,7 @@ export default async function Page() {
         side={mine?.side ?? { kind: "guest" }}
         followMode={followModeOf(viewer)}
         ownCreatorId={ownCreatorId}
+        followed={followed}
         // 판의 「내 팬꾹 만들기」는 로그인 전에만 — 로그인한 팬은 계정 하나에 역할 하나라 크리에이터 가입으로 갈 수 없고, 크리에이터는 이미 만들었다(BACKLOG 2026-12-08)
         early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: viewer ? null : "/signup" } : null}
       />

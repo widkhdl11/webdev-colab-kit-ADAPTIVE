@@ -9,7 +9,8 @@ import { PROMISE } from "@/shared/config/site-copy";
 import type { EarlyBoardData } from "../model/early-board";
 import { CreatorPriceSide } from "./creator-price-side";
 import { EarlyCreatorBoard } from "./early-creator-board";
-import { CreatorCardsSlot, guestTiles, NoticesSlot, PriceSlot, STEPS, type FrontNotice } from "./front-slots";
+import { CreatorsSlot } from "./creator-tabs";
+import { CreatorCardRow, guestTiles, NoticesSlot, PriceSlot, STEPS, type FrontNotice } from "./front-slots";
 import f from "./front.module.css";
 import s from "./landing.module.css";
 import { MemberCard, type MemberCardData } from "./member-card";
@@ -29,8 +30,7 @@ type Props = {
   notices: readonly FrontNotice[];
   /** 바로가기 아래 배너 칸 — 라우트가 배너 넘김 칸(main-banner-carousel)을 넣는다 */
   banner?: ReactNode;
-  /** 초기 크리에이터 판(home.md 요소 5) — 이벤트 기간이 아니거나 읽지 못했으면 null(판 없음). cards 는 들어온 순서 */
-  /** 초기 크리에이터 판 — join 은 「내 팬꾹 만들기」 주소, 로그인한 사람에게는 null(버튼 없음) */
+  /** 초기 크리에이터 판(home.md 요소 5) — 이벤트 기간이 아니거나 읽지 못했으면 null(판 없음). cards 는 들어온 순서, join 은 「내 팬꾹 만들기」 주소(로그인한 사람에게는 null — 버튼 없음) */
   early?: { data: EarlyBoardData; cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>>; join: string | null } | null;
   /** 로그인한 사람의 개인 카드(home.md 요소 1-1) — 있으면 첫 화면 그림 자리에. 로그인 전은 null */
   member?: MemberCardData | null;
@@ -40,6 +40,8 @@ type Props = {
   followMode?: FollowMode;
   /** 로그인한 크리에이터 자신 — 자기 카드에는 팔로우 버튼이 없다(INV-L8) */
   ownCreatorId?: string | null;
+  /** 로그인한 팬·크리에이터가 팔로우한 크리에이터(home.md 요소 4·6) — 있으면 크리에이터 구역이 「크리에이터」 + 탭(팔로우·신규). 손님·운영자·읽기 실패는 null */
+  followed?: { cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>> } | null;
 };
 
 /**
@@ -182,7 +184,7 @@ function sideOf(side: PriceSideKind): ReactNode {
   return <PriceSide signedIn={side.kind === "fan"} />;
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null }: Props) {
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null, followed = null }: Props) {
   // 「신규 크리에이터」·초기 크리에이터 판 카드의 버튼 — 팔로우·팔로우 취소 하나(「선물 보내기」 없음). 운영자·본인 카드는 없음
   const followAction = (c: CreatorCard) =>
     followMode === "hidden" || c.id === ownCreatorId ? null : (
@@ -248,18 +250,14 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
         {banner ? <div className={s.banner}>{banner}</div> : null}
       </div>
 
-      {/* 신규 크리에이터 줄 — 1200 이상은 배너 넘김 칸 안쪽 96 까지 넓어진다(home.md 요소 4). 0명이면 구역째 없다 */}
-      {newest.length > 0 ? (
-        <div className={`${f.col} ${s.creators}`}>
-          <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest}
-            looks={looks}
-            scroll
-            main
-            // 간소화형태 카드 — 팔로우·팔로우 취소 하나만 배너 오른쪽 위, 「선물 보내기」 없음(design-rules 17-1)
-            action={followAction}
-          />
-        </div>
-      ) : null}
+      {/* 크리에이터 구역(home.md 요소 4·6, 상태 follow-none) — 1200 이상은 배너 넘김 칸 안쪽 96 까지 넓어진다. 로그인 후 팔로우가 있으면 제목 「크리에이터」 + 탭(팔로우·신규, 처음은 팔로우),
+          없으면 「신규 크리에이터」. 어떤 모양일지는 CreatorsSlot 이 정한다(보는 중에 팔로우를 바꿔도 탭이 새로 생기지 않게). 카드는 간소화형태 — 팔로우·팔로우 취소 하나만(design-rules 17-1) */}
+      <CreatorsSlot
+        className={`${f.col} ${s.creators}`}
+        more={{ href: "/creators", label: "크리에이터 찾기" }}
+        follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={followAction} /> : null}
+        newest={newest.length > 0 ? <CreatorCardRow id="newest-row" label="신규 크리에이터" creators={newest} looks={looks} scroll main action={followAction} /> : null}
+      />
 
       {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 「내 팬꾹 만들기」는 로그인 전에만 가입으로(요금 옆 카드와 같은 주소) */}
       {early ? (

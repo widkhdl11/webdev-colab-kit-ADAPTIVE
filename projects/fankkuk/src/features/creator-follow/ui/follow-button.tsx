@@ -51,6 +51,18 @@ export function FollowButton({
   const [failed, setFailed] = useState(false);
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
+  // 서버가 다시 그려 넘긴 값이 바뀌면 따라간다 — 같은 크리에이터가 한 화면에 둘 나올 때(메인의 신규 줄·팔로우 탭·초기 판) 한쪽에서 바꾼 값이
+  // 새로고침 뒤 다른 쪽 버튼에도 맞게. 누른 버튼은 이미 같은 값이라 그대로고, 초점은 저장한 버튼에서만 옮긴다(focusNextRef).
+  // 따라갈 때 「저장하지 못했습니다」 줄도 지운다(다른 자리에서 저장에 성공한 값이다). 저장하는 동안은 따라가지 않는다 —
+  // 앞서 떠난 새로고침이 늦게 도착해 방금 누른 값을 잠깐 되돌리지 않게(이 저장이 끝나면 새로고침이 다시 온다)
+  const [seenInitial, setSeenInitial] = useState(initialFollowing);
+  if (seenInitial !== initialFollowing) {
+    setSeenInitial(initialFollowing);
+    if (!saving) {
+      setFollowing(initialFollowing);
+      setFailed(false);
+    }
+  }
   const unfollowConfirm = useUnfollowConfirm();
   // 카드 띠는 상태가 바뀌면 누른 버튼이 사라진다 — 바뀐 뒤 초점을 옮길 자리(팔로우 → 「선물 보내기」, 팔로우 취소 → 「팔로우」)
   const focusNextRef = useRef<"gift" | "follow" | null>(null);

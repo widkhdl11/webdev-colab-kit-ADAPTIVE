@@ -194,14 +194,26 @@ export function IntroSlot() {
 }
 
 /** 구역 머리 — 제목 왼쪽 + 「모두 보기」 링크 오른쪽(767 이하는 목록 아래 오른쪽) */
-export function SlotSection({ id, title, meta, more, children }: { id: string; title: string; meta?: string; more?: { href: string; label: string }; children: ReactNode }) {
+/** aside — 제목 바로 오른쪽에 붙는 것(메인 크리에이터 구역의 탭). 없으면 제목만 */
+/** focusableHeading — 코드가 제목으로 초점을 옮길 수 있게(tabIndex -1, Tab 순서에는 들지 않는다). 카드가 빠져 초점이 갈 곳을 잃을 때 */
+export function SlotSection({ id, title, meta, more, aside, focusableHeading = false, children }: { id: string; title: string; meta?: string; more?: { href: string; label: string }; aside?: ReactNode; focusableHeading?: boolean; children: ReactNode }) {
+  const heading = (
+    <h2 id={`${id}-title`} tabIndex={focusableHeading ? -1 : undefined}>
+      {title}
+      {meta ? <span className={s.slotMeta}>{meta}</span> : null}
+    </h2>
+  );
   return (
     <section className={s.slot} aria-labelledby={`${id}-title`}>
       <div className={`head-row ${s.slotHead}`}>
-        <h2 id={`${id}-title`}>
-          {title}
-          {meta ? <span className={s.slotMeta}>{meta}</span> : null}
-        </h2>
+        {aside ? (
+          <div className={s.slotHeadL}>
+            {heading}
+            {aside}
+          </div>
+        ) : (
+          heading
+        )}
         {more ? (
           <Link className={`more-link ${s.moreTop}`} href={more.href}>
             {more.label}
@@ -291,6 +303,31 @@ export function CreatorCardsSlot({
   scroll?: boolean;
   main?: boolean;
 }) {
+  return (
+    <SlotSection id={id} title={title} meta={meta} more={creators.length > 0 ? more : undefined}>
+      {creators.length === 0 ? empty : <CreatorCardRow id={`${id}-row`} label={title} creators={creators} looks={looks} action={action} scroll={scroll} main={main} />}
+    </SlotSection>
+  );
+}
+
+/** 제목 칸 없는 카드 줄 하나 — 구역(CreatorCardsSlot)과 메인 크리에이터 구역 탭의 패널이 같이 쓴다. id 는 줄(ul)의 id */
+export function CreatorCardRow({
+  id,
+  label,
+  creators,
+  looks,
+  action,
+  scroll = false,
+  main = false,
+}: {
+  id: string;
+  label: string;
+  creators: readonly CreatorCard[];
+  looks: Readonly<Record<string, CardLook>>;
+  action?: (c: CreatorCard) => ReactNode;
+  scroll?: boolean;
+  main?: boolean;
+}) {
   // 버튼이 없는 카드(본인·운영자 — action 이 null)는 버튼 칸을 그리지 않는다
   const act = (c: CreatorCard) => {
     const node = action?.(c);
@@ -313,20 +350,14 @@ export function CreatorCardsSlot({
       {act(c)}
     </li>
   ));
-  return (
-    <SlotSection id={id} title={title} meta={meta} more={creators.length > 0 ? more : undefined}>
-      {creators.length === 0 ? (
-        empty
-      ) : scroll ? (
-        <CardRowScroller id={`${id}-row`} label={title} main={main}>
-          {cards}
-        </CardRowScroller>
-      ) : (
-        <ul className={s.cardRow} aria-label={title}>
-          {cards}
-        </ul>
-      )}
-    </SlotSection>
+  return scroll ? (
+    <CardRowScroller id={id} label={label} main={main}>
+      {cards}
+    </CardRowScroller>
+  ) : (
+    <ul className={s.cardRow} aria-label={label}>
+      {cards}
+    </ul>
   );
 }
 

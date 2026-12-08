@@ -105,6 +105,8 @@
 /* ③-2·④·⑦ 구역 머리 — 제목 32 왼쪽 + 「모두 보기」 오른쪽, 아래 24 */
 .slotHead { margin-bottom: var(--space-6); }
 .slotHead h2 { margin: 0; font-size: var(--fs-title); }
+/* 제목 옆에 탭이 붙는 머리(메인 크리에이터 구역 — 시안 home-main-carousel-20261206 .mk-headl) — 좁으면 탭이 제목 아래로 내려간다 */
+.slotHeadL { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); min-width: 0; }
 .slotMeta { margin-left: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: 400; color: var(--gray-600); }
 
 /* 상태 흐름 줄 — 4단계 아래 32, 위 1px 선 */
@@ -351,7 +353,8 @@
      남은 자리는 메인의 컨테이너 폭(100cqi, landing.module.css .page) − 기둥 폭(100%) — 그래서 이 구역은 카드 줄 컨테이너를 쓰지 않는다
    - 화살표는 넘길 수 있는 쪽에만(2-3·2-9): 1072~1199 는 줄 바깥 여백, 1200 이상(옆 배너 자리)과 769~1071(여백 부족)은 줄 안 끝, 768 이하는 없음(손가락·막대).
      보이는 원 36, 누르는 칸 44(8-12) */
-.slot:has(> .scrollerMain) { container-type: normal; }
+/* 줄이 감싸개 안에 있어도 걸리게 자손으로 찾는다 — 메인 크리에이터 구역은 줄을 탭 패널(감싸개 div) 안에 둔다(creator-tabs.tsx). 직계만 보면 구역이 카드 줄 컨테이너가 되어 100cqi 가 기둥 폭이 되고 엿보기 16 이 사라진다 */
+.slot:has(.scrollerMain) { container-type: normal; }
 .scrollerMain {
   --peek: 16px;
   --gap: var(--space-6);

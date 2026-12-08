@@ -317,3 +317,119 @@ describe("메인 로그인 후 — 3단계(home.md)", () => {
     expect(host.querySelectorAll("#price article")).toHaveLength(3);
   });
 });
+
+describe("메인 크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, 상태 follow-none)", () => {
+  const followedCards = [creator(31), creator(32)].map((c) => ({ ...c, following: true }));
+  const newestCards = [creator(1), creator(2), creator(3)];
+  const drawTabs = (followed: { cards: readonly CreatorCard[]; looks: Record<string, never> } | null, newest: readonly CreatorCard[] = newestCards) =>
+    act(() => root.render(<LandingPage prices={prices} newest={newest} looks={{}} notices={[]} followMode="save" followed={followed} />));
+  const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')];
+  // 구역은 처음 그릴 때의 모양을 기억한다 — 시험마다 메인을 새로 연 것처럼 앞에서 그려 둔 것을 지우고 시작한다(같은 root 에 다시 그리면 「보는 중에 바뀐 것」이 된다)
+  beforeEach(() => {
+    act(() => root.unmount());
+    root = createRoot(host);
+  });
+  const panel = (key: string) => host.querySelector<HTMLElement>(`#creators-panel-${key}`)!;
+
+  it("팔로우가 있으면 제목 「크리에이터」 + 탭 팔로우·신규 — 처음은 팔로우가 골라져 있고 팔로우한 카드만 보인다", () => {
+    drawTabs({ cards: followedCards, looks: {} });
+    expect(host.querySelector("#creators-title")!.textContent).toBe("크리에이터");
+    expect(host.querySelector("#newest-title")).toBeNull();
+    expect(tabs().map((t) => [t.textContent, t.getAttribute("aria-selected"), t.tabIndex])).toEqual([
+      ["팔로우", "true", 0],
+      ["신규", "false", -1],
+    ]);
+    expect(panel("follow").hidden).toBe(false);
+    expect(panel("newest").hidden).toBe(true);
+    expect(panel("follow").querySelectorAll("li")).toHaveLength(2);
+    expect(panel("follow").textContent).toContain("크리31");
+    expect(panel("newest").querySelectorAll("li")).toHaveLength(3);
+    // 탭과 패널이 서로 가리킨다
+    expect(tabs()[0]!.getAttribute("aria-controls")).toBe("creators-panel-follow");
+    expect(panel("follow").getAttribute("aria-labelledby")).toBe(tabs()[0]!.id);
+    // 「크리에이터 찾기」는 그대로
+    expect(host.querySelector('[aria-labelledby="creators-title"] a.more-link')!.getAttribute("href")).toBe("/creators");
+  });
+
+  it("「신규」를 누르면 신규 줄로 바뀌고, 좌우 화살표로 옮겨 가면 고른 탭에 초점이 간다", () => {
+    drawTabs({ cards: followedCards, looks: {} });
+    act(() => tabs()[1]!.click());
+    expect(panel("follow").hidden).toBe(true);
+    expect(panel("newest").hidden).toBe(false);
+    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    act(() => {
+      tabs()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect(document.activeElement).toBe(tabs()[0]);
+    expect(panel("follow").hidden).toBe(false);
+  });
+
+  it("follow-none: 로그인했어도 팔로우가 0명이면 탭 없이 「신규 크리에이터」 제목만 — 손님(null)도 같다", () => {
+    for (const followed of [{ cards: [], looks: {} }, null]) {
+      drawTabs(followed);
+      expect(host.querySelector('[role="tablist"]')).toBeNull();
+      expect(host.querySelector("#newest-title")!.textContent).toBe("신규 크리에이터");
+      expect(host.querySelectorAll("#newest-row li")).toHaveLength(3);
+    }
+  });
+
+  it("신규가 0명이고 팔로우만 있으면 고를 것이 하나라 탭 없이 팔로우 줄만 — 제목은 팬 홈과 같은 「팔로우한 크리에이터」(design-prompt 9-6)", () => {
+    drawTabs({ cards: followedCards, looks: {} }, []);
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    expect(host.querySelector("#follow-title")!.textContent).toBe("팔로우한 크리에이터");
+    expect(host.querySelectorAll("#follow-row li")).toHaveLength(2);
+    drawTabs(null, []);
+    expect(host.querySelector("#follow-title")).toBeNull();
+  });
+
+  it("보는 중에 첫 팔로우를 해도(새로고침으로 팔로우 1명이 들어와도) 탭이 새로 생기지 않는다 — 신규 줄이 그대로 남는다(새로 그리지 않아 누른 버튼의 초점이 남는다)", () => {
+    drawTabs({ cards: [], looks: {} });
+    const row = host.querySelector("#newest-row");
+    drawTabs({ cards: followedCards.slice(0, 1), looks: {} });
+    expect(host.querySelector("#newest-row")).toBe(row);
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    expect(host.querySelector("#newest-title")!.textContent).toBe("신규 크리에이터");
+    expect(host.querySelectorAll("#newest-row li")).toHaveLength(3);
+  });
+
+  it("「팔로우」 탭에서 취소한 카드가 새로고침 뒤 빠지면 초점이 고른 탭으로, 마지막 한 명이면 탭이 걷히고 구역 제목으로 — 페이지 맨 앞으로 가지 않는다", () => {
+    drawTabs({ cards: followedCards, looks: {} });
+    const first = panel("follow").querySelector<HTMLButtonElement>("li button")!;
+    act(() => first.focus());
+    drawTabs({ cards: followedCards.slice(1), looks: {} });
+    expect(document.activeElement).toBe(tabs()[0]);
+    const last = panel("follow").querySelector<HTMLButtonElement>("li button")!;
+    act(() => last.focus());
+    drawTabs({ cards: [], looks: {} });
+    expect(document.activeElement).toBe(host.querySelector("#newest-title"));
+  });
+
+  it("(실패경로) 초점이 이미 구역 밖 다른 곳에 가 있으면 카드가 빠져도 초점을 가져오지 않는다", () => {
+    drawTabs({ cards: followedCards, looks: {} });
+    act(() => panel("follow").querySelector<HTMLButtonElement>("li button")!.focus());
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    act(() => outside.focus());
+    drawTabs({ cards: followedCards.slice(1), looks: {} });
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it("탭으로 열었다가 팔로우를 다 취소하면 탭을 거두고 신규 줄만 — 신규 줄은 새로 그리지 않고, 그 줄에서 다시 팔로우하면 보던 「신규」가 골라진 채 탭이 돌아온다", () => {
+    drawTabs({ cards: followedCards, looks: {} });
+    const row = host.querySelector("#newest-row");
+    drawTabs({ cards: [], looks: {} });
+    expect(host.querySelector('[role="tablist"]')).toBeNull();
+    expect(host.querySelector("#newest-title")!.textContent).toBe("신규 크리에이터");
+    expect(host.querySelector("#newest-row")).toBe(row);
+    expect(row!.closest("[hidden]")).toBeNull();
+    drawTabs({ cards: followedCards, looks: {} });
+    expect(tabs().map((b) => [b.textContent, b.getAttribute("aria-selected")])).toEqual([
+      ["팔로우", "false"],
+      ["신규", "true"],
+    ]);
+    expect(host.querySelector("#newest-row")).toBe(row);
+    expect(row!.closest("[hidden]")).toBeNull();
+  });
+});
