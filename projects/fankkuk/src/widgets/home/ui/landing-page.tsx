@@ -182,6 +182,11 @@ function sideOf(side: PriceSideKind): ReactNode {
 }
 
 export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null }: Props) {
+  // 「신규 크리에이터」·초기 크리에이터 판 카드의 버튼 — 팔로우·팔로우 취소 하나(「선물 보내기」 없음). 운영자·본인 카드는 없음
+  const followAction = (c: CreatorCard) =>
+    followMode === "hidden" || c.id === ownCreatorId ? null : (
+      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />
+    );
   const aside = sideOf(side);
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
@@ -250,7 +255,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
             scroll
             main
             // 간소화형태 카드 — 팔로우·팔로우 취소 하나만 배너 오른쪽 위, 「선물 보내기」 없음(design-rules 17-1)
-            action={(c) => (followMode === "hidden" || c.id === ownCreatorId ? null : <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />)}
+            action={followAction}
           />
         </div>
       ) : null}
@@ -258,7 +263,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
       {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 로그인 전 「내 팬꾹 만들기」는 가입으로(요금 옆 카드와 같은 주소) */}
       {early ? (
         <div className={`${f.col} ${s.creators}`}>
-          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join="/signup" />
+          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join="/signup" action={followAction} />
         </div>
       ) : null}
 

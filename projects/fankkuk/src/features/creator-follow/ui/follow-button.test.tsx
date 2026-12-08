@@ -22,13 +22,14 @@ function cardButtons(host: Element) {
 }
 
 describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
-  it("팔로우 안 함: 「팔로우」 하나(주 버튼, 하트 더하기 아이콘) — 선물 보내기 없음", () => {
+  it("팔로우 안 함: 「팔로우」 하나(주 버튼, 빈 하트 · 하늘 채움) — 선물 보내기 없음", () => {
     const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
     const btns = cardButtons(host);
     expect(btns.map((b) => [b.textContent, b.dataset.cardBtn])).toEqual([["팔로우", "main"]]);
     const svg = btns[0]!.querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    expect(svg?.getAttribute("data-icon")).toBe("heart-plus");
+    expect(svg?.getAttribute("data-icon")).toBe("heart");
+    expect(btns[0]!.hasAttribute("data-follow-cta")).toBe(true);
     expect(host.textContent).not.toContain("선물 보내기");
   });
 
@@ -39,7 +40,8 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
     expect(btns[0]!.tagName).toBe("A");
     expect(btns[0]!.getAttribute("href")).toBe("/login");
     expect(btns[0]!.textContent).toBe("팔로우");
-    expect(btns[0]!.querySelector("svg[data-icon='heart-plus']")).not.toBeNull();
+    expect(btns[0]!.querySelector("svg[data-icon='heart']")).not.toBeNull();
+    expect(btns[0]!.hasAttribute("data-follow-cta")).toBe(true);
   });
 
   it("팔로우 중: 왼쪽 「선물 보내기」(주, 선물 상자, 그 크리에이터를 고른 화면) · 오른쪽 「팔로우 취소」(보조, 하트 끄기)", () => {

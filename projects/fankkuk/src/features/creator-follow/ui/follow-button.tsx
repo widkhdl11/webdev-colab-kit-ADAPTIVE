@@ -13,7 +13,7 @@ import { useUnfollowConfirm } from "./unfollow-dialog";
 // 팔로우 토글. 누르면 바로 글자를 바꾸고 서버(/api/follows)에 저장한다 — 저장에 실패하면 원래대로 돌리고 알린다.
 // mode: save = 저장하는 버튼(팬·크리에이터) / login = 로그인하지 않은 사람, 누르면 로그인으로 / hidden = 운영자·자기 페이지(팔로우하지 않음).
 // row = 크리에이터 찾기 목록의 작은 버튼, profile = 크리에이터 페이지의 큰 버튼(시안 creators.html · creator.html),
-// card = 크리에이터 카드 아래 띠(2026-10-18 — 팔로우 안 함은 「팔로우」 하나, 팔로우 중은 「선물 보내기」+「팔로우 취소」(아이콘만), 아이콘 포함).
+// card = 크리에이터 카드 버튼 — 「팔로우」는 하늘 면 + 빈 하트(data-follow-cta, 2026-12-08 치지직·트위치 방식), 그 밖은 흰 면 테두리(2026-10-18 — 팔로우 안 함은 「팔로우」 하나, 팔로우 중은 「선물 보내기」+「팔로우 취소」(아이콘만), 아이콘 포함).
 // 팔로우한 크리에이터 목록도 card 를 쓴다 — 취소가 저장되면 onUnfollowed 로 목록에서 뺀다(실패 처리는 여기 한 곳).
 // card 에서 받는 크리에이터가 채널 인증 전(receiverVerified=false, creator-verification INV-V22)이면 팔로우 중일 때 「선물 보내기」 자리가
 // 옅은 채움 + 선물 아이콘 + 「준비 중」(누를 수 없음, 보내기 화면 링크 없음 — 시안 channel-verify-gift-gate-20261204 [2] C안). 팔로우 전은 「팔로우」 그대로.
@@ -85,8 +85,8 @@ export function FollowButton({
   if (mode === "hidden") return null;
   if (mode === "login" && variant === "card") {
     return (
-      <Link className="btn btn--sm btn--line" href="/login" aria-label={`${creatorName} 팔로우 — 로그인 필요`} data-card-btn="main">
-        <CardButtonLabel icon="heart-plus">팔로우</CardButtonLabel>
+      <Link className="btn btn--sm btn--line" href="/login" aria-label={`${creatorName} 팔로우 — 로그인 필요`} data-card-btn="main" data-follow-cta="">
+        <CardButtonLabel icon="heart">팔로우</CardButtonLabel>
       </Link>
     );
   }
@@ -193,8 +193,8 @@ export function FollowButton({
             </button>
           </>
         ) : (
-          <button ref={followRef} className="btn btn--sm btn--line" type="button" aria-label={`${creatorName} 팔로우`} onClick={onPress} aria-disabled={saving ? true : undefined} data-card-btn="main">
-            <CardButtonLabel icon="heart-plus">팔로우</CardButtonLabel>
+          <button ref={followRef} className="btn btn--sm btn--line" type="button" aria-label={`${creatorName} 팔로우`} onClick={onPress} aria-disabled={saving ? true : undefined} data-card-btn="main" data-follow-cta="">
+            <CardButtonLabel icon="heart">팔로우</CardButtonLabel>
           </button>
         )}
         {notice}

@@ -24,8 +24,8 @@ export function CreatorCardPreview(p: CreatorCardPreviewProps) {
       <CreatorCardFoot tags={p.tags} />
       {/* 처음 보는 팬에게 보이는 모양 — 「팔로우」 하나(누를 수 없는 모양) */}
       <CreatorCardActions>
-        <span className="btn btn--sm btn--line" aria-hidden="true" data-card-btn="main">
-          <CardButtonLabel icon="heart-plus">팔로우</CardButtonLabel>
+        <span className="btn btn--sm btn--line" aria-hidden="true" data-card-btn="main" data-follow-cta="">
+          <CardButtonLabel icon="heart">팔로우</CardButtonLabel>
         </span>
       </CreatorCardActions>
     </div>

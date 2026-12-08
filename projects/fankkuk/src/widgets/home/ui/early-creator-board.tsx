@@ -1,9 +1,9 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { NO_CARD_LOOK, type CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
-import { CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
+import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { earlyBoardState, earlyFaces, earlySeatsLeft, type EarlyBoardData } from "../model/early-board";
 import { EarlyFoldRow } from "./early-fold-row";
@@ -14,6 +14,7 @@ import s from "./early-creator-board.module.css";
 // 아래 카드 줄: 들어온 순서, 카드마다 「초기 크리에이터」 표시, 끝에 남은 자리 칸(버튼 없음 — 머리 버튼과 같은 일, 13-1).
 // 상태(home.md 상태표): empty 0명 — 머리 + 남은 자리 칸 하나 · open — 위 전부 · full — 「50 / 50명」, 남은 자리·가입 버튼·남은 자리 칸 없음.
 // 판이 읽는 값은 찬 자리 수와 찾기 목록에 나오는 초기 크리에이터뿐이다(revgift-box INV-GB24). 카드 칸은 찾기 목록이 이미 공개하는 값이다.
+// 카드 아래 버튼 줄은 「팔로우」·「팔로우 취소」 하나(action — 메인 「신규 크리에이터」와 같은 버튼, 「선물 보내기」 없음, 2026-12-08 사용자 「팔로우 버튼은 넣는다」).
 // 카드 부품은 찾기·팬 홈과 같은 것을 그대로 쓰고, 「초기 크리에이터」 표시는 판에서 카드 위에 얹는다(카드 부품을 바꾸지 않는다).
 
 export const EARLY_BOARD_ID = "early";
@@ -23,6 +24,7 @@ export function EarlyCreatorBoard({
   cards,
   looks,
   join,
+  action,
 }: {
   data: EarlyBoardData;
   /** 판에 그릴 초기 크리에이터 카드 — 들어온 순서(earlyBoardCards) */
@@ -30,10 +32,16 @@ export function EarlyCreatorBoard({
   looks: Readonly<Record<string, CardLook>>;
   /** 「내 팬꾹 만들기」 주소 — 크리에이터에게는 null(버튼 없음) */
   join: string | null;
+  /** 카드 아래 버튼(팔로우·팔로우 취소) — 없거나 null 이면 그 카드는 버튼 줄이 없다(운영자·본인 카드) */
+  action?: (c: CreatorCard) => ReactNode;
 }) {
   const state = earlyBoardState(data);
   const left = earlySeatsLeft(data);
   const faces = earlyFaces(cards, data.taken);
+  const actionRow = (c: CreatorCard) => {
+    const node = action?.(c);
+    return node ? <CreatorCardActions>{node}</CreatorCardActions> : null;
+  };
   return (
     <section className={s.board} id={EARLY_BOARD_ID} aria-labelledby="early-title" data-early={state}>
       <img className={s.mascot} src="/images/mascot-gift.png" alt="" aria-hidden="true" width={1024} height={1024} loading="lazy" decoding="async" />
@@ -85,6 +93,7 @@ export function EarlyCreatorBoard({
             />
             <CreatorCardLine intro={c.intro} />
             <CreatorCardFoot tags={c.tags} />
+            {actionRow(c)}
           </li>
         ))}
         {state === "full" ? null : (

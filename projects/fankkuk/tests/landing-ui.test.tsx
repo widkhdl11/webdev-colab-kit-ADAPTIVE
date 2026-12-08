@@ -201,6 +201,23 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     act(() => root.render(<LandingPage prices={prices} newest={[creator(1)]} looks={{}} notices={[]} followMode="hidden" />));
     expect(host.querySelectorAll("#newest-row [data-card-actions]")).toHaveLength(0);
   });
+
+  it("초기 크리에이터 판 카드에도 같은 버튼 하나 — 「팔로우」는 하늘 채움 + 빈 하트, 팔로우 중은 「팔로우 취소」, 본인·운영자는 없음(design-rules 17-1)", () => {
+    const early = (cards: ReturnType<typeof creator>[]) => ({ data: { max: 50, taken: cards.length, ids: cards.map((c) => c.id) }, cards, looks: {}, join: null });
+    const btns = () => [...host.querySelectorAll("#early-row [data-card-btn]")];
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} early={early([creator(1), creator(2)])} />));
+    expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리1 팔로우 — 로그인 필요", "크리2 팔로우 — 로그인 필요"]);
+    expect(btns().every((b) => b.hasAttribute("data-follow-cta") && b.querySelector("svg[data-icon='heart']") !== null)).toBe(true);
+    act(() => root.render(<></>));
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="save" ownCreatorId={creator(3).id} early={early([{ ...creator(1), following: true }, creator(2), creator(3)])} />));
+    expect(btns().map((b) => [b.getAttribute("aria-label"), b.hasAttribute("data-follow-cta")])).toEqual([
+      ["크리1 팔로우 취소", false],
+      ["크리2 팔로우", true],
+    ]);
+    expect(host.querySelector('#early-row a[href^="/gifts/new"]')).toBeNull();
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="hidden" early={early([creator(1)])} />));
+    expect(host.querySelectorAll("#early-row [data-card-actions]")).toHaveLength(0);
+  });
 });
 
 // 메인 로그인 후 — 3단계(home.md 상태 fan·creator·todo-none, 요소 1-1·7, 결정 3·5)

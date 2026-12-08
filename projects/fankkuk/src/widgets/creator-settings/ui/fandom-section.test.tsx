@@ -585,7 +585,7 @@ describe("카드 미리보기 — 찾기 화면 카드 그대로(design-rules 17
     expect(acts?.hasAttribute("data-card-band")).toBe(true);
     // 처음 보는 팬에게 보이는 모양 — 「팔로우」 하나(하트 더하기 아이콘)
     expect(Array.from(acts?.children ?? []).map((el) => el.textContent)).toEqual(["팔로우"]);
-    expect(acts?.querySelector("svg[data-icon='heart-plus']")).not.toBeNull();
+    expect(acts?.querySelector("svg[data-icon='heart']")).not.toBeNull();
     expect(acts?.hasAttribute("style")).toBe(false);
     expect(card.textContent).not.toContain(approvalTimeText(180));
     expect(card.querySelector("a, button")).toBeNull();
