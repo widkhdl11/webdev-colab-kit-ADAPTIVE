@@ -16,7 +16,7 @@ import type { StatusTone } from "@/shared/ui/status-tone";
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
 import { countProgress, receivedStepOf, sentStepOf, type ProgressStepKey } from "@/widgets/creator-gift-progress/model/gift-progress";
 import { PROGRESS_STEP_LABEL } from "@/widgets/creator-gift-progress/ui/gift-progress-page";
-import { memberBannerSlot } from "@/widgets/banner-carousel/ui/banner-slot";
+import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
 import { CREATOR_HOME_LOG_ROWS, CreatorHomePage, type HomeProgressRow } from "@/widgets/home/ui/creator-home-page";
 import { ACCOUNT_HREF } from "@/widgets/site-header/model/app-menu";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -45,7 +45,7 @@ const PROGRESS_STEP_TONE: Record<ProgressStepKey, StatusTone> = {
 // 공개 이름·소개·팬덤 이름·테마 색(my_creator_settings, creator-link INV-E13)·프로필 사진(my_creator_link)·배경사진·심볼(my_creator_look). 본인 확인 전에도 나온다.
 // 크리에이터 처리할 일(my_creator_action_items — 사이드바 숫자와 바로가기 「처리할 일」이 같은 결과, action-center INV-J6)·진행 중인 선물 수(선물 현황과 같은 읽기 my_gift_progress — 머리 「진행 중 N건」과 같은 값, action-center INV-J9)·열람 기록(my_access_log)·공지(list_notices)·
 // 보낸 선물(my_gifts — 로그인한 사람이 보낸 주문)은 DB. 모두 인자 없이 로그인 토큰의 사람 것만 돌려준다.
-// 광고 배너는 공개 읽기 한 번 — 본문 맨 위(design-rules 16절 ②), 못 읽으면 칸만 없다(banners INV-Y8).
+// 큰 배너(자리 main)는 공개 읽기 한 번 — 본문 맨 위(design-rules 16절 ②), 소개 그림이 첫 장이라 늘 있고 못 읽으면 운영자 배너만 빠진다(banners INV-Y8·Y11).
 // 팬은 팬 메인으로, 로그인하지 않았으면 로그인으로 보낸다.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
@@ -61,7 +61,7 @@ export default async function Page() {
     readMyCreatorSettings(supabase),
     readMyCreatorLink(supabase),
     readMyCreatorLook(supabase),
-    readPublicBannersOrNull(supabase, photoBase),
+    readPublicBannersOrNull(supabase, photoBase, "main"),
   ]);
   // h1 은 공개 이름(design-rules 12절 「홈」). 크리에이터 줄이 없거나 채널을 아직 만들지 않았으면(이름 빈 값, signup INV-U21)
   // 위쪽 메뉴와 같은 본인 이름 — 닉네임, 없으면 본인 로그인 아이디(본인만 보는 자리)
@@ -99,7 +99,7 @@ export default async function Page() {
         ongoingCount={progress ? countProgress(progress) : null}
         progressRows={progressRows}
         sentGifts={sentGifts}
-        banner={memberBannerSlot(banners)}
+        banner={mainBannerSlot(banners)}
       />
       <SiteFooter />
     </>

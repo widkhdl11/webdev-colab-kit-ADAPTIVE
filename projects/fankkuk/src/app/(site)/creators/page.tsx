@@ -10,7 +10,7 @@ import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { readTagOptions } from "@/entities/creator/api/creator-tag-reads";
 import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
 import { followModeOf } from "@/features/creator-follow/model/follow-mode";
-import { bannerSlot, memberBannerSlot } from "@/widgets/banner-carousel/ui/banner-slot";
+import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
 import { CreatorSearchPage } from "@/widgets/creator-search/ui/creator-search-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import {
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 // 크리에이터 목록은 DB(채널이 있고 찾기 노출을 켠 크리에이터 — my-account INV-A10, 확인 전 포함·확인된 크리에이터가 앞 — creator-verification INV-V22)에서 읽는다. 로그인했으면 팔로우 여부가 붙는다.
-// 광고 배너는 공개 읽기 한 번 — 본문 맨 위, 못 읽으면 칸만 없다(banners INV-Y8).
+// 큰 배너(자리 main)는 공개 읽기 한 번 — 본문 맨 위, 소개 그림이 첫 장이라 늘 있고 못 읽으면 운영자 배너만 빠진다(banners INV-Y8·Y11). 로그인 전·후 같은 목록.
 // 로그인하지 않아도 찾을 수 있다 — 팔로우 버튼은 누르면 로그인으로 보낸다.
 // 메인 검색창(첫 화면·끝 띠)은 /creators?q=… 로 보낸다 — 검색칸 처음 값으로 받는다. 거르기는 화면 안에서만 하므로 DB 로 가지 않는다
 const MAX_QUERY_LENGTH = 50;
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
         : Promise.resolve(null),
       readTagOptions(supabase), // 태그 칩 순서(creator-tags INV-T4)
       readCreatorSearchLooks(supabase), // 각자 꾸민 모양 — 배경사진·팬덤 심볼·팬덤 이름(색은 카드에 이미 있다)
-      readPublicBannersOrNull(supabase, storageBase),
+      readPublicBannersOrNull(supabase, storageBase, "main"),
     ],
   );
   // 카드마다 크리에이터가 꾸민 대로 — 프로필 사진·배경사진·팬덤 뱃지(공개 페이지 머리와 같은 값)
@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
         tagOptions={tagOptions}
         followMode={followModeOf(viewer)}
         ownCreatorId={ownCreatorId}
-        banner={viewer ? memberBannerSlot(banners) : bannerSlot(banners, "column")}
+        banner={mainBannerSlot(banners)}
         initialQuery={initialQuery}
         canSend={giftSendOpenFor(viewer)}
       />

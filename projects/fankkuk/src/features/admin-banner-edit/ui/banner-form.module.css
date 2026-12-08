@@ -1,0 +1,7 @@
+/* 배너 양식 미리보기 — 그림을 자르지 않고 자리 비율 그대로(INV-Y4). 큰 배너는 양식 폭, 옆 세로 배너는 메인과 같은 폭(132). */
+.preview { width: 100%; }
+.side { width: 132px; }
+.img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; border-radius: var(--r-btn); background: var(--surface); }
+.side .img { aspect-ratio: 916 / 1717; }
+/* 그림을 아직 고르지 않은 미리보기 — 같은 자리 빈 칸(안내 글 없음) */
+.empty { background: var(--gray-100); }

@@ -9,9 +9,9 @@ import { postBannerRemove } from "../api/banner-client";
 // 배너 「내리기」 버튼 + 페이지 안 확인 창 (docs/specs/banners.md INV-Y1·Y10 — 브라우저 확인 창은 쓰지 않는다).
 // 내리는 중에는 창을 닫을 수 없다(결과를 놓치지 않게). 내린 기록은 DB 가 남긴다. 금지 물품 「지우기」 창과 같은 모양이다.
 
-type Props = { bannerId: string; bannerTitle: string; onDone: (text: string) => void };
+type Props = { bannerId: string; /** 「큰 배너 2번」 — 배너에 제목이 없어 자리와 순번으로 부른다(INV-Y6) */ bannerLabel: string; onDone: (text: string) => void };
 
-export function RemoveBannerButton({ bannerId, bannerTitle, onDone }: Props) {
+export function RemoveBannerButton({ bannerId, bannerLabel, onDone }: Props) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
@@ -36,8 +36,8 @@ export function RemoveBannerButton({ bannerId, bannerTitle, onDone }: Props) {
     setBusy(false);
     if (outcome.kind === "ok") {
       dialog.current?.close();
-      onDone(`「${bannerTitle}」 배너를 내렸어요.`);
-      document.getElementById("banner-title")?.focus();
+      onDone(`${bannerLabel}을 내렸어요.`);
+      document.getElementById("banner-link")?.focus();
       router.refresh();
       return;
     }
@@ -61,7 +61,7 @@ export function RemoveBannerButton({ bannerId, bannerTitle, onDone }: Props) {
         <div className={a.dlgBody}>
           <h2 id={titleId}>배너를 내릴까요?</h2>
           <p>
-            「<b>{bannerTitle}</b>」 배너를 내리면 모든 화면에서 바로 사라져요. 내린 기록은 남아요.
+            <b>{bannerLabel}</b>을 내리면 모든 화면에서 바로 사라져요. 내린 기록은 남아요.
           </p>
           <div role="status">
             {error && (

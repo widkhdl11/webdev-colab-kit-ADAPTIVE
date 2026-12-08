@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { bannerLinkKind } from "@/entities/banner/model/banner";
+import { BannerPicture } from "@/entities/banner/ui/banner-picture";
 import type { MainBannerSlide } from "../model/main-banners";
 import c from "./main-banner-carousel.module.css";
 
 // 메인(`/`) 배너 넘김 칸(명세 docs/ux/pages/home.md 요소 3 · 시안 home-main-carousel-20261206 mockup.css 「A. 배너 넘김 칸」).
 // 가운데 장 = 본문 폭, 양옆 장이 흐리게 엿보이고 끝없이 이어진다. 짙은 큰 화살표(엿보는 칸 가운데) + 아래 점. 자동 넘김은 없다.
 // 한 장이면(`banner-single`) 화살표·점·흐림 없이 가운데 한 장.
-// 운영자 배너 넘김(widgets/banner-carousel)과는 따로다 — 그쪽은 6초 자동 넘김·두 장 거울이고 여러 화면이 같이 쓴다.
+// 2026-12-08 부터 큰 배너를 그리는 자리는 모두 이 부품이다 — 메인·팬 홈·크리에이터 홈·크리에이터 찾기(docs/specs/banners.md INV-Y7·Y8·Y11).
+// fit: "wide" 는 메인처럼 본문 기둥 밖으로 양옆 장이 엿보이는 칸, "column" 은 본문 기둥 폭 그대로(로그인 후 화면·크리에이터 찾기 — 사이드바 옆 좁은 본문).
+// 장 그림은 배너 그림 부품(BannerPicture)이 그린다 — 「광고」 꼬리표(INV-Y7)도 그 부품이. 링크 갈래는 여기서 다시 가른다(INV-Y3):
+// 팬꾹 안 주소는 같은 탭, https 바깥 주소만 새 탭 + noopener noreferrer, 규칙 밖이면 링크 없이 그림만.
 // 끝없이 이어지게: 목록을 세 벌 이어 그리고 가운데 벌에서 시작한다. 넘김이 끝난 뒤 가운데 벌 밖이면 움직임 없이 같은 그림의 가운데 벌 자리로 옮긴다.
 // 자리 계산은 CSS 가 한다(--i 번째 장이 가운데) — 폭이 바뀌어도 다시 잴 것이 없다.
 
@@ -30,9 +35,29 @@ function ArrowGlyph({ dir }: { dir: "prev" | "next" }) {
 }
 
 function SlideBody({ slide, active, eager }: { slide: MainBannerSlide; active: boolean; eager: boolean }) {
-  const img = <img className={c.img} src={slide.src} width={slide.width} height={slide.height} alt={slide.alt} loading={eager ? "eager" : "lazy"} draggable={false} />;
-  if (!slide.href) return img;
+  const img = (
+    <BannerPicture
+      imgClassName={c.img}
+      src={slide.src}
+      width={slide.width}
+      height={slide.height}
+      alt={slide.alt}
+      isAd={slide.isAd === true}
+      loading={eager ? "eager" : "lazy"}
+      draggable={false}
+    />
+  );
+  const kind = slide.href ? bannerLinkKind(slide.href) : null;
+  if (!slide.href || kind === null) return img;
   // 엿보는 장의 링크는 Tab 순서에서 뺀다(가운데 장만 들어간다). 엿보는 장을 누르면 링크로 가지 않고 그 장이 가운데로 온다
+  if (kind === "external") {
+    return (
+      <a className={c.link} href={slide.href} target="_blank" rel="noopener noreferrer" tabIndex={active ? undefined : -1} draggable={false}>
+        {img}
+        <span className="sr-only">(새 탭에서 열림)</span>
+      </a>
+    );
+  }
   return (
     <Link className={c.link} href={slide.href} tabIndex={active ? undefined : -1} draggable={false}>
       {img}
@@ -40,7 +65,14 @@ function SlideBody({ slide, active, eager }: { slide: MainBannerSlide; active: b
   );
 }
 
-export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너" }: { slides: readonly MainBannerSlide[]; label?: string }) {
+type Props = {
+  slides: readonly MainBannerSlide[];
+  label?: string;
+  /** wide: 기둥 밖으로 양옆 장이 엿보인다(메인) · column: 본문 기둥 폭 그대로(로그인 후 화면·크리에이터 찾기) */
+  fit?: "wide" | "column";
+};
+
+export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너", fit = "wide" }: Props) {
   const n = slides.length;
   const [pos, setPos] = useState(n); // 세 벌 중 가운데 벌의 첫 장
   const [animate, setAnimate] = useState(false);
@@ -139,7 +171,7 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너" }: {
   if (n === 1) {
     const only = slides[0]!;
     return (
-      <section className={c.root} aria-label={label} data-single="">
+      <section className={c.root} aria-label={label} data-single="" data-fit={fit} data-banner-slot="">
         <div className={c.single}>
           <SlideBody slide={only} active eager />
         </div>
@@ -151,7 +183,7 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너" }: {
   const copies = [0, 1, 2].flatMap((k) => slides.map((slide, i) => ({ slide, v: k * n + i })));
 
   return (
-    <section className={c.root} aria-roledescription="캐러셀" aria-label={label}>
+    <section className={c.root} aria-roledescription="캐러셀" aria-label={label} data-fit={fit} data-banner-slot="">
       <div className={c.area}>
         <div
           className={c.viewport}

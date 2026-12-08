@@ -2,48 +2,52 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BANNER_DESCRIPTION_MAX, BANNER_TITLE_MAX, bannerTone, type BannerView } from "@/entities/banner/model/banner";
-import { BannerSlide } from "@/entities/banner/ui/banner-slide";
+import { BANNER_FRAME, BANNER_SLOT_LABEL, BANNER_SLOTS, type BannerSlot } from "@/entities/banner/model/banner";
+import { BannerPicture } from "@/entities/banner/ui/banner-picture";
 import { isStaleFailure } from "@/shared/lib/http/post-json-client";
-import { charCount } from "@/shared/lib/validation/char-count";
 import a from "@/shared/ui/admin.module.css";
 import { useFormDraft } from "@/shared/lib/form-draft/use-form-draft";
 import { sendBanner } from "../api/banner-client";
-import { BANNER_IMAGE_ACCEPT, bannerImagePickProblem, BANNER_IMAGE_MESSAGE } from "../model/banner-image";
+import { BANNER_IMAGE_ACCEPT, bannerImageHint, bannerImagePickProblem, BANNER_IMAGE_MESSAGE } from "../model/banner-image";
 import { bannerInputProblem } from "../model/banner-input";
 import { RemoveBannerButton } from "./remove-banner-button";
+import f from "./banner-form.module.css";
 
-// 배너 올리기·고치기 양식 (docs/specs/banners.md INV-Y3·Y4·Y6·Y7, 시안 v27-home-airy/admin-banners-pc 의 오른쪽 카드).
-// 그림(PNG·JPG, 5MB) · 제목 1~30자 · 설명 0~40자 · 누르면 가는 곳 · 「크리에이터 광고」 표시 · 시작/끝(비우면 계속) · 미리보기 · 올리기.
-// 글자 수는 DB 와 같은 기준(charCount — 코드 포인트)으로 센다. 입력칸 maxLength 는 다른 기준(UTF-16)이라 두지 않는다.
-// 미리보기는 공개 화면과 같은 배너 부품(BannerSlide)의 작은 모양 — 「광고」 꼬리표도 같은 부품이 그린다(INV-Y7).
+// 배너 올리기·고치기 양식 (docs/specs/banners.md INV-Y3·Y4·Y6·Y7·Y11, 2026-12-08 그림 배너로 고침).
+// 자리(만들 때만 — 큰 배너·옆 세로 배너) · 그림(PNG·JPG, 5MB, 자리 비율) · 그림 속 글자(필수, 1~200자) · 누르면 가는 곳 · 「크리에이터 광고」 표시 · 시작/끝(비우면 계속) · 미리보기 · 올리기.
+// 제목·설명 칸은 없다. 글은 「그림 속 글자」 한 칸 — 그림 안 글을 옮겨 적고, 화면에는 그림의 대체 글로만 쓴다(INV-Y6). 고칠 때 자리는 바꾸지 않는다(INV-Y11) — 이름만 보여 준다.
+// 미리보기는 그림 그대로 + 광고면 왼쪽 위 「광고」 꼬리표 — 공개 화면과 같은 배너 그림 부품(BannerPicture)이 그린다(INV-Y7).
+// 그림 비율은 서버가 열어 보고 판정한다(화면은 미리 알려 주지 않는다 — 고른 파일의 크기를 브라우저가 다르게 읽을 수 있어서).
 // 고칠 때는 그림을 고르지 않으면 지금 그림 그대로다. 부르는 쪽은 editing 이 바뀔 때 key 를 바꿔 칸을 새로 채운다.
 
 export type BannerDraft = {
   id: string;
-  title: string;
-  description: string;
+  slot: BannerSlot;
+  /** INV-Y6: 그림 속 글자 */
+  altText: string;
   link: string;
   isAd: boolean;
   startsOn: string;
   endsOn: string | null;
   imageUrl: string | null;
+  /** 운영자 화면에서 부르는 이름 — 「큰 배너 2번」 */
+  label: string;
 };
 
 type Props = {
   editing: BannerDraft | null;
+  /** 새 배너의 처음 자리 */
+  initialSlot?: BannerSlot;
   onStopEditing: () => void;
   onSubmitStart: () => void;
   onSaved: (text: string) => void;
-  /** 미리보기 바탕 — 이 배너가 목록에서 몇 번째인지로 정한다 */
-  previewIndex?: number;
 };
 
-export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, previewIndex = 0 }: Props) {
+export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSubmitStart, onSaved }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState(editing?.title ?? "");
-  const [description, setDescription] = useState(editing?.description ?? "");
+  const [slot, setSlot] = useState<BannerSlot>(editing?.slot ?? initialSlot);
+  const [altText, setAltText] = useState(editing?.altText ?? "");
   const [link, setLink] = useState(editing?.link ?? "");
   const [isAd, setIsAd] = useState(editing?.isAd ?? false);
   const [startsOn, setStartsOn] = useState(editing?.startsOn ?? "");
@@ -67,16 +71,8 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const titleCount = charCount(title.trim());
-  const descriptionCount = charCount(description.trim());
-  const preview: BannerView = {
-    id: editing?.id ?? "new",
-    title: title.trim(),
-    description: description.trim(),
-    link: link.trim(),
-    isAd,
-    imageUrl: fileUrl ?? editing?.imageUrl ?? null,
-  };
+  const frame = BANNER_FRAME[slot];
+  const previewUrl = fileUrl ?? editing?.imageUrl ?? null;
 
   function pick(next: File | null) {
     setMessage(null);
@@ -93,8 +89,8 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
     e.preventDefault();
     if (busy) return;
     onSubmitStart();
-    const input = { id: editing?.id ?? null, title, description, link, isAd, startsOn, endsOn: endsOn === "" ? null : endsOn };
-    const problem = bannerInputProblem({ title: title.trim(), description: description.trim(), link: link.trim(), startsOn, endsOn: input.endsOn });
+    const input = { id: editing?.id ?? null, slot: editing ? null : slot, altText, link, isAd, startsOn, endsOn: endsOn === "" ? null : endsOn };
+    const problem = bannerInputProblem({ altText: altText.trim(), link: link.trim(), startsOn, endsOn: input.endsOn });
     if (problem) {
       setMessage({ text: problem.message, field: problem.field });
       return;
@@ -113,8 +109,7 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
       return;
     }
     clear();
-    setTitle("");
-    setDescription("");
+    setAltText("");
     setLink("");
     setIsAd(false);
     setStartsOn("");
@@ -131,6 +126,33 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
 
   return (
     <form ref={formRef} className={a.stack} style={{ gap: 12 }} onSubmit={submit} noValidate>
+      {editing ? (
+        <div className={a.field}>
+          <span className={a.fieldLabel}>자리</span>
+          <span data-banner-form-slot="">{BANNER_SLOT_LABEL[editing.slot]}</span>
+        </div>
+      ) : (
+        <fieldset className={a.field} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={bad("slot") ? "banner-form-error" : undefined}>
+          <legend className={a.fieldLabel}>자리</legend>
+          <div className={a.btnRow} style={{ gap: 16 }}>
+            {BANNER_SLOTS.map((s) => (
+              <label key={s} className={a.check}>
+                <input
+                  type="radio"
+                  name="banner-slot"
+                  value={s}
+                  checked={slot === s}
+                  onChange={() => {
+                    setSlot(s);
+                    setMessage(null);
+                  }}
+                />
+                {BANNER_SLOT_LABEL[s]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className={a.field}>
         <span className={a.fieldLabel} id="banner-image-label">
           그림
@@ -146,7 +168,7 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
             그림 고르기
           </button>
           <span className={a.faint} id="banner-image-hint">
-            PNG·JPG, 5MB 이하 · 정사각형 권장
+            {bannerImageHint(slot)}
           </span>
         </div>
         <input
@@ -160,39 +182,22 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
         />
       </div>
       <div className={a.field}>
-        <label htmlFor="banner-title">제목 (1~{BANNER_TITLE_MAX}자)</label>
-        <input
-          id="banner-title"
-          className={a.input}
+        <label htmlFor="banner-alt">그림 속 글자</label>
+        <textarea
+          id="banner-alt"
+          className={a.textarea}
+          rows={3}
           autoComplete="off"
-          aria-describedby={describe("banner-title-count", "title")}
-          aria-invalid={bad("title") || titleCount > BANNER_TITLE_MAX}
-          value={title}
+          aria-describedby={describe("banner-alt-hint", "altText")}
+          aria-invalid={bad("altText")}
+          value={altText}
           onChange={(e) => {
-            setTitle(e.target.value);
+            setAltText(e.target.value);
             setMessage(null);
           }}
         />
-        <span className={a.count} id="banner-title-count">
-          {titleCount} / {BANNER_TITLE_MAX}
-        </span>
-      </div>
-      <div className={a.field}>
-        <label htmlFor="banner-description">설명 (0~{BANNER_DESCRIPTION_MAX}자)</label>
-        <input
-          id="banner-description"
-          className={a.input}
-          autoComplete="off"
-          aria-describedby={describe("banner-description-count", "description")}
-          aria-invalid={bad("description") || descriptionCount > BANNER_DESCRIPTION_MAX}
-          value={description}
-          onChange={(e) => {
-            setDescription(e.target.value);
-            setMessage(null);
-          }}
-        />
-        <span className={a.count} id="banner-description-count">
-          {descriptionCount} / {BANNER_DESCRIPTION_MAX}
+        <span className={a.faint} id="banner-alt-hint">
+          그림 안에 적힌 글을 그대로 적어 주세요. 화면 읽기 프로그램이 읽어 줍니다.
         </span>
       </div>
       <div className={a.field}>
@@ -215,7 +220,7 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
         </span>
       </div>
       <label className={a.check}>
-        <input id="banner-ad" type="checkbox" checked={isAd} onChange={(e) => setIsAd(e.target.checked)} /> 크리에이터 광고 — 제목 앞에 「광고」 표시
+        <input id="banner-ad" type="checkbox" checked={isAd} onChange={(e) => setIsAd(e.target.checked)} /> 크리에이터 광고 — 그림 왼쪽 위에 「광고」 표시
       </label>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <div className={a.field}>
@@ -251,8 +256,12 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
       </div>
       <div className={a.field}>
         <span className={a.fieldLabel}>미리보기</span>
-        <div data-banner-preview="">
-          <BannerSlide banner={preview} tone={bannerTone(previewIndex)} compact />
+        <div className={`${f.preview} ${slot === "side" ? f.side : ""}`} data-banner-preview="">
+          {previewUrl ? (
+            <BannerPicture imgClassName={f.img} src={previewUrl} width={frame.width} height={frame.height} alt={altText.trim()} isAd={isAd} small={slot === "side"} />
+          ) : (
+            <span className={`${f.img} ${f.empty}`} aria-hidden="true" data-banner-image-empty="" />
+          )}
         </div>
       </div>
       <div role="status">
@@ -271,16 +280,25 @@ export function BannerForm({ editing, onStopEditing, onSubmitStart, onSaved, pre
         </button>
         {editing && (
           <>
-            <button type="button" className={`${a.btn} ${a.btnLine}`} onClick={() => {
-              clear(); // [취소]로 버림(INV-L20)
-              onStopEditing();
-            }} aria-disabled={busy}>
+            <button
+              type="button"
+              className={`${a.btn} ${a.btnLine}`}
+              onClick={() => {
+                clear(); // [취소]로 버림(INV-L20)
+                onStopEditing();
+              }}
+              aria-disabled={busy}
+            >
               고치기 그만두기
             </button>
-            <RemoveBannerButton bannerId={editing.id} bannerTitle={editing.title} onDone={(text) => {
-              onSaved(text);
-              onStopEditing();
-            }} />
+            <RemoveBannerButton
+              bannerId={editing.id}
+              bannerLabel={editing.label}
+              onDone={(text) => {
+                onSaved(text);
+                onStopEditing();
+              }}
+            />
           </>
         )}
       </div>

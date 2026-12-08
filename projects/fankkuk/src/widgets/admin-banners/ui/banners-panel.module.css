@@ -6,19 +6,25 @@
   .side { position: static; }
 }
 
-/* 운영자 「광고 배너」 표 — 시안 v27-home-airy/admin-banners-pc. 칸 폭 안에 맞춘다(가로 스크롤 없음): 열 폭을 고정하고 제목만 늘고 준다. */
+/* 운영자 「광고 배너」 표 — 시안 v27-home-airy/admin-banners-pc 를 자리별 두 표로(2026-12-08). 칸 폭 안에 맞춘다(가로 스크롤 없음):
+   열 폭을 고정하고 주소 칸만 늘고 준다(말줄임, 전체는 title). */
+.tables { display: grid; gap: var(--space-8); min-width: 0; }
+.slot { min-width: 0; }
+.where { margin: 0 0 var(--space-2); font-size: var(--fs-small); color: var(--sub); }
 .fit { overflow-x: visible; }
 .tbl { width: 100%; table-layout: fixed; }
 .cOrder { width: 64px; }
-.cImg { width: 64px; }
-.cLink { width: 22%; }
+.cImgMain { width: 140px; }
+.cImgSide { width: 64px; }
 .cPeriod { width: 120px; }
 .cState { width: 88px; }
 .cAct { width: 84px; }
-.title { overflow-wrap: anywhere; }
 .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adTag { margin-right: 6px; }
-.thumb { display: block; width: 40px; height: 40px; border-radius: var(--r-tag); background: var(--surface); object-fit: contain; }
+/* 작은 그림 — 자리 비율 그대로(자르지 않는다). 큰 배너 116×39 · 옆 세로 32×60 */
+.thumbMain, .thumbSide { display: block; height: auto; border-radius: var(--r-btn-sm); background: var(--surface); object-fit: contain; }
+.thumbMain { width: 116px; aspect-ratio: 3 / 1; }
+.thumbSide { width: 32px; aspect-ratio: 916 / 1717; }
 .moves { display: flex; gap: 2px; margin-top: 2px; }
 .move { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-tag); background: none; color: var(--sub); font: inherit; cursor: pointer; }
 .move:hover { background: var(--surface-hover); color: var(--ink); }

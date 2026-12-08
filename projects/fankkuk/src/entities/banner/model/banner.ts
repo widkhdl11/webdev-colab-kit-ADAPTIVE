@@ -1,11 +1,23 @@
 import { z } from "zod";
-import { PASTEL_TONES, type PastelTone } from "@/shared/config/pastel-tones";
-import { bannerLinkKind, isBannerDate } from "./banner-rules";
+import { BANNER_SLOTS, bannerAltOk, bannerLinkKind, isBannerDate, type BannerSlot } from "./banner-rules";
 
-export { BANNER_DESCRIPTION_MAX, BANNER_TITLE_MAX, bannerLinkKind, bannerTextOk, isBannerDate, type BannerLinkKind } from "./banner-rules";
+export {
+  BANNER_ALT_MAX,
+  BANNER_FRAME,
+  BANNER_RATIO_TOLERANCE,
+  BANNER_SLOTS,
+  bannerAltOk,
+  bannerLinkKind,
+  bannerRatioOk,
+  isBannerDate,
+  isBannerSlot,
+  type BannerLinkKind,
+  type BannerSlot,
+} from "./banner-rules";
 
 // 광고 배너 (docs/specs/banners.md). 공개 읽기(list_banners)·운영자 목록(admin_banners)의 줄을 경계에서 검사해 화면 값으로 바꾼다.
 // 줄 하나라도 꼴이 다르면(규칙 밖 링크·서버가 정하지 않은 그림 경로 포함) 목록 전체를 null 로 본다 — 부르는 쪽이 칸을 그리지 않는다.
+// 배너 글은 「그림 속 글자」 한 칸뿐이다(INV-Y6) — 화면은 그림의 대체 글(alt 속성)로만 쓰고 글자로 그리지 않는다.
 
 /** 배너 그림 공개 저장소(INV-Y4·Y5) */
 export const BANNER_BUCKET = "banner-images";
@@ -18,29 +30,32 @@ export type BannerState = "live" | "scheduled" | "ended";
 
 export const BANNER_STATE_LABEL: Record<BannerState, string> = { live: "보이는 중", scheduled: "예정", ended: "끝남" };
 
-export type PublicBanner = { id: string; title: string; description: string; link: string; isAd: boolean; imagePath: string };
+/** INV-Y11: 운영자 화면의 자리 이름 */
+export const BANNER_SLOT_LABEL: Record<BannerSlot, string> = { main: "큰 배너", side: "옆 세로 배너" };
 
-export type AdminBanner = PublicBanner & { sortOrder: number; startsOn: string; endsOn: string | null; state: BannerState };
+/** INV-Y6: altText = 그림 속 글자(그림 안 글을 옮긴 것) — 화면에 글자로 보이지 않고 그림의 대체 글로만 쓴다 */
+export type PublicBanner = { id: string; altText: string; link: string; isAd: boolean; imagePath: string };
 
-/** 화면이 그리는 배너 한 장. imageOnly는 코드에서 추가한 사이트 소개용 표시 옵션이며 DB 입력으로 받지 않는다. */
-export type BannerView = { id: string; title: string; description: string; link: string; isAd: boolean; imageUrl: string | null; imageOnly?: boolean };
+export type AdminBanner = PublicBanner & { slot: BannerSlot; sortOrder: number; startsOn: string; endsOn: string | null; state: BannerState };
+
+/** 화면이 그리는 운영자 배너 한 장 — 그림 주소·그림 속 글자(대체 글, INV-Y6)·누르면 가는 곳·「광고」 표시(INV-Y7) */
+export type BannerView = { id: string; altText: string; link: string; isAd: boolean; imageUrl: string };
 
 const publicRow = z
   .object({
     id: z.string().uuid(),
-    title: z.string(),
-    description: z.string(),
+    alt_text: z.string().refine(bannerAltOk),
     link: z.string().refine((l) => bannerLinkKind(l) !== null),
     is_ad: z.boolean(),
     image_path: z.string().regex(BANNER_IMAGE_PATH),
   })
-  .transform((r): PublicBanner => ({ id: r.id, title: r.title, description: r.description, link: r.link, isAd: r.is_ad, imagePath: r.image_path }));
+  .transform((r): PublicBanner => ({ id: r.id, altText: r.alt_text, link: r.link, isAd: r.is_ad, imagePath: r.image_path }));
 
 const adminRow = z
   .object({
     id: z.string().uuid(),
-    title: z.string(),
-    description: z.string(),
+    slot: z.enum(BANNER_SLOTS),
+    alt_text: z.string(),
     link: z.string(),
     is_ad: z.boolean(),
     image_path: z.string().regex(BANNER_IMAGE_PATH),
@@ -52,8 +67,8 @@ const adminRow = z
   .transform(
     (r): AdminBanner => ({
       id: r.id,
-      title: r.title,
-      description: r.description,
+      slot: r.slot,
+      altText: r.alt_text,
       link: r.link,
       isAd: r.is_ad,
       imagePath: r.image_path,
@@ -82,9 +97,4 @@ export function bannerImageUrl(storageBase: string, path: string): string {
 
 export function toBannerViews(banners: readonly PublicBanner[], storageBase: string): BannerView[] {
   return banners.map(({ imagePath, ...b }) => ({ ...b, imageUrl: bannerImageUrl(storageBase, imagePath) }));
-}
-
-/** 장 바탕 — 파스텔 8색을 보이는 순서대로 돌려 쓴다(design-rules 16절 ②, 운영자 입력 칸 없음) */
-export function bannerTone(index: number): PastelTone {
-  return PASTEL_TONES[((index % PASTEL_TONES.length) + PASTEL_TONES.length) % PASTEL_TONES.length]!;
 }

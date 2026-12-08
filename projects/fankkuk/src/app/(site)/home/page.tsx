@@ -11,7 +11,7 @@ import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
 import { CREATOR_HOME } from "@/entities/session/model/home-path";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
-import { memberBannerSlot } from "@/widgets/banner-carousel/ui/banner-slot";
+import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
 import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { HomePage } from "@/widgets/home/ui/home-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -28,7 +28,7 @@ export default async function Page() {
   if (viewer?.role === "creator") redirect(CREATOR_HOME);
   if (viewer?.role !== "fan") redirect("/login");
   // 서로 기대지 않는 읽기는 한꺼번에. 머리말 닉네임은 프로필에서 — 못 읽으면 세션의 닉네임.
-  // 처리할 일은 한 번 읽어 사이드바 숫자와 바로가기 「처리할 일」 칸에 함께 넘긴다(action-center INV-J2). 못 읽으면 칸의 숫자와 사이드바 뱃지를 뺀다. 받은 선물 수도 못 읽으면 칸의 숫자만 뺀다. 광고 배너(칸 ②)를 못 읽으면 칸만 없다(banners INV-Y8)
+  // 처리할 일은 한 번 읽어 사이드바 숫자와 바로가기 「처리할 일」 칸에 함께 넘긴다(action-center INV-J2). 못 읽으면 칸의 숫자와 사이드바 뱃지를 뺀다. 받은 선물 수도 못 읽으면 칸의 숫자만 뺀다. 큰 배너(칸 ②)를 못 읽으면 소개 그림 한 장만(banners INV-Y8)
   const [all, cards, fanProfile, noticeRows, actions, received, prices, banners] = await Promise.all([
     readMyGiftViews(supabase),
     readCreatorCards(supabase, { signedIn: true }),
@@ -37,7 +37,7 @@ export default async function Page() {
     readActionItemsOrNull(supabase),
     readReceivedRevgiftsOrNull(supabase),
     readPublicPrices(supabase),
-    readPublicBannersOrNull(supabase, readPublicStorageBase()),
+    readPublicBannersOrNull(supabase, readPublicStorageBase(), "main"),
   ]);
   const gifts = all.filter((v) => fanGiftBucket(v) === "ongoing");
   const following = cards.filter((c) => c.following);
@@ -62,7 +62,7 @@ export default async function Page() {
         prices={prices}
         actionCount={actions?.length ?? null}
         receivedCount={received?.length ?? null}
-        banner={memberBannerSlot(banners)}
+        banner={mainBannerSlot(banners)}
       />
       <SiteFooter />
     </>

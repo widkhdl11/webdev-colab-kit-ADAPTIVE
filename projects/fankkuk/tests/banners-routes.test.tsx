@@ -2,8 +2,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 광고 배너 — 실제 라우트 넷(로그인 전 첫 화면 · 팬 홈 · 크리에이터 홈 · 크리에이터 찾기)이 공개 읽기(list_banners)를 한 번 부르고
-// 그 결과를 칸 ② 로 그리는지, 읽기가 실패해도 페이지는 뜨고 칸만 없는지 본다(docs/specs/banners.md INV-Y7·Y8).
+// 광고 배너 — 실제 라우트 셋(팬 홈 · 크리에이터 홈 · 크리에이터 찾기)이 큰 배너 자리(main)의 공개 읽기(list_banners)를 한 번 부르고
+// 소개 그림 다음 장으로 그리는지, 읽기가 실패해도 페이지는 뜨고 소개 그림 한 장만 남는지 본다(docs/specs/banners.md INV-Y7·Y8·Y11).
+// 메인(`/`)은 아직 DB 배너를 읽지 않는다(다른 작업이 그 라우트를 고치는 중 — 소개 그림 한 장).
 // 배너 읽기는 실제 함수(entities/banner/api/read-banners)를 두고 DB 응답만 가짜로 준다. 나머지 읽기는 화면을 그릴 만큼만 채운다.
 
 const nav = vi.hoisted(() => ({
@@ -26,14 +27,16 @@ const db = vi.hoisted(() => ({
   viewer: null as null | { userId: string; role: "fan" | "creator"; nickname: string },
   banners: { data: [] as unknown, error: null as null | { code: string } },
   calls: [] as string[],
+  args: [] as unknown[],
 }));
 
 vi.mock("@/widgets/site-header/api/session-header", async (orig) => ({
   ...(await orig<object>()),
   loadSession: vi.fn(async () => ({
     supabase: {
-      rpc: vi.fn(async (fn: string) => {
+      rpc: vi.fn(async (fn: string, args?: unknown) => {
         db.calls.push(fn);
+        if (fn === "list_banners") db.args.push(args);
         if (fn === "list_banners") return db.banners;
         return { data: null, error: { code: "XX000" } };
       }),
@@ -88,8 +91,7 @@ const CREATOR = { userId: "00000000-0000-4000-a000-000000000011", role: "creator
 
 const ROW = {
   id: "11111111-1111-4111-8111-111111111111",
-  title: "하루님 생일 주간",
-  description: "10월 20일까지 선물 받아요.",
+  alt_text: "하루님 생일 주간. 10월 20일까지 선물 받아요.",
   link: "https://youtube.com/@haru",
   is_ad: true,
   image_path: "b-0123456789abcdef0123456789abcdef.webp",
@@ -106,6 +108,7 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
   db.calls = [];
+  db.args = [];
   db.banners = { data: [ROW], error: null };
   window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
@@ -120,7 +123,7 @@ async function draw(page: Promise<React.ReactNode>) {
   act(() => root.render(<>{tree}</>));
 }
 
-describe("INV-Y7·Y8: 실제 라우트 넷 — 공개 읽기 한 번, 칸 ②", () => {
+describe("INV-Y7·Y8: 실제 라우트 — 공개 읽기 한 번, 칸 ②", () => {
   it("로그인 전 첫 화면은 사용자가 고른 소개 이미지만 표시하며 광고 목록은 읽지 않는다", async () => {
     db.viewer = null;
     await draw(LandingRoute());
@@ -128,36 +131,38 @@ describe("INV-Y7·Y8: 실제 라우트 넷 — 공개 읽기 한 번, 칸 ②", 
     expect(host.querySelector('img[src="/images/banners/launch-01-introduction-no-button.png"]')).not.toBeNull();
     expect(host.querySelector("[data-banner-tag]")).toBeNull();
   });
-  it.each(ROUTES)("INV-Y7 (S7): $name — 공개 읽기를 한 번 부르고, 켠 배너는 제목 앞 「광고」·그림은 공개 저장소 주소", async ({ viewer, route }) => {
+  it.each(ROUTES)("INV-Y7 (S7)·INV-Y11 (S11): $name — 큰 배너 자리(main) 공개 읽기를 한 번, 소개 그림 다음 장이 그 배너(공개 저장소 그림 + 「광고」)", async ({ viewer, route }) => {
     db.viewer = viewer;
     await draw(route());
     expect(db.calls.filter((c) => c === "list_banners")).toHaveLength(1);
+    expect(db.args).toEqual([{ p_slot: "main" }]);
     expect(host.querySelectorAll("[data-banner-slot]")).toHaveLength(1);
-    const title = host.querySelector("[data-banner-title]")!;
-    expect(title.textContent).toBe("하루님 생일 주간");
-    expect(title.previousElementSibling?.textContent).toBe("광고");
-    expect(title.closest("[data-banner-card]")?.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe(
-      "http://storage.test/storage/v1/object/public/banner-images/b-0123456789abcdef0123456789abcdef.webp",
-    );
+    const img = host.querySelector<HTMLImageElement>(
+      'img[src="http://storage.test/storage/v1/object/public/banner-images/b-0123456789abcdef0123456789abcdef.webp"]',
+    )!;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute("alt")).toBe("하루님 생일 주간. 10월 20일까지 선물 받아요."); // INV-Y6: 그림 속 글자가 대체 글
+    expect(img.nextElementSibling?.textContent).toBe("광고");
+    expect(img.nextElementSibling?.hasAttribute("data-banner-tag")).toBe(true);
   });
 
-  it.each(ROUTES)("INV-Y8 (S8b, 실패경로): $name — 보이는 배너 0장이면 칸이 없다", async ({ viewer, route }) => {
+  it.each(ROUTES)("INV-Y8 (S8b, 실패경로): $name — 보이는 배너 0장이면 소개 그림 한 장만", async ({ viewer, route }) => {
     db.viewer = viewer;
     db.banners = { data: [], error: null };
     await draw(route());
     expect(host.querySelector("main")).not.toBeNull();
-    expect(host.querySelector("[data-banner-title]")).toBeNull();
-    expect(host.querySelectorAll("[data-banner-card]")).toHaveLength(viewer ? 1 : 0);
+    expect(host.querySelector("[data-banner-tag]")).toBeNull();
+    expect(host.querySelectorAll("[data-banner-card]")).toHaveLength(1);
   });
 
-  it.each(ROUTES)("INV-Y8 (실패경로): $name — 배너 읽기가 실패하거나 꼴이 달라도 페이지는 뜨고 칸만 없다", async ({ viewer, route }) => {
+  it.each(ROUTES)("INV-Y8 (실패경로): $name — 배너 읽기가 실패하거나 꼴이 달라도 페이지는 뜨고 소개 그림 한 장만", async ({ viewer, route }) => {
     db.viewer = viewer;
     for (const result of [{ data: null, error: { code: "PGRST202" } }, { data: [{ id: 1 }], error: null }]) {
       db.banners = result;
       await draw(route());
       expect(host.querySelector("main")).not.toBeNull();
-      expect(host.querySelector("[data-banner-title]")).toBeNull();
-      expect(host.querySelectorAll("[data-banner-card]")).toHaveLength(viewer ? 1 : 0);
+      expect(host.querySelector("[data-banner-tag]")).toBeNull();
+      expect(host.querySelectorAll("[data-banner-card]")).toHaveLength(1);
     }
   });
 });

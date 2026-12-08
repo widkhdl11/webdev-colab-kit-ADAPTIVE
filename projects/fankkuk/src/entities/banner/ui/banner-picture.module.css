@@ -1,0 +1,22 @@
+/* 배너 그림 한 장 + 「광고」 꼬리표(docs/specs/banners.md INV-Y7 — 그림 왼쪽 위, 그림 안에 같은 글자가 있어도 사이트가 따로 붙인다).
+   그림 위에 얹으므로 그림 색과 상관없이 읽히게 짙은 반투명 바탕 + 흰 글자(넘김 칸 화살표·옆 배너 단추와 같은 면). */
+.wrap { position: relative; display: block; }
+.tag {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tag-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-tag);
+  background: var(--overlay-dark);
+  color: var(--white);
+  font-size: var(--fs-badge);
+  font-weight: var(--fw-btn);
+  line-height: 1.2;
+  pointer-events: none;
+}
+/* 좁은 그림(옆 세로 배너·운영자 표 작은 그림) — 모서리에 더 붙인다 */
+.sm .tag { top: var(--space-2); left: var(--space-2); }

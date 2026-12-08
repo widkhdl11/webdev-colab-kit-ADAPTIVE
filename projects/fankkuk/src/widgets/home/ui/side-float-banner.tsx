@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { bannerLinkKind } from "@/entities/banner/model/banner";
+import { BannerPicture } from "@/entities/banner/ui/banner-picture";
 import type { MainBannerSlide } from "../model/main-banners";
 import f from "./side-float-banner.module.css";
 
@@ -11,6 +13,8 @@ import f from "./side-float-banner.module.css";
 //   하단이 올라오면 하단 위 24px 에서 같이 밀려 올라간다. 자리는 transform 으로만 바꾼다(배치 재계산 없음). 움직임 줄이기면 끌림 없이 하단 밀림만
 // - 3.5초마다 다음 장(10-4 멈출 수 있게: 멈춤 단추, 마우스를 올리거나 초점이 들어오면 멈춤, 접힌 동안 멈춤). 움직임 줄이기면 멈춘 채로 시작
 // - 접기 「−」: 52px 둥근 선물 단추로 접힌다. 누르면 다시 펼쳐진다. 접힌 상태는 탭을 닫을 때까지 기억한다(sessionStorage)
+// - 장은 운영자가 「옆 세로 배너」 자리로 올린 그림(docs/specs/banners.md INV-Y11). 「광고」 꼬리표는 배너 그림 부품이 그림 왼쪽 위에(INV-Y7),
+//   링크 갈래는 여기서 다시 가른다(INV-Y3 — 팬꾹 안 같은 탭, https 바깥 새 탭 + noopener noreferrer, 규칙 밖이면 그림만)
 // 서버 그림에는 넣지 않는다 — 화면 폭과 접힘 기억은 브라우저에서만 알 수 있어, 처음 그린 뒤에 나타난다.
 
 const WIDE_QUERY = "(min-width: 1400px)";
@@ -45,6 +49,31 @@ function Glyph({ d }: { d: string }) {
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={d} />
     </svg>
+  );
+}
+
+function SideSlide({ slide, hidden }: { slide: MainBannerSlide; hidden: boolean }) {
+  const picture = <BannerPicture imgClassName={f.img} src={slide.src} width={slide.width} height={slide.height} alt={slide.alt} isAd={slide.isAd === true} small />;
+  const kind = slide.href ? bannerLinkKind(slide.href) : null;
+  if (!slide.href || kind === null) {
+    return (
+      <div className={f.slide} hidden={hidden}>
+        {picture}
+      </div>
+    );
+  }
+  if (kind === "external") {
+    return (
+      <a className={f.slide} href={slide.href} target="_blank" rel="noopener noreferrer" hidden={hidden}>
+        {picture}
+        <span className="sr-only">(새 탭에서 열림)</span>
+      </a>
+    );
+  }
+  return (
+    <Link className={f.slide} href={slide.href} hidden={hidden}>
+      {picture}
+    </Link>
   );
 }
 
@@ -149,15 +178,9 @@ function FloatBanner({ slides }: { slides: readonly MainBannerSlide[] }) {
             <Glyph d="M6 12h12" />
           </button>
           <div className={f.frame}>
-            {slides.map((slide, i) =>
-              slide.href ? (
-                <Link key={slide.id} className={f.slide} href={slide.href} aria-label={slide.alt} hidden={i !== idx}>
-                  <img src={slide.src} width={slide.width} height={slide.height} alt="" />
-                </Link>
-              ) : (
-                <img key={slide.id} className={f.slide} src={slide.src} width={slide.width} height={slide.height} alt={slide.alt} hidden={i !== idx} />
-              ),
-            )}
+            {slides.map((slide, i) => (
+              <SideSlide key={slide.id} slide={slide} hidden={i !== idx} />
+            ))}
           </div>
           {n > 1 ? (
             <div className={f.pill}>

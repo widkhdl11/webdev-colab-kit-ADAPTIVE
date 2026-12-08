@@ -1,3 +1,4 @@
+import { BANNER_FRAME, type BannerSlot } from "@/entities/banner/model/banner-rules";
 import type { PhotoProblem } from "@/shared/lib/image/photo-problem";
 
 // 배너 그림 올리기 상한과 안내 문구 (docs/specs/banners.md INV-Y4, 시안 admin-banners-pc 「PNG·JPG, 5MB 이하」).
@@ -19,6 +20,18 @@ export const BANNER_IMAGE_MESSAGE: Record<PhotoProblem, string> = {
   too_many_pixels: "그림이 너무 커요. 더 작은 그림으로 올려 주세요.",
   unreadable: "그림을 열 수 없어요. 다른 그림으로 올려 주세요.",
 };
+
+/** INV-Y4: 자리 비율과 다른 그림 — 잘라 맞추지 않고 거부한다(그림 안의 글자가 잘린다) */
+export const BANNER_RATIO_MESSAGE: Record<BannerSlot, string> = {
+  main: `이 자리는 가로:세로 ${BANNER_FRAME.main.ratioW}:${BANNER_FRAME.main.ratioH} 그림만 올릴 수 있습니다.`,
+  side: `이 자리는 가로:세로 ${BANNER_FRAME.side.ratioW}:${BANNER_FRAME.side.ratioH} 그림만 올릴 수 있습니다.`,
+};
+
+/** 파일 칸 옆 안내 — 자리마다 비율과 권장 크기(저장 크기 이상이면 줄여 저장한다) */
+export function bannerImageHint(slot: BannerSlot): string {
+  const { ratioW, ratioH, width, height } = BANNER_FRAME[slot];
+  return `PNG·JPG, 5MB 이하 · 가로:세로 ${ratioW}:${ratioH} · ${width}×${height} 이상 권장`;
+}
 
 const TYPES = new Set(["image/png", "image/jpeg"]);
 

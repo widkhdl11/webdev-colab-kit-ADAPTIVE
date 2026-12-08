@@ -5,9 +5,10 @@ import type { PhotoProblem } from "./photo-problem";
 // 올린 사진을 서버에서 다시 만든다 — 받은 바이트를 실제로 열어 보고(그림 크기 상한), 방향을 바로잡은 뒤 크기를 맞춰 webp 로 새로 쓴다.
 // sharp 는 따로 지시하지 않으면 사진 정보(EXIF·GPS·ICC·XMP)를 결과에 옮기지 않는다 — 결과에 남는 것은 그림뿐이다.
 // 원본 바이트는 이 함수 밖으로 나가지 않는다(부르는 쪽이 저장하지 않는다).
-// 크기 맞추기: square = 가운데 정사각으로 잘라 한 변 side / fit = 긴 변이 longSide 를 넘으면 줄인다(작은 사진은 키우지 않는다).
+// 크기 맞추기: square = 가운데 정사각으로 잘라 한 변 side / fit = 긴 변이 longSide 를 넘으면 줄인다(작은 사진은 키우지 않는다) /
+// exact = 자르지 않고 width×height 로 늘이거나 줄인다(비율이 거의 같은 그림만 — 부르는 쪽이 비율을 먼저 본다. 광고 배너 INV-Y4).
 
-export type Reencode = { kind: "square"; side: number } | { kind: "fit"; longSide: number };
+export type Reencode = { kind: "square"; side: number } | { kind: "fit"; longSide: number } | { kind: "exact"; width: number; height: number };
 
 export type ReencodeResult = { ok: true; webp: Buffer } | { ok: false; problem: PhotoProblem };
 
@@ -29,7 +30,9 @@ export async function reencodePhoto(bytes: Uint8Array, size: Reencode, accept: R
     const sized =
       size.kind === "square"
         ? turned.resize(size.side, size.side, { fit: "cover", position: "centre" })
-        : turned.resize(size.longSide, size.longSide, { fit: "inside", withoutEnlargement: true });
+        : size.kind === "exact"
+          ? turned.resize(size.width, size.height, { fit: "fill" })
+          : turned.resize(size.longSide, size.longSide, { fit: "inside", withoutEnlargement: true });
     return { ok: true, webp: await sized.webp({ quality: 82 }).toBuffer() };
   } catch {
     return { ok: false, problem: "unreadable" };
