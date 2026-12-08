@@ -58,7 +58,8 @@ export function HomePage({ nickname, gifts, following, looks, faceToneByName, no
           creators={following}
           looks={looks}
           scroll
-          action={(c) => <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing variant="card" mode="save" receiverVerified={c.verified} />}
+          // 간소화형태 카드는 팔로우·팔로우 취소만(배너 오른쪽 위) — 「선물 보내기」는 그리지 않는다(2026-12-08 사용자)
+          action={(c) => <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing variant="card" mode="save" receiverVerified={c.verified} canSend={false} />}
           empty={
             <EmptyCard icon="heart" text="팔로우한 크리에이터가 없습니다.">
               <p className={h.emptyAct}>

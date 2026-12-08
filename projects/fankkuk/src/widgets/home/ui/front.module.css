@@ -116,6 +116,7 @@
 .slot:has(.cardRow) { container-type: inline-size; }
 .cardRow { display: flex; gap: var(--space-4); margin: calc(var(--space-2) * -1); padding: var(--space-2); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--space-2); }
 .cardRow > li { flex: 0 0 68%; scroll-snap-align: start; }
+.cardRow.cardRowScroll > li { flex-basis: 85%; } /* 2026-12-08 간소화형태 — 좁은 칸에서도 칩과 버튼이 한 줄에 들어가게 68% 에서 85% */
 /* 칸 폭 444 이상은 격자 — 카드 210 이상이 되는 만큼 최대 3열(찾기 격자와 같은 기준, 2026-10-18). 2열이면 셋째 카드는 다음 줄 */
 @container (min-width: 444px) {
   .cardRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--space-6); margin: 0; padding: 0; overflow: visible; }
@@ -163,10 +164,10 @@
 }
 @container (min-width: 444px) {
   .cardRow.cardRowScroll { display: flex; gap: var(--space-6); overflow-x: auto; }
-  .cardRow.cardRowScroll > li { flex: 0 0 calc((100% - var(--space-6)) / 2); }
+  .cardRow.cardRowScroll > li { flex: 0 0 82%; } /* 2026-12-08 간소화형태 — 한 장 + 옆 카드 엿보기(2장에서 1장) */
 }
 @container (min-width: 678px) {
-  .cardRow.cardRowScroll > li { flex-basis: calc((100% - 2 * var(--space-6)) / 3); }
+  .cardRow.cardRowScroll > li { flex-basis: calc((100% - var(--space-6)) / 2); } /* 2026-12-08 간소화형태 「가로가 더 길게」 — 3장에서 2장 */
 }
 /* 화살표 — 누르는 칸은 44, 보이는 동그라미(--dot)는 넓힌 자리에 맞춘다.
    자리 40: 누르는 칸을 그 자리 안에(가로 40 × 세로 44 — 카드를 덮지 않게 가로만 자리 폭), 동그라미 36 을 양쪽 2 띄워 그리고 초점 테두리는 동그라미 안쪽(화면 끝에서 잘리지 않고 카드에 닿지 않음).
@@ -344,7 +345,7 @@
 .notices:global(.nlist) { border: 0; border-bottom: 1px solid var(--gray-200); border-radius: 0; background: none; box-shadow: none; }
 
 /* 메인(`/`) 크리에이터 줄(home.md 요소 4 · 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 ①② · 2차 A). CardRowScroller main 일 때만.
-   - 카드는 본문 기둥 안에 딱 맞게 --n 장: 1200 이상 4 · 680~1199 3 · 464~679 2 · 463 이하 1(카드가 200 보다 좁으면 이름이 잘린다, 시안 390 실측)
+   - 카드는 본문 기둥 안에 딱 맞게 --n 장: 1200 이상 3 · 680~1199 2 · 679 이하 1(2026-12-08 간소화형태 — 옛 4·3·2·1)
    - 넘길 카드가 있는 쪽에만 옆 카드가 16 보인다 — 줄을 기둥보다 양옆으로 --m(「사이 + 16」, 화면 끝까지 남은 자리보다 크지 않게)만큼 넓힌다. 흐림 없음.
      화면이 좁아 남은 자리가 모자라면 줄이 화면 끝까지 가고, 첫 카드는 기둥 선에서 시작하고, 오른쪽에만 「사이 + 16」을 둔다.
      남은 자리는 메인의 컨테이너 폭(100cqi, landing.module.css .page) − 기둥 폭(100%) — 그래서 이 구역은 카드 줄 컨테이너를 쓰지 않는다
@@ -361,14 +362,12 @@
 @media (max-width: 767px) {
   .scrollerMain { --gap: var(--space-4); }
 }
-@media (max-width: 679.98px) {
+/* 2026-12-08 간소화형태 「가로가 더 길게」 — 1200 이상 4 → 3 · 680~1199 3 → 2 · 679 이하 1 */
+@media (max-width: 1199.98px) {
   .scrollerMain { --n: 2; }
 }
-@media (max-width: 463.98px) {
+@media (max-width: 679.98px) {
   .scrollerMain { --n: 1; }
-}
-@media (min-width: 1200px) {
-  .scrollerMain { --n: 4; }
 }
 .scroller.scrollerMain > .cardRow.cardRowScroll {
   display: flex;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { CardLook } from "../model/card-look";
-import { creatorColorVars, hasThemeVars, type CreatorColors } from "../model/creator-color";
+import { BADGE_INK_LIGHT, creatorColorVars, hasThemeVars, type CreatorColors } from "../model/creator-color";
 import { creatorBackgroundMobileUrl } from "../model/link-images";
 import { CardActionIconSvg, type CardActionIcon } from "@/shared/ui/card-action-icons";
 import { ChannelVerifiedMark } from "./channel-badge-icon";
@@ -16,7 +16,7 @@ import s from "./creator-card-head.module.css";
 // 2026-11-13 차분한 판(시안 creators-calm-20261113 B안, DECISIONS 같은 날): 테마 색 없는 배너는 모든 카드가 같은 옅은 하늘 그라데이션(크리에이터 ID 파스텔 안 씀)·고양이 없음,
 // 아래 버튼은 흰 바탕 테두리(테마 색 안 씀 — INV-E13), 소개는 내용만큼(최대 두 줄) · 버튼 줄은 카드 맨 아래.
 // 위에서 아래로(줄 사이 8): 배너 2:1(배경사진, 없으면 테마 색 면 그대로 또는 기본 면 — 찾기 격자가 한 열이면 사진 2:1 · 기본 4:1)
-// → 사진 64(배너에 32 걸침, 왼쪽) + 오른쪽에 이름(600·한 줄 말줄임) 한 줄, 그 아래 팬덤 뱃지 한 줄(CreatorCardHead)
+// → 사진 48(배너에 반 걸침, 왼쪽 — 2026-12-08) + 오른쪽에 이름(20·700·한 줄 말줄임) 한 줄, 그 아래 팬덤 뱃지 한 줄(CreatorCardHead)
 //   — 한 줄에 나란히 두면 긴 이름이 뱃지를 「하..」까지 밀어내서 두 줄로 나눴다(2026-10-18 사용자 「A로」)
 // → 「소개」 최대 두 줄(CreatorCardLine) — 채널 이름은 보이지 않는다(2026-11-10 이름 통일, creator-display-name INV-CN4, 시안 name-merge-20261105)
 // → 칩 줄(CreatorCardFoot): 플랫폼 칩이 카드 폭 전체(넘치면 +N). 평균 승인 시간은 카드에 없다(2026-10-18).
@@ -29,6 +29,10 @@ import s from "./creator-card-head.module.css";
 
 /** 카드 겉 틀(li 에 붙인다) — 찾기·팔로우·홈 카드가 같은 틀을 쓴다. 미리보기처럼 링크가 없는 카드도 같은 틀이다. */
 export const creatorCardClass = s.card;
+
+/** 간소화형태 카드 겉 틀 — 캐러셀(메인 「신규 크리에이터」·팬 홈 「팔로우한 크리에이터」)만 쓴다(2026-12-08).
+ *  배너 위에 사진·이름·팬덤 뱃지, 흰 부분은 칩 한 줄 + 버튼. 소개(CreatorCardLine)는 넣지 않는다. */
+export const creatorCardCompactClass = `${s.card} ${s.compact}`;
 
 export function CreatorCardHead({
   name,
@@ -51,7 +55,13 @@ export function CreatorCardHead({
   const vars = creatorColorVars({ personal: theme });
   const ringed = hasThemeVars(vars);
   return (
-    <div className={`${s.head} ${ringed ? s.ringed : ""}`} style={vars as CSSProperties} data-card-head="">
+    <div
+      className={`${s.head} ${ringed ? s.ringed : ""}`}
+      style={vars as CSSProperties}
+      data-card-head=""
+      // 테마 색 위 글자가 흰색이어야 하는 진한 색 — 간소화형태의 사진 없는 배너가 이름 색을 고른다(INV-E14 와 같은 판정)
+      data-ink-light={vars["--personal-ink"] === BADGE_INK_LIGHT ? "" : undefined}
+    >
       {/* 배너 — 꾸밈이라 읽지 않는다 */}
       {/* 사진이 없으면 비운 면(테마 색 또는 기본 하늘 그라데이션) — 공개 프로필 머리와 달리 흐린 고양이를 두지 않는다(2026-11-13) */}
       <div className={s.cover} aria-hidden="true" data-card-cover="">

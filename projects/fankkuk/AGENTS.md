@@ -14,4 +14,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 화면 디자인 기준
 
-화면을 설계·구현·수정하기 전에 `docs/design/design-prompt.md`를 읽고 따른다. 값은 `docs/design/tokens.md`와 `docs/design/design-rules.md`가 우선이다. 외부 스킬을 쓰는 규칙도 `design-prompt.md`의 「적용 규칙」에만 있다.
+화면을 설계·구현·수정하기 전에 `docs/design/design-prompt.md`를 읽고 따른다. 값은 `docs/design/tokens.md`와 `docs/design/design-rules.md`가 우선이다. 화면 작업의 순서와 그때 쓰는 디자인 스킬은 `ui-design-procedure` 스킬을 따른다(`design-prompt.md` 「적용 규칙」 7번).

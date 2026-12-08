@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { NO_CARD_LOOK, type CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
-import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
+import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass, creatorCardCompactClass } from "@/entities/creator/ui/creator-card-head";
 import { CreatorFace } from "@/entities/creator/ui/creator-face";
 import type { FanGiftView } from "@/entities/order/model/fan-view";
 import { FAN_STEP_LABEL, fanBadge } from "@/entities/order/ui/fan-stage-copy";
@@ -261,7 +261,7 @@ export function GiftsSlot({ gifts, faceToneByName }: { gifts: readonly FanGiftVi
   );
 }
 
-/** ④·④-2 카드 셋 — 크리에이터 찾기와 같은 카드(design-rules 17절). action = 아래 띠에 놓을 버튼(④ 는 없음 — 띠 없음, ④-2 는 카드 띠 팔로우 — 팔로우 중이면 「선물 보내기」+「팔로우 취소」) */
+/** ④·④-2 카드 셋 — 크리에이터 찾기와 같은 카드(design-rules 17절). action = 아래 띠에 놓을 버튼(④ 는 없음 — 띠 없음, ④-2 는 팔로우·팔로우 취소 하나 — 간소화형태라 배너 오른쪽 위, 「선물 보내기」 없음(2026-12-08 사용자)) */
 export const CARD_ROW_MAX = 3;
 /** ④-2 넘기는 줄에 놓는 최대 수 — 넘치면 「모두 보기」(2026-10-19 사용자 「양 옆으로 화살표로」) */
 export const SCROLL_ROW_MAX = 12;
@@ -292,7 +292,8 @@ export function CreatorCardsSlot({
   main?: boolean;
 }) {
   const cards = creators.slice(0, scroll ? SCROLL_ROW_MAX : CARD_ROW_MAX).map((c) => (
-    <li key={c.id} className={creatorCardClass}>
+    // 넘기는 줄(캐러셀)은 간소화형태 — 소개 없이 배너 위 이름·뱃지와 칩 한 줄(2026-12-08 사용자 「C안은 캐러셀에서」)
+    <li key={c.id} className={scroll ? creatorCardCompactClass : creatorCardClass}>
       <CreatorCardHead
         name={c.name}
         href={creatorPagePath(c)}
@@ -301,7 +302,7 @@ export function CreatorCardsSlot({
         faceTone={c.faceTone}
         verified={c.verified}
       />
-      <CreatorCardLine intro={c.intro} />
+      {scroll ? null : <CreatorCardLine intro={c.intro} />}
       <CreatorCardFoot tags={c.tags} />
       {/* 팔로우 버튼을 주는 화면(로그인한 홈)만 버튼 줄 — 한 줄의 카드가 모두 같은 화면이라 높이가 같다 */}
       {action ? (

@@ -29,16 +29,20 @@
 
 /* 사진 64(배너에 44 걸침 — 배너가 사진 높이의 2/3 까지 내려온다, 2026-12-03 같은 지시. 머리 칸 줄 사이 8 을 더해 위로 52. 왼쪽 — 카드 안쪽 여백 24 선) + 오른쪽에 이름 한 줄 · 그 아래 뱃지 한 줄(2026-10-18 「A로」 — 한 줄에 두면 긴 이름이 뱃지를 밀어낸다) */
 .who { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
-.photo:global(.face) { position: relative; flex: none; width: 64px; height: 64px; margin-top: -52px; box-shadow: 0 0 0 3px var(--white); }
+/* 2026-12-08 사용자 「프로필 사진이 너무 크고, 배경 사진 하단부분이 원의 중앙에 오도록」 + 같은 날 다른 세션의 사진 48(다른 사이트 비율 실측, design-rules 17절)을
+   합친 결정(사이클 fankkuk-20261208-1, 사용자 「48 + 원 가운데」) — 사진 64 → 48(사이트 기본 얼굴 크기), 배너에 반(24) 걸침(머리 칸 줄 사이 8 을 더해 위로 32).
+   12-03 의 44 걸침(3분의 2)을 되돌린다. 이름·뱃지는 사진 오른쪽·배너 아래에서 시작해 걸침 길이와 상관없다 */
+.photo:global(.face) { position: relative; flex: none; width: 48px; height: 48px; margin-top: calc(-24px - var(--space-2)); box-shadow: 0 0 0 3px var(--white); }
 .ringed .photo:global(.face) { box-shadow: 0 0 0 3px var(--personal), 0 0 0 6px var(--white); }
 .id { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
 
-/* 이름(16 · 600, 한 줄 말줄임 — 전체 이름은 title). 이름 칸이 뱃지와 폭을 나누지 않는다 */
-.name { display: flex; align-items: center; gap: var(--space-1); height: 24px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-h3); line-height: 24px; white-space: nowrap; }
+/* 이름(한 줄 말줄임 — 전체 이름은 title). 이름 칸이 뱃지와 폭을 나누지 않는다 */
+/* 2026-12-08 사용자 「그렇게 해」(frontend-design 비교안 중 이름만) — 이름 16·600 → 카드 제목 크기 20·700(--fs-card · --fw-title), 줄 28. 카드에서 이름이 가장 먼저 읽히게 */
+.name { display: flex; align-items: center; gap: var(--space-1); height: 28px; margin: 0; overflow: hidden; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 28px; white-space: nowrap; }
 .name > a, .name > span { color: inherit; text-decoration: none; }
 /* 이름 글자만 줄어 말줄임 — 확인 체크(.nameMark)는 줄지 않는다(INV-V22 ①, 한 줄에 늘어나는 것은 이름 하나) */
 .name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* 확인 체크 — 「채널 소유 확인」 표시와 같은 성공 색 원, 이름 줄(24) 안에 들어가게 20 · 체크 14 */
+/* 확인 체크 — 「채널 소유 확인」 표시와 같은 성공 색 원, 이름 줄(28) 안에 들어가게 20 · 체크 14 */
 .nameMark { width: 20px; height: 20px; }
 .nameMark svg { width: 14px; height: 14px; }
 .name a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -118,3 +122,44 @@
   .cover > img { scale: none !important; }
   .card:has(.name a[href]):active { transform: none !important; } /* 누름 98% 도 끈다 — 크기가 한 번에 바뀌는 것까지(12-9) */
 }
+
+
+/* ── 간소화형태(캐러셀 — 메인 「신규 크리에이터」·팬 홈 「팔로우한 크리에이터」, 2026-12-08 사용자 「C안은 캐러셀에서」·「가로가 더 길게, 아래 하얀 부분은 비중을 더 낮게, 최소한의 정보만」).
+   시안 docs/design/mockups/creator-card-20261208 안 C 가 바탕. 기본형태(.card)에 .compact 를 더한다(creatorCardCompactClass).
+   - 배너 16:10 아래쪽에 짙은 덮개(--overlay-dark, 흰 사진 위 흰 글자 약 7.5:1), 그 위에 사진 40 · 이름(흰색) · 팬덤 뱃지.
+     올린 사진이 없는 배너(테마 색 면·회색 기본 그림)는 덮개를 깔지 않고 이름을 진한 글자로 둔다 — 덮개는 그림 위에 글을 올릴 때의 수단이다(design-prompt 4-9)
+   - 흰 부분은 플랫폼 칩 한 줄. 버튼(있는 화면만)은 배너 오른쪽 위에 띄운다(아래). 소개는 그리지 않는다(부르는 쪽이 CreatorCardLine 을 빼고), 흰 버튼 띠 없음
+   - 카드를 stacking context 로 만들고(isolation) 배너를 z-index -1 로 내려, 배치하지 않은 이름 줄이 덮개 위에 그려지게 한다 —
+     이름 줄에 position 을 주면 카드 전체를 덮는 이름 링크(a::after)가 이름 줄만 덮게 되므로 주지 않는다 */
+/* 2026-12-08 사용자 「프로필 사진 비율 줄여라」·「하단 정보칸도 조금 더 키워」 — 사진 56 → 40, 아래 칸은 위 16 · 줄 높이 36 · 아래 16 = 68.
+   버튼이 배너 위로 간 뒤에도 줄 높이 36 은 남긴다 — 「하단 정보칸 키워」로 정한 아래 칸 높이를 지키는 값이다 */
+/* --who-h: 이름 칸 높이 = 이름 줄 28 + 4 + 뱃지 줄 22 = 54(위 .name · .badgeRow 높이) — 덮개 높이·이름 칸 끌어올림·이름 칸 높이가 같은 값을 쓴다 */
+.compact { --card-pad: var(--space-4); --who-h: calc(28px + var(--space-1) + 22px); isolation: isolate; display: grid; row-gap: var(--space-4); }
+.compact .cover { z-index: -1; aspect-ratio: 16 / 10; } /* 2026-12-08 사용자 「간소형 크기 조금만 더 키워」 — 2:1 에서 16:10 */
+.compact .cover::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--who-h) + var(--space-4) * 3); background: linear-gradient(to top, var(--overlay-dark) 0, var(--overlay-dark) 70%, transparent 100%); } /* 2026-12-08 ui-design-procedure 점검 — 배너 62% 를 덮어 올린 사진 대부분이 어두웠다. 이름 칸(--who-h 54) + 여백만 덮는다 */
+/* 이름 칸(--who-h 54)이 사진 40 보다 높아 이름 칸을 배너 위로 올린다(배너 아래 끝에서 16 띄움). 높이는 --who-h 고정(카드 높이가 같게).
+   margin-bottom 16 = 배너 아래 끝으로 머리 칸을 되돌린다 — 그래야 아래 흰 칸이 위 16(줄 사이) · 칩 줄 36 · 아래 16(카드 안쪽)으로 위아래가 같다.
+   (2026-12-08 impeccable polish: 8 이라 흰 칸이 위 8 · 아래 16 이었고, 버튼이 배너 쪽으로 붙어 보였다) */
+.compact .who { align-items: center; gap: var(--space-3); height: var(--who-h); margin-top: calc(var(--who-h) * -1 - var(--space-4) - var(--space-2)); margin-bottom: var(--space-4); }
+.compact .photo:global(.face) { width: 40px; height: 40px; margin-top: 0; box-shadow: 0 0 0 2px var(--white); }
+.compact .ringed .photo:global(.face) { box-shadow: 0 0 0 2px var(--personal), 0 0 0 4px var(--white); }
+.compact .name { color: var(--white); }
+/* 채널 인증 체크는 이름의 흰 글자를 물려받지 않는다 — 옅은 초록 원 위 초록 체크 그대로(2026-12-08 impeccable 검토: 흰 체크라 보이지 않았다) */
+.compact .nameMark { color: var(--success); }
+/* 올린 사진이 없는 배너 — 덮개 없이 진한 이름 */
+.compact .cover:not(:has(img))::after { display: none; }
+.compact:not(:has([data-card-cover] img)) .name { color: var(--gray-900); }
+/* 직접 고른 진한 테마 색 면(옅게 맞추기 끔)이면 진한 이름이 묻힌다(남색 위 약 1.6:1) — 뱃지 글자와 같은 규칙(INV-E14)의 흰 글자로. design-prompt 3-6 */
+.compact:not(:has([data-card-cover] img)) [data-ink-light] .name { color: var(--personal-ink); }
+/* 뱃지가 없으면 빈 뱃지 줄을 접어 이름이 사진 가운데 높이에 온다 */
+.compact .id { justify-content: center; }
+.compact .badgeRow:empty { display: none; }
+.compact .foot { min-height: var(--btn-h-sm); margin-top: 0; }
+/* 2026-12-08 사용자 「간소화 버전 팔로우·팔로우 취소 버튼은 우측 상단으로, 선물하기는 없애고」 — 버튼은 배너 오른쪽 위에 겹쳐 띄운다(흐름 밖).
+   아래 흰 칸에는 칩 한 줄만 남는다. 저장 실패 한 줄은 버튼 바로 아래 흰 바탕 칸으로 */
+.compact .acts { position: absolute; top: var(--space-3); right: var(--space-3); flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: var(--space-1); max-width: calc(100% - var(--space-3) * 2); min-height: 0; margin: 0; padding: 0; background: transparent; }
+.compact .acts.acts > [data-card-btn="main"] { flex: none; }
+/* 배너(사진) 위 버튼의 초점 — 진한 테두리 바깥·안쪽에 흰 띠를 둘러 밝은 사진·짙은 사진 어디서나 보이게(2026-12-08 ui-reviewer 확인 요청 — 짙은 사진 위에서 2px 진한 테두리가 묻혔다) */
+.compact .acts.acts > [data-card-btn]:focus-visible { outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--gray-500), 0 0 0 6px var(--white); }
+/* 알림 칸(FollowButton 의 [data-card-notice])은 늘 들어 있고 비어 있으면 자리를 차지하지 않는다 — 글자가 찼을 때만 */
+.compact .acts > [data-card-notice]:not(:empty) { flex: none; max-width: 100%; padding: var(--space-1) var(--space-2); border-radius: var(--r-btn); background: var(--white); }

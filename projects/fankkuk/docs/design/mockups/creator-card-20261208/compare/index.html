@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크리에이터 카드 비교 — 지금 단계 안 vs frontend-design 안</title>
+<style>
+body{margin:0;font-family:Pretendard,system-ui,sans-serif;color:#1f2937;background:#f9fafb}
+main{max-width:1500px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:20px;margin:40px 0 12px}
+p,li{font-size:15px;line-height:1.6}
+.diff{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:16px 24px;margin-top:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.row.narrow{grid-template-columns:repeat(2,minmax(0,420px))}
+figure{margin:0;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:16px}
+figcaption{font-size:14px;font-weight:700;margin-bottom:12px}
+img{display:block;max-width:100%;height:auto}
+</style></head><body><main>
+<h1>크리에이터 카드 비교 (2026-12-08)</h1>
+<p>왼쪽은 impeccable(critique·layout·audit·polish) · ui-design-procedure · ux-designer 를 거친 지금 안, 오른쪽은 그 위에 frontend-design 관점을 덧입힌 안이다. 같은 데이터·같은 폭(1440·390)으로 실제 화면에서 찍었다.</p>
+<div class="diff"><b>frontend-design 안에서 바뀐 것 (토큰 값만)</b>
+<ul>
+<li><b>대담한 한 곳</b> — 크리에이터 이름 16·600 → 카드 제목 크기 20·700. 카드에서 가장 먼저 읽히는 것이 이름이 되게.</li>
+<li><b>나머지는 조용히</b> — 카드 그림자와 마우스 올리면 떠오르는 움직임을 뺌. 테두리 하나로만 경계. (스킬이 「모든 카드의 같은 그림자·같은 호버」를 흔한 생성 디자인의 표시로 봄)</li>
+<li><b>그대로</b> — 사진 크기·걸침, 16:10, 덮개, 칩, 버튼, 테마 색 자리, 선물 상자 기본 배너.</li>
+<li><b>대가</b> — 긴 이름이 더 일찍 말줄임된다(1440 팬 홈 최대 길이 이름 「…별빛달빛…」에서 「하루야」가 잘림). 기본형태 카드가 4 높아짐(349 → 353).</li>
+</ul></div>
+<h2>기본형태 — 크리에이터 찾기 1440</h2>
+<div class="row"><figure><figcaption>지금 안</figcaption><img src="current-creators-row-1440.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-creators-row-1440.png" alt=""></figure></div>
+<h2>기본형태 — 크리에이터 찾기 390</h2>
+<div class="row narrow"><figure><figcaption>지금 안</figcaption><img src="current-creators-390.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-creators-390.png" alt=""></figure></div>
+<h2>간소화형태 — 팬 홈 「팔로우한 크리에이터」 1440</h2>
+<div class="row"><figure><figcaption>지금 안</figcaption><img src="current-home-1440.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-home-1440.png" alt=""></figure></div>
+<h2>간소화형태 — 팬 홈 390</h2>
+<div class="row narrow"><figure><figcaption>지금 안</figcaption><img src="current-home-390.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-home-390.png" alt=""></figure></div>
+<h2>간소화형태 — 메인 「신규 크리에이터」 1440</h2>
+<div class="row"><figure><figcaption>지금 안</figcaption><img src="current-main-1440.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-main-1440.png" alt=""></figure></div>
+<h2>간소화형태 — 메인 390</h2>
+<div class="row narrow"><figure><figcaption>지금 안</figcaption><img src="current-main-390.png" alt=""></figure><figure><figcaption>frontend-design 안</figcaption><img src="fd-main-390.png" alt=""></figure></div>
+</main></body></html>

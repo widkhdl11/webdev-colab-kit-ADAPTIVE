@@ -1,0 +1,587 @@
+<!doctype html>
+<!--
+ 크리에이터 카드 재디자인 시안 세 안 (2026-12-08) — 배치부터 새로. 범위: projects/fankkuk/workspace/creator-card-redesign-20261208/d1-scope.md
+ 값은 tokens.css · design-rules 17절 · design-prompt 토큰 절에서만 가져왔다(색·글꼴 새로 만들지 않음).
+ 버튼 동작·문구는 지금 그대로(INV-E13: 버튼은 테마 색을 쓰지 않는다). 사진은 자리 표시 그라데이션, 기본 배너는 default.svg(=public/images/banners/creator-default-gift.svg 사본).
+ 정적 HTML — 비즈니스 로직 없음.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크리에이터 카드 시안 A·B·C</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Segoe UI","Malgun Gothic",sans-serif;
+  --white:#fff;--gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-500:#6b7280;--gray-600:#4b5563;--gray-900:#1f2937;--badge-ink:#111827;
+  --danger:#d12c2c;--focus:#1f2937;--cover-default:#eef1f4;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
+  --r-card:16px;--r-btn:12px;--r-pill:9999px;--card-pad:24px;--btn-h-sm:36px;--hit:44px;
+  --fs-body:16px;--fs-small:14px;--fs-badge:12px;--fw-h3:600;--fw-btn:600;--lh-caption:1.5;
+  --card-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(31 41 55/.04),0 4px 12px rgb(31 41 55/.04);
+  --card-shadow-hover:inset 0 1px 0 #fff,0 2px 4px rgb(31 41 55/.05),0 8px 24px rgb(31 41 55/.08);
+  --ease-micro:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--gray-900);background:var(--white);line-height:1.6}
+main{padding:32px 24px 96px;max-width:1440px;margin:0 auto}
+header.top h1{font-size:24px;line-height:1.3;margin:0 0 8px;letter-spacing:-.02em}
+header.top p{margin:0;font-size:14px;color:var(--gray-600);max-width:760px}
+nav.jump{display:flex;gap:8px;margin:16px 0 0}
+nav.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:9999px;box-shadow:inset 0 0 0 1px var(--gray-300);color:var(--gray-900);text-decoration:none;font-size:14px;font-weight:600}
+.scheme{margin-top:64px;padding-top:32px;border-top:1px solid var(--gray-200)}
+.scheme h2{font-size:24px;line-height:1.3;margin:0 0 8px;letter-spacing:-.02em}
+.scheme h3{font-size:14px;line-height:1.5;margin:32px 0 12px;color:var(--gray-600);font-weight:600;max-width:880px}
+.meta{margin:0;font-size:14px;color:var(--gray-600);max-width:760px}
+.stage{background:#F7F9FB;padding:16px;border-radius:24px;max-width:100%;}
+.phone{width:390px;max-width:100%;background:#F7F9FB;padding:24px;border-radius:24px;overflow:hidden}
+.settings{width:720px;max-width:100%;background:#fff;border:1px solid var(--gray-200);border-radius:24px;padding:32px}
+.grid{list-style:none;margin:0;padding:0;display:grid;gap:16px;align-items:stretch}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g1{grid-template-columns:minmax(0,1fr)}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:0 24px 8px}
+.rail .railitem{flex:none;width:280px;scroll-snap-align:start;display:flex}
+.rail .railitem>.card{width:100%}
+.settings .grid{width:360px;max-width:100%}
+
+/* 카드 공통 */
+.card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:var(--space-2);min-width:0;padding:var(--card-pad);border-radius:var(--r-card);background:var(--white);box-shadow:var(--card-shadow);cursor:pointer;transition:transform .25s var(--ease-micro),box-shadow .25s var(--ease-micro)}
+.card::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--gray-200);pointer-events:none}
+.card:hover,.card:focus-within{box-shadow:var(--card-shadow-hover)}
+.card:focus-within::before{box-shadow:inset 0 0 0 1px var(--gray-500)}
+.preview .card{cursor:default}
+.card:has(a:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.name{display:flex;align-items:center;height:24px;margin:0;overflow:hidden;font-size:var(--fs-body);font-weight:var(--fw-h3);line-height:24px;white-space:nowrap}
+.name a{min-width:0;overflow:hidden;color:inherit;text-decoration:none;display:block}
+.name a>span{display:block;overflow:hidden;text-overflow:ellipsis}
+.name a::after{content:"";position:absolute;inset:0;z-index:1}
+.name a:focus-visible{outline:none}
+.id{display:flex;flex-direction:column;gap:var(--space-1);flex:1;min-width:0}
+.bdrow{display:flex;align-items:center;height:22px;min-width:0}
+.fb{display:inline-flex;align-items:center;max-width:100%;height:22px;padding:0 var(--space-3);border:1px solid;border-radius:var(--r-pill);font-size:var(--fs-badge);font-weight:600;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face{display:inline-flex;flex:none;align-items:center;justify-content:center;border-radius:50%;font-weight:700;color:var(--gray-900);font-size:20px;box-shadow:0 0 0 3px var(--white)}
+.intro{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;height:42px;margin:0;overflow:hidden;font-size:var(--fs-small);line-height:1.5;color:var(--gray-600);overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:nowrap;gap:6px;height:22px;overflow:hidden;min-width:0}
+.chip{display:inline-flex;flex:none;align-items:center;gap:4px;height:22px;padding:0 var(--space-2);border-radius:var(--r-pill);background:var(--gray-100);color:var(--gray-900);font-size:var(--fs-badge);line-height:1;white-space:nowrap}
+.chip i{width:14px;height:14px;border-radius:50%;background:var(--gray-500)}
+.chip.more{padding:0 8px;font-weight:600}
+.chip.more i{display:none}
+.cover.def,.def{background:var(--cover-default) url("default.svg") center/cover no-repeat}
+
+/* 버튼 줄 — 공통(띠 없음). 보이는 높이 36, 누름 칸 44 는 ::before 덧칸 */
+.acts{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:auto;padding-top:var(--space-3);min-height:calc(var(--btn-h-sm) + var(--space-3))}
+.b{position:relative;display:flex;align-items:center;justify-content:center;gap:var(--space-2);min-width:0;height:var(--btn-h-sm);padding:0 var(--space-3);border:0;border-radius:var(--r-pill);background:var(--white);box-shadow:inset 0 0 0 1px var(--gray-300);color:var(--gray-900);font:inherit;font-size:var(--fs-small);font-weight:var(--fw-btn);line-height:1.25;white-space:nowrap;cursor:pointer}
+.b::before{content:"";position:absolute;inset:-4px 0}
+.b.main{flex:1 1 0}
+.b.sub{flex:none;width:var(--btn-h-sm);padding:0}
+.b.sub::before{inset:-4px}
+.b:hover{background:var(--gray-50);box-shadow:inset 0 0 0 1px var(--gray-500)}
+.b:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.b span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mine{display:inline-flex;align-items:center;height:var(--btn-h-sm);padding:0 var(--space-3);border-radius:var(--r-pill);background:var(--gray-100);color:var(--gray-900);font-size:var(--fs-small);font-weight:600;pointer-events:none}
+.fail{flex:0 0 100%;margin:0;font-size:var(--fs-badge);line-height:1.5;color:var(--danger)}
+
+/* ---------- 안 A ---------- */
+.A .cover{aspect-ratio:5/1;margin:calc(var(--card-pad)*-1) calc(var(--card-pad)*-1) 0}
+.A .who{display:flex;align-items:flex-start;gap:var(--space-3);min-width:0}
+.A .who .face{width:72px;height:72px;margin-top:-44px;font-size:24px}
+.A .who .id{padding-top:var(--space-1)}
+.A .intro{margin-top:var(--space-1)}
+.A .chips{margin-top:var(--space-1)}
+
+/* ---------- 안 B ---------- */
+.B .head{display:flex;gap:var(--space-3);align-items:flex-start;min-width:0}
+.B .tile{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:80px;height:96px;overflow:hidden;border-radius:var(--r-btn)}
+.B .tile .def{position:absolute;inset:0}
+.B .tile .face{position:relative;width:56px;height:56px}
+.B .head .id{gap:var(--space-1)}
+.B .head .chips{margin-top:var(--space-1)}
+.B .intro{margin-top:var(--space-1)}
+
+/* ---------- 안 C ---------- */
+.C .hero{position:relative;aspect-ratio:16/10;margin:calc(var(--card-pad)*-1) calc(var(--card-pad)*-1) 0;overflow:hidden}
+.C .heroimg.def{position:absolute;inset:0}
+.C .scrim{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to top,rgba(17,24,39,.84) 0,rgba(17,24,39,.84) 60%,rgba(17,24,39,0) 100%)}
+.C .who{position:absolute;left:var(--card-pad);right:var(--card-pad);bottom:var(--space-4);display:flex;align-items:center;gap:var(--space-3);min-width:0;z-index:2}
+.C .who .face{width:56px;height:56px;box-shadow:0 0 0 2px var(--white)}
+.C .who .name{color:#fff}
+.C .intro{margin-top:var(--space-1)}
+.C .chips{margin-top:var(--space-1)}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <h1>크리에이터 카드 시안</h1>
+  <p>같은 내용 아홉 장(버튼·배너·긴 값·빈 값·저장 실패)을 세 가지 배치로 그렸습니다. 아래 점프 버튼으로 안을 옮겨 가세요.</p>
+  <nav class="jump" aria-label="안 바로가기"><a href="#A">안 A</a><a href="#B">안 B</a><a href="#C">안 C</a></nav>
+</header>
+<section class="scheme" id="A">
+  <h2>안 A — 사진·이름이 주인공</h2>
+  <p class="meta">배너는 5:1 얇은 띠로 줄이고, 사진 72 가 띠에 걸쳐 이름·팬덤과 한 묶음. 아래는 소개 → 칩 → 버튼. 버튼 띠(흰 면)는 없애고 선 없이 한 줄로 둔다.</p>
+
+  <h3>1440 · 로그인 전 메인(폭 880, 3열) — 위부터: 버튼 세 모양 × 배너 세 모양 / 버튼 없음 + 긴 값(이름 20자·팬덤 10자·소개 넘침·칩 +3·소개 없음·팬덤 없음) / 소개 없음·팬덤 없음·저장 실패</h3>
+  <div class="stage" style="width:880px"><ul class="grid g3" style="--w:880px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#FDE2E4" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#DCEBFF" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DCEBFF">새</span><div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div></div></div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>트위치</span></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#D3F0EC">도</span><div class="id"><h4 class="name"><a href="#" title="코딩하는 도현"><span>코딩하는 도현</span></a></h4><div class="bdrow"></div></div></div>
+  <p class="intro">개발 공부 기록과 작은 프로젝트를 공유해요.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:linear-gradient(135deg,#f9d9b8,#e8a0a8)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#F6DFF0">미</span><div class="id"><h4 class="name"><a href="#" title="미나의 뜨개방"><span>미나의 뜨개방</span></a></h4><div class="bdrow"><span class="fb" style="background:#F6DFF0;border-color:color-mix(in srgb,#F6DFF0 78%,#1F2937 22%);color:#000">뜨개단</span></div></div></div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>인스타그램</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#D3F0EC" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#D3F0EC">밤</span><div class="id"><h4 class="name"><a href="#" title="밤산책"><span>밤산책</span></a></h4><div class="bdrow"></div></div></div>
+  <p class="intro">야간 러닝과 산책 코스를 소개합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>1440 · 로그인 뒤(왼쪽 메뉴로 좁아진 칸 728, 3열 — 카드 폭 약 232)</h3>
+  <div class="stage" style="width:728px"><ul class="grid g3" style="--w:728px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#FDE2E4" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#DCEBFF" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DCEBFF">새</span><div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div></div></div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>트위치</span></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 한 열(카드 폭 342) — 팔로우 / 선물 보내기+팔로우 취소 / 긴 값 / 저장 실패</h3>
+  <div class="phone"><ul class="grid g1" style="--w:342px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:#FDE2E4" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card A">
+  <div class="cover" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 홈 옆으로 넘기는 한 줄(카드 폭 280, 다음 카드가 끝에 걸쳐 보인다)</h3>
+  <div class="phone"><div class="rail"><div class="railitem" style="--w:280px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card A">
+  <div class="cover" style="background:#FDE2E4" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card A">
+  <div class="cover def" style="" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li></div></div></div>
+
+  <h3>꾸미기 설정 미리보기(폭 720 설정 칸 아래, 카드 한 장 — 링크·버튼은 눌리지 않는다)</h3>
+  <div class="settings"><div class="setcol"><ul class="grid g1 preview" style="--w:360px"><li class="card A">
+  <div class="cover" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)" aria-hidden="true"></div>
+  <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></ul></div></div>
+</section>
+<section class="scheme" id="B">
+  <h2>안 B — 가로 짜임</h2>
+  <p class="meta">왼쪽에 배너 칸(80×96, 사진이 앞)·오른쪽에 이름 → 팬덤 → 칩. 소개와 버튼은 아래 한 폭. 세로로 긴 카드가 아니라 머리 칸이 가로로 읽힌다.</p>
+
+  <h3>1440 · 로그인 전 메인(폭 880, 3열) — 위부터: 버튼 세 모양 × 배너 세 모양 / 버튼 없음 + 긴 값(이름 20자·팬덤 10자·소개 넘침·칩 +3·소개 없음·팬덤 없음) / 소개 없음·팬덤 없음·저장 실패</h3>
+  <div class="stage" style="width:880px"><ul class="grid g3" style="--w:880px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><span class="face" style="background:#DFF5D8">달</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#FDE2E4"><span class="face" style="background:#FDE2E4">민</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFE5CC">주</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div><div class="chips"><span class="chip"><i></i>숲</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><span class="face" style="background:#E6E0FF">별</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+4</span></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#DCEBFF"><span class="face" style="background:#DCEBFF">새</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div><div class="chips"><span class="chip"><i></i>트위치</span></div></div>
+  </div>
+  <p class="intro"></p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#D3F0EC">도</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="코딩하는 도현"><span>코딩하는 도현</span></a></h4><div class="bdrow"></div><div class="chips"><span class="chip"><i></i>숲</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">개발 공부 기록과 작은 프로젝트를 공유해요.</p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(135deg,#f9d9b8,#e8a0a8)"><span class="face" style="background:#F6DFF0">미</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="미나의 뜨개방"><span>미나의 뜨개방</span></a></h4><div class="bdrow"><span class="fb" style="background:#F6DFF0;border-color:color-mix(in srgb,#F6DFF0 78%,#1F2937 22%);color:#000">뜨개단</span></div><div class="chips"><span class="chip"><i></i>인스타그램</span></div></div>
+  </div>
+  <p class="intro"></p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#D3F0EC"><span class="face" style="background:#D3F0EC">밤</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="밤산책"><span>밤산책</span></a></h4><div class="bdrow"></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">야간 러닝과 산책 코스를 소개합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFF1B8">소</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div><div class="chips"><span class="chip"><i></i>유튜브</span></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>1440 · 로그인 뒤(왼쪽 메뉴로 좁아진 칸 728, 3열 — 카드 폭 약 232)</h3>
+  <div class="stage" style="width:728px"><ul class="grid g3" style="--w:728px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><span class="face" style="background:#DFF5D8">달</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#FDE2E4"><span class="face" style="background:#FDE2E4">민</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFE5CC">주</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div><div class="chips"><span class="chip"><i></i>숲</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><span class="face" style="background:#E6E0FF">별</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+4</span></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#DCEBFF"><span class="face" style="background:#DCEBFF">새</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div><div class="chips"><span class="chip"><i></i>트위치</span></div></div>
+  </div>
+  <p class="intro"></p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFF1B8">소</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div><div class="chips"><span class="chip"><i></i>유튜브</span></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 한 열(카드 폭 342) — 팔로우 / 선물 보내기+팔로우 취소 / 긴 값 / 저장 실패</h3>
+  <div class="phone"><ul class="grid g1" style="--w:342px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><span class="face" style="background:#DFF5D8">달</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#FDE2E4"><span class="face" style="background:#FDE2E4">민</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><span class="face" style="background:#E6E0FF">별</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+4</span></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p>
+</li>
+<li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFF1B8">소</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div><div class="chips"><span class="chip"><i></i>유튜브</span></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 홈 옆으로 넘기는 한 줄(카드 폭 280, 다음 카드가 끝에 걸쳐 보인다)</h3>
+  <div class="phone"><div class="rail"><div class="railitem" style="--w:280px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><span class="face" style="background:#DFF5D8">달</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:#FDE2E4"><span class="face" style="background:#FDE2E4">민</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card B">
+  <div class="head">
+    <div class="tile" style=""><i class="def"></i><span class="face" style="background:#FFE5CC">주</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div><div class="chips"><span class="chip"><i></i>숲</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="acts"><span class="mine">내 페이지</span></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><span class="face" style="background:#E6E0FF">별</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+4</span></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p>
+</li></div></div></div>
+
+  <h3>꾸미기 설정 미리보기(폭 720 설정 칸 아래, 카드 한 장 — 링크·버튼은 눌리지 않는다)</h3>
+  <div class="settings"><div class="setcol"><ul class="grid g1 preview" style="--w:360px"><li class="card B">
+  <div class="head">
+    <div class="tile" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><span class="face" style="background:#DFF5D8">달</span></div>
+    <div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip more">+1</span></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></ul></div></div>
+</section>
+<section class="scheme" id="C">
+  <h2>안 C — 큰 배너</h2>
+  <p class="meta">배너를 16:10 으로 크게 쓰고, 어두운 덮개 위에 사진·이름·팬덤을 올린다(덮개 안 글자는 어떤 사진에서도 4.5:1 이상). 소개·칩·버튼은 흰 몸통.</p>
+
+  <h3>1440 · 로그인 전 메인(폭 880, 3열) — 위부터: 버튼 세 모양 × 배너 세 모양 / 버튼 없음 + 긴 값(이름 20자·팬덤 10자·소개 넘침·칩 +3·소개 없음·팬덤 없음) / 소개 없음·팬덤 없음·저장 실패</h3>
+  <div class="stage" style="width:880px"><ul class="grid g3" style="--w:880px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#FDE2E4"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#DCEBFF"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DCEBFF">새</span><div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div></div></div>
+  </div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>트위치</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#D3F0EC">도</span><div class="id"><h4 class="name"><a href="#" title="코딩하는 도현"><span>코딩하는 도현</span></a></h4><div class="bdrow"></div></div></div>
+  </div>
+  <p class="intro">개발 공부 기록과 작은 프로젝트를 공유해요.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:linear-gradient(135deg,#f9d9b8,#e8a0a8)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#F6DFF0">미</span><div class="id"><h4 class="name"><a href="#" title="미나의 뜨개방"><span>미나의 뜨개방</span></a></h4><div class="bdrow"><span class="fb" style="background:#F6DFF0;border-color:color-mix(in srgb,#F6DFF0 78%,#1F2937 22%);color:#000">뜨개단</span></div></div></div>
+  </div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>인스타그램</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#D3F0EC"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#D3F0EC">밤</span><div class="id"><h4 class="name"><a href="#" title="밤산책"><span>밤산책</span></a></h4><div class="bdrow"></div></div></div>
+  </div>
+  <p class="intro">야간 러닝과 산책 코스를 소개합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>1440 · 로그인 뒤(왼쪽 메뉴로 좁아진 칸 728, 3열 — 카드 폭 약 232)</h3>
+  <div class="stage" style="width:728px"><ul class="grid g3" style="--w:728px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#FDE2E4"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#DCEBFF"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DCEBFF">새</span><div class="id"><h4 class="name"><a href="#" title="새벽라디오"><span>새벽라디오</span></a></h4><div class="bdrow"><span class="fb" style="background:#DCEBFF;border-color:color-mix(in srgb,#DCEBFF 78%,#1F2937 22%);color:#000">새벽라디오단</span></div></div></div>
+  </div>
+  <p class="intro"></p><div class="chips"><span class="chip"><i></i>트위치</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 한 열(카드 폭 342) — 팔로우 / 선물 보내기+팔로우 취소 / 긴 값 / 저장 실패</h3>
+  <div class="phone"><ul class="grid g1" style="--w:342px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:#FDE2E4"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li>
+<li class="card C">
+  <div class="hero" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li>
+<li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFF1B8">소</span><div class="id"><h4 class="name"><a href="#" title="소리나는도서관"><span>소리나는도서관</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFF1B8;border-color:color-mix(in srgb,#FFF1B8 78%,#1F2937 22%);color:#000">도서관친구</span></div></div></div>
+  </div>
+  <p class="intro">오디오북처럼 읽어 드리는 짧은 이야기.</p><div class="chips"><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button><p class="fail" role="alert">팔로우 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+</li></ul></div>
+
+  <h3>390 · 홈 옆으로 넘기는 한 줄(카드 폭 280, 다음 카드가 끝에 걸쳐 보인다)</h3>
+  <div class="phone"><div class="rail"><div class="railitem" style="--w:280px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card C">
+  <div class="hero" style="background:#FDE2E4"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FDE2E4">민</span><div class="id"><h4 class="name"><a href="#" title="하루한컷 민서"><span>하루한컷 민서</span></a></h4><div class="bdrow"><span class="fb" style="background:#FDE2E4;border-color:color-mix(in srgb,#FDE2E4 78%,#1F2937 22%);color:#000">한컷러</span></div></div></div>
+  </div>
+  <p class="intro">일상을 한 컷 그림으로 남겨요. 월·목 업로드.</p><div class="chips"><span class="chip"><i></i>인스타그램</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>선물 보내기</span></button><button class="b sub" type="button" aria-label="팔로우 취소" title="팔로우 취소"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card C">
+  <div class="hero" style=""><div class="heroimg def"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#FFE5CC">주</span><div class="id"><h4 class="name"><a href="#" title="주말요리사"><span>주말요리사</span></a></h4><div class="bdrow"><span class="fb" style="background:#FFE5CC;border-color:color-mix(in srgb,#FFE5CC 78%,#1F2937 22%);color:#000">요리단</span></div></div></div>
+  </div>
+  <p class="intro">집에 있는 재료로 만드는 한 끼 요리.</p><div class="chips"><span class="chip"><i></i>숲</span><span class="chip"><i></i>유튜브</span></div><div class="acts"><span class="mine">내 페이지</span></div>
+</li></div><div class="railitem" style="--w:280px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(135deg,#fafafa,#f1f1f1)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#E6E0FF">별</span><div class="id"><h4 class="name"><a href="#" title="별빛아래작은서재의크리에이터하루일기장글"><span>별빛아래작은서재의크리에이터하루일기장글</span></a></h4><div class="bdrow"><span class="fb" style="background:#E6E0FF;border-color:color-mix(in srgb,#E6E0FF 78%,#1F2937 22%);color:#000">별빛아래작은친구들이</span></div></div></div>
+  </div>
+  <p class="intro">새벽 두 시에 켜지는 작은 서재입니다. 읽은 책과 듣는 음악, 그날 있었던 일을 천천히 기록하고 이야기를 나눕니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span><span class="chip more">+3</span></div>
+</li></div></div></div>
+
+  <h3>꾸미기 설정 미리보기(폭 720 설정 칸 아래, 카드 한 장 — 링크·버튼은 눌리지 않는다)</h3>
+  <div class="settings"><div class="setcol"><ul class="grid g1 preview" style="--w:360px"><li class="card C">
+  <div class="hero" style="background:linear-gradient(160deg,#2f4858,#86bbd8 60%,#f6ae2d)"><div class="heroimg"></div><div class="scrim"></div>
+    <div class="who"><span class="face" style="background:#DFF5D8">달</span><div class="id"><h4 class="name"><a href="#" title="달빛서재"><span>달빛서재</span></a></h4><div class="bdrow"><span class="fb" style="background:#DFF5D8;border-color:color-mix(in srgb,#DFF5D8 78%,#1F2937 22%);color:#000">달빛단</span></div></div></div>
+  </div>
+  <p class="intro">매주 금요일 밤, 책 한 권을 골라 이야기합니다.</p><div class="chips"><span class="chip"><i></i>유튜브</span><span class="chip"><i></i>치지직</span></div><div class="acts"><button class="b main" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 8v6M9 11h6"/></svg><span>팔로우</span></button></div>
+</li></ul></div></div>
+</section>
+</main>
+</body>
+</html>
