@@ -182,3 +182,123 @@ ol.pgrid { padding: 0; }
 }
 /* 「이전 단계」만 있는 단계 버튼 줄 — 하나뿐인 버튼도 왼쪽(design-prompt 2-21의 3: 이전은 왼쪽), 휴대폰은 폭 전체 그대로 */
 .stepBarBack > :last-child { margin-left: 0; }
+
+/* ── 2026-12-09 선물함 마감 두 단계 — 보낼 팬 고르기 · 상자 고르기 (design-rules 61절 · 시안 mockups/fan-send-work-20261208/close.css 값 그대로, 토큰만) ── */
+/* 본문 기둥 — 위젯이 머리(.col) 아래에 이 기둥과 고정 줄을 나란히 둔다(고정 줄은 기둥이 아니라 본문 폭 전체) */
+.flowCol { display: grid; gap: var(--space-8); width: 100%; max-width: var(--col-flow); min-width: 0; margin-inline: auto; container-type: inline-size; }
+
+/* 단계 표시 — 1 보낼 팬 고르기 ── 2 상자 고르기 (표시만, 누르는 칸 아님) */
+.cSteps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.cSteps li { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--btn-h); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2); border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--border); color: var(--sub); font-weight: var(--fw-btn); white-space: nowrap; }
+.cSteps li[aria-current="step"] { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); color: var(--ink); font-weight: var(--fw-bold); }
+.cSteps li.isDone { color: var(--ink); }
+.cSteps li.line { flex: none; width: var(--space-8); height: 1px; min-height: 0; padding: 0; border-radius: 0; background: var(--divider-strong); box-shadow: none; }
+.stepNo { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--primary-50); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1; }
+.cSteps [aria-current="step"] .stepNo, .cSteps .isDone .stepNo { background: var(--ink); color: var(--white); }
+.stepNo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 하늘 면 요약판 */
+.cSum { display: grid; gap: var(--space-4); padding: var(--space-6); border-radius: var(--r-panel); background: var(--surface-brand); }
+.cSumTop { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-6); }
+.cSumL { display: grid; gap: var(--space-1); }
+.cSumK { color: var(--sub); font-size: var(--fs-small); }
+.cSumBig { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; }
+.cSumBig b { font-size: var(--fs-title); font-weight: var(--fw-bold); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.cSumBig b span { font-size: var(--fs-card); }
+.cSumCap { color: var(--sub); }
+.cSumMeta { margin: 0; color: var(--sub); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+
+/* 거르는 줄 — 칩 왼쪽, 닉네임 검색 오른쪽 */
+.cBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); }
+.cBar .quick { font-variant-numeric: tabular-nums; }
+.cBar .pickSearch { flex: 0 1 280px; }
+.cZone { margin: 0 0 var(--space-3); color: var(--sub); font-size: var(--fs-small); }
+.cZone b { color: var(--ink); font-weight: var(--fw-bold); }
+
+/* 팬 칩 격자 — 화면 폭이 아니라 본문 칸(.flowCol) 폭으로 나눈다(사이드바를 접고 펴도 칸 폭 기준): 900 이상 넷, 560 이상 둘, 그 밖 하나.
+   1024 화면(사이드바 펼침)의 본문 칸 736 에서는 둘 — 칩 한 칸 약 360 이라 20자 닉네임도 대부분 보인다(ui 리뷰 12-09) */
+.pgrid.cGrid { grid-template-columns: minmax(0, 1fr); }
+.cGrid .pchip { min-height: 56px; }
+@container (min-width: 560px) { .pgrid.cGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 900px) { .pgrid.cGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* 아래 고정 줄 — 본문 폭 전체(사이드바를 뺀 폭), 흰 면 + 위 그림자. 흐름 안에 있어 스크롤 끝에서는 푸터 위에 멈춘다(겹치지 않는다) */
+.cDock { position: sticky; z-index: 30; bottom: 0; margin: var(--space-8) calc(-1 * var(--gutter)) 0; padding: var(--space-4) var(--space-8); background: var(--white); box-shadow: var(--float); }
+/* PC 는 한 줄 — 가운데 값·설명 칸만 줄어들며 칸 안에서 줄바꿈하고, 양쪽 버튼은 밀리지 않는다(ui 리뷰 12-09) */
+.cDockRow { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-3) var(--space-6); }
+.cDockSum { display: grid; flex: 1 1 0; gap: var(--space-1); min-width: 0; margin: 0; text-align: right; }
+.cDockRow > :global(.btn) { flex: none; }
+.cDockWhy { color: var(--ink); font-weight: var(--fw-btn); }
+.cDockL { color: var(--sub); }
+.cDockL b { color: var(--ink); font-size: var(--fs-card); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.cDockL em { margin-left: var(--space-1); color: var(--sub); font-size: var(--fs-small); font-style: normal; font-variant-numeric: tabular-nums; }
+.cDockSum small { color: var(--sub); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.cDockRow > :global(.btn) { min-width: 160px; }
+/* 오류 칸 — 비어 있어도 자리(알림 칸)는 남긴다: display 를 끄면 낭독기가 첫 오류를 놓칠 수 있다. 빈 동안은 높이 0 */
+.cDockErr { overflow: hidden; }
+.cDockErr:not(:empty) { margin-bottom: var(--space-3); }
+.cDockErr :global(.err) { margin: 0; }
+@media (max-width: 768px) {
+  .cDock { padding: var(--space-3) var(--space-4); }
+  .cDockRow { flex-wrap: wrap; gap: var(--space-3) var(--space-2); }
+  .cDockSum { order: -1; flex: 1 0 100%; text-align: left; }
+  .cDockRow > :global(.btn) { min-width: 0; padding-inline: var(--space-2); }
+  .cDockRow > :global(.btn--line) { flex: 1 1 0; }
+  .cDockRow > :global(.btn:not(.btn--line)) { flex: 2 1 0; }
+}
+
+/* 상자 한 번에 고르기 — 요금 카드 넷이 라디오(오른쪽 위 원). 고른 카드 = 하늘 면 + 짙은 테두리 + 이름 옆 검은 알약 「N명」 */
+.cDesc { margin: var(--space-2) 0 0; color: var(--sub); }
+.cFees { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.cFees .fee { gap: var(--space-1); padding: var(--space-6); border-radius: var(--r-panel); }
+.feeOpt { position: relative; align-content: start; cursor: pointer; }
+.feeOpt input { position: absolute; top: var(--space-4); right: var(--space-4); width: var(--icon-xs); height: var(--icon-xs); margin: 0; accent-color: var(--brand-line); }
+.feeOpt:has(input:checked) { border-color: transparent; background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--brand-line); }
+.feeOpt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cFees .feeImg { width: var(--art-step); height: var(--art-step); margin: 0 0 var(--space-4); object-position: left center; mix-blend-mode: multiply; }
+.cFees .feeImg_xsmall { width: var(--space-10); height: var(--space-10); margin-block: var(--space-2) var(--space-6); }
+.cFees .feeName { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-card); font-weight: var(--fw-bold); }
+.cFees .feeKrw { font-size: var(--fs-card); }
+.cnt { display: inline-flex; align-items: center; min-height: var(--tag-h-sm); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-size: var(--fs-badge); font-weight: var(--fw-bold); line-height: 1; font-variant-numeric: tabular-nums; }
+.cBoxNotes { list-style: disc; padding-left: var(--space-6); }
+.cBoxNotes li { display: list-item; }
+@media (max-width: 1023px) { .cFees { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 휴대폰도 한 줄 둘(2026-12-09 사용자 승인 — 추천안) — 칸이 좁아 안쪽 여백을 줄인다 */
+@media (max-width: 480px) { .cFees { gap: var(--space-2); } .cFees .fee { padding: var(--space-4); } .cFees .feeImg { margin-bottom: var(--space-2); } }
+
+/* 팬마다 다르게 정하기 — 흰 판. 머리(칩 · 검색 · 접기/펼치기) + 팬마다 줄(닉네임 + 네 칸) */
+.cEachH { margin: 0 0 var(--space-4); }
+.cEach { display: grid; gap: var(--space-4); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--white); box-shadow: var(--card-shadow); }
+.cEachHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
+.cEachTools { display: flex; flex: 1 1 280px; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+.cEachTools .pickSearch { flex: 1 1 200px; max-width: 360px; }
+.cFold svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-hover) var(--ease-out); }
+.cFold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cRows { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.cRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-radius: var(--r-btn); background: var(--surface); }
+.cRow .nick { flex: 1; }
+.seg { display: inline-flex; flex: none; overflow: hidden; border-radius: var(--r-btn); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-300); }
+.seg button { position: relative; min-height: var(--btn-h-sm); padding: 0 var(--space-2); border: 0; background: none; color: var(--sub); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+/* 보이는 36 · 누르는 칸 44(위아래로 4씩) */
+.seg button::before { content: ""; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+.seg button[aria-pressed="true"] { background: var(--gray-100); color: var(--ink); font-weight: var(--fw-bold); }
+.seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* 팬마다 줄 — 본문 칸 폭으로: 900 이상 셋, 560 이상 둘(닉네임 왼쪽 · 네 칸 오른쪽), 그 밖 하나(닉네임 위 · 네 칸 아래 4등분) */
+.cRow { flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3); }
+.cRow .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container (min-width: 560px) {
+  .cRows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cRow { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); }
+  .cRow .seg { display: inline-flex; }
+}
+@container (min-width: 900px) { .cRows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .cEach { padding: var(--space-4); }
+  .cEachTools { flex-basis: 100%; }
+}
+/* 처음 상태(아직 접기/펼치기를 누르지 않음) — PC 는 펼침, 휴대폰은 접힘. 버튼도 폭에 맞는 하나만 보인다(2026-12-09 사용자 승인 — 추천안) */
+.cFold.foldPhone { display: none; }
+@media (max-width: 767px) {
+  .rowsDefault, .cFold.foldWide { display: none; }
+  .cFold.foldPhone { display: inline-flex; }
+}

@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyBox } from "@/entities/revgift-box/api/box-reads";
 
-// 보낼 팬 정하기 페이지 (revgift-box INV-GB5·GB7·GB8·GB9 · UX 명세 creator-revgifts-new 「2026-12-08 바꿀 것」). 서버로 가는 요청은 가짜로 둔다 — 시험 대상은 보이는 것과 보내는 값이다.
+// 보낼 팬 고르기 — 선물함 마감 1단계 (revgift-box INV-GB5·GB7·GB8·GB9 · UX 명세 creator-revgifts-new 「2026-12-08 바꿀 것」·「2026-12-09 배치 다시 짜기」). 서버로 가는 요청은 가짜로 둔다 — 시험 대상은 보이는 것과 보내는 값이다.
 const sendSetExcluded = vi.fn();
 const sendCloseBox = vi.fn();
 const sendRepick = vi.fn();
@@ -81,28 +81,25 @@ function renderPage(box: Partial<MyBox> = {}) {
   act(() => root.render(<BoxPickPage key={mount} box={{ ...BOX, ...box }} />));
 }
 const checks = () => [...host.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
-/** 신청 칩의 이름표는 「N번 닉네임 …」, 대기 칩은 「닉네임 대기 N번 …」 — 닉네임이나 「N번 닉네임」으로 찾는다 */
-const chip = (nick: string) =>
-  checks().find((c) => {
-    const l = c.getAttribute("aria-label") ?? "";
-    return l.startsWith(`${nick} `) || l.replace(/^\d+번 /, "").startsWith(`${nick} `);
-  })!;
+/** 신청 칩의 이름표는 「신청 N번 닉네임 …」, 대기 칩은 「대기 N번 닉네임 …」 — 닉네임으로 찾는다 */
+const chip = (nick: string) => checks().find((c) => (c.getAttribute("aria-label") ?? "").replace(/^(신청|대기) \d+번 /, "").startsWith(`${nick} `))!;
+/** 아래 고정 줄의 「보낼 팬 N명」 숫자 */
+const dockCount = () => host.querySelector("[class*=cDockL] b")!.textContent;
+const chipButton = (text: string) => [...host.querySelectorAll<HTMLButtonElement>("button.chip")].find((b) => b.textContent === text);
 /** 페이지 버튼(작은 확인 창 안 버튼은 뺀다) */
 const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === text && !b.closest("[role=alertdialog]"));
 
 describe("보낼 팬 정하기 페이지", () => {
-  it("INV-GB7 S7: 신청 칩의 체크 해제가 제외 — 그 자리에서 그 신청 번호로 저장하고, 칩에 「제외됨」, 현황 수가 준다", async () => {
+  it("INV-GB7 S7: 신청 칩의 체크 해제가 제외 — 그 자리에서 그 신청 번호로 저장하고, 체크가 풀리고, 보낼 팬 수가 준다", async () => {
     renderPage();
     expect(chip("별빛").checked).toBe(true);
     expect(chip("달토끼").checked).toBe(false);
-    expect(chip("달토끼").closest("label")!.textContent).toContain("제외됨");
-    expect(host.textContent).toContain("신청 1명");
+    expect(dockCount()).toBe("1명");
     sendSetExcluded.mockResolvedValue({ kind: "ok", data: "excluded" });
     await act(async () => chip("별빛").click());
     expect(sendSetExcluded).toHaveBeenCalledWith(BOX.id, A, true);
     expect(chip("별빛").checked).toBe(false);
-    expect(chip("별빛").closest("label")!.textContent).toContain("제외됨");
-    expect(host.textContent).toContain("신청 0명");
+    expect(dockCount()).toBe("0명");
     sendSetExcluded.mockResolvedValue({ kind: "ok", data: "applied" });
     await act(async () => chip("달토끼").click());
     expect(sendSetExcluded).toHaveBeenLastCalledWith(BOX.id, B, false);
@@ -141,9 +138,9 @@ describe("보낼 팬 정하기 페이지", () => {
     // 대기 칩은 순번 순, 처음엔 아무도 고르지 않았다
     const waitNames = host.querySelector(`[aria-labelledby="pk-w-${BOX.id}"]`)!.querySelectorAll("label");
     expect([...waitNames].map((l) => l.textContent)).toEqual([expect.stringContaining("수박바"), expect.stringContaining("딸기라떼")]);
-    expect(host.textContent).toContain("보낼 팬 1명 + 대기 0명 = 1명");
+    expect(dockCount()).toBe("1명");
     await act(async () => chip("수박바").click());
-    expect(host.textContent).toContain("보낼 팬 1명 + 대기 1명 = 2명");
+    expect(dockCount()).toBe("2명");
     // 대기 넣기는 마감 전에 저장하지 않는다 — 빼면 다시 빠진다
     await act(async () => chip("딸기라떼").click());
     await act(async () => chip("딸기라떼").click());
@@ -179,22 +176,67 @@ describe("보낼 팬 정하기 페이지", () => {
     const late = { id: "4d9c4a1e-6b2f-4f3a-8e7d-1c2b3a4d5e6f", nickname: "노을", appliedAt: "2026-11-08T01:30:00Z", status: "applied" as const, chosenTier: null, waitlistNo: null, addressKept: true };
     renderPage({ applications: [BOX.applications[1], late, BOX.applications[0]] });
     const rows = [...host.querySelector(`[aria-labelledby="pk-a-${BOX.id}"]`)!.querySelectorAll("label")];
-    expect(rows.map((l) => l.textContent)).toEqual([expect.stringMatching(/^1노을/), expect.stringMatching(/^2별빛/), expect.stringMatching(/^3달토끼제외됨/)]);
-    expect(chip("2번 별빛")).toBeDefined();
+    expect(rows.map((l) => l.textContent)).toEqual(["1노을", "2별빛", "3달토끼"]);
+    expect(chip("별빛").getAttribute("aria-label")).toBe("신청 2번 별빛 보낼 팬에 넣기");
+    expect(chip("달토끼").checked).toBe(false);
   });
 
-  it("INV-GB9 S9: 칩에는 순번·닉네임·신청 시각뿐", () => {
+  it("INV-GB9 S9: 칩에는 순번·닉네임뿐", () => {
     renderPage({ applications: [...BOX.applications, ...WAIT] });
     const labels = [...host.querySelectorAll("label")].filter((l) => l.querySelector("input[type=checkbox]"));
     expect(labels).toHaveLength(4);
-    for (const l of labels) expect(l.textContent).toMatch(/^\d(별빛|달토끼|수박바|딸기라떼)(제외됨 · |대기 \d번 · )?\d+월 \d+일 \d{2}:\d{2}$/);
+    for (const l of labels) expect(l.textContent).toMatch(/^\d(별빛|달토끼|수박바|딸기라떼)$/);
   });
 
-  it("「선물함 취소」는 테두리 버튼, 마감 버튼은 채움 — 같은 줄에서 취소가 앞(왼쪽), 마감이 뒤(오른쪽)", () => {
+  it("아래 고정 줄: 「선물함 취소」(테두리)가 첫 버튼(왼쪽), 「보낼 팬 N명」 + 주소 안내, 마감 버튼(채움)이 마지막(오른쪽)", () => {
     renderPage();
-    expect(button("선물함 취소")!.className).toContain("btn--line");
-    expect(button("마감하고 상자 고르기")!.className).toBe("btn");
-    expect(button("선물함 취소")!.nextElementSibling).toBe(button("마감하고 상자 고르기"));
+    const cancelBtn = button("선물함 취소")!;
+    const closeBtn = button("마감하고 상자 고르기")!;
+    expect(cancelBtn.className).toContain("btn--line");
+    expect(closeBtn.className).toBe("btn");
+    const dock = cancelBtn.parentElement!;
+    expect(dock.className).toMatch(/cDock/);
+    expect(closeBtn.parentElement).toBe(dock);
+    expect(dock.lastElementChild).toBe(closeBtn);
+    expect(dock.querySelector("button")).toBe(cancelBtn);
+    expect(cancelBtn.nextElementSibling!.textContent).toBe("보낼 팬 1명마감하면 팬이 더 신청할 수 없습니다. 선택하지 않은 팬의 주소는 팬꾹에 선물이 도착하면 지웁니다.");
+  });
+
+  it("요약판: 보낼 팬 / 받을 인원 · 신청·대기 수 — 받을 인원보다 많이 고르면 노란 표시만 하고 막지 않는다(INV-GB8)", async () => {
+    sendCloseBox.mockResolvedValue({ kind: "ok", data: null });
+    renderPage({ capacity: 1, applications: [{ ...BOX.applications[0] }, { ...BOX.applications[1] }, ...WAIT] });
+    expect(host.textContent).toContain("/ 받을 인원 1명");
+    expect(host.textContent).toContain("신청 4명 · 대기 2명");
+    expect(host.querySelector(".tag--warn")).toBeNull();
+    await act(async () => chip("수박바").click());
+    expect(host.querySelector(".tag--warn")!.textContent).toBe("받을 인원보다 1명 많습니다");
+    expect(button("마감하고 상자 고르기")!.getAttribute("aria-disabled")).toBe(null);
+    await act(async () => button("마감하고 상자 고르기")!.click());
+    expect(sendCloseBox).toHaveBeenCalledWith(BOX.id, [W1]);
+  });
+
+  it("거르는 칩: 전체 / 보낼 팬 / 보내지 않는 팬 — 숫자는 그 칩이 보여 줄 팬 수, 누르면 그 팬만 보인다", async () => {
+    renderPage({ applications: [...BOX.applications, ...WAIT] });
+    expect(chipButton("전체 4")!.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => chip("수박바").click());
+    expect(chipButton("보낼 팬 2")).toBeDefined();
+    await act(async () => chipButton("보내지 않는 팬 2")!.click());
+    expect(chipButton("보내지 않는 팬 2")!.getAttribute("aria-pressed")).toBe("true");
+    expect(checks().map((c) => c.getAttribute("aria-label"))).toEqual(["신청 2번 달토끼 보낼 팬에 넣기", "대기 2번 딸기라떼 보낼 팬에 넣기"]);
+    expect(host.querySelector(`#pk-a-${BOX.id}`)!.textContent).toBe("받을 인원 안 1명");
+    await act(async () => chipButton("보낼 팬 2")!.click());
+    expect(checks().map((c) => c.getAttribute("aria-label"))).toEqual(["신청 1번 별빛 보낼 팬에 넣기", "대기 1번 수박바 보낼 팬에 넣기"]);
+    await act(async () => chipButton("전체 4")!.click());
+    expect(checks()).toHaveLength(4);
+    expect(host.querySelector(`#pk-a-${BOX.id}`)!.textContent).toBe("받을 인원 안 신청 순서 1~2번");
+    expect(host.querySelector(`#pk-w-${BOX.id}`)!.textContent).toBe("대기 대기 1~2번");
+  });
+
+  it("단계 표시: 지금 단계는 「1 보낼 팬 고르기」 — 누르는 칸이 아니다", () => {
+    renderPage();
+    const steps = host.querySelector("ol[aria-label='진행 단계']")!;
+    expect(steps.querySelector("[aria-current=step]")!.textContent).toBe("1보낼 팬 고르기");
+    expect(steps.querySelectorAll("button, a")).toHaveLength(0);
   });
 
   it("선물함 취소는 작은 확인 창의 「선물함 취소」를 눌러야 보낸다", async () => {
@@ -291,12 +333,12 @@ describe("상자 선택의 「이전 단계」 — 마감한 선물함에서 다
 
   it("INV-GB8b S8g: 보낼 팬 칩 해제는 그 자리에서 「제외」로, 대기 칩 체크는 「보낼 팬」으로 저장한다 — 마감 요청은 없다", async () => {
     renderPage(CLOSED);
-    expect(host.textContent).toContain("보낼 팬 1명");
+    expect(dockCount()).toBe("1명");
     sendRepick.mockResolvedValue({ kind: "ok", data: "selected" });
     await act(async () => chip("수박바").click());
     expect(sendRepick).toHaveBeenCalledWith(BOX.id, W1, "selected");
     // 보낼 팬이 되면 위 묶음(신청 시각 순 번호)으로 옮겨 간다
-    expect(chip("수박바").getAttribute("aria-label")).toBe("3번 수박바 보낼 팬에 넣기");
+    expect(chip("수박바").getAttribute("aria-label")).toBe("신청 3번 수박바 보낼 팬에 넣기");
     expect(chip("수박바").checked).toBe(true);
     sendRepick.mockResolvedValue({ kind: "ok", data: "excluded" });
     await act(async () => chip("별빛").click());
@@ -309,8 +351,8 @@ describe("상자 선택의 「이전 단계」 — 마감한 선물함에서 다
 
   it("INV-GB8b: 고르지 않은 대기는 신청 시각 순으로 1부터 번호(DB 순번은 신청 받는 중에만 있다)", () => {
     renderPage(CLOSED);
-    expect(chip("수박바").getAttribute("aria-label")).toBe("수박바 대기 1번 보낼 팬에 넣기");
-    expect(chip("딸기라떼").getAttribute("aria-label")).toBe("딸기라떼 대기 2번 보낼 팬에 넣기");
+    expect(chip("수박바").getAttribute("aria-label")).toBe("대기 1번 수박바 보낼 팬에 넣기");
+    expect(chip("딸기라떼").getAttribute("aria-label")).toBe("대기 2번 딸기라떼 보낼 팬에 넣기");
   });
 
   it("INV-GB8b S8l: 주소가 지워진 신청은 체크가 막히고 이유 한 줄, 보내지 않는다 — 다 찬 잠금은 없다", async () => {
@@ -342,9 +384,10 @@ describe("상자 선택의 「이전 단계」 — 마감한 선물함에서 다
     expect(go.disabled).toBe(false);
     act(() => go.click());
     expect(push).toHaveBeenCalledWith(`/creator/revgift-boxes/${BOX.id}`);
-    expect(host.textContent).toContain("선택하지 않은 팬의 주소는 상자 선택에서 「다음」을 누를 때 지웁니다.");
-    // 이전 단계에서는 대기를 넣으면 바로 보낼 팬이라 결과 줄에 「+ 대기」가 없다
-    expect(host.querySelector("[class*=pickres] b")!.textContent).toBe("보낼 팬 1명");
+    expect(host.textContent).toContain("선택하지 않은 팬의 주소는 팬꾹에 선물이 도착하면 지웁니다.");
+    // 이미 마감했으니 마감 안내는 없다
+    expect(host.textContent).not.toContain("마감하면 팬이 더 신청할 수 없습니다.");
+    expect(dockCount()).toBe("1명");
   });
 
   it("INV-GB8b (실패경로): 보낼 팬이 한 명만 남으면 그 칩은 누르기 전에 막히고 이유 한 줄, 보내지 않는다 — 둘이 되면 풀린다", async () => {

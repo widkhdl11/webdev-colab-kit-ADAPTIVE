@@ -41,6 +41,9 @@ export function BoxManagePage({
   /** DB 의 단계 설정값(delivery-status INV-DS11) */
   deliverySource: DeliveryStatusSource;
 }) {
+  // 선물함 마감 두 단계(보낼 팬 고르기 · 상자 고르기)는 아래 고정 줄이 기둥이 아니라 본문 폭 전체라(design-rules 61절 5) 머리 기둥(.col) 밖, <main> 바로 안에 둔다
+  const closeStep =
+    box.status === "open" ? "pick" : isClosedEmpty(box) ? null : box.status === "closed" && step === "pick" ? "pick" : box.status === "closed" && price ? "tier" : null;
   return (
     <main id="main" className="page-centered v34">
       <div className={s.col}>
@@ -57,19 +60,12 @@ export function BoxManagePage({
             <span className="tag">{box.isPublic ? "공개" : "비공개"}</span>
           </p>
         </header>
-        {box.status === "open" ? (
-          // 다시 읽은 신청은 페이지 안에서 목록만 바꿔 끼운다 — 새로 그리면 거부 문구가 사라진다
-          <BoxPickPage box={box} />
-        ) : isClosedEmpty(box) ? (
+        {closeStep ? null : isClosedEmpty(box) ? (
           // 0명 마감(명세 closed_empty) — 「마감」 + 읽기 전용 목록뿐. 상자 고르기·다음 단계·선물함 취소 없음(INV-GB1 · Q21)
           <section className={s.stack} aria-label="마감">
             <p>신청한 팬이 없어 보낼 선물이 없습니다.</p>
             <BoxManagePanel box={box} />
           </section>
-        ) : box.status === "closed" && step === "pick" ? (
-          <BoxPickPage box={box} />
-        ) : box.status === "closed" && price ? (
-          <BoxTierPanel box={box} price={price} />
         ) : box.status === "awaiting_box" || box.status === "arrived" || box.status === "held" ? (
           <BoxSendSection box={box} cards={cards} officeAddress={officeAddress} senderName={senderName} />
         ) : (box.status === "returning" || box.status === "returned") && !box.invoice ? (
@@ -84,6 +80,9 @@ export function BoxManagePage({
           <BoxManagePanel key={`${box.status}-${box.applications.length}`} box={box} />
         )}
       </div>
+      {/* 신청 받는 중이면 보낼 팬 고르기, 마감이면 상자 고르기(「이전 단계」면 마감한 채 보낼 팬 고르기, INV-GB8b ①).
+          다시 읽은 신청은 페이지 안에서 목록만 바꿔 끼운다 — 새로 그리면 거부 문구가 사라진다 */}
+      {closeStep === "pick" ? <BoxPickPage box={box} /> : closeStep === "tier" && price ? <BoxTierPanel box={box} price={price} /> : null}
     </main>
   );
 }
