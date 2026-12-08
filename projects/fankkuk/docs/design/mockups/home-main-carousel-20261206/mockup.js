@@ -18,6 +18,7 @@
     // 2026-12-07 댓글 「"주소 공개 없이 전하는 선물" 강조 스타일을 바꿔줘 … ?hero=a|b|c 로 바꿔 볼 수 있게」 — 구역 제목 강조 시안: a 서체 섞기(기본) · b 굵기 대비 · c 색만.
     // 첫 화면 비교안도 hero(숫자 0~3)를 쓰고 있어서, 글자(a|b|c)면 제목 강조, 숫자면 첫 화면으로 읽는다. 둘을 함께 고를 때는 제목 강조를 ht=a|b|c 로
     ht: ["a", "b", "c"].includes(q.get("hero")) ? q.get("hero") : ["a", "b", "c"].includes(q.get("ht")) ? q.get("ht") : "a",
+    hc: Math.max(0, Math.min(3, num("hc", 1))), // 2026-12-08 댓글 「검색바를 밖으로 빼면 이 섹션 내용을 고쳐야 할 것 같다」 — 첫 화면 문구: 0 지금 · 1 가치 문장을 제목으로(기본) · 2 응원 · 3 짧은 행동
     hbg: Math.max(0, Math.min(3, num("hbg", 0))), // 2026-12-07 댓글 「이 섹션 배경 색감이나 디자인이 구린 것 같은데」 — 첫 화면 띠 배경: 0 지금 · 1 흰 바탕·원 하나 · 2 남색 띠 · 3 하늘 메시
     el: num("el", 1) === 0 ? 0 : 1, // 2026-12-07 댓글 「슬라이드 말고 펼치기로」 — 초기 판 카드 줄: 1 펼치기(기본) · 0 옆으로 넘기기(전)
     ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
@@ -30,6 +31,24 @@
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
   document.documentElement.dataset.role = S.role;
+
+  /* 첫 화면 문구 — 제목 「선물을 보낼 크리에이터 찾기」는 바로 아래 검색 칸을 가리키는 이름이었다. 검색 칸이 첫 화면 위로 나가서
+     제목이 가리킬 행동이 없어졌다 → 제목이 서비스가 해 주는 일을 말하게 바꾼다. 가치 두 줄과 같은 말이 겹치지 않게 같이 고친다.
+     사실 근거: 「결제 후 상자별 팬꾹 주소가 발급됩니다」(4단계 띠 01), 「승인한 선물만 팬꾹이 검수해 전달해요」(지금 가치 문장) */
+  const HERO_COPY = {
+    1: { eyebrow: "크리에이터에게 선물을 보낼 때", title: "주소를 몰라도<br> 선물을 보낼 수 있어요",
+         value: ["결제하면 상자마다 <strong>팬꾹 주소</strong>가 나와요.", "<strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요."] },
+    2: { eyebrow: "크리에이터에게 선물을 보낼 때", title: "좋아하는 크리에이터에게<br> 선물로 응원을",
+         value: null },
+    3: { eyebrow: null, title: "크리에이터에게<br> 선물 보내기", value: null },
+  }[S.hc];
+  if (HERO_COPY) {
+    const hero = document.querySelector("[data-hero]");
+    const eb = hero.querySelector("[class*=__eyebrow]");
+    if (HERO_COPY.eyebrow === null) eb.remove(); else eb.textContent = HERO_COPY.eyebrow;
+    hero.querySelector("#hero-title").innerHTML = HERO_COPY.title;
+    if (HERO_COPY.value) hero.querySelector("[class*=__value]").innerHTML = HERO_COPY.value.map((t) => `<span>${t}</span>`).join("");
+  }
 
   /* 상태 줄 링크 — 지금 고른 값 표시 */
   document.querySelectorAll(".mk-states a[data-k]").forEach((a) => {
