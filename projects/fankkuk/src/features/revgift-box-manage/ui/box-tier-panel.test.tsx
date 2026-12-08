@@ -32,8 +32,8 @@ const BOX: MyBox = {
   cartonsReceived: 0,
   invoice: null,
   applications: [
-    { id: A, nickname: "별빛", appliedAt: "2026-11-08T02:00:00Z", status: "selected", chosenTier: null, waitlistNo: null },
-    { id: B, nickname: "달토끼", appliedAt: "2026-11-08T03:00:00Z", status: "selected", chosenTier: null, waitlistNo: null },
+    { id: A, nickname: "별빛", appliedAt: "2026-11-08T02:00:00Z", status: "selected", chosenTier: null, waitlistNo: null, addressKept: true },
+    { id: B, nickname: "달토끼", appliedAt: "2026-11-08T03:00:00Z", status: "selected", chosenTier: null, waitlistNo: null, addressKept: true },
   ],
 };
 const PRICE: PriceTable = { fees: { xsmall: 3000, small: 3500, medium: 4400, large: 5500 }, serviceFeeKrw: 1000, earlyFeeKrw: 300, earlyLeft: 0 };
@@ -76,5 +76,13 @@ describe("상자 선택", () => {
     const next = button("다음")!;
     expect(next.parentElement!.lastElementChild).toBe(next);
     expect(next.parentElement!.className).toMatch(/stepBar/);
+  });
+
+  it("INV-GB8b: 「이전 단계」는 단계 버튼 줄의 첫 자리(왼쪽) — 같은 선물함의 보낼 팬 정하기(step=pick)로 가는 링크", () => {
+
+    const prev = [...host.querySelectorAll("a")].find((a) => a.textContent === "이전 단계")!;
+    expect(prev.getAttribute("href")).toBe(`/creator/revgift-boxes/${BOX.id}?step=pick`);
+    expect(prev.parentElement!.className).toMatch(/stepBar/);
+    expect(prev.parentElement!.firstElementChild).toBe(prev);
   });
 });

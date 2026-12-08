@@ -61,6 +61,15 @@ export function isReincludeLocked(status: ApplicationStatus, full: boolean): boo
 }
 
 /**
+ * 「이전 단계」 다시 고르기에서 칩을 막는 까닭(INV-GB8b) — 서버도 같은 것을 거부한다.
+ * gone: 고르지 않은 신청인데 주소 사본이 지워졌다(P0029) · last: 남은 보낼 팬 한 명을 빼려 한다(P0030).
+ */
+export function repickLock(status: ApplicationStatus, addressKept: boolean, selectedCount: number): "gone" | "last" | null {
+  if (status === "selected") return selectedCount <= 1 ? "last" : null;
+  return addressKept ? null : "gone";
+}
+
+/**
  * 목록 줄로 보는 0명 마감 — 줄에는 끝난 시각이 없어서 담길 팬 수로 가른다. 마감하면 신청은 담길 차례(selected)로 바뀌고
  * 제외·대기·취소는 activeCount 에 세지 않으므로, closed 이면서 0명 = 담길 팬 없이 끝난 선물함(isClosedEmpty 와 같은 선물함, INV-GB1 · Q21).
  */

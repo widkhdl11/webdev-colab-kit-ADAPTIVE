@@ -48,6 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         deliverySource={deliverySource}
         officeAddress={officeAddress}
         senderName={viewer.nickname || undefined}
+        step={q.step === "pick" ? "pick" : undefined}
       />
       <SiteFooter />
     </>

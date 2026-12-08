@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { chooseCancelledArrival, resolveHold, setCartonCount, submitTiers } from "./box-intake";
+import { backToTiers, chooseCancelledArrival, repick, resolveHold, setCartonCount, submitTiers } from "./box-intake";
 
 const HARU = { userId: "00000000-0000-4000-a000-000000000011", role: "creator" } as const;
 const BYEOLBIT = { userId: "00000000-0000-4000-a000-000000000001", role: "fan" } as const;
@@ -68,5 +68,36 @@ describe("확인 필요 팬 고르기 · 취소한 선물함 상자 (INV-GB12 ·
     expect(f.calls).toEqual([{ fn: "revgift_box_choose_cancelled_arrival", args: { p_card_id: APP, p_choice: "return" } }]);
     expect(await chooseCancelledArrival({ client: fakeClient().client, viewer: HARU }, APP, { choice: "dispose" })).toMatchObject({ ok: false, status: 400 });
     expect(await chooseCancelledArrival({ client: fakeClient({ error: { code: "P0022" } }).client, viewer: HARU }, APP, { choice: "reopen" })).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe("「이전 단계」 (revgift-box INV-GB8b)", () => {
+  it("INV-GB8b S8g: 다시 고르기는 신청 번호와 옮길 상태 하나만 넘기고, DB 가 돌려준 상태를 돌려준다", async () => {
+    const f = fakeClient({ data: "excluded" });
+    expect(await repick({ client: f.client, viewer: HARU }, BOX, { applicationId: APP, to: "excluded", boxId: "다른 것" })).toEqual({ ok: true, status: "excluded" });
+    expect(f.calls).toEqual([{ fn: "revgift_box_repick", args: { p_box_id: BOX, p_application_id: APP, p_to: "excluded" } }]);
+  });
+
+  it("INV-GB8b S8h·S8i·S8l (실패경로): 팬 403 · 틀린 상태 값은 부르지 않고 400 · 상태가 아님 409 · 주소가 지워짐 409 그 문구", async () => {
+    const f = fakeClient();
+    expect(await repick({ client: f.client, viewer: BYEOLBIT }, BOX, { applicationId: APP, to: "selected" })).toMatchObject({ ok: false, status: 403 });
+    for (const body of [{ applicationId: APP, to: "applied" }, { applicationId: "x", to: "selected" }, null]) {
+      expect(await repick({ client: f.client, viewer: HARU }, BOX, body)).toMatchObject({ ok: false, status: 400 });
+    }
+    expect(f.calls).toEqual([]);
+    expect(await repick({ client: fakeClient({ error: { code: "P0022" } }).client, viewer: HARU }, BOX, { applicationId: APP, to: "selected" })).toMatchObject({ ok: false, status: 409 });
+    expect(await repick({ client: fakeClient({ error: { code: "P0029" } }).client, viewer: HARU }, BOX, { applicationId: APP, to: "selected" })).toEqual({
+      ok: false,
+      status: 409,
+      message: "주소가 지워져 다시 넣을 수 없습니다.",
+    });
+  });
+
+  it("INV-GB8b S8j·S8k: 큰 상자 보내기 → 상자 선택은 선물함 번호만 넘긴다, 입고 뒤(P0022)는 409, 팬은 403", async () => {
+    const f = fakeClient();
+    expect(await backToTiers({ client: f.client, viewer: HARU }, BOX)).toEqual({ ok: true });
+    expect(f.calls).toEqual([{ fn: "revgift_box_back_to_tiers", args: { p_box_id: BOX } }]);
+    expect(await backToTiers({ client: fakeClient({ error: { code: "P0022" } }).client, viewer: HARU }, BOX)).toMatchObject({ ok: false, status: 409 });
+    expect(await backToTiers({ client: f.client, viewer: BYEOLBIT }, BOX)).toMatchObject({ ok: false, status: 403 });
   });
 });

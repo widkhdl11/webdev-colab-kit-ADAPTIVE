@@ -45,6 +45,14 @@ export function sendRenewInvite(boxId: string) {
 export function sendSubmitTiers(boxId: string, tiers: Record<string, string>) {
   return postBox(`${base(boxId)}/tiers`, { tiers }, () => null);
 }
+/** 「이전 단계」의 보낼 팬 다시 고르기(revgift-box INV-GB8b ①) */
+export function sendRepick(boxId: string, applicationId: string, to: "selected" | "excluded" | "waitlisted") {
+  return postBox(`${base(boxId)}/repick`, { applicationId, to }, (d) => z.object({ status: z.enum(["selected", "excluded", "waitlisted"]) }).parse(d).status);
+}
+/** 큰 상자 보내기 → 상자 고르기(INV-GB8b ②) */
+export function sendBackToTiers(boxId: string) {
+  return postBox(`${base(boxId)}/back`, {}, () => null);
+}
 export function sendCartonCount(boxId: string, count: number) {
   return postBox(`${base(boxId)}/cartons`, { count }, () => null);
 }

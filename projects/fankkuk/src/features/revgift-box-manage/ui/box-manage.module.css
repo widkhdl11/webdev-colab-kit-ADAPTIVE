@@ -135,6 +135,8 @@
 .pchip.isOff { background: var(--white); box-shadow: none; }
 /* 다 찬 동안 제외된 칩 — 다시 넣을 수 없다. 옅은 면 + 「받을 인원이 다 찼습니다」 글자(색만으로 알리지 않는다) */
 .pchip.isLocked { background: var(--gray-100); cursor: not-allowed; }
+/* 켜진 채 막힌 칩(이전 단계의 마지막 보낼 팬) — 모양은 그대로, 누를 수 없다는 것만 커서로 */
+.pchip.isHeld { cursor: not-allowed; }
 .pchip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pcT { display: grid; flex: 1; min-width: 0; }
 .cmN { overflow: hidden; font-weight: var(--fw-bold); text-overflow: ellipsis; white-space: nowrap; }
@@ -178,3 +180,5 @@ ol.pgrid { padding: 0; }
   .stepBar { flex-direction: column-reverse; align-items: stretch; }
   .stepBar > :global(.btn) { width: 100%; margin-left: 0; }
 }
+/* 「이전 단계」만 있는 단계 버튼 줄 — 하나뿐인 버튼도 왼쪽(design-prompt 2-21의 3: 이전은 왼쪽), 휴대폰은 폭 전체 그대로 */
+.stepBarBack > :last-child { margin-left: 0; }

@@ -46,6 +46,37 @@ export async function submitTiers(deps: Deps, boxId: string, body: unknown): Pro
   return { ok: true };
 }
 
+const repickBody = z.object({ applicationId: uuid, to: z.enum(["selected", "excluded", "waitlisted"]) });
+
+/**
+ * 「이전 단계」로 돌아간 보낼 팬 정하기 — 마감한 채로 신청 하나를 보낼 팬·제외·대기 사이로 옮긴다(INV-GB8b ①).
+ * 정원과 무관하다. 주소가 이미 지워진 신청은 보낼 팬으로 옮기지 못한다(P0029).
+ */
+export async function repick(deps: Deps, boxId: string, body: unknown): Promise<{ ok: true; status: "selected" | "excluded" | "waitlisted" } | Refusal> {
+  const refused = gate(deps.viewer);
+  if (refused) return refused;
+  if (!uuid.safeParse(boxId).success) return NOT_FOUND;
+  const input = repickBody.safeParse(body);
+  if (!input.success) return RETRY;
+  const { data, error } = await deps.client.rpc("revgift_box_repick", { p_box_id: boxId, p_application_id: input.data.applicationId, p_to: input.data.to });
+  if (error) {
+    if (error.code === "P0029") return { ok: false, status: 409, message: "주소가 지워져 다시 넣을 수 없습니다." };
+    if (error.code === "P0030") return { ok: false, status: 409, message: "보낼 팬이 한 명은 있어야 합니다. 그만두려면 선물함을 취소해 주세요." };
+    return refusalOf(error.code, { notNow: "상자를 고르기 전에만 보낼 팬을 바꿀 수 있습니다." }, "보낼 팬을 바꾸지 못했다");
+  }
+  return { ok: true, status: z.enum(["selected", "excluded", "waitlisted"]).parse(data) };
+}
+
+/** 큰 상자 보내기 → 상자 고르기(INV-GB8b ②) — 큰 상자가 하나도 들어오기 전에만. 6자리·기한 시작 시각은 그대로 */
+export async function backToTiers(deps: Deps, boxId: string): Promise<Done | Refusal> {
+  const refused = gate(deps.viewer);
+  if (refused) return refused;
+  if (!uuid.safeParse(boxId).success) return NOT_FOUND;
+  const { error } = await deps.client.rpc("revgift_box_back_to_tiers", { p_box_id: boxId });
+  if (error) return refusalOf(error.code, { notNow: "큰 상자가 팬꾹에 들어온 뒤에는 이전 단계로 돌아갈 수 없습니다." }, "이전 단계로 돌아가지 못했다");
+  return { ok: true };
+}
+
 const countBody = z.object({ count: z.number().int().min(1) });
 
 /** 3페이지 보낸 상자 수 — 첫 상자 입고 전까지만(Q8) */

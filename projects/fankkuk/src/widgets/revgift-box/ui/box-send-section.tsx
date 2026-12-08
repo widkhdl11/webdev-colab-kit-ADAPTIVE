@@ -4,6 +4,7 @@ import { BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { BoxAddressCode } from "@/features/box-waybill/ui/box-address-code";
 import { BoxCards } from "@/features/revgift-box-manage/ui/box-cards";
 import { BoxCartonCount } from "@/features/revgift-box-manage/ui/box-carton-count";
+import { BoxStepBack } from "@/features/revgift-box-manage/ui/box-step-back";
 import s from "./revgift-box.module.css";
 
 // 3페이지 — 다음 작업 안내 (revgift-box INV-GB10·GB11 · UX 명세 creator-revgifts-new.md 「3페이지」 awaiting_box, 상태 전이표 arrived·held).
@@ -60,6 +61,9 @@ export function BoxSendSection({ box, cards, officeAddress, senderName }: { box:
           <p>착불 택배비는 팬꾹이 받을 때 내고 명세서에 함께 청구됩니다.</p>
         </section>
       ) : null}
+
+      {/* 「이전 단계」 — 큰 상자가 하나도 들어오기 전, 6자리가 살아 있을 때만(INV-GB8b ② — 읽기 함수는 무효 6자리를 주지 않는다). 단계 버튼 줄 왼쪽(design-prompt 2-21의 3) */}
+      {waiting && box.cartonsReceived === 0 && box.inboundCode ? <BoxStepBack boxId={box.id} /> : null}
     </div>
   );
 }

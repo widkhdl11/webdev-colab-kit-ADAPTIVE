@@ -33,6 +33,15 @@ export function splitApplications(box: Pick<MyBox, "status" | "applications">): 
   return { applicants, waitlist };
 }
 
+/** 「이전 단계」로 돌아간 보낼 팬 정하기(마감한 채, INV-GB8b ①) — 보낼 팬·제외는 위 묶음(신청 시각 순), 고르지 않은 대기는 아래 묶음(신청 시각 순).
+ *  마감 때 고른 대기 신청은 보낼 팬이 돼 위 묶음에 온다. DB 대기 순번은 신청 받는 중에만 있어서 아래 묶음의 번호는 이 순서의 1부터다 */
+export function splitForRepick(applications: readonly BoxApplication[]): { applicants: BoxApplication[]; waitlist: BoxApplication[] } {
+  return {
+    applicants: applications.filter((a) => a.status === "selected" || a.status === "excluded").sort(byAppliedAt),
+    waitlist: applications.filter((a) => a.status === "waitlisted").sort(byAppliedAt),
+  };
+}
+
 export function BoxManageDialog({
   box,
   applyUrl,

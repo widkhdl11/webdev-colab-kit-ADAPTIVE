@@ -300,13 +300,16 @@ describe("Q21 · my-account INV-A15·A16: 0명 마감은 끝난 선물함으로 
 });
 
 describe("INV-GB7 · INV-GB20: 대기 신청의 주소 사본 — 고르지 않으면 마감 때, 선물함 취소면 모두 지운다", () => {
-  it("INV-GB7 S7d: 대기 구름빵·솜사탕 중 구름빵만 골라 마감 → 솜사탕 사본 0·지운 기록 한 줄, 구름빵 사본 그대로, 솜사탕에게는 「마감」 (manual/0036 뒤)", async () => {
+  it("INV-GB7 S7d (2026-12-08 개정): 대기 구름빵·솜사탕 중 구름빵만 골라 마감 → 「다음」에서 솜사탕 사본 0·지운 기록 한 줄, 구름빵 사본 그대로, 솜사탕에게는 「마감」 (manual/0036 뒤)", async () => {
     const boxId = makeBox({ capacity: 1 });
     addApp(boxId, PROFILE.byeolbit);
     const g = (await apply(gureum, boxId)).data as string;
     const s = (await apply(somsa, boxId)).data as string;
     expect([appStatus(g), appStatus(s)]).toEqual(["waitlisted", "waitlisted"]);
     expect((await close(haru, boxId, [g])).data).toBe(2);
+    expect(copyOf(s)).not.toBe(""); // 「이전 단계」로 다시 넣을 수 있게 「다음」까지 남긴다(INV-GB8b)
+    const all = psql(`select string_agg(id::text, ',') from public.revgift_box_applications where box_id = '${boxId}' and status = 'selected'`).split(",");
+    expect((await haru.rpc("revgift_box_submit_tiers", { p_box_id: boxId, p_tiers: Object.fromEntries(all.map((x) => [x, "small"])) })).error).toBeNull();
     expect(copyOf(s)).toBe("");
     expect(copyEvents(s)).toEqual(["entered", "deleted:waitlist_at_close"]);
     expect(copyOf(g)).not.toBe("");
@@ -334,7 +337,7 @@ describe("INV-GB9: 대기 순번 — 크리에이터에게는 순번·닉네임�
     await apply(somsa, boxId);
     await apply(haneul, boxId);
     const apps = await creatorApps(boxId);
-    expect(apps.map((a) => Object.keys(a).sort())).toEqual(Array(3).fill(["applied_at", "chosen_tier", "id", "nickname", "status", "waitlist_no"]));
+    expect(apps.map((a) => Object.keys(a).sort())).toEqual(Array(3).fill(["applied_at", "chosen_tier", "copy_kept", "id", "nickname", "status", "waitlist_no"]));
     expect(apps.map((a) => [a.nickname, a.status, a.waitlist_no])).toEqual([
       ["별빛", "applied", null],
       ["솜사탕", "waitlisted", 1],

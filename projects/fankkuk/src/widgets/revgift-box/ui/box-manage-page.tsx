@@ -23,8 +23,11 @@ export function BoxManagePage({
   deliverySource,
   officeAddress,
   senderName,
+  step,
 }: {
   box: MyBox;
+  /** 「pick」이면 상자 선택의 「이전 단계」 — 마감한 선물함에서 보낼 팬 정하기를 다시 그린다(INV-GB8b ①) */
+  step?: "pick";
   /** DB 가 준 팬꾹 주소(admin-console INV-K19). 6자리를 받은 적 없으면 null */
   officeAddress: string | null;
   /** 송장 예시의 보내는 분 이름 — 크리에이터 닉네임. 없으면 「팬꾹 닉네임」(로그인 아이디를 송장에 적게 하지 않는다) */
@@ -55,14 +58,16 @@ export function BoxManagePage({
           </p>
         </header>
         {box.status === "open" ? (
-          // 서버에서 다시 읽은 신청(누가·어떤 상태)이 바뀌면 새로 그린다 — 인원 수만 보면 수가 같고 상태만 바뀐 경우를 놓친다(code 리뷰 12-08)
-          <BoxPickPage key={box.applications.map((a) => `${a.id}:${a.status}`).join(",")} box={box} />
+          // 다시 읽은 신청은 페이지 안에서 목록만 바꿔 끼운다 — 새로 그리면 거부 문구가 사라진다
+          <BoxPickPage box={box} />
         ) : isClosedEmpty(box) ? (
           // 0명 마감(명세 closed_empty) — 「마감」 + 읽기 전용 목록뿐. 상자 고르기·다음 단계·선물함 취소 없음(INV-GB1 · Q21)
           <section className={s.stack} aria-label="마감">
             <p>신청한 팬이 없어 보낼 선물이 없습니다.</p>
             <BoxManagePanel box={box} />
           </section>
+        ) : box.status === "closed" && step === "pick" ? (
+          <BoxPickPage box={box} />
         ) : box.status === "closed" && price ? (
           <BoxTierPanel box={box} price={price} />
         ) : box.status === "awaiting_box" || box.status === "arrived" || box.status === "held" ? (

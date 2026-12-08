@@ -26,7 +26,8 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** description — 간단한 설명(선택, 한 줄). 없으면 null */
 export type MyBoxRow = { id: string; name: string; description: string | null; capacity: number; isPublic: boolean; status: BoxStatus; createdAt: string; activeCount: number };
 /** waitlistNo — 신청 받는 중인 선물함의 대기 신청이면 순번(1부터, 신청 시각 순), 아니면 null(INV-GB5·GB9) */
-export type BoxApplication = { id: string; nickname: string; appliedAt: string; status: ApplicationStatus; chosenTier: ChosenTier | null; waitlistNo: number | null };
+/** addressKept — 이 신청의 주소 사본이 남았는지(참/거짓만, 주소 값은 없다 — INV-GB9). 지워진 신청은 「이전 단계」에서 다시 넣지 못한다(INV-GB8b) */
+export type BoxApplication = { id: string; nickname: string; appliedAt: string; status: ApplicationStatus; chosenTier: ChosenTier | null; waitlistNo: number | null; addressKept: boolean };
 /** 명세서 줄 — 크리에이터에게 보이는 것은 닉네임·구간·택배비·할증 구분·할증·서비스료·금액뿐(INV-GB9·GB13) */
 /** 줄 진행(4부) — 결제 전 · 결제됨(발송 준비) · 출고 · 출고 전에 끝남(환불 대상) · 환불됨 */
 export const LINE_PROGRESS = ["unpaid", "paid", "shipped", "ended", "refunded"] as const;
@@ -114,6 +115,8 @@ const applicationRow = z
     status: applicationStatusSchema,
     chosen_tier: z.enum(CHOSEN_TIERS).nullable(),
     waitlist_no: z.number().int().positive().nullable(),
+    // 마이그레이션 20261208000200 전 DB 에는 이 칸이 없다 — 없으면 지워진 것으로 본다 — 넣을 수 없는 팬을 넣을 수 있는 것처럼 보이지 않게(보안 리뷰 12-08)
+    copy_kept: z.boolean().optional(),
   })
   .strict();
 
@@ -216,7 +219,7 @@ export async function readMyBox(client: Rpc, boxId: string): Promise<MyBox | nul
     inboundCode: b.inbound_code,
     cartonCount: b.carton_count,
     cartonsReceived: b.cartons_received,
-    applications: b.applications.map((a) => ({ id: a.id, nickname: a.nickname, appliedAt: a.applied_at, status: a.status, chosenTier: a.chosen_tier, waitlistNo: a.waitlist_no })),
+    applications: b.applications.map((a) => ({ id: a.id, nickname: a.nickname, appliedAt: a.applied_at, status: a.status, chosenTier: a.chosen_tier, waitlistNo: a.waitlist_no, addressKept: a.copy_kept ?? false })),
     invoice: b.invoice
       ? {
           amountKrw: b.invoice.amount_krw,

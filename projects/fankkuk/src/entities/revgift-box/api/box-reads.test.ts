@@ -33,7 +33,7 @@ describe("선물함 읽기 (revgift-box INV-GB7·GB9)", () => {
       inbound_code: null,
       carton_count: null,
       cartons_received: 0,
-      applications: [{ id: APP, nickname: "별빛", applied_at: "2026-11-08T02:00:00+00:00", status: "excluded", chosen_tier: null, waitlist_no: null }],
+      applications: [{ id: APP, nickname: "별빛", applied_at: "2026-11-08T02:00:00+00:00", status: "excluded", chosen_tier: null, waitlist_no: null, copy_kept: false }],
       invoice: null,
     });
     expect(await readMyBox(f.client, BOX)).toEqual({
@@ -49,10 +49,17 @@ describe("선물함 읽기 (revgift-box INV-GB7·GB9)", () => {
       inboundCode: null,
       cartonCount: null,
       cartonsReceived: 0,
-      applications: [{ id: APP, nickname: "별빛", appliedAt: "2026-11-08T02:00:00+00:00", status: "excluded", chosenTier: null, waitlistNo: null }],
+      applications: [{ id: APP, nickname: "별빛", appliedAt: "2026-11-08T02:00:00+00:00", status: "excluded", chosenTier: null, waitlistNo: null, addressKept: false }],
       invoice: null,
     });
     expect(f.calls).toEqual([{ fn: "my_revgift_box", args: { p_box_id: BOX } }]);
+  });
+
+  it("INV-GB8b S8l: 주소 사본이 남았는지(copy_kept)가 오지 않으면 「지워짐」으로 읽는다 — 다시 넣기를 열어 두지 않는다", async () => {
+    const row = { id: BOX, name: "a", description: null, capacity: 1, is_public: true, status: "closed", invite_token: null, created_at: "2026-11-08T01:00:00+00:00", ended_at: null, inbound_code: null, carton_count: null, cartons_received: 0, invoice: null };
+    const app = { id: APP, nickname: "별빛", applied_at: "2026-11-08T02:00:00+00:00", status: "excluded", chosen_tier: null, waitlist_no: null };
+    expect((await readMyBox(fakeClient({ ...row, applications: [app] }).client, BOX))!.applications[0].addressKept).toBe(false);
+    expect((await readMyBox(fakeClient({ ...row, applications: [{ ...app, copy_kept: true }] }).client, BOX))!.applications[0].addressKept).toBe(true);
   });
 
   it("INV-GB9 S9b: 신청 줄에 다른 칸(로그인 아이디·주소 등)이 섞이면 받지 않는다", async () => {

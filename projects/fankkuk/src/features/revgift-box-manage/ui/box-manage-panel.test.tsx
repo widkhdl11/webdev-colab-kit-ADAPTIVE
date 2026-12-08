@@ -52,13 +52,13 @@ const BOX: MyBox = {
   cartonsReceived: 0,
   invoice: null,
   applications: [
-    { id: A, nickname: "별빛", appliedAt: "2026-11-08T02:00:00Z", status: "applied", chosenTier: null, waitlistNo: null },
-    { id: B, nickname: "달토끼", appliedAt: "2026-11-08T03:00:00Z", status: "excluded", chosenTier: null, waitlistNo: null },
+    { id: A, nickname: "별빛", appliedAt: "2026-11-08T02:00:00Z", status: "applied", chosenTier: null, waitlistNo: null, addressKept: true },
+    { id: B, nickname: "달토끼", appliedAt: "2026-11-08T03:00:00Z", status: "excluded", chosenTier: null, waitlistNo: null, addressKept: true },
   ],
 };
 const WAIT = [
-  { id: W2, nickname: "딸기라떼", appliedAt: "2026-11-09T05:00:00Z", status: "waitlisted" as const, chosenTier: null, waitlistNo: 2 },
-  { id: W1, nickname: "수박바", appliedAt: "2026-11-09T04:00:00Z", status: "waitlisted" as const, chosenTier: null, waitlistNo: 1 },
+  { id: W2, nickname: "딸기라떼", appliedAt: "2026-11-09T05:00:00Z", status: "waitlisted" as const, chosenTier: null, waitlistNo: 2, addressKept: true },
+  { id: W1, nickname: "수박바", appliedAt: "2026-11-09T04:00:00Z", status: "waitlisted" as const, chosenTier: null, waitlistNo: 1, addressKept: true },
 ];
 const URL_ = `http://localhost:3100/gift-boxes/${BOX.id}?invite=${"a".repeat(32)}`;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { MyBox, PriceTable } from "@/entities/revgift-box/api/box-reads";
@@ -112,8 +113,11 @@ export function BoxTierPanel({ box, price }: { box: MyBox; price: PriceTable }) 
         <span className={s.estimateNote}>사무실 도착 후 실측해 확정됩니다</span>
       </div>
       <div role="alert">{error ? <p className="err">{error}</p> : null}</div>
-      {/* 「다음」은 단계 버튼 줄 오른쪽 끝, 휴대폰은 폭 전체(design-prompt 2-21의 3)·2)) */}
+      {/* 「이전 단계」는 왼쪽(보낼 팬 정하기 — 마감한 채로 다시 고른다, INV-GB8b ①), 「다음」은 오른쪽 끝, 휴대폰은 폭 전체(design-prompt 2-21의 3)·2)) */}
       <div className={s.stepBar}>
+        <Link className="btn btn--line" href={`/creator/revgift-boxes/${box.id}?step=pick`}>
+          이전 단계
+        </Link>
         <button type="button" className="btn" disabled={!done || busy} onClick={submit}>
           {busy ? "저장 중…" : "다음"}
         </button>

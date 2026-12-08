@@ -257,6 +257,8 @@ describe("INV-GB6: 신청 주소는 봉인된 값만 — 평문·우편번호가
       "my_revgift_box_labels",
       "my_revgift_boxes",
       "revgift_box_apply",
+      // 이전 단계(20261208000200, INV-GB8b): 받는 값은 선물함 id · 신청 id · 옮길 상태뿐이다
+      "revgift_box_back_to_tiers",
       "revgift_box_cancel",
       "revgift_box_choose_cancelled_arrival",
       "revgift_box_close",
@@ -265,6 +267,7 @@ describe("INV-GB6: 신청 주소는 봉인된 값만 — 평문·우편번호가
       "revgift_box_for_fan",
       "revgift_box_price_table",
       "revgift_box_renew_invite",
+      "revgift_box_repick",
       "revgift_box_resolve_hold",
       "revgift_box_set_carton_count",
       "revgift_box_set_excluded",
@@ -381,8 +384,8 @@ describe("INV-GB9: 크리에이터에게 보이는 팬 정보는 닉네임·신�
     ]);
     // 2026-11-09: 대기 순번(waitlist_no — 대기 신청이 아니면 null)이 더해졌다
     expect(box.applications.map((a) => Object.keys(a).sort())).toEqual([
-      ["applied_at", "chosen_tier", "id", "nickname", "status", "waitlist_no"],
-      ["applied_at", "chosen_tier", "id", "nickname", "status", "waitlist_no"],
+      ["applied_at", "chosen_tier", "copy_kept", "id", "nickname", "status", "waitlist_no"],
+      ["applied_at", "chosen_tier", "copy_kept", "id", "nickname", "status", "waitlist_no"],
     ]);
     expect(box.applications.map((a) => a.nickname)).toEqual(["별빛", "구름빵"]);
     const list = (await haru.rpc("my_revgift_boxes")).data as Record<string, unknown>[];
@@ -514,7 +517,7 @@ describe("INV-GB5 · INV-GB8: 마지막 자리·마감과 신청이 겹쳐도 �
 });
 
 describe("INV-GB7 · INV-GB1 · Q5: 마감·취소·신청 취소가 주소 사본을 같은 처리에서 지운다 (manual/0031 뒤)", () => {
-  it("INV-GB7 S7c: 제외된 달토끼가 있는 선물함 마감 → 달토끼 사본 삭제·지운 기록 한 줄, 담긴 별빛 사본은 그대로", async () => {
+  it("INV-GB7 S7c (2026-12-08 개정): 제외된 달토끼가 있는 선물함 마감 → 사본은 남고, 「다음」에서 달토끼 사본 삭제·지운 기록 한 줄, 담긴 별빛 사본은 그대로", async () => {
     const boxId = makeBox();
     followForTest(PROFILE.daltokki, HARU_CREATOR);
     const a = (await apply(byeolbit, boxId, { envelope: sampleEnvelope(), region: "none" })).data as string;
@@ -524,6 +527,8 @@ describe("INV-GB7 · INV-GB1 · Q5: 마감·취소·신청 취소가 주소 사�
     expect((await haru.rpc("revgift_box_close", { p_box_id: boxId })).data).toBe(1);
     expect(boxStatus(boxId)).toBe("closed");
     expect([appStatus(a), appStatus(d)]).toEqual(["selected", "excluded"]);
+    expect(copyOf(d)).not.toBe(""); // 「이전 단계」로 다시 넣을 수 있게 「다음」까지 남긴다(INV-GB8b)
+    expect((await haru.rpc("revgift_box_submit_tiers", { p_box_id: boxId, p_tiers: { [a]: "small" } })).error).toBeNull();
     expect(copyOf(d)).toBe("");
     expect(copyEvents(d)).toEqual(["entered", "deleted:excluded_at_close"]);
     expect(copyOf(a)).not.toBe("");
