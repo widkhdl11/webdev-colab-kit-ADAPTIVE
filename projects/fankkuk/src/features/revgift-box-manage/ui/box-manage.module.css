@@ -155,3 +155,26 @@
 }
 /* 모달 안 빈 칸 — 본문 칸 사이 간격이 이미 있어 위 여백을 없애고 안쪽을 줄인다 */
 .mgTop ~ .none { margin-top: 0; padding: var(--space-6); border-radius: var(--r-card); }
+
+/* ── 2026-12-08 보낼 팬 정하기 페이지 · 확인용 모달 (UX 명세 creator-revgifts-new 「2026-12-08 바꿀 것」) ── */
+/* 모달의 읽기용 칩 — 체크가 없으니 누르는 모양(커서)을 빼고, 줄 바꿈 번호 목록(ol)의 기본 들여쓰기를 없앤다 */
+.vchip { min-height: 56px; box-shadow: none; cursor: default; }
+/* 보낼 팬(하늘 면)은 선 없이 면만 — 페이지의 고른 칩(면 + 짙은 선)과 달라 누르는 칸으로 보이지 않게(design-rules 「누르는 칸이 아닌데 테두리가 있어 버튼처럼 보였다」, ui 리뷰 12-08) */
+.vchip:not(.isOff) { border-color: transparent; }
+ol.pgrid { padding: 0; }
+/* 페이지의 닉네임 검색 — 한 열 폼 칸 폭(--col-form 안) */
+.pickSearch { max-width: 360px; } /* (가정) 닉네임 20자 + 여백 — 맞는 폭 토큰이 없다 */
+/* 다 찬 동안 다시 넣을 수 없다는 줄은 잘리면 이유가 사라진다 — 말줄임 대신 줄바꿈(ui 리뷰 12-08) */
+.cmWrap { white-space: normal; overflow: visible; }
+/* 페이지의 신청 칩 — 모달(200)보다 넓게. 순번 원 + 체크가 함께라 200 이면 신청 시각이 잘린다(1040 기둥에서 한 줄 넷) */
+.pgridPage { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+/* 페이지 아래 마감 칸 — 결과 줄 · 안내 · 버튼 줄을 흰 카드 하나로 묶는다(흰 카드 = 1px --border + --card-shadow) */
+.pickFoot { display: grid; gap: var(--space-3); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); }
+/* 단계 버튼 줄 — 보조(이전·취소)는 왼쪽 끝, 다음 단계 버튼은 오른쪽 끝(design-prompt 2-21의 3)). 휴대폰은 폭 전체로 쌓고 다음 단계가 위(2-21의 2) */
+.stepBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.stepBar > :last-child { margin-left: auto; }
+.stepBar > :global(.btn) { min-width: 160px; } /* 단계 버튼은 글자 길이와 무관하게 같은 폭(옛 .actions 와 같은 값) */
+@media (max-width: 767px) {
+  .stepBar { flex-direction: column-reverse; align-items: stretch; }
+  .stepBar > :global(.btn) { width: 100%; margin-left: 0; }
+}

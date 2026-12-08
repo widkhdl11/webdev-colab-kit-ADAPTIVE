@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { BoxCard, MyBox, PriceTable } from "@/entities/revgift-box/api/box-reads";
 import { BOX_STATUS_NAME, isClosedEmpty } from "@/entities/revgift-box/model/box-status";
 import { BoxManagePanel } from "@/features/revgift-box-manage/ui/box-manage-panel";
+import { BoxPickPage } from "@/features/revgift-box-manage/ui/box-pick-page";
 import { BoxTierPanel } from "@/features/revgift-box-manage/ui/box-tier-panel";
 import { BoxInvoiceSection, type PayNotice } from "./box-invoice-section";
 import { BoxSendSection } from "./box-send-section";
@@ -9,7 +10,7 @@ import type { DeliveryStatusSource } from "@/shared/config/delivery-status";
 import s from "./revgift-box.module.css";
 
 // 신청 관리 창 화면(크리에이터, revgift-box INV-GB7). 머리: 선물함 이름 · 상태 · 공개 여부. 본문은 신청 관리 기능.
-// 신청 받는 중인 선물함은 여기 오지 않는다 — 라우트가 목록 + 신청 관리 모달로 그린다(UX 명세 「2026-11-10 시안 승인」).
+// 신청 받는 중이면 「보낼 팬 정하기」 페이지 — 제외·다시 넣기·대기 넣기·마감·선물함 취소(UX 명세 「2026-12-08 바꿀 것」, 목록의 모달은 확인만).
 // 3부(INV-GB1): 마감 → 2페이지 상자 선택 · 상자 보내 주세요·도착·확인 필요 → 3페이지 안내 · 명세서 뒤 → 명세서. 그 밖(신청 받는 중·취소)은 신청 관리 창.
 // 명세서 없이 착불 반송(모두 도착 안 함, Q12)이면 안내 두 줄.
 export function BoxManagePage({
@@ -53,7 +54,10 @@ export function BoxManagePage({
             <span className="tag">{box.isPublic ? "공개" : "비공개"}</span>
           </p>
         </header>
-        {isClosedEmpty(box) ? (
+        {box.status === "open" ? (
+          // 서버에서 다시 읽은 신청(누가·어떤 상태)이 바뀌면 새로 그린다 — 인원 수만 보면 수가 같고 상태만 바뀐 경우를 놓친다(code 리뷰 12-08)
+          <BoxPickPage key={box.applications.map((a) => `${a.id}:${a.status}`).join(",")} box={box} />
+        ) : isClosedEmpty(box) ? (
           // 0명 마감(명세 closed_empty) — 「마감」 + 읽기 전용 목록뿐. 상자 고르기·다음 단계·선물함 취소 없음(INV-GB1 · Q21)
           <section className={s.stack} aria-label="마감">
             <p>신청한 팬이 없어 보낼 선물이 없습니다.</p>

@@ -74,12 +74,12 @@ export function BoxTierPanel({ box, price }: { box: MyBox; price: PriceTable }) 
             상자 선택<span className={s.count}>{selected.length}명</span>
           </h2>
           <div className={s.linkBtns}>
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setAll("xsmall")}>
-              전부 극소형
-            </button>
-            <button type="button" className="btn btn--line btn--sm" onClick={() => setAll("small")}>
-              전부 소형
-            </button>
+            {/* 구간 넷 모두 일괄(2026-12-08 사용자 「전부 중형, 전부 대형도」) */}
+            {CHOSEN_TIERS.map((t) => (
+              <button key={t} type="button" className="btn btn--line btn--sm" onClick={() => setAll(t)}>
+                {`전부 ${TIER_NAME[t]}`}
+              </button>
+            ))}
           </div>
         </div>
         <ul className={s.rows}>
@@ -112,7 +112,8 @@ export function BoxTierPanel({ box, price }: { box: MyBox; price: PriceTable }) 
         <span className={s.estimateNote}>사무실 도착 후 실측해 확정됩니다</span>
       </div>
       <div role="alert">{error ? <p className="err">{error}</p> : null}</div>
-      <div className={s.actions}>
+      {/* 「다음」은 단계 버튼 줄 오른쪽 끝, 휴대폰은 폭 전체(design-prompt 2-21의 3)·2)) */}
+      <div className={s.stepBar}>
         <button type="button" className="btn" disabled={!done || busy} onClick={submit}>
           {busy ? "저장 중…" : "다음"}
         </button>

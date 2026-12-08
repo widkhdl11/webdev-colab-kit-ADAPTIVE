@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyBox } from "@/entities/revgift-box/api/box-reads";
 
-// 신청 관리 모달·읽기 전용 목록 (revgift-box INV-GB5·GB7·GB8·GB9). 서버로 가는 요청은 가짜로 둔다 — 시험 대상은 상태마다 보이는 것과 보내는 값이다.
+// 신청 관리 모달(확인용)·읽기 전용 목록 (revgift-box INV-GB5·GB7·GB8·GB9). 서버로 가는 요청은 가짜로 둔다 — 시험 대상은 상태마다 보이는 것과 보내는 값이다.
 const sendSetExcluded = vi.fn();
 const sendCloseBox = vi.fn();
 const sendCancelBox = vi.fn();
@@ -89,114 +89,43 @@ const chip = (nick: string) => checks().find((c) => c.getAttribute("aria-label")
 /** 신청 관리 모달 안 버튼(작은 확인 창 안 버튼은 뺀다) */
 const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === text && !b.closest("[role=alertdialog]"));
 
-describe("신청 관리 모달", () => {
-  it("INV-GB7 S7: 신청 칩의 체크 해제가 제외 — 그 자리에서 그 신청 번호로 저장하고, 칩에 「제외됨」, 현황 수가 준다", async () => {
-    renderDialog();
-    expect(chip("별빛").checked).toBe(true);
-    expect(chip("달토끼").checked).toBe(false);
-    expect(chip("달토끼").closest("label")!.textContent).toContain("제외됨");
-    expect(host.textContent).toContain("신청 1명");
-    sendSetExcluded.mockResolvedValue({ kind: "ok", data: "excluded" });
-    await act(async () => chip("별빛").click());
-    expect(sendSetExcluded).toHaveBeenCalledWith(BOX.id, A, true);
-    expect(chip("별빛").checked).toBe(false);
-    expect(chip("별빛").closest("label")!.textContent).toContain("제외됨");
-    expect(host.textContent).toContain("신청 0명");
-    sendSetExcluded.mockResolvedValue({ kind: "ok", data: "applied" });
-    await act(async () => chip("달토끼").click());
-    expect(sendSetExcluded).toHaveBeenLastCalledWith(BOX.id, B, false);
-    expect(chip("달토끼").checked).toBe(true);
-  });
-
-  it("INV-GB5 · GB7: 받을 인원이 다 찬 동안 제외된 칩은 다시 넣을 수 없다 — 체크가 막히고 칩에 이유 한 줄, 보내지 않는다", async () => {
-    renderDialog({ capacity: 1 });
-    expect(chip("달토끼").disabled).toBe(true);
-    expect(chip("달토끼").getAttribute("aria-disabled")).toBe("true");
-    expect(chip("달토끼").closest("label")!.textContent).toContain("받을 인원이 다 찼습니다");
-    await act(async () => chip("달토끼").click());
+describe("신청 관리 모달 — 확인용(2026-12-08)", () => {
+  it("체크·마감·선물함 취소가 없고, 아래 버튼은 「보낼 팬 정하기」 하나 — 같은 선물함 주소로 간다", () => {
+    renderDialog({ applications: [...BOX.applications, ...WAIT] });
+    expect(checks()).toEqual([]);
+    expect(button("마감하기")).toBeUndefined();
+    expect(button("선물함 취소")).toBeUndefined();
+    const go = [...host.querySelectorAll("a")].find((x) => x.textContent === "보낼 팬 정하기")!;
+    expect(go.getAttribute("href")).toBe(`/creator/revgift-boxes/${BOX.id}`);
+    expect(go.className).toBe("btn");
     expect(sendSetExcluded).not.toHaveBeenCalled();
-    // 신청 칩(제외 아님)은 그대로 누를 수 있다 — 빼면 자리가 나서 제외 칩이 다시 풀린다
-    expect(chip("별빛").disabled).toBe(false);
-    sendSetExcluded.mockResolvedValue({ kind: "ok", data: "excluded" });
-    await act(async () => chip("별빛").click());
-    expect(chip("달토끼").disabled).toBe(false);
-    expect(chip("달토끼").closest("label")!.textContent).not.toContain("받을 인원이 다 찼습니다");
-    // 자리가 있으면 처음부터 막지 않는다
-    renderDialog();
-    expect(chip("달토끼").disabled).toBe(false);
   });
 
-  it("INV-GB5 (실패경로): 다시 넣기가 「다 참」으로 거부되면 그 문구, 칩은 제외 그대로", async () => {
-    renderDialog();
-    sendSetExcluded.mockResolvedValue({ kind: "refused", message: "받을 인원이 다 찼습니다." });
-    await act(async () => chip("달토끼").click());
-    expect(host.querySelector("[role=alert]")!.textContent).toBe("받을 인원이 다 찼습니다.");
-    expect(chip("달토끼").checked).toBe(false);
+  it("신청한 팬은 신청 시각 순 번호, 대기는 순번 — 받은 순서가 뒤섞여 와도", () => {
+    renderDialog({ applications: [...WAIT, BOX.applications[1], BOX.applications[0]] });
+    const [apps, wait] = [...host.querySelectorAll("ol")];
+    expect([...apps.querySelectorAll("li")].map((l) => l.textContent)).toEqual([expect.stringMatching(/^1별빛/), expect.stringMatching(/^2달토끼제외됨 · /)]);
+    expect([...wait.querySelectorAll("li")].map((l) => l.textContent)).toEqual([expect.stringMatching(/^1수박바대기 1번/), expect.stringMatching(/^2딸기라떼대기 2번/)]);
+    expect(host.textContent).toContain("신청 1명");
+    expect(host.textContent).toContain("대기 2명");
   });
 
-  it("INV-GB8: 「마감하기」 한 번이 확정 — 두 번째 확인 창 없이 고른 대기 신청 번호만 싣는다", async () => {
-    sendCloseBox.mockResolvedValue({ kind: "ok", data: null });
+  it("INV-GB9 S9: 줄에는 순번·닉네임·신청 시각뿐 — 링크 복사는 0명이면 채움, 신청이 있으면 테두리", () => {
     renderDialog({ applications: [...BOX.applications, ...WAIT] });
-    // 대기 칩은 순번 순, 처음엔 아무도 고르지 않았다
-    const waitNames = [...host.querySelectorAll("section")][1].querySelectorAll("label");
-    expect([...waitNames].map((l) => l.textContent)).toEqual([expect.stringContaining("수박바"), expect.stringContaining("딸기라떼")]);
-    expect(host.textContent).toContain("보낼 팬 1명 + 대기 0명 = 1명");
-    await act(async () => chip("수박바").click());
-    expect(host.textContent).toContain("보낼 팬 1명 + 대기 1명 = 2명");
-    await act(async () => button("마감하기")!.click());
-    expect(sendCloseBox.mock.calls).toEqual([[BOX.id, [W1]]]);
-    expect(host.querySelector("[role=alertdialog][open]")).toBeNull();
-    expect(onClose).toHaveBeenCalled();
-    expect(push).toHaveBeenCalledWith(`/creator/revgift-boxes/${BOX.id}`);
-  });
-
-  it("INV-GB8 (실패경로): 마감이 거부되면 문구를 보이고 창은 닫지 않는다", async () => {
-    sendCloseBox.mockResolvedValue({ kind: "refused", message: "이미 마감된 선물함입니다." });
-    renderDialog();
-    await act(async () => button("마감하기")!.click());
-    expect(host.querySelector("[role=alert]")!.textContent).toBe("이미 마감된 선물함입니다.");
-    expect(onClose).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("INV-GB8: 신청 0명 — 안내 한 줄과 함께 마감하기가 눌리고 빈 목록으로 보낸 뒤 목록을 다시 읽는다", async () => {
-    sendCloseBox.mockResolvedValue({ kind: "ok", data: null });
-    renderDialog({ applications: [] });
-    expect(host.textContent).toContain("아직 신청한 팬이 없습니다.");
-    expect(host.textContent).toContain("신청한 팬이 없습니다. 마감하면 이 선물함은 끝납니다.");
-    expect(button("마감하기")!.hasAttribute("disabled")).toBe(false);
-    await act(async () => button("마감하기")!.click());
-    expect(sendCloseBox).toHaveBeenCalledWith(BOX.id, []);
-    expect(refresh).toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("INV-GB9 S9: 칩에는 닉네임·신청 시각·순번뿐 — 링크 복사는 0명이면 채움, 신청이 있으면 테두리", () => {
-    renderDialog({ applications: [...BOX.applications, ...WAIT] });
-    const labels = [...host.querySelectorAll("label")].filter((l) => l.querySelector("input[type=checkbox]"));
-    for (const l of labels) expect(l.textContent).toMatch(/^\d?(별빛|달토끼|수박바|딸기라떼)(제외됨 · |대기 \d번 · )?\d+월 \d+일 \d{2}:\d{2}$/);
+    for (const l of host.querySelectorAll("ol > li")) expect(l.textContent).toMatch(/^\d(별빛|달토끼|수박바|딸기라떼)(제외됨 · |대기 \d번 · )?\d+월 \d+일 \d{2}:\d{2}$/);
     expect(button("링크 복사")!.className).toContain("btn--line");
     renderDialog({ applications: [] });
     expect(button("링크 복사")!.className).not.toContain("btn--line");
+    expect(host.textContent).toContain("아직 신청한 팬이 없습니다.");
   });
 
-  it("팬에게 영향이 가는 「선물함 취소」·「링크 다시 만들기」는 테두리 버튼 — 글자 버튼이 아니다(2026-12-05 글자 버튼 기준 다)", () => {
+  it("「링크 다시 만들기」는 테두리 버튼(2026-12-05 글자 버튼 기준 다) — 누르면 새 초대 토큰으로 바꾼다", async () => {
     renderDialog();
-    for (const name of ["선물함 취소", "링크 다시 만들기"]) {
-      expect(button(name)!.className).toContain("btn--line");
-      expect(button(name)!.className).not.toContain("btn--text");
-    }
-  });
-
-  it("선물함 취소는 작은 확인 창의 「선물함 취소」를 눌러야 보낸다", async () => {
-    sendCancelBox.mockResolvedValue({ kind: "ok", data: null });
-    renderDialog();
-    await act(async () => button("선물함 취소")!.click());
-    expect(sendCancelBox).not.toHaveBeenCalled();
-    const confirm = [...host.querySelectorAll("[role=alertdialog] button")].find((b) => b.textContent === "선물함 취소") as HTMLButtonElement;
-    await act(async () => confirm.click());
-    expect(sendCancelBox).toHaveBeenCalledWith(BOX.id);
-    expect(refresh).toHaveBeenCalled();
+    expect(button("링크 다시 만들기")!.className).toContain("btn--line");
+    sendRenewInvite.mockResolvedValue({ kind: "ok", data: "b".repeat(32) });
+    await act(async () => button("링크 다시 만들기")!.click());
+    expect(sendRenewInvite).toHaveBeenCalledWith(BOX.id);
+    expect(host.textContent).toContain("새 링크를 만들었습니다.");
   });
 
   it("INV-GB5: 대기는 신청 받는 중일 때만 대기로 나뉜다 — 마감 뒤 waitlisted 는 어느 쪽에도 없다", () => {
