@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
 import { readMyCreatorLink } from "@/entities/creator/api/creator-link-reads";
-import { readCreatorCards, readCreatorSearchLooks } from "@/entities/creator/api/creator-reads";
+import { readCreatorCards, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
 import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
 import { toCardLooks } from "@/entities/creator/model/card-look";
 import { newestFirst } from "@/entities/creator/model/newest-creators";
@@ -13,6 +13,7 @@ import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
 import { viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
+import { followModeOf } from "@/features/creator-follow/model/follow-mode";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
@@ -111,12 +112,14 @@ export default async function Page() {
   const { supabase, viewer } = await loadSession();
   const home = signedInHome(viewer);
   const storageBase = readPublicStorageBase();
-  const [prices, creators, looks, noticeRows, mine] = await Promise.all([
+  // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 크리에이터 찾기와 같게 로그인했으면 팔로우 상태를 같이 읽는다
+  const [prices, creators, looks, noticeRows, mine, ownCreatorId] = await Promise.all([
     readPublicPrices(supabase),
-    readCreatorCards(supabase, { signedIn: false, forSearch: true }),
+    readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     readMine(supabase, viewer),
+    viewer?.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const notices = noticeRows
@@ -135,6 +138,8 @@ export default async function Page() {
         banner={<MainBannerCarousel slides={mainBannerSlides(process.env)} />}
         member={mine?.member ?? null}
         side={mine?.side ?? { kind: "guest" }}
+        followMode={followModeOf(viewer)}
+        ownCreatorId={ownCreatorId}
       />
       <SideFloatBanner slides={sideBannerSlides(process.env)} />
       <SiteFooter />

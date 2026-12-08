@@ -4,6 +4,7 @@ import type { CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { FAN_STEP_LABEL } from "@/entities/order/ui/fan-stage-copy";
 import type { PublicPriceTable } from "@/entities/payment/model/price-table";
+import { FollowButton, type FollowMode } from "@/features/creator-follow/ui/follow-button";
 import { PROMISE } from "@/shared/config/site-copy";
 import type { EarlyBoardData } from "../model/early-board";
 import { CreatorPriceSide } from "./creator-price-side";
@@ -34,6 +35,10 @@ type Props = {
   member?: MemberCardData | null;
   /** 요금 옆 카드(요소 7·9) — 기본은 로그인 전 */
   side?: PriceSideKind;
+  /** 「신규 크리에이터」 카드의 팔로우 버튼 — 로그인 전은 로그인으로 보내는 「팔로우」, 운영자는 없음(followModeOf). 기본 로그인 전 */
+  followMode?: FollowMode;
+  /** 로그인한 크리에이터 자신 — 자기 카드에는 팔로우 버튼이 없다(INV-L8) */
+  ownCreatorId?: string | null;
 };
 
 /**
@@ -176,7 +181,7 @@ function sideOf(side: PriceSideKind): ReactNode {
   return <PriceSide signedIn={side.kind === "fan"} />;
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" } }: Props) {
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, member = null, side = { kind: "guest" }, followMode = "login", ownCreatorId = null }: Props) {
   const aside = sideOf(side);
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
@@ -240,7 +245,13 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
       {/* 신규 크리에이터 줄 — 1200 이상은 배너 넘김 칸 안쪽 96 까지 넓어진다(home.md 요소 4). 0명이면 구역째 없다 */}
       {newest.length > 0 ? (
         <div className={`${f.col} ${s.creators}`}>
-          <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest} looks={looks} scroll main />
+          <CreatorCardsSlot id="newest" title="신규 크리에이터" more={{ href: "/creators", label: "크리에이터 찾기" }} creators={newest}
+            looks={looks}
+            scroll
+            main
+            // 간소화형태 카드 — 팔로우·팔로우 취소 하나만 배너 오른쪽 위, 「선물 보내기」 없음(design-rules 17-1)
+            action={(c) => (followMode === "hidden" || c.id === ownCreatorId ? null : <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />)}
+          />
         </div>
       ) : null}
 

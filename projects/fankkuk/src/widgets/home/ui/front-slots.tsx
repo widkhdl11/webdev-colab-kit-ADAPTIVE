@@ -291,6 +291,11 @@ export function CreatorCardsSlot({
   scroll?: boolean;
   main?: boolean;
 }) {
+  // 버튼이 없는 카드(본인·운영자 — action 이 null)는 버튼 칸을 그리지 않는다
+  const act = (c: CreatorCard) => {
+    const node = action?.(c);
+    return node ? <CreatorCardActions>{node}</CreatorCardActions> : null;
+  };
   const cards = creators.slice(0, scroll ? SCROLL_ROW_MAX : CARD_ROW_MAX).map((c) => (
     // 넘기는 줄(캐러셀)은 간소화형태 — 소개 없이 배너 위 이름·뱃지와 칩 한 줄(2026-12-08 사용자 「C안은 캐러셀에서」)
     <li key={c.id} className={scroll ? creatorCardCompactClass : creatorCardClass}>
@@ -305,11 +310,7 @@ export function CreatorCardsSlot({
       {scroll ? null : <CreatorCardLine intro={c.intro} />}
       <CreatorCardFoot tags={c.tags} />
       {/* 팔로우 버튼을 주는 화면(로그인한 홈)만 버튼 줄 — 한 줄의 카드가 모두 같은 화면이라 높이가 같다 */}
-      {action ? (
-        <CreatorCardActions>
-          {action(c)}
-        </CreatorCardActions>
-      ) : null}
+      {act(c)}
     </li>
   ));
   return (

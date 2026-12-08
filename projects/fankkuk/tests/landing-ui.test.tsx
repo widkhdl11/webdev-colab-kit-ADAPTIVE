@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
 import type { MemberCardData } from "@/widgets/home/ui/member-card";
+
+// 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08)이 라우터를 쓴다 — 화면 구조만 보는 시험이라 빈 라우터로 둔다
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 
 // 메인(`/`) 로그인 전 — 재구성 명세 docs/ux/pages/home.md(2026-12-07). 실제로 그려 DOM 으로 본다.
 // 그 전 모양(시안 4, design-rules 34절)에서 그대로인 것: 첫 화면 글·그림, 바로가기 넷, 네 단계 띠의 내용, 요금 세 칸.
@@ -180,6 +183,23 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     expect(group.getAttribute("aria-roledescription")).toBe("캐러셀");
     expect(group.getAttribute("aria-label")).toBe("신규 크리에이터");
     expect(group.querySelector("#newest-row")!.children).toHaveLength(3);
+  });
+
+  it("신규 크리에이터 카드마다 「팔로우」 하나 — 로그인 전은 로그인으로, 본인 카드·운영자는 없음, 「선물 보내기」 없음(design-rules 17-1)", () => {
+    draw([creator(1), creator(2)]);
+    const btns = () => [...host.querySelectorAll("#newest-row [data-card-btn]")];
+    expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리1 팔로우 — 로그인 필요", "크리2 팔로우 — 로그인 필요"]);
+    expect(btns().every((b) => b.getAttribute("href") === "/login")).toBe(true);
+    // 로그인한 팬 — 팔로우 중이면 「팔로우 취소」만(선물 보내기 없음)
+    act(() => root.render(<></>)); // 버튼은 처음 그릴 때의 팔로우 상태를 기억한다 — 비우고 새로 그린다
+    act(() => root.render(<LandingPage prices={prices} newest={[{ ...creator(1), following: true }, creator(2)]} looks={{}} notices={[]} followMode="save" />));
+    expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리1 팔로우 취소", "크리2 팔로우"]);
+    expect(host.querySelector('#newest-row a[href^="/gifts/new"]')).toBeNull();
+    // 본인 카드는 버튼 칸째 없다, 운영자는 어느 카드에도 없다
+    act(() => root.render(<LandingPage prices={prices} newest={[creator(1), creator(2)]} looks={{}} notices={[]} followMode="save" ownCreatorId={creator(1).id} />));
+    expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리2 팔로우"]);
+    act(() => root.render(<LandingPage prices={prices} newest={[creator(1)]} looks={{}} notices={[]} followMode="hidden" />));
+    expect(host.querySelectorAll("#newest-row [data-card-actions]")).toHaveLength(0);
   });
 });
 
