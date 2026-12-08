@@ -19,6 +19,7 @@
     // 첫 화면 비교안도 hero(숫자 0~3)를 쓰고 있어서, 글자(a|b|c)면 제목 강조, 숫자면 첫 화면으로 읽는다. 둘을 함께 고를 때는 제목 강조를 ht=a|b|c 로
     ht: ["a", "b", "c"].includes(q.get("hero")) ? q.get("hero") : ["a", "b", "c"].includes(q.get("ht")) ? q.get("ht") : "a",
     hc: Math.max(0, Math.min(3, num("hc", 1))), // 2026-12-08 댓글 「검색바를 밖으로 빼면 이 섹션 내용을 고쳐야 할 것 같다」 — 첫 화면 문구: 0 지금 · 1 가치 문장을 제목으로(기본) · 2 응원 · 3 짧은 행동
+    hr: Math.max(0, Math.min(2, num("hr", 1))), // 2026-12-08 댓글 「그림도 바꾸고 그냥 재디자인해줘」 — 첫 화면 재디자인: 0 지금 · 1 택배 보낼 곳 예시(기본) · 2 팬꾹으로 오는 상자 그림
     hbg: Math.max(0, Math.min(3, num("hbg", 0))), // 2026-12-07 댓글 「이 섹션 배경 색감이나 디자인이 구린 것 같은데」 — 첫 화면 띠 배경: 0 지금 · 1 흰 바탕·원 하나 · 2 남색 띠 · 3 하늘 메시
     el: num("el", 1) === 0 ? 0 : 1, // 2026-12-07 댓글 「슬라이드 말고 펼치기로」 — 초기 판 카드 줄: 1 펼치기(기본) · 0 옆으로 넘기기(전)
     ep: num("ep", 1) === 0 ? 0 : 1, // 2026-12-07 초기 판: 사용자 「안 A로」 → 1 안 A(마스코트 + 얼굴 묶음)가 기본. 0(전 모양)은 비교용으로 주소에만
@@ -27,6 +28,7 @@
   document.documentElement.dataset.ht = S.ht;
   if (S.hbg) document.documentElement.dataset.hbg = String(S.hbg);
   document.documentElement.dataset.el = String(S.el);
+  document.documentElement.dataset.hr = String(S.hr);
   document.documentElement.dataset.herov = String(S.hero);
   document.documentElement.dataset.arrow = String(S.arrow);
   const member = S.role !== "guest";
@@ -34,10 +36,12 @@
 
   /* 첫 화면 문구 — 제목 「선물을 보낼 크리에이터 찾기」는 바로 아래 검색 칸을 가리키는 이름이었다. 검색 칸이 첫 화면 위로 나가서
      제목이 가리킬 행동이 없어졌다 → 제목이 서비스가 해 주는 일을 말하게 바꾼다. 가치 두 줄과 같은 말이 겹치지 않게 같이 고친다.
-     사실 근거: 「결제 후 상자별 팬꾹 주소가 발급됩니다」(4단계 띠 01), 「승인한 선물만 팬꾹이 검수해 전달해요」(지금 가치 문장) */
+     사실 근거: 「결제 후 상자별 팬꾹 주소가 발급됩니다」(4단계 띠 01), 「승인한 선물만 팬꾹이 검수해 전달해요」(지금 가치 문장).
+     2026-12-08 첫 줄을 「결제하면 상자마다 팬꾹 주소가 나와요」에서 바꿨다 — 승인 전 주문은 팬이 「먼저 보내기」를 눌러야 주소가 보인다
+     (approval-signature INV-S9). 결제만으로 주소가 보인다고 읽히지 않게, 언제 보이는지 대신 어디로 보내는지를 쓴다 */
   const HERO_COPY = {
     1: { eyebrow: "크리에이터에게 선물을 보낼 때", title: "주소를 몰라도<br> 선물을 보낼 수 있어요",
-         value: ["결제하면 상자마다 <strong>팬꾹 주소</strong>가 나와요.", "<strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요."] },
+         value: ["상자는 크리에이터 주소 대신 <strong>팬꾹 주소</strong>로 보내요.", "<strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요."] },
     2: { eyebrow: "크리에이터에게 선물을 보낼 때", title: "좋아하는 크리에이터에게<br> 선물로 응원을",
          value: null },
     3: { eyebrow: null, title: "크리에이터에게<br> 선물 보내기", value: null },
@@ -48,6 +52,41 @@
     if (HERO_COPY.eyebrow === null) eb.remove(); else eb.textContent = HERO_COPY.eyebrow;
     hero.querySelector("#hero-title").innerHTML = HERO_COPY.title;
     if (HERO_COPY.value) hero.querySelector("[class*=__value]").innerHTML = HERO_COPY.value.map((t) => `<span>${t}</span>`).join("");
+  }
+
+  /* 첫 화면 재디자인(hr) — 고양이 돋보기 그림은 「크리에이터 찾기」 제목에 맞춘 그림이라, 제목이 「주소를 몰라도 선물을 보낼 수 있어요」로
+     바뀌면 그림이 말하는 것과 제목이 다르다(design-prompt 5-6). 1: 제목이 말하는 방식(크리에이터 주소 대신 팬꾹 주소 + 상자별 6자리)을
+     택배 보낼 곳 예시로 보여 준다(5-1·5-5 「화면 예시」 표시). 2: 기존 그림 「팬꾹으로 오는 상자」(about/company-arrival)로 바꾼다.
+     6자리 7KMX3A 는 예시 — 쓰는 글자 20자 안에서 골랐다(inbound-address-code INV-C1). 사무실 주소 자체는 적지 않는다 */
+  if (S.hr) {
+    const heroIn = document.querySelector("[data-hero] [class*=__heroIn]");
+    const oldArt = heroIn && heroIn.querySelector("[class*=__heroArt]");
+    if (oldArt) {
+      const fig = document.createElement("div");
+      fig.dataset.when = "guest";
+      fig.setAttribute("aria-hidden", "true");
+      if (S.hr === 1) {
+        fig.className = "mk-ship";
+        fig.innerHTML = `
+          <div class="mk-ship__card">
+            <p class="mk-ship__head"><span class="mk-ship__title">택배 보낼 곳</span><span class="mk-ship__ex">화면 예시</span></p>
+            <div class="mk-ship__row mk-ship__row--off">
+              <span class="mk-ship__key">크리에이터 주소</span>
+              <span class="mk-ship__val"><span class="mk-ship__blur"></span><span class="mk-ship__lock">팬에게 비공개</span></span>
+            </div>
+            <div class="mk-ship__row mk-ship__row--on">
+              <span class="mk-ship__key">팬꾹 주소</span>
+              <span class="mk-ship__val"><span>팬꾹 사무실 주소</span><span class="mk-ship__code">7KMX3A</span></span>
+              <span class="mk-ship__note">끝 6자리는 상자마다 달라요</span>
+            </div>
+          </div>
+          <img class="mk-ship__cat" src="/public/images/mascot-gift.png" width="1024" height="1024" alt="">`;
+      } else {
+        fig.className = "mk-arrive";
+        fig.innerHTML = `<img src="/public/images/about/company-arrival.png" width="1448" height="1086" alt="">`;
+      }
+      oldArt.replaceWith(fig);
+    }
   }
 
   /* 상태 줄 링크 — 지금 고른 값 표시 */
