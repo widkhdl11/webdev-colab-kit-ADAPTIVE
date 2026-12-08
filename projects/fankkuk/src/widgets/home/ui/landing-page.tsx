@@ -30,7 +30,8 @@ type Props = {
   /** 바로가기 아래 배너 칸 — 라우트가 배너 넘김 칸(main-banner-carousel)을 넣는다 */
   banner?: ReactNode;
   /** 초기 크리에이터 판(home.md 요소 5) — 이벤트 기간이 아니거나 읽지 못했으면 null(판 없음). cards 는 들어온 순서 */
-  early?: { data: EarlyBoardData; cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>> } | null;
+  /** 초기 크리에이터 판 — join 은 「내 팬꾹 만들기」 주소, 로그인한 사람에게는 null(버튼 없음) */
+  early?: { data: EarlyBoardData; cards: readonly CreatorCard[]; looks: Readonly<Record<string, CardLook>>; join: string | null } | null;
   /** 로그인한 사람의 개인 카드(home.md 요소 1-1) — 있으면 첫 화면 그림 자리에. 로그인 전은 null */
   member?: MemberCardData | null;
   /** 요금 옆 카드(요소 7·9) — 기본은 로그인 전 */
@@ -260,10 +261,10 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
         </div>
       ) : null}
 
-      {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 로그인 전 「내 팬꾹 만들기」는 가입으로(요금 옆 카드와 같은 주소) */}
+      {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 「내 팬꾹 만들기」는 로그인 전에만 가입으로(요금 옆 카드와 같은 주소) */}
       {early ? (
         <div className={`${f.col} ${s.creators}`}>
-          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join="/signup" action={followAction} />
+          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join={early.join} action={followAction} />
         </div>
       ) : null}
 

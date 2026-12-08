@@ -2,6 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// 메인의 「신규 크리에이터」 카드에 팔로우 버튼이 있다(라우터를 쓴다) — 메인을 그리는 시험은 라우터를 흉내 낸다(landing-ui 시험과 같게)
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import {
   EARLY_FACES_MAX,
@@ -264,12 +267,16 @@ describe("메인에서 판의 자리", () => {
 
   it("크리에이터 줄 바로 다음, 「주소 공개 없이 전하는 선물」 띠 바로 앞 — 판 없음(null)이면 구역째 없다", () => {
     const cards = many(3);
-    landing({ data: data(3, cards), cards, looks: {} });
+    landing({ data: data(3, cards), cards, looks: {}, join: "/signup" });
     const early = q('section[aria-labelledby="early-title"]')!;
     const wrap = early.parentElement!;
     expect(wrap.previousElementSibling!.querySelector("#newest-title")).not.toBeNull();
     expect(wrap.nextElementSibling!.id).toBe("how");
     expect(early.querySelector("a.btn")!.getAttribute("href")).toBe("/signup");
+    // 로그인한 사람(라우트가 join null 을 넘긴다) — 판은 그대로, 「내 팬꾹 만들기」만 없다
+    landing({ data: data(3, cards), cards, looks: {}, join: null });
+    expect(q('section[aria-labelledby="early-title"]')).not.toBeNull();
+    expect(q('section[aria-labelledby="early-title"] a.btn:not([data-card-btn])')).toBeNull(); // 카드의 로그인 「팔로우」 링크(data-card-btn)는 빼고 「내 팬꾹 만들기」만
     landing(null);
     expect(q("#early-title")).toBeNull();
   });

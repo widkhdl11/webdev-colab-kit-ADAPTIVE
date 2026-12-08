@@ -11,6 +11,7 @@ import { readNotices } from "@/entities/notice/api/notice-reads";
 import { readMyGiftViews } from "@/entities/order/api/fan-gift-rows";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
+import { readEarlyBoard } from "@/entities/revgift-box/api/read-early-board";
 import { viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { followModeOf } from "@/features/creator-follow/model/follow-mode";
@@ -19,6 +20,7 @@ import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
 import { countProgress } from "@/widgets/creator-gift-progress/model/gift-progress";
+import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-board";
 import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
@@ -53,10 +55,10 @@ const HOME_JSON_LD = JSON.stringify({
   ],
 }).replace(/</g, "\\u003c");
 
-/** 읽기 하나가 실패해도 메인은 그린다 — 그 칸의 숫자만 빠진다. 기록에는 오류 문장만(사람 정보 없음) */
+/** 읽기 하나가 실패해도 메인은 그린다 — 그 칸의 숫자(판이면 판 전체)만 빠진다. 기록에는 오류 문장만(사람 정보 없음) */
 function orNull<T>(p: Promise<T>, what: string): Promise<T | null> {
   return p.catch((e: unknown) => {
-    console.error(`메인 개인 카드 — ${what}:`, e instanceof Error ? e.message : "읽지 못했다");
+    console.error(`메인 — ${what}:`, e instanceof Error ? e.message : "읽지 못했다");
     return null;
   });
 }
@@ -113,15 +115,18 @@ export default async function Page() {
   const home = signedInHome(viewer);
   const storageBase = readPublicStorageBase();
   // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 크리에이터 찾기와 같게 로그인했으면 팔로우 상태를 같이 읽는다
-  const [prices, creators, looks, noticeRows, mine, ownCreatorId] = await Promise.all([
+  // 초기 크리에이터 판(home.md 요소 5) — 누구나 읽는 판 읽기(revgift-box INV-GB24)가 한도·찬 자리 수·ID 순서만 준다. 카드는 위의 찾기 목록에서 그 순서로 고른다.
+  const [prices, creators, looks, noticeRows, mine, ownCreatorId, board] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     readMine(supabase, viewer),
     viewer?.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
+    EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
+  const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
   const notices = noticeRows
     .toSorted((a, b) => b.date.localeCompare(a.date))
     .slice(0, 3)
@@ -140,6 +145,8 @@ export default async function Page() {
         side={mine?.side ?? { kind: "guest" }}
         followMode={followModeOf(viewer)}
         ownCreatorId={ownCreatorId}
+        // 판의 「내 팬꾹 만들기」는 로그인 전에만 — 로그인한 팬은 계정 하나에 역할 하나라 크리에이터 가입으로 갈 수 없고, 크리에이터는 이미 만들었다(BACKLOG 2026-12-08)
+        early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: viewer ? null : "/signup" } : null}
       />
       <SideFloatBanner slides={sideBannerSlides(process.env)} />
       <SiteFooter />

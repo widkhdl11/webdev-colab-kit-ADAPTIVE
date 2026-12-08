@@ -1,8 +1,10 @@
 // 메인 초기 크리에이터 판(docs/ux/pages/home.md 요소 5 · 상태 early-empty·early-open·early-full)이 그리는 값.
 // 판이 읽는 값은 둘뿐이다(revgift-box INV-GB24) — 찬 자리 수와, 찾기 목록에 나오는 초기 크리에이터의 순서. 한도(50)도 서버 값을 받는다.
 
-/** 판 읽기 결과 — 한도·찬 자리 수·판에 그릴 크리에이터 ID(들어온 순서). */
-export type EarlyBoardData = { max: number; taken: number; ids: readonly string[] };
+import type { EarlyBoard } from "@/entities/revgift-box/api/read-early-board";
+
+/** 판 읽기 결과 — 한도·찬 자리 수·판에 그릴 크리에이터 ID(들어온 순서). 모양은 판 읽기 함수(entities)가 정한다. */
+export type EarlyBoardData = EarlyBoard;
 
 export type EarlyBoardState = "empty" | "open" | "full";
 
