@@ -44,7 +44,7 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
     expect(btns[0]!.hasAttribute("data-follow-cta")).toBe(true);
   });
 
-  it("팔로우 중: 왼쪽 「선물 보내기」(주, 선물 상자, 그 크리에이터를 고른 화면) · 오른쪽 「팔로우 취소」(보조, 하트 끄기)", () => {
+  it("팔로우 중: 왼쪽 「선물 보내기」(주, 선물 상자, 그 크리에이터를 고른 화면) · 오른쪽 「팔로우 취소」(보조, 하늘로 채운 하트 — A안)", () => {
     const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified />));
     const btns = cardButtons(host);
     // DOM 순서 = 보이는 순서 = 키보드 순서(2026-10-18 사용자 「선물하기 버튼이랑 취소버튼 순서 반대로」)
@@ -54,11 +54,20 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
     ]);
     expect(btns[0]!.querySelector("svg[data-icon='gift']")?.getAttribute("aria-hidden")).toBe("true");
     expect(btns[0]!.getAttribute("href")).toBe(`/gifts/new?creator=${ID}`);
-    expect(btns[1]!.querySelector("svg[data-icon='heart-off']")?.getAttribute("aria-hidden")).toBe("true");
+    expect(btns[1]!.querySelector("svg[data-icon='heart']")?.getAttribute("aria-hidden")).toBe("true");
+    expect(btns[1]!.hasAttribute("data-following")).toBe(true);
     // 「팔로우 취소」는 늘 아이콘만(2026-10-18 「로그인 후 팔로우 취소는 아이콘만」) — 글자는 화면 낭독기용, 마우스를 올리면 title
     expect(btns[1]!.getAttribute("title")).toBe("팔로우 취소");
     expect(btns[1]!.querySelector(".sr-only")?.textContent).toBe("팔로우 취소");
     expect(btns[1]!.getAttribute("aria-label")).toBe("모모 팔로우 취소");
+  });
+
+  it("선물 보내기를 그리지 않을 때(canSend=false · 메인·팬 홈·초기 판): 팔로우 중은 채운 하트 하나 — 글자는 화면 낭독기·title 로만(2026-12-08 A안)", () => {
+    const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified canSend={false} />));
+    const btns = cardButtons(host);
+    expect(btns.map((b) => [b.getAttribute("aria-label"), b.dataset.cardBtn, b.hasAttribute("data-following")])).toEqual([["모모 팔로우 취소", "sub", true]]);
+    expect(btns[0]!.querySelector(".sr-only")?.textContent).toBe("팔로우 취소");
+    expect(host.querySelector("a[href^='/gifts/new']")).toBeNull();
   });
 
   it("카드 밖(row·profile)은 그대로 — 「팔로우」「팔로우 중」 글자, 아이콘·선물 보내기 없음", () => {
