@@ -1,6 +1,7 @@
 import { TERMS_VERSIONS } from "@/features/signup/model/signup-input";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
 import { PRIVACY_2026_11_11 } from "./privacy-2026-11-11";
+import { PRIVACY_2026_12_05 } from "./privacy-2026-12-05";
 import { TERMS_2026_10_01 } from "./terms-2026-10-01";
 
 // 약관·개인정보처리방침·환불 규정의 버전과 시행일. 약관을 바꿀 때 하는 일:
@@ -22,16 +23,22 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 //   2026-10-01 판(시행 2026-12-03)에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다.
 // 개인정보처리방침 2026-12-05 판(공지 2026-12-05, 시행 2026-12-12) — 팬마크 권리 확인 체크를 없애(2026-12-05 사용자 결정) 「권리 확인 시각」을 예전에 체크하고 올린 팬마크로 좁혔다.
 //   수집 항목을 줄이기만 해 다시 동의받지 않는다(11-11 결정과 같은 기준). 2026-11-11 판에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다.
+// 개인정보처리방침 2026-12-09 판(공지 2026-12-09, 시행 2026-12-16) — 선물함에서 받을 팬으로 선택되지 않은 신청의 주소를 마감 때가 아니라 첫 상자 도착이나
+//   상자를 보내겠다고 한 때 + 7일에 삭제한다(revgift-box INV-GB7 Q23, 사용자 「그렇게한다」 2026-12-09). 보유 기간이 늘어 공지한다(다시 동의받지 않음 — 수집 항목·목적은 그대로).
+//   2026-12-05 판에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다. DB 변경(마이그레이션 20261209000300)은 시행일 뒤 운영에 적용한다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
-  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-12" },
+  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-16" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
 /** 지난 버전 — 최신이 앞. */
 export const ARCHIVE: Readonly<Record<VersionedKind, readonly ArchivedDoc[]>> = {
   terms: [{ version: "2026-10-01", effectiveDate: "2026-12-03", doc: TERMS_2026_10_01 }],
-  privacy: [{ version: "2026-11-11", effectiveDate: "2026-12-03", doc: PRIVACY_2026_11_11 }],
+  privacy: [
+    { version: "2026-12-05", effectiveDate: "2026-12-12", doc: PRIVACY_2026_12_05 },
+    { version: "2026-11-11", effectiveDate: "2026-12-03", doc: PRIVACY_2026_11_11 },
+  ],
   refund: [],
 };
 
