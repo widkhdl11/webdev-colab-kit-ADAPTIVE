@@ -14,9 +14,11 @@ import {
 } from "../model/app-menu";
 import { Icon } from "./app-icons";
 
-// 로그인 후 틀 — 위 상단 바(높이 56, 모든 폭) + 왼쪽 앱 사이드바(design-rules 00절, 시안 v18 · 2026-12-09 signed-in-shell-20261209).
-// 상단 바: ☰ · 로고(→ 홈 `/`) · 크리에이터 검색 · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 사이드바에는 메뉴만 남는다.
-// 사이드바 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css). 768 이하는 상단 바 아래 서랍.
+// 로그인 후 틀 — 왼쪽 앱 사이드바(화면 높이 전체, 맨 위 로고 · 접기 — design-rules 00절 기존 디자인) + 그 오른쪽 상단 바(높이 56).
+// 2026-12-09 사용자 「메뉴바를 사이드바랑 디자인 맞춰라. 기존디자인으로. 상단바는 그 움직임에 맞춰서 움직이도록」:
+// 769 이상은 로고·접기가 사이드바 위에 있고 상단 바는 사이드바 폭만큼 오른쪽에서 시작해 접고 펼 때 같이 움직인다.
+// 상단 바: 크리에이터 검색 · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 768 이하는 상단 바가 화면 폭 전체(☰ · 로고)이고 그 아래 서랍.
+// 사이드바 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css).
 // 접힘 여부는 localStorage "sidebar-collapsed"(저장값 우선, 없으면 펼침). 첫 그림이 깜빡이지 않게
 // app/layout.tsx 의 짧은 스크립트가 그리기 전에 <html data-collapsed> 를 먼저 단다. `[` 키로 접고 편다.
 
@@ -52,6 +54,8 @@ export function AppSidebar({
   const [collapsed, setCollapsedState] = useState(false);
   const [open, setOpenState] = useState(false);
   const openRef = useRef<HTMLButtonElement>(null);
+  const markRef = useRef<HTMLButtonElement>(null);
+  const foldRef = useRef<HTMLButtonElement>(null);
   const [narrow, setNarrow] = useState(false);
   const accountRef = useRef<HTMLDetailsElement>(null);
   const roleLabel = role === "fan" ? "팬" : "크리에이터";
@@ -128,8 +132,13 @@ export function AppSidebar({
         !e.altKey &&
         !typing &&
         !narrowNow()
-      )
+      ) {
+        // 사이드바 맨 위 버튼에 초점이 있었으면 반대쪽 버튼으로 옮긴다 — 접기 버튼은 접히면 숨는다(버튼을 눌러 접을 때와 같게)
+        const had = document.activeElement;
         setCollapsed(!collapsed);
+        if (had === foldRef.current) markRef.current?.focus();
+        else if (had === markRef.current) foldRef.current?.focus();
+      }
     };
     const onDocClick = (e: MouseEvent) => {
       const d = accountRef.current;
@@ -149,7 +158,7 @@ export function AppSidebar({
     [],
   );
 
-  // ☰ 하나가 PC 에서는 사이드바를 접고 펴고, 768 이하에서는 서랍을 연다(DECISIONS 2026-12-09 — 사이드바 위 로고·접기 칸을 상단 바로 옮겼다)
+  // 상단 바의 ☰ 는 768 이하에서만 보인다(서랍 열기). 769 이상에서 접고 펴는 것은 사이드바 맨 위 버튼 둘(접기 · 접힌 로고 = 펼치기)
   const menuExpanded = narrow ? open : !collapsed;
   const menuLabel = narrow
     ? open
@@ -173,7 +182,7 @@ export function AppSidebar({
         >
           <Icon name={narrow && open ? "x" : "menu"} />
         </button>
-        <Link className="logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
+        <Link className="logo ab-logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
           <LogoMark size={28} />
           팬꾹
         </Link>
@@ -243,6 +252,44 @@ export function AppSidebar({
         id="app-sidebar"
         aria-label={`${roleLabel} 메뉴`}
       >
+        {/* 769 이상: 맨 위 56 = 로고 · 접기(접히면 로고 표시가 펼치기 버튼 — 마우스를 올리면 펼치기 그림). 768 이하 서랍에서는 숨긴다(상단 바에 ☰ · 로고) */}
+        <div className="sb-top">
+          <button
+            ref={markRef}
+            className="sb-mark"
+            type="button"
+            aria-label="사이드바 펼치기"
+            aria-controls="app-sidebar"
+            aria-expanded={!collapsed}
+            onClick={() => {
+              setCollapsed(false);
+              foldRef.current?.focus();
+            }}
+          >
+            <span className="m-txt" aria-hidden="true">
+              <LogoMark size={28} />
+            </span>
+            <Icon name="panel-left-open" className="m-ico" />
+          </button>
+          <Link className="logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
+            <LogoMark size={28} />
+            팬꾹
+          </Link>
+          <button
+            ref={foldRef}
+            className="sb-btn sb-fold"
+            type="button"
+            aria-label="사이드바 접기"
+            aria-controls="app-sidebar"
+            aria-expanded={!collapsed}
+            onClick={() => {
+              setCollapsed(true);
+              markRef.current?.focus();
+            }}
+          >
+            <Icon name="panel-left-close" />
+          </button>
+        </div>
         <nav className="sb-nav" aria-label={`${roleLabel} 메뉴`}>
           {groups.map((g, gi) => {
             const gid = `sb-g${gi}`;
