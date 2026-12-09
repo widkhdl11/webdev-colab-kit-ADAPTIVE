@@ -28,10 +28,10 @@
   --grad-glow: radial-gradient(ellipse at top left, #f0f8ff 0%, transparent 60%); /* 사이드바 위쪽 빛 */
   /* 로그인 뒤 홈 맨 위 띠(2026-12-10) — 하늘·연보라·복숭아 빛이 아주 옅게 번지는 파스텔 바탕 */
   --grad-pastel:
-    radial-gradient(60% 90% at 12% 10%, rgb(214 238 252 / 0.45) 0%, rgb(214 238 252 / 0) 70%),
-    radial-gradient(50% 80% at 88% 0%, rgb(232 226 255 / 0.4) 0%, rgb(232 226 255 / 0) 70%),
-    radial-gradient(40% 60% at 70% 85%, rgb(255 236 228 / 0.3) 0%, rgb(255 236 228 / 0) 70%),
-    linear-gradient(180deg, #fbfdff 0%, #ffffff 100%);
+    radial-gradient(60% 90% at 12% 10%, rgb(214 238 252 / 0.25) 0%, rgb(214 238 252 / 0) 70%),
+    radial-gradient(50% 80% at 88% 0%, rgb(232 226 255 / 0.22) 0%, rgb(232 226 255 / 0) 70%),
+    radial-gradient(40% 60% at 70% 85%, rgb(255 236 228 / 0.16) 0%, rgb(255 236 228 / 0) 70%),
+    linear-gradient(180deg, #fdfeff 0%, #ffffff 100%);
   /* 유리 오브젝트(장식 전용) — 구슬: 왼쪽 위 흰 반사 + 오른쪽 아래 작은 반사 + 가장자리 하늘·연보라 굴절. 고리: 같은 빛을 둘레로 */
   --glass-orb:
     radial-gradient(circle at 30% 24%, rgb(255 255 255 / 1) 0 4%, rgb(255 255 255 / 0.55) 11%, rgb(255 255 255 / 0) 28%),
