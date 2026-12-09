@@ -148,7 +148,10 @@ export function MemberDetail({ member, isOwner, pending, events, phoneMasked, su
             <dt>{member.role === "creator" ? "받은 선물" : "보낸 선물"}</dt>
             <dd>
               {member.orderCount}건{" "}
-              <Link className={a.link} href={`/admin/payments${memberQuery}`}>
+              <Link className={a.link} href={`/admin/orders${memberQuery}`}>
+                주문 보기
+              </Link>{" "}
+              · <Link className={a.link} href={`/admin/payments${memberQuery}`}>
                 결제·환불 보기
               </Link>
             </dd>

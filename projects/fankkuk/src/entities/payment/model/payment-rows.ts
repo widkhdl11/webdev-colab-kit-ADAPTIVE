@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { APPROVAL_STATES, type ApprovalState, type CreatorApproval } from "@/shared/config/creator-approval";
 
-// 관리자 「결제·환불」 내역의 줄 (admin-console INV-K1·K7·K8). DB 읽기 함수 admin_payment_rows 의 열아홉 칸만 받는다 —
+// 관리자 「결제·환불」 내역의 줄 (admin-console INV-K1·K7·K8). DB 읽기 함수 admin_payment_list 의 스무 칸만 받는다 —
 // 칸이 하나라도 더 오면(주소·전화 같은) 통째로 받지 않는다.
 // 팬 선물은 결제 한 건이 한 줄(첫 결제·차액 결제), 역조공은 몫 하나가 한 줄.
 // 도착하지 않음으로 닫힌 팬 선물 상자(office-workflow INV-W10)는 상자 하나가 한 줄 — 상자 환불(payment INV-M8·M9)의 단위다.
@@ -10,11 +11,9 @@ export const REFUND_STATUSES = ["none", "due", "requesting", "failed", "done"] a
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 export type RefundUnitKind = "gift" | "gift_box" | "revgift" | "revgift_box";
 
-// INV-K21: 팬 선물 주문의 크리에이터 승인 상태 — DB 가 주문·승인 요청 기록에서 정한다. 역조공·선물함 줄은 대상이 아니라 null.
-export const APPROVAL_STATES = ["approved", "waiting", "expired", "declined", "canceled"] as const;
-export type ApprovalState = (typeof APPROVAL_STATES)[number];
-/** at: 승인 시각(승인 완료일 때) · dueAt: 결제 완료 + 168시간(승인 전일 때) */
-export type PaymentApproval = { state: ApprovalState; at: string | null; dueAt: string | null };
+// INV-K21: 팬 선물 주문의 크리에이터 승인 상태 — 정의는 shared/config/creator-approval(주문 엔티티와 같이 쓴다). 역조공·선물함 줄은 대상이 아니라 null.
+export { APPROVAL_STATES, type ApprovalState };
+export type PaymentApproval = CreatorApproval;
 
 export type PaymentRow = {
   unitKind: RefundUnitKind;
@@ -36,6 +35,8 @@ export type PaymentRow = {
   retryClosed: boolean;
   /** INV-K21: 크리에이터 승인 상태. 승인 대상이 아닌 줄(역조공·선물함·결제가 끝나지 않은 확인 필요)은 null */
   approval: PaymentApproval | null;
+  /** INV-K21 덧붙임: 받는 크리에이터 이름. 팬에게 보내기·선물함 줄은 보낸 사람이 크리에이터라 null */
+  creatorName: string | null;
 };
 
 const won = z.number().int().min(0);
@@ -60,6 +61,7 @@ const rowShape = z
     approval_state: z.enum(APPROVAL_STATES).nullable(),
     approval_at: z.string().nullable(),
     approval_due_at: z.string().nullable(),
+    creator_name: z.string().nullable(),
   })
   .strict();
 
@@ -82,5 +84,6 @@ export function paymentRowsFrom(data: unknown): PaymentRow[] | null {
     needsReview: r.needs_review,
     retryClosed: r.refund_retry_closed,
     approval: r.approval_state === null ? null : { state: r.approval_state, at: r.approval_at, dueAt: r.approval_due_at },
+    creatorName: r.creator_name,
   }));
 }

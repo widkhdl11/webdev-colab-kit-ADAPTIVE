@@ -9,6 +9,8 @@ export const ADMIN_MENU: readonly AdminMenuGroup[] = [
     name: "작업",
     items: [
       { href: "/admin", label: "대시보드" },
+      // admin-console INV-K22·K23: 주문 목록·상세 — 대시보드 「새 주문」「승인 대기」 칸에서 넘어오는 화면이라 그 바로 아래
+      { href: "/admin/orders", label: "주문" },
       { href: "/admin/work/inbound", label: "입고" },
       { href: "/admin/work/inspect", label: "검수" },
       { href: "/admin/work/outbound", label: "출고" },

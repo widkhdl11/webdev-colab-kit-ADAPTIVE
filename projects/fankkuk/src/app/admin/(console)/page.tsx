@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { readAdminVerifications } from "@/entities/creator/api/creator-verification-reads";
 import { readAdminInquiries } from "@/entities/inquiry/api/read-admin-inquiries";
+import { readAdminOrders } from "@/entities/order/api/read-admin-orders";
 import { readExpiryDue, readOfficeParcels, readRevgiftShares, readUnmatchedParcels } from "@/entities/parcel/api/read-office-lists";
 import { readAdminPayments } from "@/entities/payment/api/read-admin-payments";
 import { buildDashboardTiles, type Loaded } from "@/features/admin-dashboard/model/dashboard-tiles";
@@ -28,7 +29,7 @@ async function settle<T>(label: string, p: Promise<T>): Promise<Loaded<T>> {
 // 목록 하나가 실패해도 화면은 그린다 — 그 목록으로 세는 칸만 「불러오지 못했습니다」.
 export default async function Page() {
   const { supabase } = await loadAdminSession();
-  const [parcels, held, inquiries, verifications, payments, shares, expiry] = await Promise.all([
+  const [parcels, held, inquiries, verifications, payments, shares, expiry, orders] = await Promise.all([
     settle("들어온 상자", readOfficeParcels(supabase)),
     settle("보류 상자", readUnmatchedParcels(supabase)),
     settle("문의", readAdminInquiries(supabase)),
@@ -37,8 +38,10 @@ export default async function Page() {
     settle("결제", readAdminPayments(supabase)),
     settle("팬에게 보내기", readRevgiftShares(supabase)),
     settle("자동 처리", readExpiryDue(supabase)),
+    // admin-console INV-K24: 「새 주문」「승인 대기」는 주문 목록을 센다
+    settle("주문", readAdminOrders(supabase)),
   ]);
   const now = new Date().toISOString();
-  const tiles = buildDashboardTiles({ parcels, held, inquiries, verifications, payments, shares, expiry }, now);
+  const tiles = buildDashboardTiles({ parcels, held, inquiries, verifications, payments, shares, expiry, orders }, now);
   return <DashboardPanel tiles={tiles} today={formatMonthDayKo(now)} />;
 }

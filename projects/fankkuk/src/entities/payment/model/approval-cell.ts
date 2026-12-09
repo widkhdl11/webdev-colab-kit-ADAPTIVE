@@ -1,6 +1,6 @@
-import type { PaymentApproval } from "@/entities/payment/model/payment-rows";
+import type { PaymentApproval } from "./payment-rows";
 
-// 「결제·환불」 목록의 크리에이터 승인 칸 (admin-console INV-K21). 상태는 DB 가 정하고 여기서는 글과 색만 고른다.
+// 크리에이터 승인 칸 (admin-console INV-K21) — 「결제·환불」 목록과 주문 목록·상세가 같이 쓴다. 상태는 DB 가 정하고 여기서는 글과 색만 고른다.
 // 시각은 서울 시각 「MM-DD HH:mm」 — 같은 표의 결제 시각과 같은 모양이다.
 
 export type ApprovalTone = "brand" | "warn" | "ink" | "plain";

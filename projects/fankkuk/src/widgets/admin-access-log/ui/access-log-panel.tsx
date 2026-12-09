@@ -5,6 +5,8 @@ import { printLabelOf } from "@/entities/address/model/access-log";
 import { ACCESS_DENY_TEXT, ACCESS_REQUESTER_TEXT, RETURN_ACCESS_DENY_TEXT, REVGIFT_ACCESS_DENY_TEXT } from "@/entities/address/ui/access-log-text";
 import { formatStamp } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 관리자 「주소 열람 기록」 — 운영자만 보는 내부 기록 (address-protection INV-P7, 2026-10-12 문제집 D12).
 // 크리에이터·팬 화면에는 주소가 열린 줄과 지운 줄만 간다. 거부된 시도(직원이 누른 송장 출력 포함)와 대표·직원 구분은 여기에만 있다.
@@ -78,7 +80,9 @@ export function AccessLogPanel({ entries, mismatches = [] }: { entries: readonly
                   <td className={`${a.mono} ${a.nowrap}`}>{formatStamp(e.at)}</td>
                   <td>{TARGET_TEXT[e.target]}</td>
                   <td className={`${a.mono} ${a.nowrap}`}>
-                    <strong>{e.orderNo}</strong>
+                    <OptionalLink className={a.link} href={adminOrderHrefOf(e.orderNo)}>
+                      <strong>{e.orderNo}</strong>
+                    </OptionalLink>
                   </td>
                   <td>{whoOf(e)}</td>
                   <td>{e.result.kind === "opened" ? <span className={`${a.tag} ${a.tagInfo}`}>열림</span> : <span className={`${a.tag} ${a.tagDanger}`}>거절</span>}</td>

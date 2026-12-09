@@ -23,6 +23,7 @@ const row = {
   approval_state: "approved",
   approval_at: "2026-10-04T05:00:00+00:00",
   approval_due_at: null,
+  creator_name: "하루",
 };
 
 describe("INV-K8: 정해진 칸으로만 받는다", () => {
@@ -44,6 +45,7 @@ describe("INV-K8: 정해진 칸으로만 받는다", () => {
         needsReview: false,
         retryClosed: false,
         approval: { state: "approved", at: "2026-10-04T05:00:00+00:00", dueAt: null },
+        creatorName: "하루",
       },
     ]);
   });
@@ -109,5 +111,18 @@ describe("INV-K21: 크리에이터 승인 상태", () => {
     expect(paymentRowsFrom([{ ...row, approval_state: "maybe" }])).toBeNull();
     const { approval_state: _drop, ...missing } = row;
     expect(paymentRowsFrom([missing])).toBeNull();
+  });
+});
+
+describe("INV-K21 덧붙임 (S21c): 받는 크리에이터 이름", () => {
+  it("팬 선물 줄은 이름을, 팬에게 보내기·선물함 줄은 빈 값을 받는다", () => {
+    expect(paymentRowsFrom([row])?.[0]?.creatorName).toBe("하루");
+    const rg = paymentRowsFrom([{ ...row, unit_kind: "revgift", payment_kind: "revgift", approval_state: null, approval_at: null, approval_due_at: null, creator_name: null }]);
+    expect(rg?.[0]?.creatorName).toBeNull();
+  });
+
+  it("(실패경로) 이름 칸이 빠진 줄(옛 함수의 응답)은 받지 않는다", () => {
+    const { creator_name: _drop, ...old } = row;
+    expect(paymentRowsFrom([old])).toBeNull();
   });
 });

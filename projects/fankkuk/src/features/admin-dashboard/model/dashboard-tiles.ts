@@ -1,5 +1,6 @@
 import { adminVerificationTables, type AdminVerification } from "@/entities/creator/model/creator-verification";
 import type { AdminInquiry } from "@/entities/inquiry/model/admin-inquiry";
+import { inOrderView, type AdminOrderRow } from "@/entities/order/model/admin-order";
 import type { ExpiryDue, RevgiftShare, UnmatchedParcel } from "@/entities/parcel/model/office-lists";
 import { parcelTabOf, type OfficeParcel, type ParcelTab } from "@/entities/parcel/model/office-parcel";
 import type { PaymentRow, RefundStatus } from "@/entities/payment/model/payment-rows";
@@ -23,13 +24,15 @@ export type DashboardSources = {
   payments: Loaded<PaymentRow[]>;
   shares: Loaded<RevgiftShare[]>;
   expiry: Loaded<ExpiryDue[]>;
+  /** 운영자 주문 목록(admin_order_rows, admin-console INV-K22) — 최근 결제 순 최대 ADMIN_LIST_LIMIT 줄 */
+  orders: Loaded<AdminOrderRow[]>;
 };
 
 /** capped: 목록이 한도만큼 와서 잘렸을 수 있다 — count 는 「적어도 이만큼」이다 */
 export type TileValue = { kind: "count"; count: number; capped: boolean } | { kind: "failed" };
 
 export type DashboardTile = {
-  key: "inbound" | "inspect" | "outbound" | "held" | "inquiries" | "verifications" | "refunds" | "revgifts" | "expiry";
+  key: "inbound" | "inspect" | "outbound" | "held" | "inquiries" | "verifications" | "refunds" | "revgifts" | "expiry" | "newOrders" | "approvalWaiting";
   label: string;
   href: string;
   value: TileValue;
@@ -87,6 +90,9 @@ export function buildDashboardTiles(s: DashboardSources, nowIso: string): Dashbo
     { key: "refunds", label: "환불 대기", href: "/admin/payments", value: count(s.payments, (p) => REFUND_WAITING.includes(p.refund.status)), foot: "환불 대기·환불 실패" },
     { key: "revgifts", label: "팬에게 보내기 기한 임박", href: "/admin/revgifts", value: count(s.shares, soon), foot: "받기 기한 48시간 안" },
     { key: "expiry", label: "자동 처리 대기", href: "/admin/automation", value: count(s.expiry, () => true), foot: "기한이 지난 건" },
+    // INV-K24: 주문 목록의 거르기와 같은 판정(inOrderView) — 칸의 숫자와 눌러서 열린 목록의 줄 수가 같다
+    { key: "newOrders", label: "새 주문", href: "/admin/orders?view=recent", value: count(s.orders, (o) => inOrderView(o, "recent")), foot: "최근 24시간 결제 완료" },
+    { key: "approvalWaiting", label: "승인 대기", href: "/admin/orders?view=waiting", value: count(s.orders, (o) => inOrderView(o, "waiting")), foot: "크리에이터 승인 전" },
   ];
   // 읽지 못한 칸은 설명 줄을 비운다 — 숫자가 없는데 「사무실 도착 전」 같은 설명만 남지 않게
   return tiles.map((t) => ({

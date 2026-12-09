@@ -7,6 +7,8 @@ import a from "@/shared/ui/admin.module.css";
 import type { UnsignedOpenAlert } from "@/entities/address/api/unsigned-open-alerts";
 import type { DeliveryWatchRow } from "@/features/delivery-tracking/api/read-delivery-watch";
 import { DeliveryWatchSection } from "./delivery-watch-section";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 관리자 「자동 처리 현황」 (office-workflow INV-W6, 시안 admin/automation.html).
 // 여섯 묶음: 알림 지금 보내기(notifications INV-N5) · 보내지 못한 알림(INV-N10) · 7일 미승인 팬 선물 반려 · 역조공 받기 기한 · 차액 미납 반송
@@ -134,7 +136,9 @@ export function AutomationPanel({ rows, failures, now, unsignedOpens, deliveryWa
                   failures.map((f) => (
                     <tr key={`${f.orderNo}-${f.kind}-${f.round}-${f.channel}-${f.finishedAt}`}>
                       <td className={`${a.mono} ${a.nowrap}`}>
-                        <strong>{f.orderNo ?? "—"}</strong>
+                        <OptionalLink className={a.link} href={f.orderNo ? adminOrderHrefOf(f.orderNo) : null}>
+                          <strong>{f.orderNo ?? "—"}</strong>
+                        </OptionalLink>
                       </td>
                       <td>{kindLabel(f.kind, f.round)}</td>
                       <td>{f.channel === "kakao" ? "카카오" : "이메일"}</td>
@@ -192,7 +196,9 @@ export function AutomationPanel({ rows, failures, now, unsignedOpens, deliveryWa
                         return (
                           <tr key={`${r.category}-${r.orderNo}-${r.dueAt}`}>
                             <td className={`${a.mono} ${a.nowrap}`}>
-                              <strong>{r.orderNo}</strong>
+                              <OptionalLink className={a.link} href={adminOrderHrefOf(r.orderNo)}>
+                                <strong>{r.orderNo}</strong>
+                              </OptionalLink>
                             </td>
                             <td>{r.senderNickname}</td>
                             <td>{r.receiverName}</td>

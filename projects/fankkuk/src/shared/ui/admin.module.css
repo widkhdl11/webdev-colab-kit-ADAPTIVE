@@ -76,7 +76,9 @@ h2.sectionH { font-size: var(--fs-title); }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tab { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; }
 .tab:hover { background: var(--surface-hover); }
-.tab[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--ink); color: var(--white); }
+/* 주소로 거르는 탭(주문 목록 ?view=)은 링크다 — 버튼 탭과 같은 모양으로 */
+a.tab { text-decoration: none; }
 .tabN { font-size: 13px; font-weight: 700; opacity: .85; }
 .search { position: relative; display: flex; align-items: center; margin-left: auto; }
 .search svg { position: absolute; left: 12px; color: var(--sub); pointer-events: none; }

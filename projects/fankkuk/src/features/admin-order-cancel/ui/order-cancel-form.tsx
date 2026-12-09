@@ -22,6 +22,8 @@ export type OrderCancelFormProps = {
   submitLabel: string;
   doneText: (orderNo: string) => string;
   send: (write: { orderNo: string; reason: string }) => Promise<PostJsonOutcome>;
+  /** 주문 상세에서 열 때 미리 채우는 주문번호(화면 명세 admin-orders). 결제·환불 화면에서는 비어 있다 */
+  initialOrderNo?: string;
 };
 
 // 열렸을 때만 그려지는 양식이라, 양식과 함께 생기는 부품에서 임시 저장을 붙인다(session-login INV-L20) — 같은 꼴의 양식이 한 화면에 여럿이라 fieldId 로 따로 저장한다.
@@ -37,10 +39,10 @@ function DraftForm({ draftKey, clearRef, ...props }: DraftFormProps) {
   return <form ref={ref} {...props} />;
 }
 
-export function OrderCancelForm({ fieldId: FIELD_ID, title, hint, openLabel, reasonPlaceholder, submitLabel, doneText, send }: OrderCancelFormProps) {
+export function OrderCancelForm({ fieldId: FIELD_ID, title, hint, openLabel, reasonPlaceholder, submitLabel, doneText, send, initialOrderNo = "" }: OrderCancelFormProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [orderNo, setOrderNo] = useState("");
+  const [orderNo, setOrderNo] = useState(initialOrderNo);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: "orderNo" | "reason" | null; message: string } | null>(null);
@@ -58,7 +60,7 @@ export function OrderCancelForm({ fieldId: FIELD_ID, title, hint, openLabel, rea
     clearDraft.current?.();
     focusToggleNext.current = true;
     setOpen(false);
-    setOrderNo("");
+    setOrderNo(initialOrderNo);
     setReason("");
     setError(null);
   };

@@ -9,6 +9,8 @@ import { AnswerForm } from "@/features/admin-inquiry-answer/ui/answer-form";
 import { RestrictionForm } from "@/features/admin-inquiry-restrict/ui/restriction-form";
 import { formatStamp } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 관리자 「1:1 문의」 본문 (admin-console INV-K11·K8, 시안 admin/inquiries.html).
 // 왼쪽 목록(답변 대기가 먼저 — DB 순서) + 오른쪽 상세. 답이 달린 문의는 보낸 답을 읽기만 한다.
@@ -134,7 +136,15 @@ export function InquiriesPanel({ inquiries, canRestrict }: { inquiries: readonly
                 <dt>분류</dt>
                 <dd>{INQUIRY_KIND_LABELS[picked.kind]}</dd>
                 <dt>주문번호</dt>
-                <dd className={picked.orderNo ? a.mono : a.sub}>{picked.orderNo ?? "적지 않음"}</dd>
+                <dd className={picked.orderNo ? a.mono : a.sub}>
+                  {picked.orderNo ? (
+                    <OptionalLink className={a.link} href={adminOrderHrefOf(picked.orderNo)}>
+                      {picked.orderNo}
+                    </OptionalLink>
+                  ) : (
+                    "적지 않음"
+                  )}
+                </dd>
                 <dt>쓴 시각</dt>
                 <dd className={a.mono}>{formatStamp(picked.createdAt)}</dd>
                 <dt>문의 제한</dt>

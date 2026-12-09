@@ -7,6 +7,8 @@ import type { OfficeParcel } from "@/entities/parcel/model/office-parcel";
 import { formatStamp } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
 import { countByParcelTab, filterParcels, PARCEL_TABS, type ParcelFilterTab } from "../model/parcel-filter";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 관리자 「들어온 상자」 (office-workflow INV-W1·W7, design-rules 8절, 시안 admin/parcels.html).
 // 상태를 바꾸는 버튼은 없다 — 「다음 단계」 칸에 어느 작업 화면에서 무엇을 스캔하면 되는지만 쓴다(INV-W1).
@@ -118,7 +120,9 @@ export function ParcelsPanel({ rows, top }: { rows: readonly OfficeParcel[]; top
                   return (
                     <tr key={`${r.kind}-${r.orderNo}-${r.qr ?? ""}`}>
                       <td className={`${a.mono} ${a.nowrap}`}>
-                        <strong>{r.orderNo}</strong>
+                        <OptionalLink className={a.link} href={adminOrderHrefOf(r.orderNo)}>
+                          <strong>{r.orderNo}</strong>
+                        </OptionalLink>
                       </td>
                       <td>
                         <span className={r.kind === "revgift" ? `${a.tag} ${a.tagBrand}` : a.tag}>{KIND_LABEL[r.kind]}</span>

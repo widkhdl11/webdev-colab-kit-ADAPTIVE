@@ -4,6 +4,7 @@ import type { ExpiryDue, RevgiftShare, UnmatchedParcel } from "@/entities/parcel
 import type { AdminInquiry } from "@/entities/inquiry/model/admin-inquiry";
 import { adminVerificationTables, type AdminVerification } from "@/entities/creator/model/creator-verification";
 import type { PaymentRow } from "@/entities/payment/model/payment-rows";
+import type { AdminOrderRow } from "@/entities/order/model/admin-order";
 import { ADMIN_LIST_LIMIT, buildDashboardTiles, type DashboardSources, type Loaded } from "./dashboard-tiles";
 
 // 관리자 첫 화면의 숫자 칸 (docs/ux/pages/admin.md). 이미 있는 운영자 전용 목록을 센다.
@@ -18,6 +19,7 @@ const inquiry = (status: AdminInquiry["status"], createdAt: string) => ({ status
 const payment = (status: PaymentRow["refund"]["status"]) => ({ refund: { status, amountKrw: null, error: null } }) as PaymentRow;
 const share = (reply: RevgiftShare["reply"], deadlineAt: string) => ({ reply, deadlineAt }) as RevgiftShare;
 const due = () => ({}) as ExpiryDue;
+const order = (recent: boolean, state: AdminOrderRow["approval"]["state"]) => ({ recent, approval: { state, at: null, dueAt: null } }) as AdminOrderRow;
 const verification = (status: AdminVerification["status"]) => ({ status, method: "link", loginId: "haru", channelUrl: "u", usedCount: 0 }) as AdminVerification;
 
 const empty: DashboardSources = {
@@ -28,6 +30,7 @@ const empty: DashboardSources = {
   payments: ok([]),
   shares: ok([]),
   expiry: ok([]),
+  orders: ok([]),
 };
 
 const tile = (sources: DashboardSources, key: string) => {
@@ -37,9 +40,9 @@ const tile = (sources: DashboardSources, key: string) => {
 };
 
 describe("buildDashboardTiles", () => {
-  it("칸 아홉 개가 늘 같은 순서로 나온다 — 0건이어도 숨기지 않는다", () => {
+  it("칸 열한 개가 늘 같은 순서로 나온다 — 0건이어도 숨기지 않는다", () => {
     const tiles = buildDashboardTiles(empty, NOW);
-    expect(tiles.map((t) => t.key)).toEqual(["inbound", "inspect", "outbound", "held", "inquiries", "verifications", "refunds", "revgifts", "expiry"]);
+    expect(tiles.map((t) => t.key)).toEqual(["inbound", "inspect", "outbound", "held", "inquiries", "verifications", "refunds", "revgifts", "expiry", "newOrders", "approvalWaiting"]);
     expect(tiles.every((t) => t.value.kind === "count" && t.value.count === 0)).toBe(true);
     expect(tiles.map((t) => t.href)).toEqual([
       "/admin/work/inbound",
@@ -51,6 +54,8 @@ describe("buildDashboardTiles", () => {
       "/admin/payments",
       "/admin/revgifts",
       "/admin/automation",
+      "/admin/orders?view=recent",
+      "/admin/orders?view=waiting",
     ]);
   });
 
@@ -78,8 +83,9 @@ describe("buildDashboardTiles", () => {
       payments: many(payment("done")),
       shares: many(share("accepted", NOW)),
       expiry: many(due()),
+      orders: many(order(false, "approved")),
     };
-    for (const key of ["held", "inquiries", "verifications", "refunds", "revgifts", "expiry"]) {
+    for (const key of ["held", "inquiries", "verifications", "refunds", "revgifts", "expiry", "newOrders", "approvalWaiting"]) {
       const v = tile(s, key).value;
       expect(v.kind === "count" && v.capped, key).toBe(true);
     }
@@ -163,7 +169,21 @@ describe("buildDashboardTiles", () => {
       payments: ok([payment("due")]),
       shares: ok([share("waiting", NOW)]),
       expiry: ok([due()]),
+      orders: ok([order(true, "waiting")]),
     };
     expect(buildDashboardTiles(s, NOW).filter((t) => t.hot).map((t) => t.key)).toEqual(["held", "inquiries", "verifications", "revgifts"]);
+  });
+});
+
+describe("INV-K24: 「새 주문」「승인 대기」 칸", () => {
+  it("INV-K24 (S24): 새 주문은 최근 24시간 주문 수, 승인 대기는 승인 대기 주문 수 — 누르면 주문 목록이 그 조건으로", () => {
+    const s = { ...empty, orders: ok([order(true, "waiting"), order(true, "approved"), order(false, "waiting"), order(false, "expired"), order(false, "declined"), order(true, "canceled")]) };
+    expect(tile(s, "newOrders")).toMatchObject({ label: "새 주문", href: "/admin/orders?view=recent", value: { kind: "count", count: 3, capped: false } });
+    expect(tile(s, "approvalWaiting")).toMatchObject({ label: "승인 대기", href: "/admin/orders?view=waiting", value: { kind: "count", count: 2, capped: false } });
+  });
+
+  it("INV-K24 (실패경로): 주문 목록을 읽지 못하면 두 칸만 「불러오지 못했습니다」 — 다른 칸은 그대로", () => {
+    const tiles = buildDashboardTiles({ ...empty, orders: failed }, NOW);
+    expect(tiles.filter((t) => t.value.kind === "failed").map((t) => t.key)).toEqual(["newOrders", "approvalWaiting"]);
   });
 });

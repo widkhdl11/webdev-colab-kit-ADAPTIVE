@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { adminOrderHrefOf, orderNoOfBox } from "@/entities/order/model/admin-order";
 import type { PaymentRow, RefundStatus } from "@/entities/payment/model/payment-rows";
 import type { PendingBox } from "@/entities/payment/model/pending-boxes";
 import type { ReviewPayment } from "@/entities/payment/model/review-payments";
@@ -12,8 +14,8 @@ import { ReceivedCancelForm } from "@/features/admin-order-cancel/ui/received-ca
 import { PendingBoxesSection } from "@/features/admin-pending-box/ui/pending-boxes-section";
 import { ReviewPaymentsSection } from "@/features/admin-review-cancel/ui/review-payments-section";
 import a from "@/shared/ui/admin.module.css";
-import { approvalCell, formatStamp, type ApprovalTone } from "../model/approval-cell";
-import { countByTab, filterPayments, PAYMENT_TABS, REVIEW_NOTICE, type PaymentTab } from "../model/payment-filter";
+import { approvalCell, formatStamp, type ApprovalTone } from "@/entities/payment/model/approval-cell";
+import { APPROVAL_FILTERS, countByTab, filterPayments, PAYMENT_TABS, REVIEW_NOTICE, type ApprovalFilter, type PaymentTab } from "../model/payment-filter";
 import { splitPgError } from "@/shared/lib/format/pg-error-text";
 
 // 관리자 「결제·환불」 본문 (admin-console INV-K1·K7·K8, 시안 admin/payments.html).
@@ -24,6 +26,7 @@ import { splitPgError } from "@/shared/lib/format/pg-error-text";
 // 그 결제의 전액 취소는 표 아래 「확인 필요 결제」 칸에서 한다(INV-M20).
 // 그 줄의 시각은 결제 시각이 아니라 승인을 시도한 시각이라 「(승인 시도)」를 붙인다.
 // 팬 선물 줄에는 크리에이터 승인 상태 칸이 있다(INV-K21) — 승인 완료는 승인 시각, 승인 대기는 기한을 아래 줄에.
+// 받는 크리에이터 칸·승인 상태 거르기·주문번호 → 주문 상세 링크(INV-K21 덧붙임, 화면 명세 admin-payments). 팬에게 보내기·선물함 줄은 링크 없이.
 
 const won = new Intl.NumberFormat("ko-KR");
 const STATUS_TAG: Record<RefundStatus, { text: string; className: string } | null> = {
@@ -56,12 +59,21 @@ function SearchIcon() {
   );
 }
 
+// 팬 선물 줄만 주문 상세로 — 결제 줄은 주문번호 그대로, 상자 줄(주문번호-N)은 -N 을 떼어 그 주문으로
+function orderLink(r: PaymentRow): string | null {
+  if (r.unitKind === "gift") return adminOrderHrefOf(r.orderNo);
+  if (r.unitKind !== "gift_box") return null;
+  const no = orderNoOfBox(r.orderNo);
+  return no ? adminOrderHrefOf(no) : null;
+}
+
 type Props = { rows: readonly PaymentRow[]; pendingBoxes: readonly PendingBox[]; reviewPayments: readonly ReviewPayment[]; access: "staff" | "owner" };
 
 export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Props) {
   const [tab, setTab] = useState<PaymentTab>("all");
   const [query, setQuery] = useState("");
-  const shown = filterPayments(rows, tab, query);
+  const [approval, setApproval] = useState<ApprovalFilter>("any");
+  const shown = filterPayments(rows, tab, query, approval);
   const counts = countByTab(rows);
 
   return (
@@ -93,12 +105,22 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
               </button>
             ))}
           </div>
+          <label className="sr-only" htmlFor="payment-approval">
+            크리에이터 승인 상태로 거르기
+          </label>
+          <select id="payment-approval" className={a.input} style={{ width: "auto" }} value={approval} onChange={(e) => setApproval(e.target.value as ApprovalFilter)}>
+            {APPROVAL_FILTERS.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+          </select>
           <div className={a.search}>
             <label className="sr-only" htmlFor="payment-search">
-              주문번호 또는 닉네임 검색
+              주문번호·닉네임·크리에이터 검색
             </label>
             <SearchIcon />
-            <input id="payment-search" type="search" placeholder="주문번호 · 닉네임" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input id="payment-search" type="search" placeholder="주문번호 · 닉네임 · 크리에이터" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
         </div>
 
@@ -106,12 +128,13 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
           {shown.length}건
         </p>
         <div className={a.tblWrap}>
-          <table className={a.tbl} style={{ minWidth: 1180 }}>
+          <table className={a.tbl} style={{ minWidth: 1280 }}>
             <caption className="sr-only">결제 및 환불 내역</caption>
             <thead>
               <tr>
                 <th scope="col">주문번호</th>
                 <th scope="col">결제한 사람</th>
+                <th scope="col">크리에이터</th>
                 <th scope="col" className={a.num}>
                   결제 금액
                 </th>
@@ -141,8 +164,8 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
             <tbody>
               {shown.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className={a.empty}>
-                    {rows.length === 0 ? "아직 결제 내역이 없어요." : "조건에 맞는 내역이 없어요."}
+                  <td colSpan={13} className={a.empty}>
+                    {rows.length === 0 ? "아직 결제 내역이 없어요." : "조건에 맞는 결제가 없어요."}
                   </td>
                 </tr>
               ) : (
@@ -153,10 +176,17 @@ export function PaymentsPanel({ rows, pendingBoxes, reviewPayments, access }: Pr
                   return (
                     <tr key={`${r.unitKind}-${r.unitId}`}>
                       <td className={`${a.mono} ${a.nowrap}`}>
-                        <strong>{r.orderNo}</strong>
+                        {orderLink(r) ? (
+                          <Link className={a.link} href={orderLink(r)!}>
+                            <strong>{r.orderNo}</strong>
+                          </Link>
+                        ) : (
+                          <strong>{r.orderNo}</strong>
+                        )}
                         {kind && <span className={a.sub}> · {kind}</span>}
                       </td>
-                      <td className={a.nowrap}>{r.payerNickname}</td>
+                      <td style={{ overflowWrap: "anywhere" }}>{r.payerNickname}</td>
+                      <td style={{ overflowWrap: "anywhere" }}>{r.creatorName ?? <span className={a.faint}>—</span>}</td>
                       <td className={`${a.num} ${a.mono}`}>
                         <b>{won.format(r.amountKrw)}</b>
                       </td>

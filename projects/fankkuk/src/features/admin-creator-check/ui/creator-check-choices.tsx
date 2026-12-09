@@ -7,6 +7,8 @@ import { isStaleFailure } from "@/shared/lib/http/post-json-client";
 import a from "@/shared/ui/admin.module.css";
 import { postProcessCheck } from "../api/post-process-client";
 import type { CreatorCheckChoiceRow } from "../model/process-check";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 관리자 「들어온 상자」 위의 크리에이터가 고른 블루투스 상자·추적기 보관 상자 목록 (office-workflow INV-W13·W14). 크리에이터의 받기·거절은 선택일 뿐이고,
 // 운영자가 여기서 처리 버튼을 눌러야 받기 선택은 검수 완료, 거절 선택은 반송 대기로 넘어간다. 버튼은 화면에 보이는 선택을 함께 보낸다 —
@@ -68,7 +70,10 @@ export function CreatorCheckChoices({ rows }: { rows: readonly CreatorCheckChoic
                 <tr key={r.qr}>
                   <td className={a.mono}>{r.qr}</td>
                   <td className={a.mono}>
-                    {r.orderNo} · {r.boxSeq}
+                    <OptionalLink className={a.link} href={adminOrderHrefOf(r.orderNo)}>
+                      {r.orderNo}
+                    </OptionalLink>{" "}
+                    · {r.boxSeq}
                   </td>
                   <td>
                     <span className={r.choice === "accept" ? `${a.tag} ${a.tagBrand}` : `${a.tag} ${a.tagWarn}`}>{CHOICE_TEXT[r.choice]}</span>

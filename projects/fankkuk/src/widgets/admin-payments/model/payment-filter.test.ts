@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PaymentRow, RefundStatus } from "@/entities/payment/model/payment-rows";
-import { countByTab, filterPayments, REVIEW_NOTICE } from "./payment-filter";
+import { APPROVAL_FILTERS, countByTab, filterPayments, REVIEW_NOTICE } from "./payment-filter";
 
 function row(orderNo: string, payer: string, status: RefundStatus, needsReview = false): PaymentRow {
   return {
@@ -19,6 +19,7 @@ function row(orderNo: string, payer: string, status: RefundStatus, needsReview =
     needsReview,
     retryClosed: false,
     approval: null,
+    creatorName: null,
   };
 }
 
@@ -50,5 +51,37 @@ describe("결제·환불 내역 거르기", () => {
     expect(filterPayments(withReview, "none", "").map((r) => r.orderNo)).toEqual(["FC-AAA05"]);
     expect(countByTab(withReview)).toEqual({ all: 6, due: 2, failed: 1, done: 1, none: 1, review: 1 });
     expect(REVIEW_NOTICE).toBe("결제사 기록과 달라 확인 필요");
+  });
+});
+
+describe("INV-K21 덧붙임: 승인 상태 거르기 · 크리에이터 이름 검색 (결제·환불 명세 I4)", () => {
+  const gift = (orderNo: string, state: NonNullable<PaymentRow["approval"]>["state"], refund: RefundStatus, creator: string): PaymentRow => ({
+    ...row(orderNo, "별빛", refund),
+    approval: { state, at: null, dueAt: null },
+    creatorName: creator,
+  });
+  const mixed = [
+    gift("FC-BBB01", "waiting", "none", "하루"),
+    gift("FC-BBB02", "approved", "due", "모모"),
+    gift("FC-BBB03", "waiting", "due", "하루"),
+    { ...row("RG-BBB04", "하루", "none"), unitKind: "revgift" as const, paymentKind: "revgift" as const },
+  ];
+
+  it("선택지는 승인 전체와 승인 칸 표기 다섯", () => {
+    expect(APPROVAL_FILTERS.map((f) => f.label)).toEqual(["승인 전체", "승인 완료", "승인 대기", "자동 반려", "거절", "주문 취소"]);
+  });
+
+  it("승인 상태로 거르면 그 상태의 줄만 — 승인 칸이 없는 줄(팬에게 보내기)은 빠진다", () => {
+    expect(filterPayments(mixed, "all", "", "waiting").map((r) => r.orderNo)).toEqual(["FC-BBB01", "FC-BBB03"]);
+    expect(filterPayments(mixed, "all", "", "approved").map((r) => r.orderNo)).toEqual(["FC-BBB02"]);
+    expect(filterPayments(mixed, "all", "", "any").map((r) => r.orderNo)).toEqual(["FC-BBB01", "FC-BBB02", "FC-BBB03", "RG-BBB04"]);
+  });
+
+  it("환불 탭과 함께 걸린다 — 둘 다 맞는 줄만", () => {
+    expect(filterPayments(mixed, "due", "", "waiting").map((r) => r.orderNo)).toEqual(["FC-BBB03"]);
+  });
+
+  it("검색은 크리에이터 이름으로도 찾는다", () => {
+    expect(filterPayments(mixed, "all", "모모").map((r) => r.orderNo)).toEqual(["FC-BBB02"]);
   });
 });

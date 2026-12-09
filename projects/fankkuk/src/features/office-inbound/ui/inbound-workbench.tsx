@@ -17,6 +17,8 @@ import w from "@/shared/ui/work.module.css";
 import { postInbound } from "../api/post-inbound-client";
 import { inboundReplyFromBody } from "../model/inbound-reply";
 import { SENDER_NAME_MAX, SHELF_MAX } from "../model/scan-inbound";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 입고 작업 화면 (office-workflow INV-W1·W2·W5·W7, inbound-address-code INV-C1·C5, design-rules 8-1, 시안 admin/work-inbound.html).
 // 순서: 원 송장 바코드 스캔 → 받는 주소 끝 6자리 입력(대소문자 상관없음) → 입고 완료 + 라벨 1장, 또는 보류.
@@ -534,7 +536,9 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
                   <tr key={`${r.at}-${i}`}>
                     <td className={a.mono}>{timeOnly(r.at)}</td>
                     <td className={a.mono}>
-                      <strong>{r.orderNo}</strong>
+                      <OptionalLink className={a.link} href={adminOrderHrefOf(r.orderNo)}>
+                        <strong>{r.orderNo}</strong>
+                      </OptionalLink>
                     </td>
                     <td>{r.kindText}</td>
                     <td>

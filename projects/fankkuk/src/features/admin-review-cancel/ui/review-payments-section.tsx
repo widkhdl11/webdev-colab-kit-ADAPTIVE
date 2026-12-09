@@ -7,6 +7,8 @@ import { formatStamp } from "@/shared/lib/format/datetime";
 import { splitPgError } from "@/shared/lib/format/pg-error-text";
 import a from "@/shared/ui/admin.module.css";
 import { postReviewCancel } from "../api/post-review-cancel-client";
+import { adminOrderHrefOf } from "@/entities/order/model/admin-order";
+import { OptionalLink } from "@/shared/ui/optional-link";
 
 // 「확인 필요」 결제 (payment INV-M19·M20). 결제사는 승인됐다는데 금액이 기록과 다르거나 부분 취소된 결제다.
 // 업계 표준대로 전액 취소하고 결제는 실패로 닫는다 — 팬에게 다시 결제하라는 알림이 간다(역조공은 알림 없음).
@@ -85,7 +87,9 @@ export function ReviewPaymentsSection({ rows, access }: Props) {
                 return (
                   <tr key={r.tossOrderId}>
                     <td className={`${a.mono} ${a.nowrap}`}>
-                      <strong>{r.orderNo}</strong>
+                      <OptionalLink className={a.link} href={adminOrderHrefOf(r.orderNo)}>
+                        <strong>{r.orderNo}</strong>
+                      </OptionalLink>
                     </td>
                     <td>{SOURCE_LABEL[r.source]}</td>
                     <td>{r.payerNickname}</td>
