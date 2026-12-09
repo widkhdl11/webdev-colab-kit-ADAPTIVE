@@ -181,10 +181,17 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
       {signedIn ? (
-        <div className={f.col}>
-          {top}
-          {banner ? <div className={s.banner}>{banner}</div> : null}
-        </div>
+        <>
+          {/* 로그인 뒤 맨 위 구역도 로그인 전 첫 화면과 같은 띠(선물 아이콘 그림) 위에 — 흰 바탕만이면 880 기둥이 좁아 보인다(2026-12-10 사용자) */}
+          <div className={`${s.hero} ${s.heroGifts} ${s.memberBand}`}>
+            <div className={f.col}>{top}</div>
+          </div>
+          {banner ? (
+            <div className={f.col}>
+              <div className={s.banner}>{banner}</div>
+            </div>
+          ) : null}
+        </>
       ) : (
         <>
           {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}

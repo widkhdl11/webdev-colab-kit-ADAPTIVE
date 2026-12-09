@@ -61,7 +61,10 @@ const first = (slot: Element) => slot.previousElementSibling === null;
 const isHero = (el: Element | null | undefined) =>
   el?.getAttribute("aria-labelledby") === "hero-title" || el?.querySelector(':scope > [aria-labelledby="hero-title"]') != null;
 const afterHomeTiles = (slot: Element) => slot.parentElement?.previousElementSibling?.tagName === "UL" && isHero(slot.parentElement?.parentElement?.previousElementSibling);
-const afterMemberSection = (slot: Element) => slot.parentElement?.previousElementSibling?.getAttribute("aria-labelledby") === "hi";
+/** 역할별 구역 바로 아래 — 구역 자체가 앞 형제이거나, 구역을 담은 첫 화면 띠(띠 > 기둥 > 구역, 2026-12-10)가 배너 기둥의 앞 형제 */
+const isMember = (el: Element | null | undefined) => el?.getAttribute("aria-labelledby") === "hi" || el?.querySelector(':scope > * > [aria-labelledby="hi"]') != null;
+const afterMemberSection = (slot: Element) =>
+  isMember(slot.parentElement?.previousElementSibling) || (slot.parentElement?.previousElementSibling == null && isMember(slot.parentElement?.parentElement?.previousElementSibling));
 const PLACES: { name: string; render: (slot: React.ReactNode) => React.ReactNode; before: (slot: Element) => boolean }[] = [
   {
     name: "메인 바로가기 아래",

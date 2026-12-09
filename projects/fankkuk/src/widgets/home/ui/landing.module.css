@@ -126,6 +126,8 @@
    그림은 늘리지 않고 높이에 맞춘다(PC 판 2560 폭 가운데 · 모바일 판 800 폭 오른쪽 끝). 넓은 화면에서 키우면 위쪽 아이콘이
    잘리고 내용 자리와 어긋난다. 아래 변은 그림 안에서 흰 바탕으로 사라진다. 클래스 둘을 겹쳐 .heroBand 보다 우선한다 */
 .hero.heroGifts { background: url("/images/home/hero-gifts.svg") center bottom / auto 100% no-repeat, var(--white); }
+/* 로그인 뒤 맨 위 구역 띠 — 같은 그림, 위아래 48. 배너는 띠 아래 48(.banner) */
+.hero.memberBand { padding-block: var(--space-12); }
 .heroIn { display: grid; grid-template-columns: minmax(0, 1fr) var(--hero-art); align-items: center; gap: var(--space-8); padding-block: var(--space-16) var(--space-12); }
 .heroCopy { min-width: 0; }
 .eyebrow { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; color: var(--gray-600); }
@@ -229,6 +231,7 @@
   .hero { padding-bottom: var(--space-10); }
   /* 좁은 폭은 고양이가 위·글이 아래라 아이콘을 오른쪽 위에만 둔 판을 쓴다 */
   .hero.heroGifts { background-image: url("/images/home/hero-gifts-mobile.svg"); background-position: right bottom; }
+  .hero.memberBand { padding-block: var(--space-8); }
   .heroIn { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-8) var(--space-10); }
   .heroArt { order: -1; }
   .search { max-width: none; height: 56px; padding-left: var(--space-4); }
