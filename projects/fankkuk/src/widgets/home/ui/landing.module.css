@@ -122,7 +122,7 @@
 
 /* ① 첫 화면 — 아래 48 은 바로가기 줄이 걸쳐 올라오는 자리 */
 .hero { padding-bottom: var(--space-12); }
-/* 메인(로그인 전)만의 배경 — 하늘색 한 색 5단계의 선물 아이콘 그림. 로그인 후 두 홈은 공용 .heroBand(비눗방울) 그대로.
+/* 메인(로그인 전)만의 배경 — 하늘색 한 색 5단계의 선물 아이콘 그림. 로그인 뒤 홈은 아래 .memberBand(파스텔 + 유리 장식).
    그림은 늘리지 않고 높이에 맞춘다(PC 판 2560 폭 가운데 · 모바일 판 800 폭 오른쪽 끝). 넓은 화면에서 키우면 위쪽 아이콘이
    잘리고 내용 자리와 어긋난다. 아래 변은 그림 안에서 흰 바탕으로 사라진다. 클래스 둘을 겹쳐 .heroBand 보다 우선한다 */
 /* 위 변 — 그림 위쪽이 하늘색으로 바로 시작해 흰 검색 구역과 선처럼 나뉘었다. 맨 위 120 을 흰색에서 투명으로 덮어 이어지게 한다(2026-12-10 사용자) */
@@ -154,7 +154,12 @@
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
-.orbBig { top: -96px; right: -72px; width: 260px; height: 260px; }
+/* 장식은 기둥 바깥 여백(띠 폭 − 880 의 절반) 안에만 — 큰 구슬은 여백보다 8 덜 보이게 오른쪽 밖으로 밀고, 고리·작은 구슬은 띠가 1200 아래면 숨긴다(ui-review 12-10) */
+.hero.memberBand { container-type: inline-size; }
+.orbBig { top: -96px; right: min(-72px, calc((100% - var(--col-list)) / 2 - 268px)); width: 260px; height: 260px; }
+@container (max-width: 1199.98px) {
+  .glass .orbSmall, .glass .ring { display: none; }
+}
 .orbSmall { top: 58%; left: max(16px, calc(50% - var(--col-list) / 2 - 64px)); width: 56px; height: 56px; }
 /* 유리 고리 — 가운데를 뚫은 원을 눕혀 입체로. 위 가장자리 흰 반사 */
 .ring {
@@ -272,7 +277,7 @@
   .hero.memberBand { padding-block: var(--space-10); }
   /* 좁은 폭은 여백이 없어 큰 구슬만 오른쪽 위 모서리에 작게 걸친다 */
   .orbBig { top: -56px; right: -48px; width: 140px; height: 140px; }
-  .orbSmall, .ring { display: none; }
+  .glass .orbSmall, .glass .ring { display: none; }
   .heroIn { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-8) var(--space-10); }
   .heroArt { order: -1; }
   .search { max-width: none; height: 56px; padding-left: var(--space-4); }
