@@ -166,10 +166,10 @@
 }
 @container (min-width: 444px) {
   .cardRow.cardRowScroll { display: flex; gap: var(--space-6); overflow-x: auto; }
-  .cardRow.cardRowScroll > li { flex: 0 0 82%; } /* 2026-12-08 간소화형태 — 한 장 + 옆 카드 엿보기(2장에서 1장) */
+  .cardRow.cardRowScroll > li { flex: 0 0 82%; } /* 2026-12-08 한 장 + 옆 카드 엿보기(2장에서 1장) — 12-09 기본형태로 돌린 뒤에도 유지, 769 이상은 맨 아래 --card-w 가 덮는다 */
 }
 @container (min-width: 678px) {
-  .cardRow.cardRowScroll > li { flex-basis: calc((100% - var(--space-6)) / 2); } /* 2026-12-08 간소화형태 「가로가 더 길게」 — 3장에서 2장 */
+  .cardRow.cardRowScroll > li { flex-basis: calc((100% - var(--space-6)) / 2); } /* 2026-12-08 「가로가 더 길게」 — 3장에서 2장. 769 이상은 맨 아래 --card-w 가 덮는다(12-09) */
 }
 /* 화살표 — 누르는 칸은 44, 보이는 동그라미(--dot)는 넓힌 자리에 맞춘다.
    자리 40: 누르는 칸을 그 자리 안에(가로 40 × 세로 44 — 카드를 덮지 않게 가로만 자리 폭), 동그라미 36 을 양쪽 2 띄워 그리고 초점 테두리는 동그라미 안쪽(화면 끝에서 잘리지 않고 카드에 닿지 않음).

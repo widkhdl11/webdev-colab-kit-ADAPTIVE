@@ -1,7 +1,7 @@
 /* 크리에이터 카드(creator-card-head.tsx · creator-card-tags.tsx) — 시안 docs/design/mockups/site/v28-card-redesign/index.html(design-rules 17절).
-   카드(감싸는 li)는 안쪽 여백 24(--card-pad) · 줄 사이 8 · position: relative · overflow: hidden. 머리 칸은 카드와 같은 간격의 세로 줄이고,
+   카드(감싸는 li)는 안쪽 여백 16(--card-pad, 12-09 24→16) · 줄 사이 4 · position: relative · overflow: hidden. 머리 칸은 카드와 같은 간격의 세로 줄이고,
    카드를 덮는 이름 링크·하단 버튼은 카드를 기준으로 놓인다 — 그래서 머리 칸은 position 을 갖지 않는다. */
-/* 2026-12-09 사용자 「카드 크기를 조금 더 줄일 수 있나」→「높이만 줄이기」: 안쪽 24→16 · 줄 사이 8→4 · 이름 줄 28→24 · 칩 줄 위 4→0 · 버튼 띠 위아래 12→8(353 → 약 321, 사진 2:1·소개 두 줄 자리는 그대로).
+/* 2026-12-09 사용자 「카드 크기를 조금 더 줄일 수 있나」→「높이만 줄이기」: 안쪽 24→16 · 줄 사이 8→4 · 이름 줄 28→24 · 칩 줄 위 4→0 · 버튼 띠 위아래 12→8(353 → 325, 사진 2:1·소개 두 줄 자리는 그대로).
    카드 겉 틀(li) — 찾기·팔로우·홈이 같이 쓴다(creatorCardClass). 안쪽 16(--card-pad) · 반경 16 · 줄 사이 4. 카드 전체가 프로필 링크(이름 링크가 덮는다).
    테두리는 배너 사진 위에 그리는 층 — 안쪽 그림자로 그리면 사진이 덮어 hover 가 위쪽에서 안 보인다. 클릭은 통과(pointer-events: none) */
 .card { --card-pad: var(--space-4); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--card-pad); border-radius: var(--r-card); background: var(--white); cursor: pointer; box-shadow: var(--card-shadow); } /* 몸통 흰색(2026-11-13 — 면 효과 --card-fx 를 쓰지 않는다) */
@@ -28,7 +28,7 @@
 .cover { position: relative; overflow: hidden; aspect-ratio: 2 / 1; margin: calc(var(--card-pad) * -1) calc(var(--card-pad) * -1) 0; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .ringed .cover { background: var(--personal); }
 
-/* 사진 64(배너에 44 걸침 — 배너가 사진 높이의 2/3 까지 내려온다, 2026-12-03 같은 지시. 머리 칸 줄 사이 8 을 더해 위로 52. 왼쪽 — 카드 안쪽 여백 24 선) + 오른쪽에 이름 한 줄 · 그 아래 뱃지 한 줄(2026-10-18 「A로」 — 한 줄에 두면 긴 이름이 뱃지를 밀어낸다) */
+/* 사진 64(배너에 44 걸침 — 배너가 사진 높이의 2/3 까지 내려온다, 2026-12-03 같은 지시. 머리 칸 줄 사이 8 을 더해 위로 52. 왼쪽 — 카드 안쪽 여백 선, 12-09 부터 16) + 오른쪽에 이름 한 줄 · 그 아래 뱃지 한 줄(2026-10-18 「A로」 — 한 줄에 두면 긴 이름이 뱃지를 밀어낸다) */
 .who { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 /* 2026-12-08 사용자 「프로필 사진이 너무 크고, 배경 사진 하단부분이 원의 중앙에 오도록」 + 같은 날 다른 세션의 사진 48(다른 사이트 비율 실측, design-rules 17절)을
    합친 결정(사이클 fankkuk-20261208-1, 사용자 「48 + 원 가운데」) — 사진 64 → 48(사이트 기본 얼굴 크기), 배너에 반(24) 걸침(머리 칸 줄 사이 8 을 더해 위로 32).
@@ -43,7 +43,7 @@
 .name > a, .name > span { color: inherit; text-decoration: none; }
 /* 이름 글자만 줄어 말줄임 — 확인 체크(.nameMark)는 줄지 않는다(INV-V22 ①, 한 줄에 늘어나는 것은 이름 하나) */
 .name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* 확인 체크 — 「채널 소유 확인」 표시와 같은 성공 색 원, 이름 줄(28) 안에 들어가게 20 · 체크 14 */
+/* 확인 체크 — 「채널 소유 확인」 표시와 같은 성공 색 원, 이름 줄(24, 12-09 28→24) 안에 들어가게 20 · 체크 14 */
 .nameMark { width: 20px; height: 20px; }
 .nameMark svg { width: 14px; height: 14px; }
 .name a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -61,15 +61,15 @@
    같은 줄 카드끼리 칩 위치가 어긋났다(design-prompt 8-8 「내용 양이 달라도 아래 정보 위치는 고정」) */
 .line { display: -webkit-box; height: calc(var(--fs-small) * var(--lh-caption) * 2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-height: calc(var(--fs-small) * var(--lh-caption) * 2); margin: 0; overflow: hidden; font-size: var(--fs-small); line-height: var(--lh-caption); color: var(--gray-600); overflow-wrap: anywhere; }
 
-/* 칩 줄 — 소개 줄과 12(카드 줄 사이 8 + 4). 칩이 카드 폭을 다 쓰고 넘치면 +N(2026-10-18 「팔로우」를 아래 버튼 줄로 내렸다) */
+/* 칩 줄 — 소개 줄과 4(카드 줄 사이 4, 12-09 전에는 8 + 4). 칩이 카드 폭을 다 쓰고 넘치면 +N(2026-10-18 「팔로우」를 아래 버튼 줄로 내렸다) */
 .foot { display: flex; align-items: center; min-height: 22px; margin-top: 0; min-width: 0; }
 .foot > .tags.tags { flex: 1 1 auto; min-width: 0; }
 
 /* 아래 버튼 줄 — 카드 맨 아래, 카드 안쪽 여백만큼 바깥으로 나가 좌·우·아래 가장자리에 붙는다(카드 반경·overflow 로 잘림).
-   줄 안쪽 위아래 12 · 좌우 24(--card-pad — 몸통 글자 선과 맞춤). 바탕은 흰색이고 버튼도 흰 바탕 테두리 — 크리에이터 색을 쓰지 않는다(2026-11-13, INV-E13).
+   줄 안쪽 위아래 8 · 좌우 16(12-09 12·24 에서, --card-pad — 몸통 글자 선과 맞춤). 바탕은 흰색이고 버튼도 흰 바탕 테두리 — 크리에이터 색을 쓰지 않는다(2026-11-13, INV-E13).
    z-index 2 = 카드를 덮는 이름 링크(z-index 1) 위 — 눌러도 카드로 이동하지 않는다. 2026-10-18 사용자 「두 버튼의 크기를 다르게」.
    줄 바꿈(wrap)은 저장 실패 알림 한 줄(FollowButton, 폭 100%)이 버튼 아래로 내려가게 하려는 것 — 버튼 둘은 「선물 보내기」가 줄어들어 한 줄에 남는다 */
-/* margin-top: auto — 소개·칩이 짧아도 버튼 줄은 카드 맨 아래(같은 줄 카드끼리 버튼 높이가 같다, 2026-11-13). 몸통과의 최소 간격은 카드 줄 사이 8 */
+/* margin-top: auto — 소개·칩이 짧아도 버튼 줄은 카드 맨 아래(같은 줄 카드끼리 버튼 높이가 같다, 2026-11-13). 몸통과의 최소 간격은 카드 줄 사이 4 */
 .acts { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: calc(var(--btn-h-sm) + var(--space-2) * 2); margin: auto calc(var(--card-pad) * -1) calc(var(--card-pad) * -1); padding: var(--space-2) var(--card-pad); background: var(--white); }
 /* 띠 버튼 공통 — 보이는 높이 36(2026-11-17 얇은 버튼, 누름 칸 44 는 ::before 덧칸 — 말줄임은 .btnText 가 맡아 버튼에는 overflow 를 두지 않는다), 반경 12, 글자 #111827(--badge-ink) 14, 아이콘 16 + 사이 8(글자는 넘치면 말줄임 — .btnText).
    data-card-btn 이 붙은 직계 자식만 바꾼다 — 같은 칸에 붙는 팔로우 취소 확인 창(<dialog>)·저장 실패 알림은 그대로.
@@ -104,9 +104,8 @@
 .acts.acts > [data-card-btn][data-follow-cta]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
 .acts.acts > [data-card-btn][data-following] { width: var(--btn-h-sm); border-radius: var(--r-pill); background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--action-border); color: var(--action-ink); }
 .acts.acts > [data-card-btn][data-following] > svg { fill: var(--primary); }
-/* 선물 버튼이 없는 카드(크리에이터 로그인 등)의 팔로우 중 — 「팔로우」 알약과 같은 높이 32·글자만큼 폭, 면·하트는 위 팔로우 중 하트와 같다(2026-12-09 사용자) */
-.acts.acts > [data-card-btn][data-following-pill] { flex: none; width: auto; gap: var(--space-1); height: var(--follow-h); min-height: var(--follow-h); padding: 0 var(--space-3) 0 calc(var(--space-3) - 2px); font-weight: var(--fw-btn); }
-.acts.acts > [data-card-btn][data-following-pill]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
+/* 선물 버튼이 없는 카드(크리에이터 로그인 등)의 「♥ 팔로우 중」 — 면·하트·마우스 올림은 위 팔로우 중 하트와 같고, 글자가 보인다(2026-12-09 사용자) */
+.acts.acts > [data-card-btn][data-following-pill] { gap: var(--space-1); font-weight: var(--fw-btn); } /* 크기·폭·덧칸은 늘 같이 붙는 [data-solo] 가 정한다(12-09 ui-reviewer) */
 /* 띠에 버튼이 이것 하나뿐인 카드(선물 버튼이 없는 크리에이터 로그인, data-solo) — 「팔로우」·「팔로우 중」이 「선물 보내기」처럼 띠 전체 폭·높이 36·같은 반경.
    작은 알약 하나만 오른쪽 끝에 있으면 왼쪽이 비어 보였다(2026-12-09 사용자 「선물 보내기가 없으니 팔로우 버튼 왼쪽이 다 비어 보인다」 → 「팔로우 버튼을 띠 폭만큼」) */
 .acts.acts > [data-card-btn][data-solo] { flex: 1 1 auto; width: auto; height: var(--btn-h-sm); min-height: var(--btn-h-sm); padding: 0 var(--space-3); border-radius: var(--r-button); }
@@ -167,7 +166,7 @@
 .compact { --card-pad: var(--space-4); --who-h: calc(24px + var(--space-1) + 22px); isolation: isolate; display: grid; row-gap: var(--space-4); }
 .compact .cover { z-index: -1; aspect-ratio: 16 / 10; } /* 2026-12-08 사용자 「간소형 크기 조금만 더 키워」 — 2:1 에서 16:10 */
 .compact .cover::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--who-h) + var(--space-4) * 3); background: linear-gradient(to top, var(--overlay-dark) 0, var(--overlay-dark) 70%, transparent 100%); } /* 2026-12-08 ui-design-procedure 점검 — 배너 62% 를 덮어 올린 사진 대부분이 어두웠다. 이름 칸(--who-h 54) + 여백만 덮는다 */
-/* 이름 칸(--who-h 54)이 사진 40 보다 높아 이름 칸을 배너 위로 올린다(배너 아래 끝에서 16 띄움). 높이는 --who-h 고정(카드 높이가 같게).
+/* 이름 칸(--who-h 50)이 사진 40 보다 높아 이름 칸을 배너 위로 올린다(배너 아래 끝에서 16 띄움). 높이는 --who-h 고정(카드 높이가 같게).
    margin-bottom 16 = 배너 아래 끝으로 머리 칸을 되돌린다 — 그래야 아래 흰 칸이 위 16(줄 사이) · 칩 줄 36 · 아래 16(카드 안쪽)으로 위아래가 같다.
    (2026-12-08 impeccable polish: 8 이라 흰 칸이 위 8 · 아래 16 이었고, 버튼이 배너 쪽으로 붙어 보였다) */
 .compact .who { align-items: center; gap: var(--space-3); height: var(--who-h); margin-top: calc(var(--who-h) * -1 - var(--space-4) - var(--space-2)); margin-bottom: var(--space-4); }
