@@ -8,14 +8,12 @@
   --gap: var(--space-6);
   --n: 3;
   position: relative;
-  margin-top: calc(var(--section-gap) + var(--space-12));
+  margin-top: var(--section-gap);
   margin-inline: calc(-1 * var(--side));
-  padding: var(--space-12) var(--side) var(--space-10);
+  padding: var(--space-10) var(--side) var(--space-8);
   border-radius: var(--r-panel);
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--white) 80%, transparent) 0%, transparent 55%),
-    linear-gradient(135deg, var(--alert-50) 0%, var(--alert-100) 100%);
-  box-shadow: inset 0 0 0 1px var(--alert-200);
+  background: var(--grad-event);
+  box-shadow: inset 0 0 0 1px var(--gray-200);
 }
 @media (min-width: 1200px) {
   .board { --side: 96px; --n: 4; }
@@ -24,9 +22,9 @@
   .board { border-radius: 0; box-shadow: none; }
 }
 @media (max-width: 767px) {
-  .board { --gap: var(--space-4); margin-top: calc(var(--section-gap) + var(--space-10)); padding-block: var(--space-8) var(--space-6); }
+  .board { --gap: var(--space-4); padding-block: var(--space-8) var(--space-6); }
 }
-/* 2026-12-09 사용자 「크리에이터 상세 페이지 카드 말고는 다 그 크기로」 — 769 이상은 카드 칸을 찾기 격자 한 칸(--card-w 277)으로, 들어가는 만큼 */
+/* 2026-12-09 사용자 「크리에이터 상세 페이지 카드 말고는 다 그 크기로」 — 769 이상은 카드 칸을 찾기 격자 한 칸(--card-w 202, 12-10)으로, 들어가는 만큼 */
 @media (min-width: 769px) {
   .board .row { grid-template-columns: repeat(auto-fill, min(100%, var(--card-w))); }
 }
@@ -37,21 +35,16 @@
   .board { --n: 1; }
 }
 
-/* 판 위 끝 오른쪽에 걸쳐 앉는 고양이 — 꾸밈이라 읽지 않고 누르지 않는다 */
-.mascot {
-  position: absolute;
-  top: calc(-1 * var(--space-16));
-  right: var(--space-16);
-  z-index: 1;
-  width: 240px;
-  height: auto;
-  pointer-events: none;
-  transform: rotate(6deg);
-  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--alert-800) 18%, transparent));
+/* 머리 — 판 폭이 860 이상이면 두 칸(왼쪽: 칩 → 제목 → 설명, 오른쪽: 참여 수 줄 → 가입 버튼, 오른쪽 끝 정렬), 그 아래는 한 줄기.
+   화면 폭이 아니라 판 폭으로 — 사이드바를 펼친 좁은 칸에서 제목이 깨지지 않게 */
+.board { container-type: inline-size; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; margin-bottom: var(--space-8); }
+@container (min-width: 860px) {
+  .head { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: var(--space-8); }
+  .head > .chip, .head > .title, .head > .desc { grid-column: 1; }
+  .head > .count { grid-column: 2; grid-row: 1 / 3; align-self: end; justify-self: end; margin-top: 0; }
+  .head > .join { grid-column: 2; grid-row: 3; align-self: start; justify-self: end; margin-top: var(--space-3); }
 }
-
-/* 머리 — 왼쪽 한 줄기. 오른쪽은 고양이 자리 */
-.head { display: grid; justify-items: start; padding-right: 300px; margin-bottom: var(--space-8); }
 .chip { /* 누르지 않는 표시 — 공용 태그 높이 */
   display: inline-flex;
   align-items: center;
@@ -169,14 +162,6 @@
 .fold svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease-out); }
 .fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-@media (max-width: 1199.98px) {
-  .mascot { width: 200px; right: var(--space-10); }
-  .head { padding-right: 240px; }
-}
-@media (max-width: 767px) {
-  .mascot { width: 112px; top: calc(-1 * var(--space-12)); right: var(--gutter); }
-  .head { padding-right: 0; }
-}
 /* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9) */
 @media (prefers-reduced-motion: reduce) {
   .row { transition: none; }

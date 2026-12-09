@@ -10,7 +10,8 @@ import { EarlyFoldRow } from "./early-fold-row";
 import s from "./early-creator-board.module.css";
 
 // 메인 초기 크리에이터 판(docs/ux/pages/home.md 요소 5 「안 A + 펼치기」, 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 「B」·안 A·펼치기).
-// 크림 면, 판 위 끝 오른쪽에 선물 든 고양이가 걸쳐 앉는다. 왼쪽 한 줄기: 칩 「오픈 이벤트」 → 제목·설명 → 얼굴 6개 겹침 + 「+n」 · 「n / 50명 참여」 · 「남은 자리」 알약 → 「내 팬꾹 만들기」.
+// 2026-12-10 사용자 「높이가 너무 높아. 캐릭터 치우고 좀 더 낮게 재배치하고 배경 재디자인」 — 고양이 없음, 옅은 복숭아·연보라 번짐 면.
+// 머리는 두 칸: 왼쪽 칩 「오픈 이벤트」 → 제목·설명, 오른쪽 얼굴 6개 겹침 + 「+n」 · 「n / 50명 참여」 · 「남은 자리」 알약 → 「내 팬꾹 만들기」(767 이하는 한 줄기).
 // 아래 카드 줄: 들어온 순서, 카드마다 「초기 크리에이터」 표시, 끝에 남은 자리 칸(버튼 없음 — 머리 버튼과 같은 일, 13-1).
 // 상태(home.md 상태표): empty 0명 — 머리 + 남은 자리 칸 하나 · open — 위 전부 · full — 「50 / 50명」, 남은 자리·가입 버튼·남은 자리 칸 없음.
 // 판이 읽는 값은 찬 자리 수와 찾기 목록에 나오는 초기 크리에이터뿐이다(revgift-box INV-GB24). 카드 칸은 찾기 목록이 이미 공개하는 값이다.
@@ -44,7 +45,6 @@ export function EarlyCreatorBoard({
   };
   return (
     <section className={s.board} id={EARLY_BOARD_ID} aria-labelledby="early-title" data-early={state}>
-      <img className={s.mascot} src="/images/mascot-gift.png" alt="" aria-hidden="true" width={1024} height={1024} loading="lazy" decoding="async" />
       <div className={s.head}>
         <span className={s.chip}>오픈 이벤트</span>
         <h2 className={s.title} id="early-title">
