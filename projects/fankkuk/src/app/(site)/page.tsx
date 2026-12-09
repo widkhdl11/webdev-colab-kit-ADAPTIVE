@@ -233,7 +233,7 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
         stats={mine.stats}
         todo={mine.todo}
         progress={mine.progress}
-        banner={mainBannerSlot(banners)}
+        banner={mainBannerSlot(banners, "wide")}
         creators={
           <CreatorsSlot
             className=""

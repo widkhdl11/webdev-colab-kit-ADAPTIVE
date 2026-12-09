@@ -1,11 +1,12 @@
 /* 홈(`/`, 로그인한 팬·크리에이터) — 시안 signed-in-shell-20261209/shell.css 「홈」. DECISIONS 2026-12-09 로그인 뒤 화면 틀.
    폭은 옛 역할 홈과 같은 --col-list(로그인 후 목록형·홈, design-prompt 2-23). 줄 목록 모양은 home.module.css .rows 를 그대로 쓴다. */
-.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); width: 100%; max-width: calc(var(--col-list) + 2 * var(--gutter)); margin-inline: auto; padding: var(--space-8) var(--gutter) var(--space-16); }
-.page > * { min-width: 0; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); width: 100%; padding: var(--space-8) var(--gutter) var(--space-16); }
+/* 구역은 본문 기둥(--col-list) 가운데. 본문(.page)은 사이드바 옆 전체 폭이라 배너 넘김 칸이 기둥 밖으로 양옆 장을 엿보인다(소개 첫 화면과 같은 「wide」) */
+.page > * { width: 100%; min-width: 0; max-width: var(--col-list); margin-inline: auto; }
 /* 전역 「구간 + 구간 위 48」·부품 자체 위 여백(크리에이터 구역·초기 판은 소개 첫 화면에서 쓰던 여백을 들고 온다)을 걷는다 — 구역 사이는 위 gap 하나로 */
 .page > * { margin-block: 0; }
-/* 크리에이터 줄·초기 판은 「남은 자리 = 컨테이너 폭(100cqi) − 기둥 폭」으로 양옆에 넓어진다. 소개 첫 화면은 landing .page 가 컨테이너지만
-   여기엔 없어서 100cqi 가 화면 전체 폭(사이드바 포함)이 되고 960~1101 에서 가로 넘침 16 이 났다 — 이 홈의 본문을 컨테이너로 둔다 */
+/* 배너 넘김 칸·크리에이터 줄·초기 판은 「남은 자리 = 컨테이너 폭(100cqi) − 기둥 폭」으로 양옆에 넓어진다. 소개 첫 화면은 landing .page 가 컨테이너다.
+   여기도 본문을 컨테이너로 둔다 — 없으면 100cqi 가 화면 전체 폭(사이드바 포함)이 되어 960~1101 에서 가로 넘침이 났다 */
 .page { container-type: inline-size; }
 /* 크리에이터 탭 구역은 감싸는 칸 안의 첫 구역이 소개 첫 화면 여백(96)을 들고 온다 */
 .page > * > section:first-child { margin-top: 0; }
