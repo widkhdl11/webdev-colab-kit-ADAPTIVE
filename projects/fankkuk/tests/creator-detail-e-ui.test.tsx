@@ -149,11 +149,9 @@ describe("추천 크리에이터 둘러보기", () => {
     render({ others: [1, 2, 3, 4, 5, 6].map(other) });
     expect(host.querySelector("#similar-title")?.textContent).toBe("추천 크리에이터 둘러보기");
     const pause = host.querySelector<HTMLButtonElement>('button[aria-label="자동 넘김 멈추기"]')!;
-    expect(pause.getAttribute("aria-pressed")).toBe("false");
     expect(host.querySelector('button[aria-label="이전 크리에이터"]')).not.toBeNull();
     expect(host.querySelector('button[aria-label="다음 크리에이터"]')).not.toBeNull();
     act(() => pause.click());
-    expect(pause.getAttribute("aria-pressed")).toBe("true");
     expect(pause.getAttribute("aria-label")).toBe("자동 넘김 다시 시작");
     expect(host.querySelectorAll("#similar-track > li")).toHaveLength(6);
   });

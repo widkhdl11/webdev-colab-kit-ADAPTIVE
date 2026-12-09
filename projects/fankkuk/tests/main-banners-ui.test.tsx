@@ -365,3 +365,45 @@ describe("옆에 떠 있는 세로 배너(요소 9)", () => {
     expect(button("배너 접기")).not.toBeNull();
   });
 });
+
+describe("큰 배너 자동 넘김 — 7초(2026-12-09 사용자 「7초에 한번씩」) · 멈춤(design-prompt 10-4·12-9)", () => {
+  const currentDot = () => host.querySelector('button[aria-current="true"]')?.getAttribute("aria-label");
+
+  it("7초가 지나면 다음 장으로, 7초 전에는 그대로", () => {
+    vi.useFakeTimers();
+    stubMedia({});
+    draw(<MainBannerCarousel slides={[slide(1), slide(2), slide(3)]} />);
+    expect(currentDot()).toBe("1번째 배너 보기");
+    act(() => vi.advanceTimersByTime(6900));
+    expect(currentDot()).toBe("1번째 배너 보기");
+    act(() => vi.advanceTimersByTime(100));
+    expect(currentDot()).toBe("2번째 배너 보기");
+  });
+
+  it("멈춤 단추를 누르면 넘어가지 않고, 다시 누르면 다시 넘어간다", () => {
+    vi.useFakeTimers();
+    stubMedia({});
+    draw(<MainBannerCarousel slides={[slide(1), slide(2), slide(3)]} />);
+    act(() => button("자동 넘김 멈추기").click());
+    // 단추에 초점이 남아 있으면 그것만으로도 멈춘다 — 초점과 상관없이 멈춤 단추 상태만 본다
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => vi.advanceTimersByTime(21000));
+    expect(currentDot()).toBe("1번째 배너 보기");
+    act(() => button("자동 넘김 다시 시작").click());
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => vi.advanceTimersByTime(7000));
+    expect(currentDot()).toBe("2번째 배너 보기");
+  });
+
+  it("움직임 줄이기면 처음부터 멈춤, 한 장이면 멈춤 단추도 없다", () => {
+    vi.useFakeTimers();
+    stubMedia({ reduce: true });
+    draw(<MainBannerCarousel slides={[slide(1), slide(2)]} />);
+    expect(button("자동 넘김 다시 시작")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(14000));
+    expect(currentDot()).toBe("1번째 배너 보기");
+    draw(<MainBannerCarousel slides={[slide(1)]} />);
+    expect(button("자동 넘김 멈추기")).toBeNull();
+    expect(button("자동 넘김 다시 시작")).toBeNull();
+  });
+});

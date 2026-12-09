@@ -103,7 +103,10 @@
 }
 
 /* 위치 점 — 가운데 아래, 지금 장은 넓은 알약(4-2 점 폭으로도 구분). 누르는 칸은 높이 44(8-12) */
-.dots { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
+.dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-1); margin-top: var(--space-1); padding-inline: calc(44px + var(--space-1)); } /* 장이 많으면 줄을 바꾼다 · 양옆 자리: 멈춤 단추가 칸 밖으로 나가지 않게 */
+/* 기둥 폭 칸은 점 줄 양끝에 화살표가 있다 — 점·멈춤 단추는 그 사이에서만, 멈춤 단추도 흐름 안(점이 단추 폭 반만큼 왼쪽으로 간다) */
+.root[data-fit="column"] .dots { padding-inline: calc(44px + var(--space-2)); }
+.root[data-fit="column"] .dots .pause { margin-right: 0; }
 .dots button { display: grid; place-items: center; width: 24px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .dots button::before { content: ""; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--gray-500); transition: width 0.2s var(--ease-micro); }
 .dots button[aria-current="true"] { width: 32px; }
@@ -111,6 +114,12 @@
 /* 초점 테두리는 보이는 점(알약) 둘레에 — 누르는 칸(24×44) 둘레에 그리면 세로로 긴 상자가 된다 */
 .dots button:focus-visible { outline: none; }
 .dots button:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 자동 넘김 멈춤/다시 시작 — 점 줄 끝, 누르는 칸 44 · 그림 14(점과 같은 회색 계열) */
+.dots .pause { width: 44px; margin-left: var(--space-1); margin-right: calc(-44px - var(--space-1)); color: var(--gray-600); } /* 음수 오른쪽 여백: 점들은 그대로 가운데 */
+.dots .pause::before { content: none; }
+.dots .pause svg { width: 14px; height: 14px; fill: currentColor; }
+@media (hover: hover) { .dots .pause:hover { color: var(--gray-900); } }
+.dots .pause:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; border-radius: var(--r-pill); }
 
 /* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9) */
 @media (prefers-reduced-motion: reduce) {

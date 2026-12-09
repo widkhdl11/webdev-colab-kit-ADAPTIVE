@@ -90,7 +90,7 @@ export function SimilarCarousel({ count, children }: { count: number; children: 
         </h2>
         <div className={s.secTools}>
           {movable ? (
-            <button type="button" className={s.opause} aria-pressed={paused} aria-label={paused ? "자동 넘김 다시 시작" : "자동 넘김 멈추기"} onClick={() => setPaused((p) => !p)}>
+            <button type="button" className={s.opause} aria-label={paused ? "자동 넘김 다시 시작" : "자동 넘김 멈추기"} onClick={() => setPaused((p) => !p)}>
               {paused ? (
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />

@@ -8,7 +8,9 @@ import type { MainBannerSlide } from "../model/main-banners";
 import c from "./main-banner-carousel.module.css";
 
 // 메인(`/`) 배너 넘김 칸(명세 docs/ux/pages/home.md 요소 3 · 시안 home-main-carousel-20261206 mockup.css 「A. 배너 넘김 칸」).
-// 가운데 장 = 본문 폭, 양옆 장이 흐리게 엿보이고 끝없이 이어진다. 짙은 큰 화살표(엿보는 칸 가운데) + 아래 점. 자동 넘김은 없다.
+// 가운데 장 = 본문 폭, 양옆 장이 흐리게 엿보이고 끝없이 이어진다. 짙은 큰 화살표(엿보는 칸 가운데) + 아래 점.
+// 7초마다 다음 장으로 자동 넘김(2026-12-09 사용자 「메인배너 슬라이드는 7초에 한번씩」) — design-prompt 10-4: 점 줄 끝 멈춤/다시 시작 단추 +
+// 마우스를 올린 동안·초점이 안에 있는 동안·끄는 동안·탭이 안 보일 때 멈춤. 12-3·12-9: 움직임 줄이기면 처음부터 멈춤.
 // 한 장이면(`banner-single`) 화살표·점·흐림 없이 가운데 한 장.
 // 2026-12-08 부터 큰 배너를 그리는 자리는 모두 이 부품이다 — 메인·팬 홈·크리에이터 홈·크리에이터 찾기(docs/specs/banners.md INV-Y7·Y8·Y11).
 // fit: "wide" 는 메인처럼 본문 기둥 밖으로 양옆 장이 엿보이는 칸, "column" 은 본문 기둥 폭 그대로(로그인 후 화면·크리에이터 찾기 — 사이드바 옆 좁은 본문).
@@ -23,6 +25,8 @@ const MOVE_MS = 450;
 const SWIPE_PX = 48;
 /** 손가락·마우스가 이만큼 움직여야 끌기로 본다 — 그 전에는 누르기(링크) */
 const DRAG_START_PX = 8;
+/** 자동 넘김 간격 — 넘김이 시작되는 사이 */
+const AUTO_MS = 7000;
 
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -81,6 +85,25 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너", fit
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; dx: number; on: boolean } | null>(null);
   const swallowClick = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [hold, setHold] = useState(false);
+  const [docHidden, setDocHidden] = useState(false);
+
+  useEffect(() => {
+    const q = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    if (q?.matches) setPaused(true);
+    // 보는 도중에 「움직임 줄이기」를 켜도 멈춘다 — 다시 시작은 사용자가 단추로
+    const onChange = () => {
+      if (q?.matches) setPaused(true);
+    };
+    q?.addEventListener("change", onChange);
+    const onVis = () => setDocHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      q?.removeEventListener("change", onChange);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
 
   useEffect(() => () => {
     if (settle.current) clearTimeout(settle.current);
@@ -121,6 +144,16 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너", fit
     },
     [n, normalize],
   );
+
+  const running = n > 1 && !paused && !hold && !docHidden;
+  useEffect(() => {
+    if (!running) return;
+    // pos 가 바뀌면(손으로 넘겨도) 처음부터 다시 7초
+    const timer = window.setTimeout(() => {
+      if (!moving.current && !drag.current) moveTo(pos + 1);
+    }, AUTO_MS);
+    return () => window.clearTimeout(timer);
+  }, [running, pos, moveTo]);
 
   const step = (delta: -1 | 1) => {
     if (moving.current) return;
@@ -183,11 +216,30 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너", fit
   const copies = [0, 1, 2].flatMap((k) => slides.map((slide, i) => ({ slide, v: k * n + i })));
 
   return (
-    <section className={c.root} aria-roledescription="캐러셀" aria-label={label} data-fit={fit} data-banner-slot="">
+    <section
+      className={c.root}
+      aria-roledescription="캐러셀"
+      aria-label={label}
+      data-fit={fit}
+      data-banner-slot=""
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHold(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setHold(false);
+      }}
+      onFocus={(e) => {
+        // 키보드 초점만 멈춘다 — 마우스로 화살표·점을 누른 뒤 남은 초점 때문에 계속 멈춰 있지 않게
+        if (e.target.matches(":focus-visible")) setHold(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold(false);
+      }}
+    >
       <div className={c.area}>
         <div
           className={c.viewport}
-          aria-live="polite"
+          aria-live={running ? "off" : "polite"}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={(e) => endDrag(e, false)}
@@ -243,6 +295,18 @@ export function MainBannerCarousel({ slides, label = "팬꾹 안내 배너", fit
             }}
           />
         ))}
+        <button type="button" className={c.pause} aria-label={paused ? "자동 넘김 다시 시작" : "자동 넘김 멈추기"} onClick={() => setPaused((p) => !p)}>
+          {paused ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+          )}
+        </button>
       </div>
     </section>
   );
