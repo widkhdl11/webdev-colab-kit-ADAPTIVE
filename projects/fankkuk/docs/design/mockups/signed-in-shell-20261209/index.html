@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 뒤 틀 · 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="mock.css">
+<style>.bcard .note { margin: 0; color: var(--sub); } .board .lead { margin: 0; color: var(--sub); }</style>
+</head>
+<body>
+<!-- 2026-12-09 로그인 뒤 화면 구조 합치기 시안. 추천안(알림 자리 없음 · 사이드바 「크리에이터 찾기」 빼고 상단 바 검색 · 관리자 배너 · 로그인 뒤 요금·소개 띠 뺌 · 로고·계정 상단 바로 · 역할별 구역 카드 한 장)을 그렸다.
+     값은 tokens.css 토큰만(shared.css). 이름·수·주문번호는 예시. src/ 는 고치지 않았다. 근거 projects/fankkuk/workspace/signed-in-shell-20261209.md -->
+<main class="board">
+  <h1>로그인 뒤 틀 — 상단 바 + 사이드바 + 홈 하나</h1>
+  <p class="lead">상단 바: ☰ · 로고(누르면 홈) · 크리에이터 검색 · 계정. 사이드바: 내 메뉴(「크리에이터 찾기」만 빠짐). 홈: 위 역할별 구역, 아래 공통 구역.</p>
+  <section class="cards" aria-label="시안 목록">
+    <article class="bcard">
+      <h2>로그인 전 첫 화면</h2>
+      <p class="note">상단 바는 지금 그대로(소개 메뉴 + 로그인·회원가입). 첫 화면 내용은 바꾸지 않는다 — 시안에서는 자리만.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=guest" title="로그인 전 첫 화면 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=guest" title="로그인 전 첫 화면 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=guest">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>팬의 홈 — 선물 있음</h2>
+      <p class="note">위: 인사 · 수 세 칸 · 지금 할 일 · 진행 중인 선물 다섯 줄(12건 중). 아래: 배너 · 크리에이터(팔로우·신규) · 초기 크리에이터 · 팬꾹 소식.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=fan" title="팬의 홈 — 선물 있음 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=fan" title="팬의 홈 — 선물 있음 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=fan">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>팬의 홈 — 선물 없음</h2>
+      <p class="note">할 일 0건이면 그 줄이 없고, 진행 중 0건이면 목록 자리가 한 줄로 줄어든다. 배너가 바로 위로 올라온다.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=fan&state=empty" title="팬의 홈 — 선물 없음 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=fan&state=empty" title="팬의 홈 — 선물 없음 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=fan&state=empty">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>크리에이터의 홈 — 할 일 있음</h2>
+      <p class="note">지금 할 일 다섯 줄(14건 중) + 진행 중인 선물 세 줄.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=creator" title="크리에이터의 홈 — 할 일 있음 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=creator" title="크리에이터의 홈 — 할 일 있음 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=creator">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>크리에이터의 홈 — 할 일 없음</h2>
+      <p class="note">두 목록이 각각 한 줄로 줄어든다.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=creator&state=empty" title="크리에이터의 홈 — 할 일 없음 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=creator&state=empty" title="크리에이터의 홈 — 할 일 없음 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=creator&state=empty">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>크리에이터의 홈 — 채널 인증 전</h2>
+      <p class="note">할 일 자리 맨 위에 채널 인증 한 줄(문구는 예시 — 지금 할 일 목록에 실제로 들어가는지 구현 때 확인).</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=creator&state=unverified" title="크리에이터의 홈 — 채널 인증 전 — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=creator&state=unverified" title="크리에이터의 홈 — 채널 인증 전 — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=creator&state=unverified">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>사이드바 접음 · 계정 메뉴 연 상태(PC) / 메뉴 연 상태(휴대폰)</h2>
+      <p class="note">PC: 상단 바 ☰ 로 사이드바를 아이콘 줄로 접는다. 계정 메뉴는 오른쪽 위 이름을 누르면 열린다. 휴대폰: 같은 ☰ 가 메뉴를 연다.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=creator&fold=1&acct=1" title="사이드바 접음 · 계정 메뉴 연 상태(PC) / 메뉴 연 상태(휴대폰) — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=creator&open=1" title="사이드바 접음 · 계정 메뉴 연 상태(PC) / 메뉴 연 상태(휴대폰) — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=creator&fold=1&acct=1">새 창에서 실제 크기로 보기</a>
+    </article>
+    <article class="bcard">
+      <h2>아래 고정 줄이 있는 화면(선물함 상자 고르기)</h2>
+      <p class="note">오른쪽 위 검은 칸에 잰 값: 상단 바 · 고정 줄 · 가운데 남는 내용 높이.</p>
+      <div class="frames">
+        <figure class="fr"><figcaption>PC 1440 (줄여서 보임)</figcaption><div class="pcFrame"><iframe src="shell.html?role=creator&page=box" title="아래 고정 줄이 있는 화면(선물함 상자 고르기) — 1440" tabindex="-1"></iframe></div></figure>
+        <figure class="fr"><figcaption>휴대폰 390</figcaption><iframe src="shell.html?role=creator&page=box" title="아래 고정 줄이 있는 화면(선물함 상자 고르기) — 390"></iframe></figure>
+      </div>
+      <a class="btn btn--line btn--sm" href="shell.html?role=creator&page=box">새 창에서 실제 크기로 보기</a>
+    </article>
+  </section>
+</main>
+</body>
+</html>
