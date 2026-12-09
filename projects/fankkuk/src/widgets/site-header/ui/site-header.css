@@ -65,6 +65,12 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .app-bar .logo { flex: none; }
 /* 769 이상은 ☰ · 로고가 사이드바 맨 위(.sb-top)에 있다 — 상단 바에서는 768 이하 서랍용으로만 */
 @media (min-width: 769px) { .ab-menu, .ab-logo { display: none; } }
+/* 769 이상: 바 안쪽을 로그인 전 바와 같은 880 선(화면 가운데)에 맞춘다 — 검색칸이 로그인 전 로고~「선물 보내기」 자리, 안내 메뉴가 같은 x, 계정이 「회원가입」 오른쪽 끝(2026-12-09 사용자 「메뉴 위치가 안맞잖아」).
+   고정 요소라 % 는 스크롤 막대를 뺀 화면 폭이다. 사이드바가 그 선을 덮는 폭에서는 사이드바 옆 16 부터 */
+@media (min-width: 769px) {
+  .app-bar { padding-left: max(var(--space-4), calc((100% - var(--maxw)) / 2 - var(--sb-cur))); padding-right: max(var(--gutter), calc((100% - var(--maxw)) / 2)); transition: left var(--dur-w) ease, padding-left var(--dur-w) ease; }
+  .app-bar .ab-search { margin-left: 0; }
+}
 /* 사이드바 맨 위 64: 로고 · 접기(2026-12-09 사용자 「기존디자인으로」 — e783cde0 전 디자인 그대로). 접히면 로고 표시(.sb-mark)가 펼치기 버튼 */
 .sb-top { position: relative; display: flex; align-items: center; gap: 8px; flex: none; height: var(--topbar-h); padding: 0 8px 0 16px; overflow: hidden; }
 .sb-top .logo { flex: var(--lbl-grow) 1 0; min-width: 0; overflow: hidden; opacity: var(--lbl-op); transition: opacity var(--tr-dur) ease var(--tr-delay); }
