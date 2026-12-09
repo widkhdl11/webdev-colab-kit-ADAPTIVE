@@ -55,7 +55,7 @@ describe("홈 구성", () => {
       const mine = host.querySelector('section[aria-labelledby="hi"]')!;
       expect([...mine.querySelectorAll('ul[aria-label="내 선물 현황"] a')].map((a) => a.getAttribute("aria-label"))).toEqual(["진행 중 1건", "받은 선물 0건", "보낸 선물 0건"]);
       expect(mine.compareDocumentPosition(host.querySelector("[data-example-banner]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(host.querySelector("#notice-title")?.textContent).toContain("팬꾹 소식");
+      expect(host.querySelector("#notice-title")?.textContent).toBe("팬꾹 소식 & 공지사항");
       // 배너 아래는 로그인 전 메인과 같은 부품 — 소개 띠·요금이 있다
       expect(host.querySelector("#how-title")).not.toBeNull();
       expect(host.querySelector('[aria-labelledby="hero-title"]')).toBeNull();

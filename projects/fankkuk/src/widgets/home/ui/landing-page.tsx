@@ -261,7 +261,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
 
       <div className={f.col}>
         <PriceSlot prices={prices} joined aside={<PriceSide signedIn={signedIn} />} />
-        <NoticesSlot notices={notices} title="팬꾹 소식" />
+        <NoticesSlot notices={notices} title="팬꾹 소식 & 공지사항" />
       </div>
     </main>
   );

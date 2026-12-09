@@ -216,9 +216,10 @@ export type FrontNotice = BoardNotice;
 /** "2026-09-28" → "09.28" */
 const shortDate = (date: string) => date.slice(5).replace("-", ".");
 
-/** ⑦ 메인(`/` — 로그인 전·로그인한 홈 같은 화면) 「팬꾹 소식」. 2026-12-09 사용자 — 참고 그림 docs/design/previews 「홈 (크리에이터가 보는 화면)」.
- *  왼쪽 큰 하늘 칸 = 고정한 공지 중 가장 최근 것(없으면 가장 최근 공지), 오른쪽 = 그 밖의 최근 공지 줄. 글은 지금 모두 공지라 꼬리표는 「공지」 하나.
- *  누르면 공지사항 목록(공지마다 따로 주소가 없다 — /notices). 제목은 용어집대로 메인 구역만 「팬꾹 소식」 */
+/** ⑦ 메인(`/` — 로그인 전·로그인한 홈 같은 화면) 「팬꾹 소식 & 공지사항」. 2026-12-09 사용자 — 참고 그림 docs/design/previews 「홈 (크리에이터가 보는 화면)」.
+ *  왼쪽 큰 칸(흰 바탕 + 하늘 테두리·꼬리표·그림 — 사용자 「하얀색과 메인색으로」) = 고정한 공지 중 가장 최근 것(없으면 가장 최근 공지),
+ *  오른쪽 = 그 밖의 최근 공지 줄. 글은 지금 모두 공지라 꼬리표는 「공지」 하나.
+ *  누르면 공지사항 목록(공지마다 따로 주소가 없다 — /notices). 제목은 용어집대로 메인 구역만 「팬꾹 소식 & 공지사항」 */
 export function NoticesSlot({ notices, title = "공지사항" }: { notices: readonly FrontNotice[]; title?: string }) {
   const { lead, rest } = noticeBoard(notices);
   return (
@@ -229,9 +230,20 @@ export function NoticesSlot({ notices, title = "공지사항" }: { notices: read
         <div className={s.noticeBoard} data-single={rest.length === 0 ? "" : undefined}>
           <Link className={s.noticeLead} href="/notices">
             <span className={s.noticeTag}>공지</span>
+            <span className={s.noticeIco} aria-hidden="true">
+              <svg data-icon="line" viewBox="0 0 24 24" focusable="false">
+                <path data-duo="" d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1Z" />
+                <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" />
+              </svg>
+            </span>
             <span className={s.noticeLeadText}>
               <b>{lead.title}</b>
               <span>{shortDate(lead.date)}</span>
+            </span>
+            <span className={s.noticeGo} aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
             </span>
           </Link>
           {rest.length > 0 ? (
