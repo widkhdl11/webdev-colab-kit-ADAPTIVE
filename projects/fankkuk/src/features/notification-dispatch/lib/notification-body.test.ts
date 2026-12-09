@@ -22,17 +22,23 @@ function inputFor(kind: NotificationBodyInput["kind"], round: 1 | 2 | 3 = 1): No
     undeliveredReason: kind === "gift_undelivered" ? "declined" : null,
     // 보낸 사람 이름 — 역조공 받기(INV-N20)는 보낸 크리에이터, 승인 요청·재알림은 맨 앞 팬(2026-11-04)만 기본으로 넣는다.
     // 답장 도착의 크리에이터 이름은 그 시험에서 넣는다. 다른 종류는 비어 있다
-    senderName: kind === "revgift_offer" ? "모모" : kind === "approval_request" || kind === "approval_reminder" ? "별빛" : null,
+    // 승인함(INV-N24)은 승인한 크리에이터 이름이 늘 있다
+    senderName: kind === "revgift_offer" || kind === "gift_approved" ? "모모" : kind === "approval_request" || kind === "approval_reminder" ? "별빛" : null,
     senderCount: kind === "approval_request" || kind === "approval_reminder" ? 1 : null,
     // 반송 주소 재알림(INV-N22)만 처분 예정 시각(반송 대기 + 30일)을 받는다
     disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
+    // 추가 결제 요청(INV-N18, 2026-12-09)만 추가 금액과 결제 기한을 받는다 — 꺼낼 때 DB 가 정한 값
+    amountKrw: kind === "difference_due" ? 12000 : null,
+    dueAt: kind === "difference_due" ? "2026-11-20T03:00:00Z" : null,
     mustDeliver: isMustDeliver(kind),
   };
 }
 
 const SENDABLE = NOTIFICATION_KINDS.filter((k) => k !== "in_transit" && k !== "delivered");
-/** 주문번호가 없는 묶음 알림(notification-batching INV-NB3) — 건수만 들어간다 */
-const ORDERLESS: readonly string[] = ["approval_request", "approval_reminder", "status_digest"];
+/** 주문번호가 없는 알림 — 묶음 알림(notification-batching INV-NB3)은 건수만, 문의 답변·채널 인증 안내(INV-N25·N26)는 주문이 없다 */
+const ORDERLESS: readonly string[] = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify"];
+/** 선물 이야기가 아닌 알림 — 「선물의 자세한 내용은 메일에 포함하지 않습니다」 안내를 붙이지 않는다 */
+const NOT_GIFT: readonly string[] = ["inquiry_reply", "channel_verify"];
 
 describe("알림 본문 틀 (INV-N1)", () => {
   it("INV-N1 (S1): 종류마다 주문번호·받는 사람 닉네임·링크만 — 품목·상대방·운송장·주소·전화·메일 꼴이 없다", () => {
@@ -163,8 +169,18 @@ describe("알림 링크 (INV-N9)", () => {
   it("INV-N9 · INV-NB4 (S9c, S4): 링크는 설정의 사이트 주소 + 고정 경로(+주문번호)뿐 — 물음표 뒤 값은 없고(승인 요청도 주문 없이 승인 대기 목록), 조각은 「지금 할 일」 칸의 고정 조각 #todo 만(action-center INV-J13)", () => {
     const paths = new Map(SENDABLE.map((k) => [k, new URL(buildNotificationBody(inputFor(k)).link)]));
     const TODO_KINDS: readonly string[] = ["revgift_offer", "box_no_code"];
+    // 문의 답변은 고객센터 「내 문의」 칸(INV-N25), 채널 인증 안내는 프로필 채널 탭의 인증 칸(INV-N26) — 둘 다 고정 주소(값이 들어가는 자리가 없다)
+    const FIXED: ReadonlyMap<string, [string, string, string]> = new Map([
+      ["inquiry_reply", ["/support", "", "#mine-title"]],
+      ["channel_verify", ["/creator/profile", "?tab=channel", "#verify"]],
+    ]);
     for (const [kind, url] of paths) {
       expect(url.origin).toBe(ORIGIN);
+      const fixed = FIXED.get(kind);
+      if (fixed) {
+        expect([kind, url.pathname, url.search, url.hash]).toEqual([kind, ...fixed]);
+        continue;
+      }
       expect([kind, url.search]).toEqual([kind, ""]);
       expect([kind, url.hash]).toEqual([kind, TODO_KINDS.includes(kind) ? "#todo" : ""]);
     }
@@ -230,20 +246,39 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).not.toContain("아직 선물이 팬꾹에 도착하지 않았습니다");
   });
 
-  it("INV-N18 (S18): 차액 결제 요청 알림 — 선물 상세 링크, 추가 결제·결제 뒤 출고·7일 미납 반송이라는 말뿐이고 금액·크기는 없다", () => {
+  it("INV-N18 (S18, 2026-12-09): 차액 결제 요청 알림 — 선물 상세 링크, 추가 금액과 결제 기한 날짜(서울)가 들어가고 상자 크기는 없다", () => {
     const b = buildNotificationBody({
       ...inputFor("difference_due"),
-      // @ts-expect-error 본문 틀에는 금액·구간 칸이 없다
       amountKrw: 2000,
+      // 서울 11월 21일 00시 30분 — UTC 날짜(20일)가 아니라 서울 날짜로 쓴다
+      dueAt: "2026-11-20T15:30:00Z",
+      // @ts-expect-error 본문 틀에는 실측 구간 칸이 없다
       measuredTier: "medium",
     });
     expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
     expect(b.subject).toBe("[팬꾹] 상자 크기에 따른 추가 결제 안내");
     expect(b.text).toContain("보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.");
     expect(b.text).toContain("추가 결제를 완료하면 크리에이터에게 발송합니다.");
-    expect(b.text).toContain("7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.");
+    expect(b.text).toContain("추가 금액: 2,000원");
+    expect(b.text).toContain("결제 기한: 11월 21일");
+    expect(b.text).toContain("결제 기한까지 결제하지 않으면 보내신 주소로 반송됩니다."); // 날짜는 정보 줄에 한 번만(화면 문구 규칙 5)
     expect(isMustDeliver("difference_due")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
-    for (const word of ["2000", "2,000", "원", "중형", "medium", "소형", "대형"]) expect(b.text).not.toContain(word);
+    for (const word of ["중형", "medium", "소형", "대형", "11월 20일"]) expect(b.text).not.toContain(word);
+  });
+
+  it("INV-N18 (실패경로): 추가 금액이 없거나 0 이하면 만들지 않는다 — 기한이 아직 없으면(검수 완료 전) 날짜 대신 「7일 안에」", () => {
+    for (const amountKrw of [null, 0, -100, 1.5]) expect(() => buildNotificationBody({ ...inputFor("difference_due"), amountKrw })).toThrow(/추가 금액/);
+    const b = buildNotificationBody({ ...inputFor("difference_due"), dueAt: null });
+    expect(b.text).toContain("추가 금액: 12,000원");
+    expect(b.text).not.toContain("결제 기한:");
+    expect(b.text).toContain("7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.");
+  });
+
+  it("INV-N1 · INV-N18: 추가 금액·기한 칸은 다른 종류의 본문에 섞이지 않는다", () => {
+    for (const kind of SENDABLE.filter((k) => k !== "difference_due")) {
+      const b = buildNotificationBody({ ...inputFor(kind), amountKrw: 34567, dueAt: "2026-03-03T03:00:00Z" });
+      expect([kind, /34,?567|3월 3일/.test([b.subject, b.text].join("\n"))]).toEqual([kind, false]);
+    }
   });
 
   it("INV-N19 (S19): 첫 결제 전액 취소 안내 — 선물 등록 링크, 취소·돌려받는 기간·다시 등록이라는 말뿐이고 금액은 없다", () => {
@@ -348,7 +383,7 @@ describe("알림 링크 (INV-N9)", () => {
       const b = buildNotificationBody(inputFor(kind));
       const all = [b.subject, b.text, b.buttonLabel].join("\n");
       expect([kind, all.includes("보낸 분"), all.includes("받는 분")]).toEqual([kind, false, false]);
-      expect([kind, b.text.includes("선물의 자세한 내용은 메일에 포함하지 않습니다.")]).toEqual([kind, true]);
+      expect([kind, b.text.includes("선물의 자세한 내용은 메일에 포함하지 않습니다.")]).toEqual([kind, !NOT_GIFT.includes(kind)]);
     }
   });
 
@@ -490,7 +525,7 @@ describe("역조공 받기 알림 (INV-N20 · reverse-gift INV-R12)", () => {
   });
 
   it("INV-N1 (실패경로): 이름을 쓰는 네 종류 말고는 보낸 사람 이름을 넘겨도 본문에 섞이지 않는다", () => {
-    const named: readonly string[] = ["revgift_offer", "approval_request", "approval_reminder", "gift_reply"];
+    const named: readonly string[] = ["revgift_offer", "approval_request", "approval_reminder", "gift_reply", "gift_approved"];
     for (const kind of SENDABLE.filter((k) => !named.includes(k))) {
       const b = buildNotificationBody({ ...inputFor(kind), senderName: "모모" });
       expect([kind, [b.subject, b.text].join("\n").includes("모모")]).toEqual([kind, false]);
@@ -566,5 +601,70 @@ describe("반송 주소 알림 (INV-N22)", () => {
 
   it("INV-N22 (실패경로): 처분 예정 시각이 없는 재알림은 만들지 않는다 — 날짜 없는 재알림을 보내지 않는다", () => {
     expect(() => buildNotificationBody({ ...inputFor("return_address_reminder"), disposeDueAt: null })).toThrow();
+  });
+});
+
+describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
+  it("INV-N23 (S23): 결제 완료 — 주문번호와 선물 상세 링크([상자 보내는 방법 보기])뿐, 금액·크리에이터 이름은 없고 꼭 가는 알림", () => {
+    const b = buildNotificationBody(inputFor("payment_done"));
+    expect(b.subject).toBe("[팬꾹] 결제 완료 안내");
+    expect(b.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "선물 보내기 결제가 완료되었습니다"]);
+    expect(b.text).toContain("주문번호: FC-7K3M9");
+    expect(b.buttonLabel).toBe("상자 보내는 방법 보기");
+    expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
+    expect(b.text).not.toMatch(/\d[\d,]*원/);
+    expect(isMustDeliver("payment_done")).toBe(true);
+  });
+
+  it("INV-N24 (S24): 승인함 — 승인한 크리에이터의 공개 이름이 큰 제목에 들어가고, 주문번호·선물 보기 링크, 꼭 가는 알림", () => {
+    const b = buildNotificationBody(inputFor("gift_approved"));
+    expect(b.subject).toBe("[팬꾹] 선물 승인 안내");
+    expect(b.text.split("\n")[2]).toBe("모모님이 선물을 승인했습니다");
+    expect(b.text).toContain("주문번호: FC-7K3M9");
+    expect(b.buttonLabel).toBe("선물 보기");
+    expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
+    // 미리보기 한 줄에는 사람 이름을 넣지 않는다
+    expect(b.html).not.toMatch(/display:none[^>]*>[^<]*모모/);
+    expect(isMustDeliver("gift_approved")).toBe(true);
+  });
+
+  it("INV-N24 (실패경로): 승인한 크리에이터 이름이 비면 만들지 않는다 — 누가 승인했는지가 이 알림의 내용이다", () => {
+    for (const senderName of [null, "", "  "]) expect(() => buildNotificationBody({ ...inputFor("gift_approved"), senderName })).toThrow(/이름/);
+  });
+
+  it("INV-N25 (S25): 문의 답변 — 고객센터 「내 문의」 링크와 「로그인 후 확인」뿐, 주문번호·문의·답변 내용 칸이 없고 꼭 가는 알림. 크리에이터가 받으면 크리에이터 설정 링크", () => {
+    const b = buildNotificationBody({
+      ...inputFor("inquiry_reply"),
+      // @ts-expect-error 본문 틀에는 문의·답변 내용 칸이 없다
+      inquiryTitle: "환불 문의",
+      answer: "환불해 드렸습니다",
+    });
+    expect(b.subject).toBe("[팬꾹] 문의 답변 안내");
+    expect(b.text.split("\n").slice(0, 5)).toEqual(["안녕하세요, 하루님.", "", "1:1 문의에 답변이 등록되었습니다", "", "답변은 로그인 후 확인해 주세요."]);
+    expect([b.subject, b.text, b.html].join("\n")).not.toMatch(/환불 문의|환불해 드렸습니다|FC-7K3M9/);
+    expect(b.buttonLabel).toBe("답변 보기");
+    expect(b.link).toBe(`${ORIGIN}/support#mine-title`);
+    expect(isMustDeliver("inquiry_reply")).toBe(true);
+    const creator = buildNotificationBody({ ...inputFor("inquiry_reply"), recipientIsCreator: true });
+    expect(creator.text.split("\n").slice(-4)[0]).toBe(`${ORIGIN}/creator/account`);
+    expect(b.text.split("\n").slice(-4)[0]).toBe(`${ORIGIN}/me`);
+  });
+
+  it("INV-N26 (S26): 채널 인증 안내 — 닉네임 인사와 채널 인증 화면 링크뿐, 주문번호 없음, 꼭 가는 알림이 아니다(이메일 칸을 따른다)", () => {
+    const b = buildNotificationBody(inputFor("channel_verify"));
+    expect(b.subject).toBe("[팬꾹] 채널 인증 안내");
+    expect(b.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "본인 채널 인증을 마쳐 주세요"]);
+    expect(b.text).toContain("채널 소개에 팬꾹 링크를 올린 뒤 아래 버튼에서 인증을 요청해 주세요.");
+    expect(b.buttonLabel).toBe("채널 인증하기");
+    expect(b.link).toBe(`${ORIGIN}/creator/profile?tab=channel#verify`);
+    expect(b.text.split("\n").slice(-4)[0]).toBe(`${ORIGIN}/creator/account`);
+    expect(isMustDeliver("channel_verify")).toBe(false);
+  });
+
+  it("INV-N26 (실패경로): 주문번호를 넘겨도 채널 인증 안내·문의 답변에는 들어가지 않는다", () => {
+    for (const kind of ["channel_verify", "inquiry_reply"] as const) {
+      const b = buildNotificationBody({ ...inputFor(kind), orderNo: "FC-ABCDE" });
+      expect([kind, [b.subject, b.text, b.link].join("\n").includes("FC-ABCDE")]).toEqual([kind, false]);
+    }
   });
 });

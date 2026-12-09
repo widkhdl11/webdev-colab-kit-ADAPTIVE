@@ -9,7 +9,9 @@ import { SolapiMessageService } from "solapi";
 //   접수 실패 건은 failedMessageList 에 온다. showMessageList: true 면 messageList[].messageId 가 온다.
 // - MessageService.getMessages({ messageId } | { type, dateType, startDate, startKey, limit }) → GetMessagesResponse
 //   (messageList: messageId 를 키로 한 기록, 기록마다 statusCode · customFields, 다음 쪽은 nextKey).
-// - kakaoOptions: { pfId, templateId, variables, disableSms } — disableSms: true 면 대행사의 자동 대체 문자를 끈다.
+// - kakaoOptions: { pfId, templateId, variables, disableSms } — disableSms: true 면 대행사의 자동 대체 문자를 끈다. false 면 알림톡이 실패할 때
+//   대행사가 문자로 대신 보낸다(solapi-nodejs 예제 send_alimtalk.js 「disableSms 값을 true로 줄 경우 문자로의 대체발송이 비활성화」,
+//   e2e 시험 messageService.e2e.test.ts 「disableSms: false — 알림톡 실패 시 SMS로 대체 발송」). 대체 문자의 본문은 따로 넘기지 않는다 — 알림톡 본문 그대로다.
 // 상태 코드(솔라피 문서 「메시지 상태 코드」 https://solapi.com/developers/api/msgstatus · https://solapi.com/guides/message-status-codes):
 //   2000 정상 접수 · 3000 이통사(카카오) 접수 완료 — 아직 결과 전 / 4000 수신 완료 — 도착 / 그 밖의 코드(1xxx·2xxx·3xxx 오류) — 실패.
 
@@ -46,11 +48,21 @@ export function deliveryOf(statusCode: string | null | undefined): SolapiDeliver
   return statusCode === DELIVERED_CODE ? "delivered" : "failed";
 }
 
-export type AlimtalkRequest = { to: string; templateId: string; variables: Record<string, string>; customFields?: Record<string, string> };
+export type AlimtalkRequest = {
+  to: string;
+  templateId: string;
+  variables: Record<string, string>;
+  customFields?: Record<string, string>;
+  /**
+   * 알림톡이 실패하면 대행사가 같은 본문의 문자로 대신 보내게 하는가(notifications INV-N7, 2026-12-09). 기본은 끔 —
+   * 가입 인증번호(signup INV-U15)는 앱이 직접 문자로 대신 보내므로 대행사 대체를 켜면 두 번 간다.
+   */
+  smsFallback?: boolean;
+};
 
 /** 부르는 쪽이 쓰는 대행사 호출 — 시험에서는 가짜로 바꿔 끼운다. */
 export type SolapiPort = {
-  /** 알림톡 한 통을 접수한다(대체 문자 꺼짐). 접수된 메시지 ID 를 돌려준다. 접수 실패면 던진다. */
+  /** 알림톡 한 통을 접수한다(대체 문자는 smsFallback 이 켜질 때만). 접수된 메시지 ID 를 돌려준다. 접수 실패면 던진다. */
   sendAlimtalk(req: AlimtalkRequest): Promise<string>;
   /** 문자 한 통을 접수한다. 접수 실패면 던진다. */
   sendSms(req: { to: string; text: string }): Promise<string>;
@@ -86,10 +98,16 @@ export function createSolapiPort(config: SolapiConfig, service?: Service): Solap
     }
   };
   return {
-    async sendAlimtalk({ to, templateId, variables, customFields }) {
+    async sendAlimtalk({ to, templateId, variables, customFields, smsFallback }) {
       const res = await call("alimtalk_send_failed", () =>
         client().send(
-          { to, from: config.senderNumber, type: "ATA", kakaoOptions: { pfId: config.pfId, templateId, variables, disableSms: true }, ...(customFields ? { customFields } : {}) },
+          {
+            to,
+            from: config.senderNumber,
+            type: "ATA",
+            kakaoOptions: { pfId: config.pfId, templateId, variables, disableSms: smsFallback !== true },
+            ...(customFields ? { customFields } : {}),
+          },
           { showMessageList: true },
         ),
       );

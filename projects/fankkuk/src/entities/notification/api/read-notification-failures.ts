@@ -74,6 +74,11 @@ const KIND_LABEL: Record<NotificationKind, string> = {
   return_address: "반송 주소 확인",
   return_address_reminder: "반송 주소 확인 (14일 재알림)",
   status_digest: "하루 묶음",
+  // 2026-12-09 알림 채널 정리(INV-N23~N26) — 스펙 표의 종류 이름
+  payment_done: "결제 완료",
+  gift_approved: "크리에이터가 승인함",
+  inquiry_reply: "1:1 문의 답변",
+  channel_verify: "채널 인증 안내",
 };
 
 function isKnownKind(kind: string): kind is NotificationKind {

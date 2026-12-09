@@ -4,7 +4,7 @@ import { createSolapiPort, readSolapiConfig, SolapiError, type SolapiPort } from
 
 // 알림 발송 통로 (notifications INV-N7·N10·N11). 통로를 고르는 곳은 이 함수 하나다.
 // 카카오 통로는 솔라피 알림톡이다(2026-10-29) — 운영에서 솔라피 네 값(SOLAPI_API_KEY·SOLAPI_API_SECRET·SMS_SENDER_NUMBER·KAKAO_PF_ID)이 있을 때만.
-// 알림톡이 실패해도 문자로 대신 보내지 않는다(disableSms: true — INV-N7). 템플릿 ID 는 종류별 표의 template_code, 변수는 템플릿 문서 이름 그대로다.
+// 알림톡이 실패하면 대행사가 같은 본문의 문자로 대신 보낸다(smsFallback → disableSms: false — INV-N7, 2026-12-09. 그 전에는 껐다). 템플릿 ID 는 종류별 표의 template_code, 변수는 템플릿 문서 이름 그대로다.
 // 로컬의 가짜는 알림톡 대신 같은 본문을 로컬 메일 확인 화면으로 보낸다. 운영에서 가짜를 켜는 설정은 일부러 두지 않는다
 // (승인 서명 창구 approval-signer 와 같은 이유). 운영에서 카카오 템플릿 코드가 있는데 솔라피 설정이 없으면 시작하지 않는다.
 // 오류는 코드만 넘긴다 — 메일 서버·대행사의 오류 문장은 주소·번호를 되풀이할 수 있다(INV-N10).
@@ -94,7 +94,7 @@ export function solapiKakaoChannel(port: SolapiPort, now: () => number = Date.no
       if (!templateCode) throw new ChannelError("template_missing");
       if (!variables) throw new ChannelError("alimtalk_variables_missing");
       try {
-        const id = await port.sendAlimtalk({ to, templateId: templateCode, variables, customFields: { [OUTBOX_FIELD]: outboxId } });
+        const id = await port.sendAlimtalk({ to, templateId: templateCode, variables, customFields: { [OUTBOX_FIELD]: outboxId }, smsFallback: true });
         return { providerMessageId: id };
       } catch (e) {
         throw new ChannelError(e instanceof SolapiError ? `solapi_${e.code}`.slice(0, 40) : "solapi_error");

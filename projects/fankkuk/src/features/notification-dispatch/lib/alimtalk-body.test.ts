@@ -52,6 +52,8 @@ function inputFor(kind: NotificationBodyInput["kind"], over: Partial<Notificatio
     senderName: kind === "approval_request" || kind === "approval_reminder" ? "별빛" : kind === "gift_reply" ? "모모" : null,
     senderCount: kind === "approval_request" || kind === "approval_reminder" ? 3 : null,
     disposeDueAt: null,
+    amountKrw: kind === "difference_due" ? 12000 : null,
+    dueAt: null,
     mustDeliver: isMustDeliver(kind),
     appOrigin: "https://fankkuk.com",
     ...over,

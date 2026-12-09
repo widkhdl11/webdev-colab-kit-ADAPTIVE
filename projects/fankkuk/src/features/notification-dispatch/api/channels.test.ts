@@ -165,12 +165,12 @@ describe("INV-N7: 운영의 카카오 통로는 솔라피 알림톡", () => {
     }
   });
 
-  it("INV-N7: 템플릿 ID = 표의 template_code, 변수 그대로, 우리 발송 번호를 붙여 보낸다 — 대행사 메시지 ID 를 돌려준다", async () => {
+  it("INV-N7 (S7c, 2026-12-09): 템플릿 ID = 표의 template_code, 변수 그대로, 우리 발송 번호를 붙이고 대행사 대체 문자를 켜서 보낸다 — 대행사 메시지 ID 를 돌려준다", async () => {
     const f = fakePort();
     const ch = solapiKakaoChannel(f.port);
     const r = await ch.send({ ...MESSAGE, to: "01012345678", templateCode: "KA01TP1", variables: { "#{닉네임}": "하루", "#{주문번호}": "FC-1" } });
     expect(r).toEqual({ providerMessageId: "MSG1" });
-    expect(f.sent).toEqual([{ to: "01012345678", templateId: "KA01TP1", variables: { "#{닉네임}": "하루", "#{주문번호}": "FC-1" }, customFields: { [OUTBOX_FIELD]: MESSAGE.outboxId } }]);
+    expect(f.sent).toEqual([{ to: "01012345678", templateId: "KA01TP1", variables: { "#{닉네임}": "하루", "#{주문번호}": "FC-1" }, customFields: { [OUTBOX_FIELD]: MESSAGE.outboxId }, smsFallback: true }]);
   });
 
   it("INV-N7 (실패경로): 템플릿 코드·변수가 없으면 보내지 않는다", async () => {

@@ -29,12 +29,27 @@ export const NOTIFICATION_KINDS = [
   // 반송 주소 확인과 14일 재알림(INV-N22, office-workflow INV-W15) — 주문을 보낸 사람(팬 선물은 팬, 역조공은 보낸 크리에이터)에게
   "return_address",
   "return_address_reminder",
-  // 상태 알림 다섯(box_arrived·shipped·in_transit·delivered·gift_reply)의 하루 묶음 — 「바로 받기」를 끈 사람에게(notification-batching INV-NB5)
+  // 상태 알림(shipped·in_transit·delivered·gift_reply — 상자 도착은 2026-12-09 꺼짐)의 하루 묶음 — 「바로 받기」를 끈 사람에게(notification-batching INV-NB5)
   "status_digest",
+  // 2026-12-09 알림 채널 정리 — 결제 완료(INV-N23) · 크리에이터가 승인함(INV-N24) · 1:1 문의 답변(INV-N25) · 채널 인증 안내 메일(INV-N26)
+  "payment_done",
+  "gift_approved",
+  "inquiry_reply",
+  "channel_verify",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export type NotificationAudience = "fan" | "creator";
+
+/**
+ * 2026-12-09 알림을 끈 종류 — 입고·검수 끝·상자 도착·받았다고 확인(notifications INV-N3·N14, 종류 표). DB 가 더 만들지 않는다.
+ * 그 전에 생긴 줄을 보내고 운영자 화면에 이름을 보이려고 종류 목록에는 남긴다. 메일 문구 모음에서는 뺀다.
+ */
+export const RETIRED_KINDS = ["arrived", "inspected", "box_arrived", "gift_received"] as const satisfies readonly NotificationKind[];
+
+export function isRetiredKind(kind: NotificationKind): boolean {
+  return (RETIRED_KINDS as readonly NotificationKind[]).includes(kind);
+}
 
 type Policy = {
   mustDeliver: boolean;
@@ -64,13 +79,22 @@ export const NOTIFICATION_POLICY: Record<NotificationKind, Policy> = {
   difference_due: { mustDeliver: true, label: "추가 결제 요청", audience: "fan" },
   payment_canceled: { mustDeliver: true, label: "결제 취소", audience: "fan" },
   difference_canceled: { mustDeliver: true, label: "추가 결제 취소", audience: "fan" },
-  // 6자리 없이 온 상자가 닉네임과 맞았을 때(INV-N21, 카드 d94) — 도착부터 720시간(30일, 2026-10-21) 안에 찾지 않으면 착불 반송
-  box_no_code: { mustDeliver: true, label: "팬꾹 주소 없이 보낸 상자", audience: "fan" },
+  // 6자리 없이 온 상자가 닉네임과 맞았을 때(INV-N21, 카드 d94) — 도착부터 720시간(30일, 2026-10-21) 안에 찾지 않으면 착불 반송.
+  // 보낸 역조공 몫이면 크리에이터도 받는다(INV-N21 — 카드 d96 ③)
+  box_no_code: { mustDeliver: true, label: "팬꾹 주소 없이 보낸 상자", audience: "fan", alsoAudience: "creator" },
   // 역조공 몫 결제 완료 때·72시간 뒤 받는 팬에게(INV-N20, 2026-10-16) — 7일 안에 정하지 않으면 받지 않음이 된다
   revgift_offer: { mustDeliver: true, label: "크리에이터가 보낸 선물 수락 요청", audience: "fan" },
   // 반송 주소를 확인하지 않으면 반송되지 않고 30일 뒤 처분된다(INV-N22). 설정 화면 이름은 문구 다듬은본(10-26) — 첫 알림과 재알림이 한 이름으로 보인다
   return_address: { mustDeliver: true, label: "반송 주소 확인", audience: "fan", alsoAudience: "creator" },
   return_address_reminder: { mustDeliver: true, label: "반송 주소 확인", audience: "fan", alsoAudience: "creator" },
+  // 2026-12-09 — 결제가 끝났으니 상자를 보내야 진행된다(INV-N23)
+  payment_done: { mustDeliver: true, label: "결제 완료", audience: "fan" },
+  // 승인됐으니 남은 상자를 보내야 한다(INV-N24)
+  gift_approved: { mustDeliver: true, label: "선물 승인", audience: "fan" },
+  // 물은 것의 답이다(INV-N25) — 팬과 크리에이터 모두 문의를 남긴다
+  inquiry_reply: { mustDeliver: true, label: "1:1 문의 답변", audience: "fan", alsoAudience: "creator" },
+  // 메일만 — 이메일 칸을 따른다(INV-N26)
+  channel_verify: { mustDeliver: false, label: null, audience: "creator" },
   arrived: { mustDeliver: false, label: null, audience: "fan" },
   inspected: { mustDeliver: false, label: null, audience: "fan" },
   shipped: { mustDeliver: false, label: null, audience: "fan" },

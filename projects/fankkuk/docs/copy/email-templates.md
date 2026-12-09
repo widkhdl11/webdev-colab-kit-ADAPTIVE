@@ -11,8 +11,9 @@
 > - 알림 메일 전부: `src/features/notification-dispatch/lib/notification-body.ts` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 `alimtalk-templates.md`)
 >
 > 메일은 텍스트판과 HTML판을 함께 보낸다. 회원에게 가는 메일(계정 메일·알림 메일)은 공통 양식(`src/shared/api/mail/layout.ts`, design-rules 52절)이다 — 인사 · 큰 제목 · 설명 · 정보 줄(주문번호·승인 대기 건수) · 버튼 · 작은 안내 · 끝 줄 순서이고, HTML판에서는 버튼과 링크 이름(「계정 설정」「1:1 문의」)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 받은편지함 미리보기 한 줄은 HTML판에만 있다(`node scripts/email-preview.mjs` 로 만드는 미리보기 화면에 나온다). 운영자 메일은 짧은 사실 문장 그대로다(`src/shared/api/mail/compose.ts`). 이 문서는 텍스트판이다. 보내는 사람·답장 주소는 `src/shared/api/mail/config.ts`.
-> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
+> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸(승인한) 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건 · 추가 금액 12,000원 · 결제 기한 11월 20일.
 > 배송 중(`in_transit`)·수령(`delivered`) 알림은 아직 보내는 경로가 없어 본문이 없다.
+> 입고(`arrived`)·검수 끝(`inspected`)·상자 도착(`box_arrived`)·받았다고 확인(`gift_received`) 알림은 2026-12-09 껐다(notifications INV-N3·N14) — 새로 나가지 않아 이 문서에서 뺐다.
 
 ## 계정 메일
 
@@ -111,7 +112,7 @@ https://fankkuk.com/admin/inquiries
 
 ## 알림 메일
 
-「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 메일 문구는 같다.
+「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 그 종류의 알림톡이 아직 없으면 이메일을 끈 사람에게도 메일로 간다(같은 INV, 2026-12-09). 메일 문구는 같다.
 
 ### 승인 요청 `approval_request` (꼭 가는 알림)
 
@@ -225,54 +226,6 @@ https://fankkuk.com/creator/account
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 입고 `arrived`
-
-- 제목: [팬꾹] 선물 입고 안내
-
-```
-안녕하세요, 하루님.
-
-보내신 선물이 팬꾹에 도착했습니다
-
-주문번호: FC-7K3M9
-
-선물 보기
-https://fankkuk.com/gifts/FC-7K3M9
-
-선물의 자세한 내용은 메일에 포함하지 않습니다.
-로그인 후 위 링크에서 확인해 주세요.
-
-이메일 알림은 계정 설정에서 변경할 수 있습니다.
-https://fankkuk.com/me
-
-궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
-```
-
-### 검수 `inspected`
-
-- 제목: [팬꾹] 선물 검수 결과 안내
-
-```
-안녕하세요, 하루님.
-
-보내신 선물의 검수를 마쳤습니다
-
-주문번호: FC-7K3M9
-
-검수 결과 확인하기
-https://fankkuk.com/gifts/FC-7K3M9
-
-선물의 자세한 내용은 메일에 포함하지 않습니다.
-로그인 후 위 링크에서 확인해 주세요.
-
-이메일 알림은 계정 설정에서 변경할 수 있습니다.
-https://fankkuk.com/me
-
-궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
-```
-
 ### 출고 `shipped`
 
 - 제목: [팬꾹] 선물 출고 안내
@@ -321,30 +274,6 @@ https://fankkuk.com/creator/actions
 
 이메일 알림은 계정 설정에서 변경할 수 있습니다.
 https://fankkuk.com/creator/account
-
-궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
-```
-
-### 상자 도착 `box_arrived`
-
-- 제목: [팬꾹] 상자 입고 안내
-
-```
-안녕하세요, 하루님.
-
-보내신 상자 하나가 팬꾹에 도착했습니다
-
-주문번호: FC-7K3M9
-
-상자 확인하기
-https://fankkuk.com/gifts/FC-7K3M9
-
-선물의 자세한 내용은 메일에 포함하지 않습니다.
-로그인 후 위 링크에서 확인해 주세요.
-
-이메일 알림은 계정 설정에서 변경할 수 있습니다.
-https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
 https://fankkuk.com/support#inquiry-title
@@ -498,8 +427,10 @@ https://fankkuk.com/support#inquiry-title
 
 보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.
 추가 결제를 완료하면 크리에이터에게 발송합니다.
-7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.
+결제 기한까지 결제하지 않으면 보내신 주소로 반송됩니다.
 
+추가 금액: 12,000원
+결제 기한: 11월 20일
 주문번호: FC-7K3M9
 
 추가 결제하기
@@ -582,30 +513,6 @@ https://fankkuk.com/support#inquiry-title
 주문번호: FC-7K3M9
 
 답장 보기
-https://fankkuk.com/gifts/FC-7K3M9
-
-선물의 자세한 내용은 메일에 포함하지 않습니다.
-로그인 후 위 링크에서 확인해 주세요.
-
-이메일 알림은 계정 설정에서 변경할 수 있습니다.
-https://fankkuk.com/me
-
-궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
-```
-
-### 받았어요 확인 `gift_received`
-
-- 제목: [팬꾹] 선물 수령 확인 안내
-
-```
-안녕하세요, 하루님.
-
-크리에이터가 선물을 받았다고 확인했습니다
-
-주문번호: FC-7K3M9
-
-선물 보기
 https://fankkuk.com/gifts/FC-7K3M9
 
 선물의 자세한 내용은 메일에 포함하지 않습니다.
@@ -786,6 +693,122 @@ https://fankkuk.com/creator/actions
 
 선물의 자세한 내용은 메일에 포함하지 않습니다.
 로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/creator/account
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 결제 완료 `payment_done` (꼭 가는 알림)
+
+- 제목: [팬꾹] 결제 완료 안내
+
+```
+안녕하세요, 하루님.
+
+선물 보내기 결제가 완료되었습니다
+
+상자 보내는 방법과 진행 상황은 아래 버튼에서 확인해 주세요.
+
+주문번호: FC-7K3M9
+
+상자 보내는 방법 보기
+https://fankkuk.com/gifts/FC-7K3M9
+
+선물의 자세한 내용은 메일에 포함하지 않습니다.
+로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/me
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 크리에이터가 승인함 `gift_approved` (꼭 가는 알림)
+
+- 제목: [팬꾹] 선물 승인 안내
+
+```
+안녕하세요, 하루님.
+
+모모님이 선물을 승인했습니다
+
+아직 보내지 않은 상자가 있다면 선물 상세에서 받는 주소를 확인해 보내 주세요.
+
+주문번호: FC-7K3M9
+
+선물 보기
+https://fankkuk.com/gifts/FC-7K3M9
+
+선물의 자세한 내용은 메일에 포함하지 않습니다.
+로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/me
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 1:1 문의 답변 `inquiry_reply` (꼭 가는 알림)
+
+- 제목: [팬꾹] 문의 답변 안내
+
+```
+안녕하세요, 하루님.
+
+1:1 문의에 답변이 등록되었습니다
+
+답변은 로그인 후 확인해 주세요.
+
+답변 보기
+https://fankkuk.com/support#mine-title
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/me
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 1:1 문의 답변 `inquiry_reply` — 받는 사람이 크리에이터 (꼭 가는 알림)
+
+- 제목: [팬꾹] 문의 답변 안내
+
+```
+안녕하세요, 하루님.
+
+1:1 문의에 답변이 등록되었습니다
+
+답변은 로그인 후 확인해 주세요.
+
+답변 보기
+https://fankkuk.com/support#mine-title
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/creator/account
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 채널 인증 안내 `channel_verify`
+
+- 제목: [팬꾹] 채널 인증 안내
+
+```
+안녕하세요, 하루님.
+
+본인 채널 인증을 마쳐 주세요
+
+본인 채널 인증을 마쳐야 팬의 선물을 받을 수 있습니다.
+채널 소개에 팬꾹 링크를 올린 뒤 아래 버튼에서 인증을 요청해 주세요.
+
+채널 인증하기
+https://fankkuk.com/creator/profile?tab=channel#verify
 
 이메일 알림은 계정 설정에서 변경할 수 있습니다.
 https://fankkuk.com/creator/account

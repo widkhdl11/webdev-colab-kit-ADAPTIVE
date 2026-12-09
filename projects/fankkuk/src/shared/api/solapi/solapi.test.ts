@@ -47,7 +47,7 @@ describe("상태 코드", () => {
   });
 });
 
-describe("INV-U15·N7: 알림톡은 대행사의 대체 문자를 끄고 보낸다", () => {
+describe("INV-U15·N7: 알림톡의 대행사 대체 문자는 부르는 쪽이 켤 때만", () => {
   it("알림톡 — type ATA, 발신번호·채널·템플릿·변수, disableSms: true, 메시지 ID 를 받는다", async () => {
     const s = service();
     const id = await createSolapiPort(CONFIG, s.svc).sendAlimtalk({ to: "01055556666", templateId: "T1", variables: { "#{인증번호}": "123456" }, customFields: { outboxId: "o1" } });
@@ -60,6 +60,16 @@ describe("INV-U15·N7: 알림톡은 대행사의 대체 문자를 끄고 보낸�
       customFields: { outboxId: "o1" },
     });
     expect(s.sent[0]!.config).toEqual({ showMessageList: true });
+  });
+
+  it("INV-N7 (S7c, 2026-12-09): smsFallback 을 켜면 disableSms: false — 알림톡이 실패하면 대행사가 문자로 대신 보낸다", async () => {
+    const s = service();
+    await createSolapiPort(CONFIG, s.svc).sendAlimtalk({ to: "01055556666", templateId: "T1", variables: {}, smsFallback: true });
+    expect(s.sent[0]!.message).toMatchObject({ type: "ATA", kakaoOptions: { disableSms: false } });
+    // 끄거나 빠뜨리면 지금처럼 끈다(가입 인증번호는 앱이 직접 문자로 대신 보낸다)
+    const t = service();
+    await createSolapiPort(CONFIG, t.svc).sendAlimtalk({ to: "01055556666", templateId: "T1", variables: {}, smsFallback: false });
+    expect(t.sent[0]!.message).toMatchObject({ kakaoOptions: { disableSms: true } });
   });
 
   it("문자 — type SMS, 본문 그대로", async () => {

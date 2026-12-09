@@ -31,6 +31,9 @@ type Row = {
   sender_name?: string | null;
   /** 승인 요청·재알림만 — 보낸 서로 다른 팬 수(2026-11-04) */
   sender_count?: number | null;
+  /** 추가 결제 요청만 — 추가 금액과 결제 기한(INV-N18, 2026-12-09) */
+  amount_krw?: number | null;
+  due_at?: string | null;
   /** DB 가 더 내주는 칸이 와도 본문에 섞이지 않는지 보는 데만 쓴다 */
   approval_sender?: string | null;
   approval_gift_kind?: string | null;
@@ -435,7 +438,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     const { admin } = fakeAdmin({
       rows: [
         { ...ROW, id: "must", kind: "arrived", must_deliver: true },
-        { ...ROW, id: "optional", kind: "difference_due", must_deliver: false },
+        { ...ROW, id: "optional", kind: "difference_due", must_deliver: false, amount_krw: 12000, due_at: null },
       ],
       contacts: { must: "a@example.com", optional: "b@example.com" },
     });
@@ -447,6 +450,22 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     }
     // 일꾼은 HTML판도 넘긴다 — 메일 앱에서는 링크 이름이 눌리는 판(2026-12-03)
     for (const id of ["must", "optional"]) expect(email.sent.find((m) => m.outboxId === id)!.html).toMatch(/<a href="[^"]+"[^>]*>계정 설정<\/a>/);
+  });
+
+  it("INV-N18 (S18, 2026-12-09): 꺼낸 줄의 추가 금액·기한(DB 가 정한 값)이 메일에 그대로 들어가고, 금액이 없는 줄은 보내지 않는다", async () => {
+    const email = channel();
+    const { admin } = fakeAdmin({
+      rows: [
+        { ...ROW, id: "due", kind: "difference_due", must_deliver: true, amount_krw: 7000, due_at: "2026-11-20T15:30:00Z" },
+        { ...ROW, id: "noamount", kind: "difference_due", must_deliver: true, amount_krw: null, due_at: null },
+      ],
+      contacts: { due: "a@example.com", noamount: "b@example.com" },
+    });
+    await dispatchNotifications(deps(admin, { email, kakao: null }));
+    const due = email.sent.find((m) => m.outboxId === "due")!.text;
+    expect(due).toContain("추가 금액: 7,000원");
+    expect(due).toContain("결제 기한: 11월 21일");
+    expect(email.sent.some((m) => m.outboxId === "noamount")).toBe(false);
   });
 
   it("INV-N6 (실패경로): 꺼낸 줄에 must_deliver 가 없으면 꼴이 다른 줄이라 보내지 않는다", async () => {

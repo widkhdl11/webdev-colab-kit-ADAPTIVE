@@ -1,6 +1,7 @@
 import { giftDetailHref } from "@/entities/action-item/model/action-items";
 import { NOTIFICATION_POLICY, type NotificationAudience, type NotificationKind } from "@/entities/notification/model/delivery-policy";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
+import { CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { approvalSenderLabel } from "@/entities/notification/model/sender-label";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
@@ -32,7 +33,12 @@ import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type 
 //   연락처를 내줄지도 같은 DB 판정이 정하므로, 앱 목록이 DB 와 어긋나도 본문 안내는 실제 발송과 같다.
 //   「끌 수 있어요」는 받는 사람의 설정 자리를 가리킨다 — 팬은 내 팬꾹, 크리에이터는 내 팬꾹의 주소와 설정(design-rules 5절).
 // difference_due: 사무실 실측이 신고보다 커서 차액 결제 요청이 생기면 보낸 팬에게 상자마다 한 번(INV-N18, 2026-10-09 카드 d55).
-//   금액·실측 구간 칸이 없다 — 선물 상세를 열면 보인다.
+//   추가 금액과 결제 기한 날짜가 들어간다(2026-12-09 — 꺼낼 때 DB 가 정한 값 amount_krw · due_at). 실측 구간·상자 크기 칸은 없다 — 선물 상세를 열면 보인다.
+// payment_done · gift_approved · inquiry_reply · channel_verify (2026-12-09 알림 채널 정리, INV-N23~N26):
+//   결제 완료 — 주문번호와 선물 상세 링크뿐(금액·크리에이터 이름 없음). 승인함 — 승인한 크리에이터의 공개 이름(DB 가 꺼낸 줄의 sender_name)과 주문번호.
+//   문의 답변 — 문의 제목·내용·답변 내용 없이 고객센터 「내 문의」 링크뿐. 채널 인증 안내 — 받는 크리에이터 닉네임과 채널 인증 화면 링크뿐(메일만).
+// 입고(arrived)·검수 끝(inspected)·상자 도착(box_arrived)·받았다고 확인(gift_received)은 2026-12-09 알림을 껐다 — 새 줄은 생기지 않고,
+//   그 전에 생긴 줄을 보내려고 본문은 남긴다(메일 문구 모음에서는 뺀다).
 // payment_canceled · difference_canceled: 「확인 필요」 결제를 대표가 전액 취소했을 때 보낸 팬에게 한 번(INV-N19, payment INV-M20, 2026-10-10).
 //   첫 결제면 결제 전 주문이라 팬 화면에 없다 — 링크는 선물 등록. 차액이면 선물 상세. 금액 칸이 없다.
 // gift_reply · gift_received: 크리에이터가 상자에 「받았어요」를 남길 때 보낸 팬에게 상자마다 한 번(gift-reply INV-G5, 2026-10-11).
@@ -79,14 +85,18 @@ export type NotificationBodyInput = {
   senderCount: number | null;
   /** 반송 주소 재알림(return_address_reminder)만 — 처분 예정 시각(반송 대기 + 720시간, INV-N22). DB 가 꺼낸 줄에 넣은 값이고, 다른 종류는 본문에 쓰지 않는다 */
   disposeDueAt: string | null;
+  /** 추가 결제 요청(difference_due)만 — 추가 금액(원). 꺼낼 때 DB 가 정한 값(INV-N18, 2026-12-09) */
+  amountKrw: number | null;
+  /** 추가 결제 요청(difference_due)만 — 결제 기한 시각(검수 완료 + 결제 기한). 꺼낼 때 DB 가 정한 값이고, 검수 완료 전이면 비어 있다 */
+  dueAt: string | null;
   /** 꺼낸 줄의 꼭 가는 알림 표시(DB 판정, INV-N6) */
   mustDeliver: boolean;
   /** 설정의 사이트 주소(APP_ORIGIN) */
   appOrigin: string;
 };
 
-/** 주문번호를 쓰지 않는 묶음 알림 — 건수만 들어간다(notification-batching INV-NB3) */
-export const ORDERLESS_KINDS = ["approval_request", "approval_reminder", "status_digest"] as const satisfies readonly NotificationKind[];
+/** 주문번호를 쓰지 않는 알림 — 묶음 알림 셋은 건수만 들어간다(notification-batching INV-NB3). 문의 답변·채널 인증 안내는 주문이 없다(INV-N25·N26) */
+export const ORDERLESS_KINDS = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify"] as const satisfies readonly NotificationKind[];
 
 function isOrderless(kind: NotificationKind): boolean {
   return (ORDERLESS_KINDS as readonly NotificationKind[]).includes(kind);
@@ -109,6 +119,12 @@ const SEE_LINK = "로그인 후 위 링크에서 확인해 주세요.";
 
 /** 역조공 주문번호(RG-…)인가 — 역조공 상자 도착 알림은 보낸 크리에이터의 「보낸 역조공」 화면으로 잇는다 */
 const REVGIFT_ORDER_NO = /^RG-/;
+
+/** 고객센터의 「내 문의」 칸 — 답변은 여기서 보인다(INV-N25) */
+const MY_INQUIRIES_PATH = "/support#mine-title";
+
+/** 금액 — 「12,000원」 */
+const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 /** 알림 링크에 쓸 사이트 주소 — 경로 없는 http(s) 주소만(INV-N9). 아니면 던진다. */
 export function siteOrigin(appOrigin: string): string {
@@ -135,7 +151,7 @@ export function siteOrigin(appOrigin: string): string {
 type Draft = { subject: string; heading: string; preheader: string; body: string[]; facts?: MailFact[]; buttonLabel: string; path: string };
 
 function draftOf(
-  { kind, round, nickname, waitingCount, daysLeft, itemCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt }: NotificationBodyInput,
+  { kind, round, nickname, waitingCount, daysLeft, itemCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt, amountKrw, dueAt }: NotificationBodyInput,
   orderNo: string,
 ): Draft {
   // 2026-12-03 문구 다듬기(사용자가 GPT 로 다듬은 안을 반영) — 사실(기한·조건·환불 범위)은 그대로, 메일 문장만. 알림톡 문장(검수본)은 따로 그대로다.
@@ -355,15 +371,70 @@ function draftOf(
         buttonLabel: REVGIFT_ORDER_NO.test(orderNo) ? "내 상자 찾기" : "상자 확인하기",
         path: REVGIFT_ORDER_NO.test(orderNo) ? "/creator/revgifts" : giftDetailHref(orderNo, true),
       };
-    case "difference_due":
+    case "difference_due": {
+      // 추가 금액과 기한은 꺼낼 때 DB 가 정한 값이다(INV-N18, 2026-12-09). 금액이 없으면 만들지 않는다 — 금액 없는 추가 결제 안내를 보내지 않는다.
+      // 기한은 검수 완료 스캔 뒤에만 정해진다(payment INV-M13) — 그 전이면 날짜 대신 「7일 안에」로 쓴다
+      if (amountKrw === null || !Number.isInteger(amountKrw) || amountKrw <= 0) throw new Error("추가 결제 요청에 추가 금액이 없다");
+      const facts: MailFact[] = [{ label: "추가 금액", value: won(amountKrw) }];
+      if (dueAt) facts.push({ label: "결제 기한", value: formatMonthDayKo(dueAt) });
       return {
         subject: "[팬꾹] 상자 크기에 따른 추가 결제 안내",
         heading: "추가 결제를 진행해 주세요",
         preheader: "추가 결제를 완료하면 크리에이터에게 발송합니다.",
-        body: ["보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.", "추가 결제를 완료하면 크리에이터에게 발송합니다.", "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다."],
-        facts: orderFact,
+        body: [
+          "보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.",
+          "추가 결제를 완료하면 크리에이터에게 발송합니다.",
+          dueAt ? "결제 기한까지 결제하지 않으면 보내신 주소로 반송됩니다." : "7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.",
+        ],
+        facts: [...facts, ...orderFact],
         buttonLabel: "추가 결제하기",
         path: `/gifts/${orderNo}`,
+      };
+    }
+    case "payment_done":
+      // 결제 완료(INV-N23) — 금액·크리에이터 이름은 쓰지 않는다. 상자 보내는 방법은 선물 상세에 있다
+      return {
+        subject: "[팬꾹] 결제 완료 안내",
+        heading: "선물 보내기 결제가 완료되었습니다",
+        preheader: "상자 보내는 방법과 진행 상황은 선물 상세에서 확인해 주세요.",
+        body: ["상자 보내는 방법과 진행 상황은 아래 버튼에서 확인해 주세요."],
+        facts: orderFact,
+        buttonLabel: "상자 보내는 방법 보기",
+        path: `/gifts/${orderNo}`,
+      };
+    case "gift_approved": {
+      // 승인함(INV-N24) — 승인한 크리에이터의 공개 이름(DB 가 꺼낸 줄의 값). 없으면 만들지 않는다 — 누가 승인했는지가 이 알림의 내용이다
+      const creator = senderName?.trim();
+      if (!creator) throw new Error("승인 알림에 승인한 크리에이터 이름이 없다");
+      return {
+        subject: "[팬꾹] 선물 승인 안내",
+        heading: `${creator}님이 선물을 승인했습니다`,
+        preheader: "아직 보내지 않은 상자가 있다면 받는 주소를 확인해 보내 주세요.",
+        body: ["아직 보내지 않은 상자가 있다면 선물 상세에서 받는 주소를 확인해 보내 주세요."],
+        facts: orderFact,
+        buttonLabel: "선물 보기",
+        path: `/gifts/${orderNo}`,
+      };
+    }
+    case "inquiry_reply":
+      // 문의 답변(INV-N25) — 문의 제목·내용·답변 내용을 쓰지 않는다
+      return {
+        subject: "[팬꾹] 문의 답변 안내",
+        heading: "1:1 문의에 답변이 등록되었습니다",
+        preheader: "답변은 로그인 후 확인해 주세요.",
+        body: ["답변은 로그인 후 확인해 주세요."],
+        buttonLabel: "답변 보기",
+        path: MY_INQUIRIES_PATH,
+      };
+    case "channel_verify":
+      // 채널 인증 안내(INV-N26) — 메일만. 받는 크리에이터의 닉네임(인사)과 채널 인증 화면 링크뿐
+      return {
+        subject: "[팬꾹] 채널 인증 안내",
+        heading: "본인 채널 인증을 마쳐 주세요",
+        preheader: "본인 채널 인증을 마쳐야 팬의 선물을 받을 수 있습니다.",
+        body: ["본인 채널 인증을 마쳐야 팬의 선물을 받을 수 있습니다.", "채널 소개에 팬꾹 링크를 올린 뒤 아래 버튼에서 인증을 요청해 주세요."],
+        buttonLabel: "채널 인증하기",
+        path: CREATOR_CHANNEL_VERIFY_PATH,
       };
     case "gift_reply": {
       const creator = senderName?.trim();
@@ -424,7 +495,7 @@ function draftOf(
 /** 받는 사람 — 종류별 표의 받는 쪽. 역조공 상자 도착은 보낸 크리에이터가 받는다 */
 function audienceOf({ kind, recipientIsCreator }: NotificationBodyInput, orderNo: string): NotificationAudience {
   if ((kind === "box_arrived" || kind === "box_no_code" || kind === "return_address" || kind === "return_address_reminder") && REVGIFT_ORDER_NO.test(orderNo)) return "creator";
-  if (kind === "status_digest") return recipientIsCreator ? "creator" : "fan";
+  if (kind === "status_digest" || kind === "inquiry_reply") return recipientIsCreator ? "creator" : "fan";
   return NOTIFICATION_POLICY[kind].audience;
 }
 
@@ -445,7 +516,8 @@ export function buildNotificationBody(input: NotificationBodyInput): Notificatio
     body: d.body,
     ...(d.facts ? { facts: d.facts } : {}),
     action: { text: d.buttonLabel, href: link },
-    notes: input.kind === "payment_canceled" ? [NO_DETAIL] : [NO_DETAIL, SEE_LINK],
+    // 결제 취소는 링크가 그 선물을 가리키지 않고, 문의 답변·채널 인증 안내는 선물 이야기가 아니다
+    notes: input.kind === "payment_canceled" ? [NO_DETAIL] : input.kind === "inquiry_reply" || input.kind === "channel_verify" ? [] : [NO_DETAIL, SEE_LINK],
     footer: mailFooterLines(origin, audienceOf(input, orderNo)),
   };
   return {

@@ -1,4 +1,4 @@
-import { isMustDeliver, NOTIFICATION_KINDS } from "@/entities/notification/model/delivery-policy";
+import { isMustDeliver, isRetiredKind, NOTIFICATION_KINDS } from "@/entities/notification/model/delivery-policy";
 import { kindLabel } from "@/entities/notification/api/read-notification-failures";
 import { buildEmailChangedMail } from "@/features/account-edit/lib/email-changed-mail";
 import { buildVerificationRequestMail } from "@/features/creator-verify/lib/verification-request-mail";
@@ -28,9 +28,11 @@ function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBo
     itemCount: kind === "status_digest" ? 4 : null,
     recipientIsCreator: false,
     undeliveredReason: kind === "gift_undelivered" ? "declined" : null,
-    senderName: kind === "revgift_offer" || kind === "gift_reply" ? "모모" : approval ? "별빛" : null,
+    senderName: kind === "revgift_offer" || kind === "gift_reply" || kind === "gift_approved" ? "모모" : approval ? "별빛" : null,
     senderCount: approval ? 1 : null,
     disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
+    amountKrw: kind === "difference_due" ? 12000 : null,
+    dueAt: kind === "difference_due" ? "2026-11-20T03:00:00Z" : null,
     mustDeliver: isMustDeliver(kind),
     ...over,
   };
@@ -42,6 +44,7 @@ function variantsOf(kind: NotificationBodyInput["kind"]): [string, string, Parti
   if (kind === "approval_reminder") return [[" — 3일째", "", {}], [" — 6일째", "-day6", { round: 2 }]];
   if (kind === "gift_undelivered") return [["", "", {}], [" — 7일 반려", "-expired", { undeliveredReason: "expired" }]];
   if (kind === "status_digest") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
+  if (kind === "inquiry_reply") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
   return [["", "", {}]];
 }
 
@@ -82,6 +85,8 @@ export function emailSamples(opts: { nickname?: string; appOrigin?: string } = {
   ];
   for (const kind of NOTIFICATION_KINDS) {
     if (kind === "in_transit" || kind === "delivered") continue;
+    // 2026-12-09 알림을 끈 종류 — 새 줄이 생기지 않는다(notifications INV-N3·N14). 그 전에 생긴 줄을 보내려고 본문은 코드에 남아 있다
+    if (isRetiredKind(kind)) continue;
     for (const [suffix, keySuffix, over] of variantsOf(kind)) {
       const m = buildNotificationBody(input(kind, over, nickname, appOrigin));
       const title = `${kindLabel(kind, 1).replace(/ \(.*\)$/, "")} \`${kind}\`${suffix}${isMustDeliver(kind) ? " (꼭 가는 알림)" : ""}`;
@@ -106,8 +111,9 @@ const HEAD = `# 이메일 문구 모음
 > - 알림 메일 전부: \`src/features/notification-dispatch/lib/notification-body.ts\` (알림톡과 같은 틀 — notifications INV-N1, 알림톡 문구는 \`alimtalk-templates.md\`)
 >
 > 메일은 텍스트판과 HTML판을 함께 보낸다. 회원에게 가는 메일(계정 메일·알림 메일)은 공통 양식(\`src/shared/api/mail/layout.ts\`, design-rules 52절)이다 — 인사 · 큰 제목 · 설명 · 정보 줄(주문번호·승인 대기 건수) · 버튼 · 작은 안내 · 끝 줄 순서이고, HTML판에서는 버튼과 링크 이름(「계정 설정」「1:1 문의」)이 눌리는 링크가 되고 그 아래 주소 줄이 빠진다. 받은편지함 미리보기 한 줄은 HTML판에만 있다(\`node scripts/email-preview.mjs\` 로 만드는 미리보기 화면에 나온다). 운영자 메일은 짧은 사실 문장 그대로다(\`src/shared/api/mail/compose.ts\`). 이 문서는 텍스트판이다. 보내는 사람·답장 주소는 \`src/shared/api/mail/config.ts\`.
-> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건.
+> 예시 값: 받는 사람 닉네임 하루 · 주문번호 FC-7K3M9 · 보낸 팬 별빛 · 보낸(승인한) 크리에이터 모모 · 승인 대기 3건 · 남은 날 2 · 하루 묶음 4건 · 추가 금액 12,000원 · 결제 기한 11월 20일.
 > 배송 중(\`in_transit\`)·수령(\`delivered\`) 알림은 아직 보내는 경로가 없어 본문이 없다.
+> 입고(\`arrived\`)·검수 끝(\`inspected\`)·상자 도착(\`box_arrived\`)·받았다고 확인(\`gift_received\`) 알림은 2026-12-09 껐다(notifications INV-N3·N14) — 새로 나가지 않아 이 문서에서 뺐다.
 
 ## 계정 메일
 
@@ -117,5 +123,5 @@ export function renderEmailTemplatesDoc(): string {
   const samples = emailSamples();
   const of = (group: EmailSample["group"]) => samples.filter((m) => m.group === group).map((m) => block(m.title, m));
   const [account, operator, notifications] = [of("account"), of("operator"), of("notification")];
-  return `${HEAD}${account.join("\n")}\n## 운영자 메일\n\n${operator.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 메일 문구는 같다.\n\n${notifications.join("\n")}`;
+  return `${HEAD}${account.join("\n")}\n## 운영자 메일\n\n${operator.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 그 종류의 알림톡이 아직 없으면 이메일을 끈 사람에게도 메일로 간다(같은 INV, 2026-12-09). 메일 문구는 같다.\n\n${notifications.join("\n")}`;
 }
