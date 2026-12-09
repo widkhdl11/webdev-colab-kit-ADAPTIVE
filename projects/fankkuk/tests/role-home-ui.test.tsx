@@ -169,3 +169,26 @@ describe("홈(크리에이터) — 채널 인증 보안 줄 (signup INV-U23)", (
     expect(verify?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");
   });
 });
+
+// revgift-box INV-GB25 · home.md member-early (카드 fankkuk-20261210-2-d1, 2026-12-10): 초기 크리에이터만 인사 바로 아래 한 줄. 대상이 아니면 줄 자체가 없다.
+describe("홈(크리에이터) — 초기 크리에이터 혜택 한 줄 (INV-GB25)", () => {
+  const early = () => host.querySelector("[data-early]");
+
+  it("INV-GB25: 조각을 받으면 인사(h1) 바로 다음에 한 줄로, 첫 조각(순번)만 굵게", () => {
+    draw(creator({ early: ["초기 크리에이터 3번", "팬에게 보내기 서비스료 300원", "이번 달 27건 남음"] }));
+    const line = early();
+    expect(line).not.toBeNull();
+    expect(host.querySelector("h1#hi")?.nextElementSibling).toBe(line);
+    expect([...line!.querySelectorAll(":scope > span")].map((s) => s.textContent)).toEqual(["초기 크리에이터 3번", "팬에게 보내기 서비스료 300원", "이번 달 27건 남음"]);
+    expect(line!.querySelector("b")?.textContent).toBe("초기 크리에이터 3번");
+  });
+
+  it("INV-GB25 (실패경로): 대상이 아니거나 못 읽으면(null) · 넘기지 않으면 · 팬이면 줄이 없다", () => {
+    draw(creator({ early: null }));
+    expect(early()).toBeNull();
+    draw(creator());
+    expect(early()).toBeNull();
+    draw(<MemberHome role="fan" nickname="별빛" stats={STATS} todo={list([], 0)} progress={list([])} />);
+    expect(early()).toBeNull();
+  });
+});

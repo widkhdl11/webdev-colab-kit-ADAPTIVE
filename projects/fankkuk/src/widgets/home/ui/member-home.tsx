@@ -20,6 +20,8 @@ type Props = {
   stats: readonly MemberStat[];
   todo: HomeList;
   progress: HomeList;
+  /** 초기 크리에이터 혜택 한 줄의 조각(home.md `member-early` · revgift-box INV-GB25). 대상이 아니거나 못 읽으면 null — 줄 자체가 없다 */
+  early?: readonly string[] | null;
 };
 
 function Chev() {
@@ -72,14 +74,24 @@ function ListBlock({ id, title, list, empty, failed, emptyAction }: { id: string
   );
 }
 
-export function MemberHome({ role, nickname, stats, todo, progress }: Props) {
+export function MemberHome({ role, nickname, stats, todo, progress, early = null }: Props) {
   // 팬은 할 일이 0건이면 칸째 뺀다. 못 읽었으면(null) 0건처럼 보이지 않게 칸을 남기고 「불러오지 못했습니다」를 보인다
   const showTodo = role === "creator" || todo.count !== 0;
   return (
     <section className={m.mine} aria-labelledby="hi">
       <div className={m.mineHi}>
         {/* 이름이 아직 없으면(닉네임을 정하기 전) 옛 팬 홈과 같은 인사 */}
-        <h1 id="hi">{nickname ? `${nickname}님, 반가워요` : "팬꾹에 오신 걸 환영해요"}</h1>
+        <div className={m.hiText}>
+          <h1 id="hi">{nickname ? `${nickname}님, 반가워요` : "팬꾹에 오신 걸 환영해요"}</h1>
+          {/* 초기 크리에이터만 — 혜택이 붙는지를 선물함 마감 때가 아니라 홈에서 안다(카드 fankkuk-20261210-2-d1). 첫 조각(순번)만 굵게 */}
+          {early && early.length > 0 ? (
+            <p className={m.early} data-early="">
+              {early.map((part, i) => (
+                <span key={part}>{i === 0 ? <b>{part}</b> : part}</span>
+              ))}
+            </p>
+          ) : null}
+        </div>
         <ul className={m.stats} aria-label="내 선물 현황">
           {stats.map((st) => (
             <li key={st.label}>

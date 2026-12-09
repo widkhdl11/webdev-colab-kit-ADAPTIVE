@@ -13,6 +13,7 @@ import { readMyGiftViews } from "@/entities/order/api/fan-gift-rows";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
 import { readEarlyBoard } from "@/entities/revgift-box/api/read-early-board";
+import { readMyEarlyStatus } from "@/entities/revgift-box/api/read-early-status";
 import { CREATOR_GIFT_PROGRESS_HREF } from "@/entities/gift-progress/model/progress-href";
 import { viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
@@ -26,6 +27,7 @@ import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gif
 import { countProgress, receivedStepOf, sentStepOf, type GiftProgress, type ProgressStepKey } from "@/widgets/creator-gift-progress/model/gift-progress";
 import { PROGRESS_STEP_LABEL } from "@/widgets/creator-gift-progress/ui/gift-progress-page";
 import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-board";
+import { earlyStatusParts } from "@/widgets/home/model/early-status";
 import { sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { CREATOR_PROGRESS_ROWS, creatorTodoList, fanProgressList, fanTodoList, type HomeList, type HomeRow } from "@/widgets/home/model/member-home";
 import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
@@ -201,7 +203,7 @@ export default async function Page() {
 
 /** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
 async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
-  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed] = await Promise.all([
+  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus] = await Promise.all([
     readMineHome(supabase, viewer),
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: true, forSearch: true }),
@@ -211,6 +213,8 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
     viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
     orNull(readFollowRow(supabase, storageBase), "팔로우한 크리에이터"),
+    // 초기 크리에이터 본인 혜택 한 줄(revgift-box INV-GB25) — 크리에이터만 읽는다. 못 읽으면 줄 없이 그린다
+    viewer.role === "creator" ? orNull(readMyEarlyStatus(supabase), "초기 크리에이터 상태") : Promise.resolve(null),
   ]);
   const header = await readSiteHeader(supabase, viewer, "/", mine.actions);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
@@ -226,7 +230,7 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
     <>
       <SiteHeader {...header} />
       <LandingPage
-        top={<MemberHome role={viewer.role} nickname={mine.nickname} stats={mine.stats} todo={mine.todo} progress={mine.progress} />}
+        top={<MemberHome role={viewer.role} nickname={mine.nickname} stats={mine.stats} todo={mine.todo} progress={mine.progress} early={earlyStatus ? earlyStatusParts(earlyStatus, new Date()) : null} />}
         prices={prices}
         newest={newest}
         looks={toCardLooks(newest, looks, storageBase)}

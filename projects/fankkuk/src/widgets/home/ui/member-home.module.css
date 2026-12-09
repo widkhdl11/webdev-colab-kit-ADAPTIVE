@@ -5,6 +5,13 @@
 .mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 .mineHi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); }
 .mineHi h1 { min-width: 0; margin: 0; font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
+/* 인사 + 초기 크리에이터 한 줄(home.md member-early). 조각마다 한 덩어리(nowrap)로 두고 가운뎃점 뒤에서만 줄을 바꾼다 —
+   좁아서 줄이 바뀌어도 한 조각이 두 줄로 갈라지거나 가운뎃점이 다음 줄 맨 앞에 오지 않는다 */
+.hiText { display: grid; gap: var(--space-2); min-width: 0; }
+.early { margin: 0; color: var(--gray-600); font-size: var(--fs-small); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.early b { color: var(--brand-ink); font-weight: var(--fw-btn); }
+.early span { white-space: nowrap; }
+.early span:not(:last-child)::after { content: "\00a0· " / ""; color: var(--gray-400); white-space: normal; }
 .stats { display: grid; flex: 0 1 360px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .stats a { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--r-btn); background: var(--glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: var(--hair); color: var(--gray-900); text-decoration: none; white-space: nowrap; }
 .stats a:hover { background: var(--white); }
