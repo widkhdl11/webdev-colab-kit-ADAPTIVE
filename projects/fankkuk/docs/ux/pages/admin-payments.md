@@ -69,5 +69,5 @@ status: approved
 
 ## 스펙 참조
 
-- admin-console INV-K2 · INV-K7 (S7·S7b·S7c·S7d·S7e·S7f) · INV-K21 · (초안) INV-K21 덧붙임 — `workspace/admin-orders-20261209.md` 「스펙 초안」
+- admin-console INV-K2 · INV-K7 (S7·S7b·S7c·S7d·S7e·S7f) · INV-K21 · (초안) INV-K21 덧붙임 — 대시보드 1차 스펙 초안(승인 대기)
 - payment INV-M9 · INV-M19
