@@ -97,6 +97,8 @@ const ROW = {
 };
 
 const ROUTES = [
+  // 메인은 로그인 전·팬·크리에이터 모두 같은 배너(banners 스펙 「메인(로그인 전·후 같음)」, 2026-12-09 사용자 「로그인전, 팬, 크리에이터 모두 똑같은 배너」)
+  { name: "홈 / (로그인 전)", viewer: null, route: () => LandingRoute() },
   { name: "홈 / (팬)", viewer: FAN, route: () => LandingRoute() },
   { name: "홈 / (크리에이터)", viewer: CREATOR, route: () => LandingRoute() },
   { name: "크리에이터 찾기 /creators", viewer: null, route: () => CreatorsRoute({ searchParams: Promise.resolve({}) }) },
@@ -134,12 +136,19 @@ async function draw(page: Promise<React.ReactNode>) {
 }
 
 describe("INV-Y7·Y8: 실제 라우트 — 공개 읽기 한 번, 칸 ②", () => {
-  it("로그인 전 첫 화면은 사용자가 고른 소개 이미지만 표시하며 광고 목록은 읽지 않는다", async () => {
-    db.viewer = null;
-    await draw(LandingRoute());
-    expect(db.calls.filter((c) => c === "list_banners")).toHaveLength(0);
-    expect(host.querySelector('img[src="/images/banners/launch-01-introduction-no-button.png"]')).not.toBeNull();
-    expect(host.querySelector("[data-banner-tag]")).toBeNull();
+  it("INV-Y11 (S11): 메인 `/` 는 로그인 전·팬·크리에이터가 같은 배너 — 같은 장(소개 그림 → 운영자 배너), 같은 넓은 넘김 칸", async () => {
+    const seen: string[] = [];
+    for (const viewer of [null, FAN, CREATOR]) {
+      db.viewer = viewer;
+      await draw(LandingRoute());
+      const slot = host.querySelector("[data-banner-slot]")!;
+      const fit = slot.closest("[data-fit]")?.getAttribute("data-fit") ?? slot.querySelector("[data-fit]")?.getAttribute("data-fit") ?? "";
+      seen.push(`${fit}|${[...slot.querySelectorAll("[data-banner-card] img")].map((i) => i.getAttribute("src")).join(",")}`);
+    }
+    expect(seen[0]).toContain("launch-01-introduction-no-button.png");
+    expect(seen[0]).toContain("banner-images/b-0123456789abcdef0123456789abcdef.webp");
+    expect(seen[0]!.startsWith("wide|")).toBe(true);
+    expect(new Set(seen).size).toBe(1);
   });
   it.each(ROUTES)("INV-Y7 (S7)·INV-Y11 (S11): $name — 큰 배너 자리(main) 공개 읽기를 한 번, 소개 그림 다음 장이 그 배너(공개 저장소 그림 + 「광고」)", async ({ viewer, route }) => {
     db.viewer = viewer;

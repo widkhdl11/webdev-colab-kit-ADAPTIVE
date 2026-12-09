@@ -26,13 +26,12 @@ import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gif
 import { countProgress, receivedStepOf, sentStepOf, type GiftProgress, type ProgressStepKey } from "@/widgets/creator-gift-progress/model/gift-progress";
 import { PROGRESS_STEP_LABEL } from "@/widgets/creator-gift-progress/ui/gift-progress-page";
 import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-board";
-import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
+import { sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { CREATOR_PROGRESS_ROWS, creatorTodoList, fanProgressList, fanTodoList, type HomeList, type HomeRow } from "@/widgets/home/model/member-home";
 import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
 import { CreatorCardRow, SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
-import { MainBannerCarousel } from "@/widgets/home/ui/main-banner-carousel";
 import { creatorMemberCard, fanMemberCard, type MemberStat } from "@/widgets/home/ui/member-card";
 import { MemberHome } from "@/widgets/home/ui/member-home";
 import { SideFloatBanner } from "@/widgets/home/ui/side-float-banner";
@@ -168,12 +167,14 @@ export default async function Page() {
   if (isMember(viewer)) return <SignedInHome supabase={supabase} viewer={viewer} storageBase={storageBase} />;
   // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 로그인 전은 로그인으로 보내는 「팔로우」
   // 초기 크리에이터 판(home.md 요소 5) — 누구나 읽는 판 읽기(revgift-box INV-GB24)가 한도·찬 자리 수·ID 순서만 준다. 카드는 위의 찾기 목록에서 그 순서로 고른다.
-  const [prices, creators, looks, noticeRows, board] = await Promise.all([
+  // 큰 배너 — 로그인 뒤 홈과 같은 공개 읽기·같은 넓은 넘김 칸(banners 스펙 「메인(로그인 전·후 같음)」, 2026-12-09 사용자 「로그인전, 팬, 크리에이터 모두 똑같은 배너」)
+  const [prices, creators, looks, noticeRows, board, banners] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
+    readPublicBannersOrNull(supabase, storageBase, "main"),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
@@ -186,7 +187,7 @@ export default async function Page() {
         newest={newest}
         looks={toCardLooks(newest, looks, storageBase)}
         notices={latestNotices(noticeRows)}
-        banner={<MainBannerCarousel slides={mainBannerSlides(process.env)} />}
+        banner={mainBannerSlot(banners, "wide")}
         followMode={followModeOf(viewer)}
         canSend={giftSendOpenFor(viewer)}
         // 판의 「내 팬꾹 만들기」는 로그인 전에만(운영자는 가입하지 않는다)
