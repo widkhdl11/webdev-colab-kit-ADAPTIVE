@@ -182,8 +182,9 @@ describe("상자 고르기", () => {
     expect(prev.parentElement!.querySelector("a, button")).toBe(prev);
   });
 
-  it("단계 표시: 「보낼 팬 고르기」는 끝남, 지금 단계는 「2 상자 고르기」", () => {
+  it("단계 표시: 「마감하기」는 끝남, 지금 단계는 「2 상자 고르기」", () => {
     const steps = host.querySelector("ol[aria-label='진행 단계']")!;
+    expect(steps.textContent).toContain("마감하기");
     expect(steps.querySelector("[aria-current=step]")!.textContent).toBe("2상자 고르기");
     expect(steps.querySelectorAll("button, a")).toHaveLength(0);
   });

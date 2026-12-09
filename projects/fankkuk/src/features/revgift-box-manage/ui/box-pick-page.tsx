@@ -23,7 +23,7 @@ const CLOSE_NOTE = "마감하면 팬이 더 신청할 수 없습니다.";
 
 type Filter = "all" | "on" | "off";
 
-/** 단계 표시(표시만, 누르는 칸 아님) — 1 보낼 팬 고르기 ── 2 상자 고르기 (design-rules 61절 1) */
+/** 단계 표시(표시만, 누르는 칸 아님) — 1 마감하기(사용자 2026-12-09 「팬고르기 -> 마감하기로」) ── 2 상자 고르기 (design-rules 61절 1) */
 export function CloseSteps({ current }: { current: 1 | 2 }) {
   return (
     <ol className={s.cSteps} aria-label="진행 단계">
@@ -37,7 +37,7 @@ export function CloseSteps({ current }: { current: 1 | 2 }) {
             1
           )}
         </span>
-        보낼 팬 고르기
+        마감하기
       </li>
       <li className={s.line} aria-hidden="true" />
       <li aria-current={current === 2 ? "step" : undefined}>

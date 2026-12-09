@@ -232,10 +232,10 @@ describe("보낼 팬 정하기 페이지", () => {
     expect(host.querySelector(`#pk-w-${BOX.id}`)!.textContent).toBe("대기 대기 1~2번");
   });
 
-  it("단계 표시: 지금 단계는 「1 보낼 팬 고르기」 — 누르는 칸이 아니다", () => {
+  it("단계 표시: 지금 단계는 「1 마감하기」 — 누르는 칸이 아니다", () => {
     renderPage();
     const steps = host.querySelector("ol[aria-label='진행 단계']")!;
-    expect(steps.querySelector("[aria-current=step]")!.textContent).toBe("1보낼 팬 고르기");
+    expect(steps.querySelector("[aria-current=step]")!.textContent).toBe("1마감하기");
     expect(steps.querySelectorAll("button, a")).toHaveLength(0);
   });
 
