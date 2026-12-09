@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bannerKoreaToday } from "./banner-rules";
 import { BANNER_ALT_MAX, BANNER_FRAME, BANNER_RATIO_TOLERANCE, BANNER_STATE_LABEL, bannerAltOk, bannerLinkKind, bannerRatioOk, isBannerSlot, parseAdminBanners, parsePublicBanners, toBannerViews } from "./banner";
 
 // 광고 배너 규칙 (docs/specs/banners.md INV-Y2·Y3·Y4·Y6·Y8·Y11). DB 제약과 같은 답인지는 통합 시험(banners-db)이 같은 값을 둘에 넣어 본다.
@@ -77,6 +78,9 @@ describe("읽기 결과 (INV-Y2·Y6·Y8)", () => {
   it("INV-Y2 (실패경로): 꼴이 다른 줄·규칙 밖 링크·이상한 그림 경로가 섞이면 null", () => {
     expect(parsePublicBanners([{ id: 1 }])).toBeNull();
     expect(parsePublicBanners([{ ...row, link: "javascript:alert(1)" }])).toBeNull();
+    // INV-Y3 S3c: 링크 없음(null)은 받는다 — 화면은 누를 수 없는 그림으로 그린다
+    expect(parsePublicBanners([{ ...row, link: null }])?.[0]?.link).toBeNull();
+    expect(parsePublicBanners([{ ...row, link: "" }])).toBeNull();
     expect(parsePublicBanners([{ ...row, image_path: "../gift-photos/x.webp" }])).toBeNull();
     // INV-Y6: 그림 속 글자가 없거나 빈 줄도 꼴이 다른 줄이다
     expect(parsePublicBanners([{ ...row, alt_text: "" }])).toBeNull();
@@ -99,5 +103,12 @@ describe("읽기 결과 (INV-Y2·Y6·Y8)", () => {
     const admin = { ...row, slot: "side", sort_order: 1, starts_on: "2026-10-01", ends_on: null, state: "live" };
     expect(parseAdminBanners([admin])?.[0]?.slot).toBe("side");
     expect(parseAdminBanners([{ ...admin, slot: "top" }])).toBeNull();
+  });
+});
+
+describe("기간을 끈 배너의 시작 날짜 — 한국 날짜 오늘", () => {
+  it("UTC 로는 전날이어도 한국 날짜로 센다(INV-Y2 S2b 와 같은 기준)", () => {
+    expect(bannerKoreaToday(new Date("2026-10-20T15:30:00Z"))).toBe("2026-10-21");
+    expect(bannerKoreaToday(new Date("2026-10-20T14:59:00Z"))).toBe("2026-10-20");
   });
 });

@@ -67,6 +67,11 @@ export function isBannerDate(value: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
 }
 
+/** 한국 날짜(Asia/Seoul) 오늘 — YYYY-MM-DD. 기간을 끈 배너의 시작 날짜(INV-Y2 — 상태도 한국 날짜로 센다) */
+export function bannerKoreaToday(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** INV-Y3: 저장할 수 있는 링크면 그 갈래(팬꾹 안 → 같은 탭, 바깥 → 새 탭), 아니면 null. */
 export function bannerLinkKind(link: string): BannerLinkKind | null {
   if (charCount(link) > LINK_MAX) return null;

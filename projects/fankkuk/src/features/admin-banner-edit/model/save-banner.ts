@@ -34,7 +34,11 @@ const inputShape = z
     /** 만들 때만 — 고칠 때는 null(자리는 바꾸지 않는다) */
     slot: z.enum(BANNER_SLOTS).nullable(),
     altText: z.string().transform((v) => v.trim()),
-    link: z.string().transform((v) => v.trim()),
+    // 누르면 가는 곳은 선택 칸 — 비우거나 빈칸만이면 링크 없음(null, INV-Y3 2026-12-09)
+    link: z
+      .string()
+      .nullable()
+      .transform((v) => (v === null || v.trim() === "" ? null : v.trim())),
     isAd: z.boolean(),
     startsOn: z.string(),
     endsOn: z.string().nullable(),

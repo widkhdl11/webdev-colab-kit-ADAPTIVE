@@ -103,9 +103,9 @@ function SlotTable({ slot, rows, imageUrls, editingId, moving, onMove, onEdit }:
                     <td>
                       {url ? <img className={slot === "main" ? p.thumbMain : p.thumbSide} src={url} width={frame.width} height={frame.height} alt={label} /> : null}
                     </td>
-                    <td className={p.link} title={b.link}>
+                    <td className={p.link} title={b.link ?? undefined}>
                       {b.isAd ? <span className={`${a.tag} ${p.adTag}`}>광고</span> : null}
-                      <span className={a.mono}>{b.link}</span>
+                      {b.link ? <span className={a.mono}>{b.link}</span> : <span className={a.faint}>링크 없음</span>}
                     </td>
                     <td className={`${a.mono} ${a.nowrap}`}>
                       {monthDay(b.startsOn)} ~ {b.endsOn ? monthDay(b.endsOn) : "계속"}
@@ -147,7 +147,7 @@ export function BannersPanel({ banners, imageUrls }: { banners: readonly AdminBa
   const bySlot = (slot: BannerSlot) => banners.filter((b) => b.slot === slot);
 
   function startEditing(b: AdminBanner, label: string) {
-    setEditing({ id: b.id, slot: b.slot, altText: b.altText, link: b.link, isAd: b.isAd, startsOn: b.startsOn, endsOn: b.endsOn, imageUrl: imageUrls[b.id] ?? null, label });
+    setEditing({ id: b.id, slot: b.slot, altText: b.altText, link: b.link ?? "", isAd: b.isAd, startsOn: b.startsOn, endsOn: b.endsOn, imageUrl: imageUrls[b.id] ?? null, label });
     setNotice(null);
     requestAnimationFrame(() => document.getElementById("banner-link")?.focus());
   }

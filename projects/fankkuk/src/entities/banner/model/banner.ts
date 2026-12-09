@@ -34,18 +34,19 @@ export const BANNER_STATE_LABEL: Record<BannerState, string> = { live: "보이�
 export const BANNER_SLOT_LABEL: Record<BannerSlot, string> = { main: "큰 배너", side: "옆 세로 배너" };
 
 /** INV-Y6: altText = 그림 속 글자(그림 안 글을 옮긴 것) — 화면에 글자로 보이지 않고 그림의 대체 글로만 쓴다 */
-export type PublicBanner = { id: string; altText: string; link: string; isAd: boolean; imagePath: string };
+/** link null = 링크 없음(INV-Y3 2026-12-09 — 누르면 가는 곳은 선택 칸, 그림만 보이고 누를 수 없다) */
+export type PublicBanner = { id: string; altText: string; link: string | null; isAd: boolean; imagePath: string };
 
 export type AdminBanner = PublicBanner & { slot: BannerSlot; sortOrder: number; startsOn: string; endsOn: string | null; state: BannerState };
 
 /** 화면이 그리는 운영자 배너 한 장 — 그림 주소·그림 속 글자(대체 글, INV-Y6)·누르면 가는 곳·「광고」 표시(INV-Y7) */
-export type BannerView = { id: string; altText: string; link: string; isAd: boolean; imageUrl: string };
+export type BannerView = { id: string; altText: string; link: string | null; isAd: boolean; imageUrl: string };
 
 const publicRow = z
   .object({
     id: z.string().uuid(),
     alt_text: z.string().refine(bannerAltOk),
-    link: z.string().refine((l) => bannerLinkKind(l) !== null),
+    link: z.string().refine((l) => bannerLinkKind(l) !== null).nullable(),
     is_ad: z.boolean(),
     image_path: z.string().regex(BANNER_IMAGE_PATH),
   })
@@ -56,7 +57,8 @@ const adminRow = z
     id: z.string().uuid(),
     slot: z.enum(BANNER_SLOTS),
     alt_text: z.string(),
-    link: z.string(),
+    // 공개 읽기와 같은 주소 규칙을 다시 본다 — 운영자 화면이 이 값을 링크로 쓰게 되어도 틈이 없게(12-09 security-reviewer)
+    link: z.string().refine((l) => bannerLinkKind(l) !== null).nullable(),
     is_ad: z.boolean(),
     image_path: z.string().regex(BANNER_IMAGE_PATH),
     sort_order: z.number().int(),

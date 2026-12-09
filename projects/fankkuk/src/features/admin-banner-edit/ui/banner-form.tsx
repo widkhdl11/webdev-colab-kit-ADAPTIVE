@@ -2,13 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BANNER_FRAME, BANNER_SLOT_LABEL, BANNER_SLOTS, type BannerSlot } from "@/entities/banner/model/banner";
+import {
+  BANNER_FRAME,
+  BANNER_SLOT_LABEL,
+  BANNER_SLOTS,
+  type BannerSlot,
+} from "@/entities/banner/model/banner";
+import { bannerKoreaToday } from "@/entities/banner/model/banner-rules";
 import { BannerPicture } from "@/entities/banner/ui/banner-picture";
 import { isStaleFailure } from "@/shared/lib/http/post-json-client";
 import a from "@/shared/ui/admin.module.css";
 import { useFormDraft } from "@/shared/lib/form-draft/use-form-draft";
 import { sendBanner } from "../api/banner-client";
-import { BANNER_IMAGE_ACCEPT, bannerImageHint, bannerImagePickProblem, BANNER_IMAGE_MESSAGE } from "../model/banner-image";
+import {
+  BANNER_IMAGE_ACCEPT,
+  bannerImageHint,
+  bannerImagePickProblem,
+  BANNER_IMAGE_MESSAGE,
+} from "../model/banner-image";
 import { bannerInputProblem } from "../model/banner-input";
 import { RemoveBannerButton } from "./remove-banner-button";
 import f from "./banner-form.module.css";
@@ -43,7 +54,13 @@ type Props = {
   onSaved: (text: string) => void;
 };
 
-export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSubmitStart, onSaved }: Props) {
+export function BannerForm({
+  editing,
+  initialSlot = "main",
+  onStopEditing,
+  onSubmitStart,
+  onSaved,
+}: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [slot, setSlot] = useState<BannerSlot>(editing?.slot ?? initialSlot);
@@ -52,13 +69,29 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
   const [isAd, setIsAd] = useState(editing?.isAd ?? false);
   const [startsOn, setStartsOn] = useState(editing?.startsOn ?? "");
   const [endsOn, setEndsOn] = useState(editing?.endsOn ?? "");
+  // 기간 켜기/끄기(2026-12-09 사용자 「사이트가 올리는 이미지는 기간 제한이 없을 수도 있다. 기간 설정 on/off」).
+  // 끄면 날짜 칸을 숨기고 「오늘부터 내릴 때까지」로 저장한다(시작 = 오늘, 끝 = 비움 — INV-Y2 규칙 그대로, DB 는 그대로).
+  // 새 배너는 꺼진 채로 시작(사이트 그림이 기본), 고칠 때는 끝 날짜가 있거나 아직 시작 전이면 켜진 채로 연다
+  const [periodOn, setPeriodOn] = useState(
+    editing
+      ? editing.endsOn !== null ||
+          editing.startsOn > bannerKoreaToday(new Date())
+      : false,
+  );
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; field: string | null } | null>(null);
+  const [message, setMessage] = useState<{
+    text: string;
+    field: string | null;
+  } | null>(null);
   // 쓰던 내용 임시 저장(session-login INV-L20) — 새 배너와 고치는 배너마다 따로. 그림은 저장하지 않는다
   const formRef = useRef<HTMLFormElement>(null);
-  const { clear } = useFormDraft(formRef, `admin-banner-form:${editing?.id ?? "new"}`, { baseline: editing ? JSON.stringify(editing) : undefined });
+  const { clear } = useFormDraft(
+    formRef,
+    `admin-banner-form:${editing?.id ?? "new"}`,
+    { baseline: editing ? JSON.stringify(editing) : undefined },
+  );
 
   // 고른 그림의 미리보기 주소 — 바꾸거나 양식이 사라지면 놓아준다
   useEffect(() => {
@@ -89,8 +122,29 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
     e.preventDefault();
     if (busy) return;
     onSubmitStart();
-    const input = { id: editing?.id ?? null, slot: editing ? null : slot, altText, link, isAd, startsOn, endsOn: endsOn === "" ? null : endsOn };
-    const problem = bannerInputProblem({ altText: altText.trim(), link: link.trim(), startsOn, endsOn: input.endsOn });
+    const today = bannerKoreaToday(new Date());
+    // 기간을 끄면 시작 = 오늘(이미 걸려 있던 배너를 고칠 때는 원래 시작일 그대로), 끝 = 비움
+    const start = periodOn
+      ? startsOn
+      : editing && editing.startsOn <= today
+        ? editing.startsOn
+        : today;
+    const end = periodOn && endsOn !== "" ? endsOn : null;
+    const input = {
+      id: editing?.id ?? null,
+      slot: editing ? null : slot,
+      altText,
+      link,
+      isAd,
+      startsOn: start,
+      endsOn: end,
+    };
+    const problem = bannerInputProblem({
+      altText: altText.trim(),
+      link: link.trim() === "" ? null : link.trim(),
+      startsOn: start,
+      endsOn: end,
+    });
     if (problem) {
       setMessage({ text: problem.message, field: problem.field });
       return;
@@ -114,6 +168,7 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
     setIsAd(false);
     setStartsOn("");
     setEndsOn("");
+    setPeriodOn(false);
     setFile(null);
     if (fileRef.current) fileRef.current.value = "";
     onSaved(editing ? "고친 배너를 올렸어요." : "배너를 올렸어요.");
@@ -122,17 +177,30 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
   }
 
   const bad = (field: string) => message?.field === field;
-  const describe = (id: string, field: string) => (bad(field) ? `${id} banner-form-error` : id);
+  const describe = (id: string, field: string) =>
+    bad(field) ? `${id} banner-form-error` : id;
 
   return (
-    <form ref={formRef} className={a.stack} style={{ gap: 12 }} onSubmit={submit} noValidate>
+    <form
+      ref={formRef}
+      className={a.stack}
+      style={{ gap: 12 }}
+      onSubmit={submit}
+      noValidate
+    >
       {editing ? (
         <div className={a.field}>
           <span className={a.fieldLabel}>자리</span>
-          <span data-banner-form-slot="">{BANNER_SLOT_LABEL[editing.slot]}</span>
+          <span data-banner-form-slot="">
+            {BANNER_SLOT_LABEL[editing.slot]}
+          </span>
         </div>
       ) : (
-        <fieldset className={a.field} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={bad("slot") ? "banner-form-error" : undefined}>
+        <fieldset
+          className={a.field}
+          style={{ border: 0, padding: 0, margin: 0 }}
+          aria-describedby={bad("slot") ? "banner-form-error" : undefined}
+        >
           <legend className={a.fieldLabel}>자리</legend>
           <div className={a.btnRow} style={{ gap: 16 }}>
             {BANNER_SLOTS.map((s) => (
@@ -197,11 +265,12 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
           }}
         />
         <span className={a.faint} id="banner-alt-hint">
-          그림 안에 적힌 글을 그대로 적어 주세요. 화면 읽기 프로그램이 읽어 줍니다.
+          그림 안에 적힌 글을 그대로 적어 주세요. 화면 읽기 프로그램이 읽어
+          줍니다.
         </span>
       </div>
       <div className={a.field}>
-        <label htmlFor="banner-link">누르면 가는 곳</label>
+        <label htmlFor="banner-link">누르면 가는 곳 (선택)</label>
         <input
           id="banner-link"
           className={a.input}
@@ -216,51 +285,92 @@ export function BannerForm({ editing, initialSlot = "main", onStopEditing, onSub
           }}
         />
         <span className={a.faint} id="banner-link-hint">
-          팬꾹 주소(/로 시작) 또는 https 주소. 바깥 주소는 새 탭으로 열려요.
+          비우면 누를 수 없는 그림으로 올라가요. 팬꾹 주소(/로 시작) 또는 https
+          주소, 바깥 주소는 새 탭으로 열려요.
         </span>
       </div>
       <label className={a.check}>
-        <input id="banner-ad" type="checkbox" checked={isAd} onChange={(e) => setIsAd(e.target.checked)} /> 크리에이터 광고 — 그림 왼쪽 위에 「광고」 표시
+        <input
+          id="banner-ad"
+          type="checkbox"
+          checked={isAd}
+          onChange={(e) => setIsAd(e.target.checked)}
+        />{" "}
+        크리에이터 광고 — 그림 왼쪽 위에 「광고」 표시
       </label>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        <div className={a.field}>
-          <label htmlFor="banner-starts">시작</label>
-          <input
-            id="banner-starts"
-            type="date"
-            className={a.input}
-            aria-invalid={bad("startsOn")}
-            aria-describedby={bad("startsOn") ? "banner-form-error" : undefined}
-            value={startsOn}
-            onChange={(e) => {
-              setStartsOn(e.target.value);
-              setMessage(null);
-            }}
-          />
+      <label className={a.check}>
+        <input
+          id="banner-period"
+          type="checkbox"
+          checked={periodOn}
+          onChange={(e) => {
+            setPeriodOn(e.target.checked);
+            setMessage(null);
+          }}
+        />{" "}
+        기간 정하기
+      </label>
+      {periodOn ? (
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
+          data-banner-period=""
+        >
+          <div className={a.field}>
+            <label htmlFor="banner-starts">시작</label>
+            <input
+              id="banner-starts"
+              type="date"
+              className={a.input}
+              aria-invalid={bad("startsOn")}
+              aria-describedby={
+                bad("startsOn") ? "banner-form-error" : undefined
+              }
+              value={startsOn}
+              onChange={(e) => {
+                setStartsOn(e.target.value);
+                setMessage(null);
+              }}
+            />
+          </div>
+          <div className={a.field}>
+            <label htmlFor="banner-ends">끝 (비우면 계속)</label>
+            <input
+              id="banner-ends"
+              type="date"
+              className={a.input}
+              aria-invalid={bad("endsOn")}
+              aria-describedby={bad("endsOn") ? "banner-form-error" : undefined}
+              value={endsOn}
+              onChange={(e) => {
+                setEndsOn(e.target.value);
+                setMessage(null);
+              }}
+            />
+          </div>
         </div>
-        <div className={a.field}>
-          <label htmlFor="banner-ends">끝 (비우면 계속)</label>
-          <input
-            id="banner-ends"
-            type="date"
-            className={a.input}
-            aria-invalid={bad("endsOn")}
-            aria-describedby={bad("endsOn") ? "banner-form-error" : undefined}
-            value={endsOn}
-            onChange={(e) => {
-              setEndsOn(e.target.value);
-              setMessage(null);
-            }}
-          />
-        </div>
-      </div>
+      ) : null}
       <div className={a.field}>
         <span className={a.fieldLabel}>미리보기</span>
-        <div className={`${f.preview} ${slot === "side" ? f.side : ""}`} data-banner-preview="">
+        <div
+          className={`${f.preview} ${slot === "side" ? f.side : ""}`}
+          data-banner-preview=""
+        >
           {previewUrl ? (
-            <BannerPicture imgClassName={f.img} src={previewUrl} width={frame.width} height={frame.height} alt={altText.trim()} isAd={isAd} small={slot === "side"} />
+            <BannerPicture
+              imgClassName={f.img}
+              src={previewUrl}
+              width={frame.width}
+              height={frame.height}
+              alt={altText.trim()}
+              isAd={isAd}
+              small={slot === "side"}
+            />
           ) : (
-            <span className={`${f.img} ${f.empty}`} aria-hidden="true" data-banner-image-empty="" />
+            <span
+              className={`${f.img} ${f.empty}`}
+              aria-hidden="true"
+              data-banner-image-empty=""
+            />
           )}
         </div>
       </div>

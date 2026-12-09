@@ -262,7 +262,6 @@ const BAD_LINKS = [
   "//evil.com",
   "/\\evil.com",
   "data:text/html,x",
-  "",
   "/ a",
   "https://",
   "https:///x",
@@ -284,7 +283,7 @@ describe("누르면 가는 곳 (INV-Y3)", () => {
     expect(countMade()).toBe(3);
   });
 
-  it("INV-Y3 (S3b, 실패경로): javascript:·http:·//·/\\·data:·빈 값·「/ a」 등 → 만들기·고치기 함수가 거부하고, DB 제약도 거부한다", async () => {
+  it("INV-Y3 (S3b, 실패경로): javascript:·http:·//·/\\·data:·「/ a」 등 → 만들기·고치기 함수가 거부하고, DB 제약도 거부한다", async () => {
     for (const link of BAD_LINKS) {
       expect((await createByRpc("fankkuk_staff", { link })).code, link).toBe("22023");
     }
@@ -296,6 +295,27 @@ describe("누르면 가는 곳 (INV-Y3)", () => {
     for (const link of ["javascript:alert(1)", "//evil.com", "/\\evil.com"]) {
       expect(psqlError(`update public.banners set link = ${q(link)} where id = '${id}'`), link).toMatch(/banners_link_ok/);
     }
+  });
+
+  it("INV-Y3 (S3c): 누르면 가는 곳을 비우면(빈 값·null·빈칸만) 링크 없음(null)으로 저장되고 공개 읽기에도 null — 고칠 때 비워도 같다", async () => {
+    const staff = await signedInClient("fankkuk_staff");
+    for (const link of ["", null, "   "]) {
+      const r = await staff.rpc("admin_create_banner", { p_slot: "main", p_alt_text: ALT, p_link: link, p_is_ad: false, p_starts_on: "2026-10-01", p_ends_on: null, p_image_path: fakePath() });
+      expect(r.error?.code ?? null, String(link)).toBeNull();
+      const id = r.data as string;
+      made.add(id);
+      expect(psql(`select link is null from public.banners where id = '${id}'`), String(link)).toBe("t");
+    }
+    const pub = await anonClient().rpc("list_banners", { p_slot: "main" });
+    const mine = (pub.data as { id: string; link: string | null }[]).filter((b) => made.has(b.id));
+    expect(mine.length).toBe(3);
+    expect(mine.every((b) => b.link === null)).toBe(true);
+    // 링크가 있던 배너를 고치며 비우면 링크 없음, 다시 적으면 그 주소
+    const id = insertDirect({ starts: "2026-10-01", ends: null, link: "/about" });
+    expect((await staff.rpc("admin_edit_banner", { p_id: id, p_alt_text: ALT, p_link: "", p_is_ad: false, p_starts_on: "2026-10-01", p_ends_on: null })).error).toBeNull();
+    expect(psql(`select link is null from public.banners where id = '${id}'`)).toBe("t");
+    expect((await staff.rpc("admin_edit_banner", { p_id: id, p_alt_text: ALT, p_link: " /about ", p_is_ad: false, p_starts_on: "2026-10-01", p_ends_on: null })).error).toBeNull();
+    expect(linkOf(id)).toBe("/about");
   });
 
   it("INV-Y3: 화면 쪽 검사(bannerLinkKind)와 DB 검사(banner_link_ok)가 같은 답을 낸다", () => {

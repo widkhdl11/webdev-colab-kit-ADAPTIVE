@@ -1,4 +1,5 @@
 import { act } from "react";
+import { bannerKoreaToday } from "@/entities/banner/model/banner-rules";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -171,14 +172,19 @@ describe("운영자 양식 (INV-Y6·Y7·Y11)", () => {
     expect(document.getElementById(host.querySelector("#banner-alt")!.getAttribute("aria-describedby")!)?.textContent).toBe(
       "그림 안에 적힌 글을 그대로 적어 주세요. 화면 읽기 프로그램이 읽어 줍니다.",
     );
-    const fields = [...host.querySelectorAll<HTMLInputElement>("input")].map((i) => i.id || `${i.type}:${i.value}`);
-    expect(fields.sort()).toEqual(["banner-ad", "banner-ends", "banner-image", "banner-link", "banner-starts", "radio:main", "radio:side"].sort());
+    const fields = () => [...host.querySelectorAll<HTMLInputElement>("input")].map((i) => i.id || `${i.type}:${i.value}`).sort();
+    // 새 배너는 기간이 꺼진 채로 — 날짜 칸이 없다. 「기간 정하기」를 켜면 시작·끝이 나온다(2026-12-09 사용자)
+    expect(fields()).toEqual(["banner-ad", "banner-image", "banner-link", "banner-period", "radio:main", "radio:side"].sort());
+    act(() => host.querySelector<HTMLInputElement>("#banner-period")!.click());
+    expect(fields()).toEqual(["banner-ad", "banner-ends", "banner-image", "banner-link", "banner-period", "banner-starts", "radio:main", "radio:side"].sort());
+    expect(host.querySelector('label[for="banner-link"]')?.textContent).toBe("누르면 가는 곳 (선택)");
   });
 
   it("INV-Y11·Y6: 자리는 만들 때만 고른다 — 보낸 값에 고른 자리와 (다듬은) 그림 속 글자가 들어가고, 고칠 때는 자리 칸 없이 자리를 보내지 않는다", async () => {
     api.send.mockResolvedValue({ kind: "ok", body: { ok: true } });
     draw(<BannerForm editing={null} onStopEditing={noop} onSubmitStart={noop} onSaved={noop} />);
     act(() => host.querySelector<HTMLInputElement>('input[type="radio"][value="side"]')!.click());
+    act(() => host.querySelector<HTMLInputElement>("#banner-period")!.click());
     act(() => {
       setValue(host.querySelector<HTMLTextAreaElement>("#banner-alt")!, "  옆 배너 글  ");
       setValue(host.querySelector<HTMLInputElement>("#banner-link")!, "/about");
@@ -199,6 +205,39 @@ describe("운영자 양식 (INV-Y6·Y7·Y11)", () => {
     expect(host.querySelector("[data-banner-form-slot]")?.textContent).toBe("옆 세로 배너");
     await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
     expect(api.send.mock.calls[1]![0]).toMatchObject({ id: draft().id, slot: null, altText: "하루님 생일 주간" });
+  });
+
+  it("기간 끄기(2026-12-09): 새 배너는 시작 = 오늘(한국 날짜)·끝 = 비움으로 보내고, 링크를 비워도 보낸다(INV-Y3 S3c — 서버가 null 로 저장)", async () => {
+    api.send.mockResolvedValue({ kind: "ok", body: { ok: true } });
+    draw(<BannerForm editing={null} onStopEditing={noop} onSubmitStart={noop} onSaved={noop} />);
+    expect(host.querySelector<HTMLInputElement>("#banner-period")!.checked).toBe(false);
+    expect(host.querySelector("[data-banner-period]")).toBeNull();
+    act(() => setValue(host.querySelector<HTMLTextAreaElement>("#banner-alt")!, "팬꾹 소개"));
+    const file = new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" });
+    const fileInput = host.querySelector<HTMLInputElement>("#banner-image")!;
+    Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
+    act(() => fileInput.dispatchEvent(new Event("change", { bubbles: true })));
+    await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    expect(api.send).toHaveBeenCalledTimes(1);
+    expect(api.send.mock.calls[0]![0]).toMatchObject({ link: "", startsOn: bannerKoreaToday(new Date()), endsOn: null });
+  });
+
+  it("기간 끄기: 걸려 있던 배너(끝 없음·이미 시작)를 고치면 꺼진 채로 열리고 원래 시작일을 그대로 보낸다 · 끝 날짜가 있으면 켜진 채로 연다 · 켜고 끄면 날짜 칸이 사라지고 끝은 비움", async () => {
+    api.send.mockResolvedValue({ kind: "ok", body: { ok: true } });
+    draw(<BannerForm editing={draft({ startsOn: "2026-10-01", endsOn: null })} onStopEditing={noop} onSubmitStart={noop} onSaved={noop} />);
+    expect(host.querySelector<HTMLInputElement>("#banner-period")!.checked).toBe(false);
+    await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    expect(api.send.mock.calls[0]![0]).toMatchObject({ startsOn: "2026-10-01", endsOn: null });
+
+    act(() => root.unmount());
+    root = createRoot(host);
+    draw(<BannerForm editing={draft()} onStopEditing={noop} onSubmitStart={noop} onSaved={noop} />);
+    expect(host.querySelector<HTMLInputElement>("#banner-period")!.checked).toBe(true);
+    expect(host.querySelector<HTMLInputElement>("#banner-ends")!.value).toBe("2026-10-20");
+    act(() => host.querySelector<HTMLInputElement>("#banner-period")!.click());
+    expect(host.querySelector("[data-banner-period]")).toBeNull();
+    await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    expect(api.send.mock.calls[1]![0]).toMatchObject({ startsOn: "2026-10-14", endsOn: null });
   });
 
   it("INV-Y6 (S6b, 실패경로): 그림 속 글자가 공백만·201자면 보내지 않고 그 칸에 문구", async () => {

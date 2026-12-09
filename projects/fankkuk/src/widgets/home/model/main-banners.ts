@@ -31,14 +31,14 @@ const INTRO_SLIDE: MainBannerSlide = {
 export function mainSlidesOf(banners: readonly BannerView[] | null): MainBannerSlide[] {
   const rows = banners ?? [];
   const { width, height } = BANNER_FRAME.main;
-  return [INTRO_SLIDE, ...rows.map((b) => ({ id: b.id, src: b.imageUrl, width, height, alt: b.altText, href: b.link, isAd: b.isAd }))];
+  return [INTRO_SLIDE, ...rows.map((b) => ({ id: b.id, src: b.imageUrl, width, height, alt: b.altText, href: b.link ?? undefined, isAd: b.isAd }))];
 }
 
 /** 옆 세로 배너 — 운영자 배너만(고정 장 없음). 0장이면 빈 목록 — 그리는 쪽이 칸을 두지 않는다 */
 export function sideSlidesOf(banners: readonly BannerView[] | null): MainBannerSlide[] {
   const rows = banners ?? [];
   const { width, height } = BANNER_FRAME.side;
-  return rows.map((b) => ({ id: b.id, src: b.imageUrl, width, height, alt: b.altText, href: b.link, isAd: b.isAd }));
+  return rows.map((b) => ({ id: b.id, src: b.imageUrl, width, height, alt: b.altText, href: b.link ?? undefined, isAd: b.isAd }));
 }
 
 /**
