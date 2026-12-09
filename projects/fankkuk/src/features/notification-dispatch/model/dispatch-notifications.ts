@@ -90,6 +90,9 @@ const claimedRow = z.object({
   /** 추가 결제 요청 줄만 — 추가 금액(원)과 결제 기한(INV-N18, 2026-12-09). 꺼낼 때 DB 가 정한 값이고 다른 종류는 null. 금액이 없으면 메일을 만들지 못해 보내지 않는다 */
   amount_krw: z.number().int().nullable().optional(),
   due_at: z.string().nullable().optional(),
+  /** 출고 줄만 — 이번 발송 묶음의 상자 수와 그 결제의 전체 상자 수(notification-batching INV-NB6 ③, 2026-12-10). 묶음을 닫을 때 DB 가 센 값이고 다른 종류·묶음 전의 옛 출고 줄은 null */
+  box_count: z.number().int().nullable().optional(),
+  total_box_count: z.number().int().nullable().optional(),
   /** 꼭 가는 알림인가 — DB 가 줄의 종류로 정한 값(public.notification_kind_must_deliver). 본문 끝 안내는 이것을 따른다(INV-N6). */
   must_deliver: z.boolean(),
   /** 꺼낸 시각 — 끝내기에 그대로 돌려준다. 다른 일꾼이 다시 꺼낸 줄이면 DB 가 이 결과를 받지 않는다(INV-N5). 문자열 그대로 둔다(밀리초로 바꾸면 값이 달라진다). */
@@ -136,6 +139,8 @@ async function sendRow(deps: DispatchDeps, origin: string, channels: Notificatio
     waitingCount: row.waiting_count ?? null,
     daysLeft: row.days_left ?? null,
     itemCount: row.item_count ?? null,
+    boxCount: row.box_count ?? null,
+    totalBoxCount: row.total_box_count ?? null,
     recipientIsCreator: row.recipient_is_creator ?? false,
     undeliveredReason: row.undelivered_reason ?? null,
     senderName: row.sender_name ?? null,

@@ -18,6 +18,9 @@ function inputFor(kind: NotificationBodyInput["kind"], round: 1 | 2 | 3 = 1): No
     waitingCount: kind === "approval_request" || kind === "approval_reminder" ? 3 : null,
     daysLeft: kind === "approval_reminder" ? 2 : null,
     itemCount: kind === "status_digest" ? 4 : null,
+    // 출고(INV-NB6 ③)는 이번 발송 묶음의 상자 수와 결제 전체 상자 수 — 꺼낼 때 DB 가 정한 값
+    boxCount: kind === "shipped" ? 2 : null,
+    totalBoxCount: kind === "shipped" ? 3 : null,
     recipientIsCreator: false,
     undeliveredReason: kind === "gift_undelivered" ? "declined" : null,
     // 보낸 사람 이름 — 역조공 받기(INV-N20)는 보낸 크리에이터, 승인 요청·재알림은 맨 앞 팬(2026-11-04)만 기본으로 넣는다.
@@ -665,6 +668,36 @@ describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
     for (const kind of ["channel_verify", "inquiry_reply"] as const) {
       const b = buildNotificationBody({ ...inputFor(kind), orderNo: "FC-ABCDE" });
       expect([kind, [b.subject, b.text, b.link].join("\n").includes("FC-ABCDE")]).toEqual([kind, false]);
+    }
+  });
+});
+
+describe("출고 알림 — 발송 묶음 (notification-batching INV-NB6 ③ · notifications INV-N3, 2026-12-10)", () => {
+  it("INV-NB6 ③ (S6b): 팬 선물 — 「보내신 선물 3상자 중 2상자가 출고되었습니다」와 주문번호, 링크는 그 선물 상세", () => {
+    const b = buildNotificationBody(inputFor("shipped"));
+    expect(b.text).toContain("보내신 선물 3상자 중 2상자가 출고되었습니다");
+    expect(b.text).toContain("택배사에 인계되면 배송이 시작됩니다.");
+    expect(b.text).toContain("주문번호: FC-7K3M9");
+    expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
+    // 두 수는 DB 가 정한 값 그대로 — 다른 값이면 문장도 바뀐다
+    expect(buildNotificationBody({ ...inputFor("shipped"), boxCount: 1, totalBoxCount: 2 }).text).toContain("보내신 선물 2상자 중 1상자가 출고되었습니다");
+  });
+
+  it("INV-NB6 · INV-N3 (S6e): 역조공 출고(주문번호 없는 줄) — 같은 개수 문장, 주문번호 줄 없이 보낸 역조공 화면으로, 끝 줄은 크리에이터 설정", () => {
+    const b = buildNotificationBody({ ...inputFor("shipped"), orderNo: null, recipientIsCreator: true, boxCount: 2, totalBoxCount: 2 });
+    expect(b.text).toContain("보내신 선물 2상자 중 2상자가 출고되었습니다");
+    expect(b.text).not.toContain("주문번호");
+    expect(new URL(b.link).pathname).toBe("/creator/revgifts");
+    expect(b.text).toContain(`${ORIGIN}/creator/account`);
+    expect(b.text).not.toContain(`${ORIGIN}/me\n`);
+  });
+
+  it("INV-NB6 ③ (실패경로): 두 수가 비었거나 이번 묶음이 전체보다 크면 개수 문장을 만들지 않는다 — 역조공은 보내지 않고, 팬 선물의 옛 줄은 개수 없는 문장", () => {
+    for (const [boxCount, totalBoxCount] of [[null, null], [0, 3], [4, 3], [2, null], [1.5, 3]] as const) {
+      expect(() => buildNotificationBody({ ...inputFor("shipped"), orderNo: null, boxCount, totalBoxCount })).toThrow(/상자 수/);
+      const legacy = buildNotificationBody({ ...inputFor("shipped"), boxCount, totalBoxCount });
+      expect(legacy.text).toContain("보내신 선물의 출고 처리가 완료되었습니다");
+      expect(legacy.text).not.toMatch(/\d상자/);
     }
   });
 });

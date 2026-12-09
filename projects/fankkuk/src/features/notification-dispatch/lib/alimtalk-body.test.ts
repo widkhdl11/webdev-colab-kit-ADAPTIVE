@@ -46,6 +46,9 @@ function inputFor(kind: NotificationBodyInput["kind"], over: Partial<Notificatio
     waitingCount: kind === "approval_request" || kind === "approval_reminder" ? 3 : null,
     daysLeft: kind === "approval_reminder" ? 2 : null,
     itemCount: kind === "status_digest" ? 4 : null,
+    // 출고(INV-NB6 ③)는 이번 발송 묶음의 상자 수와 결제 전체 상자 수 — 꺼낼 때 DB 가 정한 값
+    boxCount: kind === "shipped" ? 2 : null,
+    totalBoxCount: kind === "shipped" ? 3 : null,
     recipientIsCreator: false,
     undeliveredReason: null,
     // 승인 요청·재알림은 맨 앞 팬 닉네임과 서로 다른 팬 수, 답장 도착은 답장한 크리에이터 이름(2026-11-04 — DB 가 꺼낸 줄에 넣는 값)

@@ -18,6 +18,7 @@ import {
 } from "./helpers";
 import { decryptPhone } from "@/shared/api/phone-crypto/phone-crypto";
 import { deleteTestRevgifts } from "./revgift-helpers";
+import { closeShipBatchOf, shipParcelNow } from "./ship-batch-helpers";
 import { isMustDeliver, NOTIFICATION_KINDS } from "@/entities/notification/model/delivery-policy";
 import {
   approve,
@@ -95,9 +96,18 @@ function forceRow(id: string, set: string): void {
 /** 결제가 끝난 선물의 줄 — 하루의 승인 요청 + 별빛의 결제 완료(INV-N23, 2026-12-09) */
 const PAID_ROWS = ["approval_request|1|haru_creator|email|pending", "payment_done|1|byeolbit_fan|email|pending"] as const;
 
-/** 별빛에게 출고 알림 줄(끌 수 있는 알림)을 사건 처리와 같은 함수로 만든다 — 입고·검수 알림을 끈 뒤(2026-12-09) 「끌 수 있는 팬 몫 줄」이 필요한 시험이 쓴다. 템플릿이 있으면 카카오 줄도 */
+/** 별빛에게 출고 알림 줄(끌 수 있는 알림)을 만든다 — 입고·검수 알림을 끈 뒤(2026-12-09) 「끌 수 있는 팬 몫 줄」이 필요한 시험이 쓴다. 템플릿이 있으면 카카오 줄도.
+ *  출고 줄은 발송 묶음이 닫힐 때 생기므로(notification-batching INV-NB6, 2026-12-10) 그 주문의 상자 하나를 묶음에 넣고 2시간이 지난 것으로 해 닫는다. 바로 받기를 켠다 */
 function fanShippedRow(orderId: string): void {
-  psql(`select public.notification_enqueue('shipped', '${orderId}', null, 1::smallint, '${SEED.fanId}', now())`);
+  psql(`insert into public.notification_preferences (account_id, instant) values ('${SEED.fanId}', true) on conflict (account_id) do update set instant = true`);
+  let parcel = psql(`select p.id from public.office_parcels p join public.boxes b on b.id = p.box_id where b.order_id = '${orderId}' order by b.seq limit 1`);
+  if (!parcel) {
+    parcel = psql(
+      `begin; set local session_replication_role = replica;
+       insert into public.office_parcels (box_id, state, received_at) select b.id, 'received', now() from public.boxes b where b.order_id = '${orderId}' order by b.seq limit 1 returning id; commit;`,
+    ).split("\n").find((l) => /^[0-9a-f-]{36}$/.test(l)) ?? "";
+  }
+  shipParcelNow(orderId, parcel);
 }
 
 function setTemplate(kind: string, code: string): void {
@@ -203,6 +213,7 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
         "status",
         "unmatched_id", // 코드 없이 온 상자 알림이 가리키는 보류 상자(INV-N21 — 상자마다 한 번) — 연락처·본문 칸이 아니다
         "share_id", // 역조공 받기 알림이 가리키는 몫(INV-N20 — 몫마다·차례마다 한 번) — 연락처·본문 칸이 아니다
+        "ship_batch_id", // 출고 알림이 가리키는 발송 묶음(notification-batching INV-NB6, 2026-12-10 — 결제 + 차례마다 한 줄) — 상자 수·연락처 칸이 아니다
       ].sort(),
     );
   });
@@ -264,7 +275,7 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
     expect(outboxRows(g.orderId)).toEqual(["approval_request|1|haru_creator|email|pending", "gift_approved|1|byeolbit_fan|email|pending", "payment_done|1|byeolbit_fan|email|pending"]);
   });
 
-  it("INV-N3 · INV-NB5 (S3f): 끝까지 간 주문 — 팬에게는 결제 완료·승인함 한 번씩(입고·검수 줄 없음, 2026-12-09), 출고는 바로 받기를 끈 팬의 하루 묶음 대기로, 크리에이터 몫은 승인 요청 첫 통뿐", async () => {
+  it("INV-N3 · INV-NB5 · INV-NB6 (S3f): 끝까지 간 주문 — 팬에게는 결제 완료·승인함 한 번씩(입고·검수 줄 없음, 2026-12-09), 출고는 발송 묶음이 닫힐 때 바로 받기를 끈 팬의 하루 묶음 대기로, 크리에이터 몫은 승인 요청 첫 통뿐", async () => {
     psql(`delete from public.notification_preferences where account_id = '${SEED.fanId}'`);
     const { g, staff, qrs } = await arrivedGift();
     await inspect(staff, qrs[0]!, FAN_PASS);
@@ -273,6 +284,9 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
     expect(finishPrint(qrs[0], out)).toBeNull();
     expect((await staff.rpc("office_confirm_shipment", { p_qr: qrs[0], p_waybill: out })).error).toBeNull();
     expect(orderStatus(g.orderId)).toBe("shipped");
+    // 출고는 발송 묶음이 닫힐 때(마지막 출력 + 2시간, notification-batching INV-NB6) — 그 전에는 줄도 묶음 대기도 없다
+    expect(psql(`select count(*) from public.notification_digest_items where order_id = '${g.orderId}'`)).toBe("0");
+    closeShipBatchOf(g.orderId);
     expect(outboxRows(g.orderId)).toEqual([
       "approval_request|1|haru_creator|email|pending",
       "gift_approved|1|byeolbit_fan|email|pending",
@@ -338,6 +352,8 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
     await released;
     expect(Date.now() - sentAt).toBeGreaterThanOrEqual(1000);
     expect(rs.filter((r) => r.error === null)).toHaveLength(1);
+    // 출고 줄은 발송 묶음이 닫힐 때 하나(notification-batching INV-NB6) — 출고 확정 스캔은 줄을 만들지 않는다
+    closeShipBatchOf(g.orderId);
     expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual(["shipped|1|byeolbit_fan|email|pending"]);
   });
 });
@@ -611,8 +627,9 @@ describe("꺼내기·끝내기 (INV-N5·N1)", () => {
     const c = await claimOne(rowId(g.orderId, "approval_request", "haru_creator"));
     // sender_name·sender_count = 보낸 사람 이름과 팬 수(2026-11-04) · dispose_due_at = 반송 주소 재알림의 처분 예정 시각(INV-N22) · waiting_count·days_left·item_count = 묶음 알림의 건수(notification-batching INV-NB3) — 다른 종류는 비어 있다
     // amount_krw·due_at = 추가 결제 요청의 금액·기한(INV-N18, 2026-12-09) — 다른 종류는 비어 있다
-    expect(Object.keys(c).sort()).toEqual(["amount_krw", "attempts", "channel", "claimed_at", "days_left", "dispose_due_at", "due_at", "id", "item_count", "kind", "must_deliver", "nickname", "order_no", "recipient_is_creator", "round", "sender_count", "sender_name", "undelivered_reason", "waiting_count"]);
-    expect(c).toMatchObject({ dispose_due_at: null, days_left: null, item_count: null, amount_krw: null, due_at: null });
+    // box_count·total_box_count = 출고 줄의 이번 묶음 상자 수와 결제 전체 상자 수(notification-batching INV-NB6, 2026-12-10) — 다른 종류는 비어 있다
+    expect(Object.keys(c).sort()).toEqual(["amount_krw", "attempts", "box_count", "channel", "claimed_at", "days_left", "dispose_due_at", "due_at", "id", "item_count", "kind", "must_deliver", "nickname", "order_no", "recipient_is_creator", "round", "sender_count", "sender_name", "total_box_count", "undelivered_reason", "waiting_count"]);
+    expect(c).toMatchObject({ dispose_due_at: null, days_left: null, item_count: null, amount_krw: null, due_at: null, box_count: null, total_box_count: null });
     expect(c).toMatchObject({ kind: "approval_request", channel: "email", round: 1, order_no: null, nickname: "하루", must_deliver: true, attempts: 0, undelivered_reason: null, waiting_count: waiting });
     expect(rowField(c.id, "status")).toBe("sending");
   });
@@ -1199,7 +1216,7 @@ describe("일꾼 함수 고침 (INV-N5·N8) — 20261006000011", () => {
     expect(await ids()).toContain(k);
   });
 
-  it("INV-N3 (2026-11-09): 출고 알림은 송장 출력 때 생긴다 — 검수 완료에서는 없고, 출고 확정 때 더 생기지 않는다", async () => {
+  it("INV-N3 · INV-NB6 (2026-12-10): 출고 알림은 주문 상태로 생기지 않는다 — 검수 완료·송장 출력 단계·출고 확정 어디서도 줄이 없다(발송 묶음이 닫힐 때만)", async () => {
     const { g, staff, qrs } = await arrivedGift();
     await inspect(staff, qrs[0]!, FAN_PASS);
     expect(orderStatus(g.orderId)).toBe("inspected");
@@ -1208,14 +1225,15 @@ describe("일꾼 함수 고침 (INV-N5·N8) — 20261006000011", () => {
     psql(`begin; set local session_replication_role = replica; update public.office_parcels set state = 'label_printed', printed_at = now(), outbound_waybill_no = '${waybill()}' where id = '${parcel}'; commit;`);
     psql(`select public.office_sync_order('${g.orderId}')`);
     expect(orderStatus(g.orderId)).toBe("label_printed");
-    expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual(["shipped|1|byeolbit_fan|email|pending"]);
+    expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual([]);
     psql(`begin; set local session_replication_role = replica; update public.office_parcels set state = 'shipped', shipped_at = now() where id = '${parcel}'; commit;`);
     psql(`select public.office_sync_order('${g.orderId}')`);
     expect(orderStatus(g.orderId)).toBe("shipped");
-    expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual(["shipped|1|byeolbit_fan|email|pending"]);
+    expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual([]);
+    expect(psql(`select count(*) from public.notification_digest_items where order_id = '${g.orderId}'`)).toBe("0");
   });
 
-  it("INV-N3 (2026-11-09, 실패경로): 상자 둘 중 하나만 송장 출력하면 출고 알림이 없다 — 주문 상태가 송장 출력이 될 때 한 번", async () => {
+  it("INV-N3 · INV-NB6 (2026-12-10): 상자 둘을 2시간 안에 차례로 송장 출력하면 출고 알림은 묶음이 닫힐 때 한 번 — 출력 때마다 생기지 않는다", async () => {
     const { g, staff, qrs } = await arrivedGift(2);
     await inspect(staff, qrs[0]!, FAN_PASS);
     await inspect(staff, qrs[1]!, FAN_PASS);
@@ -1226,6 +1244,8 @@ describe("일꾼 함수 고침 (INV-N5·N8) — 20261006000011", () => {
     expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual([]);
     expect(finishPrint(qrs[1], waybill())).toBeNull();
     expect(orderStatus(g.orderId)).toBe("label_printed");
+    expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual([]);
+    closeShipBatchOf(g.orderId);
     expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual(["shipped|1|byeolbit_fan|email|pending"]);
   });
 

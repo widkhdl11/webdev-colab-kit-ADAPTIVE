@@ -7,11 +7,26 @@ import { approve, FAN_PASS, fanSetsWaybill, inspect, paidGift, receiveAndLabel, 
 import { labeled, measure, paidOrder } from "./difference-helpers";
 import { CV, createCvAccounts, dropCvAccounts, ensureHandle, resetCv, as as cvAs } from "./creator-verification-helpers";
 import { formatMonthDayKo } from "@/shared/lib/format/datetime";
+import { shipParcelNow } from "./ship-batch-helpers";
 
 // 알림 채널 정리 1차 (2026-12-09 결정 — docs/specs/notifications.md 2026-12-10 이력 줄).
 // 끄는 알림(INV-N3·N14 · notification-batching INV-NB5) · 새 알림 넷(INV-N23~N26) · 추가 결제 금액·기한(INV-N18) · 템플릿 없는 꼭 가는 알림의 메일(INV-N6).
 // 반송 주소 재알림 묶기(INV-N22)는 return-address-db 의 기한 시험이 본다.
 // 「(manual/0045 뒤)」가 붙은 시험은 연락처 함수(개인정보 구역을 읽는다 — 사람이 적용)가 바뀌어야 통과한다. 적용 전에는 빨간불이 맞다.
+
+/** 그 주문의 첫 상자에 사무실 상자 줄 — 없으면 입고된 것으로 만든다. 출고 줄은 발송 묶음에 상자를 넣고 닫아야 생긴다(notification-batching INV-NB6) */
+function parcelOf(orderId: string): string {
+  const found = psql(`select p.id from public.office_parcels p join public.boxes b on b.id = p.box_id where b.order_id = '${orderId}' order by b.seq limit 1`);
+  if (found) return found;
+  return (
+    psql(
+      `begin; set local session_replication_role = replica;
+       insert into public.office_parcels (box_id, state, received_at) select b.id, 'received', now() from public.boxes b where b.order_id = '${orderId}' order by b.seq limit 1 returning id; commit;`,
+    )
+      .split("\n")
+      .find((l) => /^[0-9a-f-]{36}$/.test(l)) ?? ""
+  );
+}
 
 const OUTBOX = "public.notification_outbox";
 const TEMPLATES = "public.notification_kakao_templates";
@@ -88,7 +103,7 @@ describe("끄는 알림 — 입고·검수 끝·상자 도착·받았다고 확�
     expect(psql(`select count(*) from public.notification_digest_items where kind = 'box_arrived' and parcel_id in (${parcels})`)).toBe("0");
   });
 
-  it("INV-N3 · N14 (실패경로): 공통 함수를 끈 종류로 직접 불러도 줄이 생기지 않는다 — 출고(shipped)는 그대로 생긴다", async () => {
+  it("INV-N3 · N14 (실패경로): 공통 함수를 끈 종류로 직접 불러도 줄이 생기지 않는다 — 출고(shipped)는 발송 묶음이 닫힐 때 그대로 생긴다(2026-12-10)", async () => {
     const g = await paidGift(1);
     const parcel = "null";
     for (const kind of ["arrived", "inspected", "box_arrived", "gift_received"]) {
@@ -98,7 +113,7 @@ describe("끄는 알림 — 입고·검수 끝·상자 도착·받았다고 확�
     expect(rows(g.orderId, ["arrived", "inspected", "box_arrived", "gift_received"])).toEqual([]);
     // 끄지 않은 종류는 그대로 — 바로 받기를 켠 팬에게 출고 줄
     psql(`insert into public.notification_preferences (account_id, instant) values ('${SEED.fanId}', true) on conflict (account_id) do update set instant = true`);
-    expect(Number(psql(`select public.notification_enqueue('shipped', '${g.orderId}', null, 1::smallint, '${SEED.fanId}', now())`))).toBeGreaterThan(0);
+    shipParcelNow(g.orderId, parcelOf(g.orderId));
     expect(rows(g.orderId, ["shipped"])).toEqual(["shipped|1|byeolbit_fan|email"]);
   });
 });
@@ -333,7 +348,7 @@ describe("꼭 가는 알림 메일 — 알림톡 템플릿이 없으면 이메�
 
     // 꼭 가는 알림이 아닌 종류(출고) — 템플릿이 없어도 이메일 칸을 따른다
     psql(`insert into public.notification_preferences (account_id, instant) values ('${SEED.fanId}', true) on conflict (account_id) do update set instant = true`);
-    psql(`select public.notification_enqueue('shipped', '${g.orderId}', null, 1::smallint, '${SEED.fanId}', now())`);
+    shipParcelNow(g.orderId, parcelOf(g.orderId));
     await dispatchNotifications(depsWith(email));
     expect(psql(`select status || '|' || coalesce(error_code, '') from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'shipped' and channel = 'email'`)).toBe("skipped|no_contact");
   });

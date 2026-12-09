@@ -233,6 +233,56 @@ https://fankkuk.com/support#inquiry-title
 ```
 안녕하세요, 하루님.
 
+보내신 선물 3상자 중 2상자가 출고되었습니다
+
+택배사에 인계되면 배송이 시작됩니다.
+
+주문번호: FC-7K3M9
+
+진행 상황 보기
+https://fankkuk.com/gifts/FC-7K3M9
+
+선물의 자세한 내용은 메일에 포함하지 않습니다.
+로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/me
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 출고 `shipped` — 역조공을 보낸 크리에이터
+
+- 제목: [팬꾹] 선물 출고 안내
+
+```
+안녕하세요, 하루님.
+
+보내신 선물 3상자 중 2상자가 출고되었습니다
+
+택배사에 인계되면 배송이 시작됩니다.
+
+진행 상황 보기
+https://fankkuk.com/creator/revgifts
+
+선물의 자세한 내용은 메일에 포함하지 않습니다.
+로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/creator/account
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support#inquiry-title
+```
+
+### 출고 `shipped` — 발송 묶음 전에 생긴 줄(상자 수 없음)
+
+- 제목: [팬꾹] 선물 출고 안내
+
+```
+안녕하세요, 하루님.
+
 보내신 선물의 출고 처리가 완료되었습니다
 
 택배사에 인계한 뒤 배송이 시작됩니다.

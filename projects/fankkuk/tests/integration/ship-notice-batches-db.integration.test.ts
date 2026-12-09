@@ -1,0 +1,347 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { adminClient, deleteTestOrders, holdRowLock, psql, signedInClient } from "./helpers";
+import { approve, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, receiveAndLabel, waybill, type Unit } from "./office-helpers";
+import { deleteTestRevgifts, followHaru, payTestRevgift, PROFILE, registerTestRevgift, unfollowHaru, type TestSend } from "./revgift-helpers";
+
+// 출고 알림 발송 묶음 — DB 층 (docs/specs/notification-batching.md INV-NB6 · notifications.md INV-N3·N4, 시나리오 S6~S6f · S3g·S3h).
+// 시각이 걸린 시험은 기다리지 않는다 — 열린 묶음의 마지막 출력 시각을 과거로 옮겨 「그만큼 시간이 흐른 상태」를 만든다(승인 요청 창 시험과 같은 방식).
+// DB 의 now 는 바꾸지 않는다. 묶음을 닫는 자동 처리는 notification_close_ship_batches(5분마다 도는 office_run_scheduled 도 부른다).
+
+const OUTBOX = "public.notification_outbox";
+const ITEMS = "public.notification_digest_items";
+const PREFS = "public.notification_preferences";
+const BATCHES = "public.ship_notice_batches";
+const BATCH_PARCELS = "public.ship_notice_batch_parcels";
+const BYEOLBIT = PROFILE.byeolbit;
+const HARU = PROFILE.haru;
+
+const run = promisify(execFile);
+
+// 상자 셋을 입고·검수·승인까지 실제 처리로 만드는 시험이 있어 기본 30초로는 모자라다
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
+
+beforeEach(() => {
+  psql(`delete from ${OUTBOX}; delete from ${ITEMS}; delete from ${PREFS}; delete from public.notification_kakao_templates;`);
+});
+
+afterEach(() => {
+  deleteTestOrders();
+  deleteTestRevgifts();
+  unfollowHaru([PROFILE.daltokki]);
+  psql(`delete from ${OUTBOX}; delete from ${ITEMS}; delete from ${PREFS}; delete from public.notification_kakao_templates;`);
+});
+
+function setInstant(account: string, on: boolean): void {
+  psql(`insert into ${PREFS} (account_id, instant) values ('${account}', ${on}) on conflict (account_id) do update set instant = excluded.instant`);
+}
+
+/** 별빛 → 하루 선물, 상자 n 개를 모두 입고·검수 통과·승인까지 — 송장 출력만 남은 상태. 돌려주는 qrs 는 상자 순서 */
+async function readyGift(n: number): Promise<{ g: Unit; qrs: string[] }> {
+  const g = await paidGift(n);
+  const staff = await signedInClient("fankkuk_staff");
+  const qrs: string[] = [];
+  for (const boxId of g.boxIds) {
+    const no = waybill();
+    await fanSetsWaybill(boxId, no);
+    const qr = await receiveAndLabel(staff, no);
+    await inspect(staff, qr, FAN_PASS);
+    qrs.push(qr);
+  }
+  await approve(g);
+  return { g, qrs };
+}
+
+function print(qr: string): void {
+  expect(finishPrint(qr, waybill())).toBeNull();
+}
+
+/** 송장 출력 DB 마무리를 다른 연결에서 — 동시 시험용(psql 헬퍼는 기다리는 동안 다른 일을 못 한다) */
+async function printAsync(qr: string): Promise<void> {
+  const fn = psql(`select case when share_id is null then 'invoice_finish_print' else 'revgift_finish_print' end from public.office_parcels where qr_code = '${qr}'`);
+  await run("docker", ["exec", "-i", "supabase_db_fankkuk", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-At", "-c", `select public.${fn}('${qr}', '${waybill()}')`]);
+}
+
+const payment = (p: { orderId?: string; sendId?: string }) => (p.orderId ? `order_id = '${p.orderId}'` : `send_id = '${p.sendId}'`);
+
+/** 그 결제의 열린 묶음을 마지막 출력이 그만큼 전인 것으로 */
+function ageOpen(p: { orderId?: string; sendId?: string }, interval: string): void {
+  psql(`update ${BATCHES} set opened_at = opened_at - interval '${interval}', last_printed_at = last_printed_at - interval '${interval}' where ${payment(p)} and closed_at is null`);
+}
+
+async function closeBatches(): Promise<number> {
+  const r = await adminClient().rpc("notification_close_ship_batches");
+  if (r.error) throw new Error(`notification_close_ship_batches 실패: ${r.error.code} ${r.error.message}`);
+  return r.data as number;
+}
+
+/** 그 결제의 묶음 「차례|상자 수|열림/닫힘」 — 상자 수는 묶음에 든 상자 */
+function batchesOf(p: { orderId?: string; sendId?: string }): string[] {
+  const out = psql(
+    `select b.seq || '|' || (select count(*) from ${BATCH_PARCELS} x where x.batch_id = b.id) || '|' || case when b.closed_at is null then 'open' else 'closed' end
+     from ${BATCHES} b where ${payment(p)} order by b.seq`,
+  );
+  return out === "" ? [] : out.split("\n");
+}
+
+/** 그 결제의 출고 줄 「묶음 차례|받는 계정|통로」 */
+function shippedRows(p: { orderId?: string; sendId?: string }): string[] {
+  const out = psql(
+    `select b.seq || '|' || n.account_id || '|' || n.channel from ${OUTBOX} n join ${BATCHES} b on b.id = n.ship_batch_id
+     where n.kind = 'shipped' and b.${payment(p)} order by b.seq, n.channel`,
+  );
+  return out === "" ? [] : out.split("\n");
+}
+
+const allShipped = () => Number(psql(`select count(*) from ${OUTBOX} where kind = 'shipped'`));
+
+type Claimed = { id: string; kind: string; round: number; order_no: string | null; nickname: string; box_count: number | null; total_box_count: number | null; recipient_is_creator: boolean; must_deliver: boolean };
+
+async function claimOnly(id: string): Promise<Claimed[]> {
+  psql(`update ${OUTBOX} set next_attempt_at = case when id = '${id}' then now() - interval '1 minute' else now() + interval '1 day' end where status = 'pending'`);
+  const r = await adminClient().rpc("notification_claim", { p_limit: 5 });
+  if (r.error) throw new Error(`notification_claim 실패: ${r.error.code} ${r.error.message}`);
+  return r.data as Claimed[];
+}
+
+function shippedRowId(p: { orderId?: string; sendId?: string }, seq: number): string {
+  const id = psql(`select n.id from ${OUTBOX} n join ${BATCHES} b on b.id = n.ship_batch_id where n.kind = 'shipped' and n.channel = 'email' and b.${payment(p)} and b.seq = ${seq}`);
+  if (!id) throw new Error(`출고 줄이 없다: 차례 ${seq}`);
+  return id;
+}
+
+async function claimCounts(p: { orderId?: string; sendId?: string }, seq: number): Promise<[number | null, number | null]> {
+  const [c] = await claimOnly(shippedRowId(p, seq));
+  return [c!.total_box_count, c!.box_count];
+}
+
+// ── INV-NB6 발송 묶음 ─────────────────────────────────────────────
+
+describe("출고 알림 발송 묶음 (INV-NB6)", () => {
+  it("INV-NB6 · INV-N4 (S6): 10:00·10:30·11:10 출력 — 13:10 전에는 출고 줄이 없고, 13:10 뒤 자동 처리에서 「3상자 중 3상자」 줄 하나(차례 1)", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(3);
+    print(qrs[0]!);
+    ageOpen(g, "30 minutes");
+    print(qrs[1]!);
+    ageOpen(g, "40 minutes");
+    print(qrs[2]!);
+    expect(batchesOf(g)).toEqual(["1|3|open"]);
+    expect(await closeBatches()).toBe(0);
+    // 12:10 · 13:09 — 아직 2시간이 안 됐다
+    ageOpen(g, "1 hour");
+    expect(await closeBatches()).toBe(0);
+    ageOpen(g, "59 minutes");
+    expect(await closeBatches()).toBe(0);
+    expect(shippedRows(g)).toEqual([]);
+    // 13:10
+    ageOpen(g, "1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(batchesOf(g)).toEqual(["1|3|closed"]);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    const [c] = await claimOnly(shippedRowId(g, 1));
+    expect([c!.kind, c!.order_no, c!.total_box_count, c!.box_count, c!.recipient_is_creator, c!.must_deliver]).toEqual(["shipped", g.orderNo, 3, 3, false, false]);
+  });
+
+  it("INV-NB6 · INV-N4 (S6b): 10:00 에 둘, 15:00 에 하나 — 12:00 뒤 「3상자 중 2상자」(차례 1), 17:00 뒤 「3상자 중 1상자」(차례 2)", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(3);
+    print(qrs[0]!);
+    print(qrs[1]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    print(qrs[2]!);
+    expect(batchesOf(g)).toEqual(["1|2|closed", "2|1|open"]);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(batchesOf(g)).toEqual(["1|2|closed", "2|1|closed"]);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`, `2|${BYEOLBIT}|email`]);
+    expect(await claimCounts(g, 1)).toEqual([3, 2]);
+    expect(await claimCounts(g, 2)).toEqual([3, 1]);
+  });
+
+  it("INV-NB6 ① (S6c, 실패경로): 같은 상자를 다시 출력해도 묶음의 상자 수가 늘지 않고, 닫힌 뒤 다시 출력해도 새 묶음이 열리지 않는다", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(2);
+    print(qrs[0]!);
+    print(qrs[0]!);
+    expect(batchesOf(g)).toEqual(["1|1|open"]);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    print(qrs[0]!);
+    expect(batchesOf(g)).toEqual(["1|1|closed"]);
+    expect(await closeBatches()).toBe(0);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+  });
+
+  it("INV-NB6 ⑥ (S6d, 동시): 같은 결제의 두 상자 출력이 동시에 — 열린 묶음은 하나, 두 상자가 그 묶음에 든다", async () => {
+    const { g, qrs } = await readyGift(2);
+    const lock = await holdRowLock(`select 1 from public.orders where id = '${g.orderId}' for update`, 2);
+    await Promise.all([printAsync(qrs[0]!), printAsync(qrs[1]!)]);
+    await lock.released;
+    expect(batchesOf(g)).toEqual(["1|2|open"]);
+  });
+
+  it("INV-NB6 ⑥ (S6d, 동시): 2시간이 막 지난 열린 묶음 — 닫기와 새 출력이 동시에 와도 열린 묶음은 많아야 하나, 상자는 한 묶음에만, 출고 줄 1", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(2);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    const lock = await holdRowLock(`select 1 from ${BATCHES} where order_id = '${g.orderId}' for update`, 2);
+    await Promise.all([closeBatches(), printAsync(qrs[1]!)]);
+    await lock.released;
+    // 앞 묶음은 첫 상자만 담고 닫혔고, 늦은 출력은 새 묶음을 열었다
+    expect(batchesOf(g)).toEqual(["1|1|closed", "2|1|open"]);
+    expect(psql(`select count(*) from ${BATCH_PARCELS} x join ${BATCHES} b on b.id = x.batch_id where b.order_id = '${g.orderId}'`)).toBe("2");
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    // 닫기를 두 번 더 돌려도 줄은 그대로 — 새 묶음은 아직 2시간이 안 됐다
+    expect(await closeBatches()).toBe(0);
+    expect(await closeBatches()).toBe(0);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+  });
+
+  it("INV-NB6 ⑥ (S6d, 동시): 닫기 셋이 동시에 돌아도 묶음은 한 번 닫히고 출고 줄은 하나", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(1);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    const counts = await Promise.all([closeBatches(), closeBatches(), closeBatches()]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    expect(allShipped()).toBe(1);
+  });
+
+  it("INV-NB6 ⑥ (실패경로): 결제마다 열린 묶음은 DB 가 하나만 받는다 — 같은 결제에 두 번째 열린 묶음을 직접 넣으면 거부, 상자는 두 묶음에 들지 못한다", async () => {
+    const { g, qrs } = await readyGift(1);
+    print(qrs[0]!);
+    const second = psql(
+      `do $$ begin insert into ${BATCHES} (order_id, seq, opened_at, last_printed_at) values ('${g.orderId}', 2, now(), now());
+         perform set_config('fankkuk_test.state', 'ok', false); exception when others then perform set_config('fankkuk_test.state', sqlstate, false); end $$;
+       select current_setting('fankkuk_test.state')`,
+    ).split("\n").pop();
+    expect(second).toBe("23505");
+    const parcel = psql(`select id from public.office_parcels where qr_code = '${qrs[0]}'`);
+    psql(`update ${BATCHES} set closed_at = now(), box_count = 1, total_box_count = 1 where order_id = '${g.orderId}'`);
+    const twice = psql(
+      `do $$ declare v uuid; begin insert into ${BATCHES} (order_id, seq, opened_at, last_printed_at) values ('${g.orderId}', 2, now(), now()) returning id into v;
+         insert into ${BATCH_PARCELS} (batch_id, parcel_id) values (v, '${parcel}');
+         perform set_config('fankkuk_test.state', 'ok', false); exception when others then perform set_config('fankkuk_test.state', sqlstate, false); end $$;
+       select current_setting('fankkuk_test.state')`,
+    ).split("\n").pop();
+    expect(twice).toBe("23505");
+  });
+
+  it("INV-NB6 ④ · INV-NB5 (S6f): 바로 받기 꺼짐 — 묶음이 닫히면 출고 줄 없이 하루 묶음 소식 한 건, 오후 7시 묶음은 건수 1", async () => {
+    const { g, qrs } = await readyGift(2);
+    print(qrs[0]!);
+    print(qrs[1]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows(g)).toEqual([]);
+    expect(psql(`select string_agg(d.kind || '|' || d.account_id || '|' || b.seq, ',') from ${ITEMS} d join ${BATCHES} b on b.id = d.ship_batch_id where b.order_id = '${g.orderId}'`)).toBe(
+      `shipped|${BYEOLBIT}|1`,
+    );
+    const r = await adminClient().rpc("notification_enqueue_digest");
+    expect(r.error).toBeNull();
+    expect(psql(`select string_agg(channel || '|' || item_count, ',') from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest'`)).toBe("email|1");
+  });
+
+  it("INV-NB6 ④ (S6f): 출력할 때는 바로 받기가 꺼져 있었어도 묶음이 닫히기 전에 켰으면 출고 줄이 간다 — 묶음 소식은 없다", async () => {
+    const { g, qrs } = await readyGift(1);
+    print(qrs[0]!);
+    setInstant(BYEOLBIT, true);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    expect(psql(`select count(*) from ${ITEMS} where account_id = '${BYEOLBIT}'`)).toBe("0");
+  });
+
+  it("INV-NB6 · INV-N3 (S6e): 하루의 역조공 보내기 상자 둘 — 둘 다 출력, 2시간 뒤 하루에게 「2상자 중 2상자」 출고 줄 하나. 받는 팬들에게는 출고 줄이 없다", async () => {
+    setInstant(HARU, true);
+    setInstant(BYEOLBIT, true);
+    setInstant(PROFILE.daltokki, true);
+    const { send, qrs } = await readyRevgift();
+    print(qrs[0]!);
+    print(qrs[1]!);
+    expect(batchesOf({ sendId: send.sendId })).toEqual(["1|2|open"]);
+    ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows({ sendId: send.sendId })).toEqual([`1|${HARU}|email`]);
+    expect(psql(`select count(*) from ${OUTBOX} where kind = 'shipped' and account_id in ('${BYEOLBIT}', '${PROFILE.daltokki}')`)).toBe("0");
+    const [c] = await claimOnly(shippedRowId({ sendId: send.sendId }, 1));
+    expect([c!.kind, c!.order_no, c!.nickname, c!.total_box_count, c!.box_count, c!.recipient_is_creator]).toEqual(["shipped", null, "하루", 2, 2, true]);
+  });
+});
+
+/** 하루 → 별빛·달토끼 역조공 보내기 하나(몫 둘) — 결제 뒤 두 팬이 받고, 두 상자가 사무실 검수를 통과한 상태를 DB 에 바로 만든다.
+ *  받기·주소 봉인·입고 흐름은 이 시험의 대상이 아니다(역조공 출력 시험이 본다) — 송장 출력 함수의 출고 조건(받음·검수 완료)만 맞춘다. */
+async function readyRevgift(): Promise<{ send: TestSend; qrs: string[] }> {
+  followHaru([PROFILE.daltokki]);
+  const send = await registerTestRevgift([
+    { fanId: BYEOLBIT, tier: "small" },
+    { fanId: PROFILE.daltokki, tier: "small" },
+  ]);
+  await payTestRevgift(send);
+  // 결제 때 몫마다 사무실 상자 줄이 생긴다 — 그 줄을 검수 완료로 옮긴다
+  psql(
+    `begin; set local session_replication_role = replica;
+     update public.revgift_shares set reply = 'accepted', replied_at = now() - interval '2 days', received_at = now() - interval '1 day', inspected_at = now() - interval '1 day'
+       where send_id = '${send.sendId}';
+     insert into public.office_parcels (share_id, state) select s.id, 'awaiting' from public.revgift_shares s where s.send_id = '${send.sendId}' on conflict (share_id) do nothing;
+     update public.office_parcels p set state = 'inspected', received_at = now() - interval '1 day', labeled_at = now() - interval '1 day', inspected_at = now() - interval '1 day'
+       from public.revgift_shares s where s.id = p.share_id and s.send_id = '${send.sendId}';
+     commit;`,
+  );
+  const qrs = psql(
+    `select p.qr_code from public.office_parcels p join public.revgift_shares s on s.id = p.share_id where s.send_id = '${send.sendId}' order by s.seq`,
+  ).split("\n");
+  expect(qrs).toHaveLength(2);
+  return { send, qrs };
+}
+
+// ── INV-N3 출고 알림 시점 ───────────────────────────────────────────
+
+describe("출고 알림 시점 (INV-N3)", () => {
+  it("INV-N3 (S3g): 검수 완료 주문 — 송장 출력 때 바로는 출고 줄이 없고 2시간 뒤 하나, 그 뒤 출고 확정에도 줄은 그대로 하나", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(1);
+    const out = waybill();
+    expect(finishPrint(qrs[0]!, out)).toBeNull();
+    expect(allShipped()).toBe(0);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    const staff = await signedInClient("fankkuk_staff");
+    expect((await staff.rpc("office_confirm_shipment", { p_qr: qrs[0], p_waybill: out })).error).toBeNull();
+    expect(psql(`select status from public.orders where id = '${g.orderId}'`)).toBe("shipped");
+    expect(await closeBatches()).toBe(0);
+    expect(allShipped()).toBe(1);
+  });
+
+  it("INV-N3 · INV-N4 (S3h): 상자 둘 중 하나만 출력, 2시간 뒤 「2상자 중 1상자」 — 다음 날 둘째 출력, 2시간 뒤 「2상자 중 1상자」 줄이 하나 더(묶음 차례 2)", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(2);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    // 다음 날 — 닫힌 묶음의 시각도 하루 앞으로(차례는 날짜가 아니라 묶음으로 정해진다)
+    psql(`update ${BATCHES} set opened_at = opened_at - interval '1 day', last_printed_at = last_printed_at - interval '1 day' where order_id = '${g.orderId}'`);
+    print(qrs[1]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`, `2|${BYEOLBIT}|email`]);
+    expect(await claimCounts(g, 1)).toEqual([2, 1]);
+    expect(await claimCounts(g, 2)).toEqual([2, 1]);
+  });
+
+  it("INV-N3 (실패경로): 출고는 발송 묶음으로만 생긴다 — 공통 함수를 출고로 직접 불러도 줄도 묶음 소식도 생기지 않는다", async () => {
+    setInstant(BYEOLBIT, true);
+    const g = await paidGift(1);
+    expect(psql(`select public.notification_enqueue('shipped', '${g.orderId}', null, 1::smallint, '${BYEOLBIT}', now())`)).toBe("0");
+    setInstant(BYEOLBIT, false);
+    expect(psql(`select public.notification_enqueue('shipped', '${g.orderId}', null, 1::smallint, '${BYEOLBIT}', now())`)).toBe("0");
+    expect(allShipped()).toBe(0);
+    expect(psql(`select count(*) from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("0");
+  });
+});

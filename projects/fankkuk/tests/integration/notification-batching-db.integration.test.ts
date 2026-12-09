@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { adminClient, anonClient, deleteTestOrders, holdRowLock, payTestOrder, psql, registerTestOrder, SEED, signedInClient } from "./helpers";
 import { approve, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, receiveAndLabel, waybill, type Unit } from "./office-helpers";
 import { giftBoxes } from "./gift-reply-helpers";
+import { closeShipBatchOf, shipParcelNow } from "./ship-batch-helpers";
 
 // 알림 묶어 보내기 — DB 층 (docs/specs/notification-batching.md INV-NB1·NB2·NB5, 본문 칸은 INV-NB3·NB4).
 // 시각이 걸린 시험은 기다리지 않고 DB 의 시각 칸(창의 시작·끝, 결제 완료 시각)을 직접 옮겨 「그만큼 시간이 흐른 상태」를 만든다.
@@ -517,9 +518,10 @@ describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
 // ── INV-NB5 하루 묶음 ──────────────────────────────────────────
 
 describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
-  /** 별빛에게 간 출고 사건·답장 사건을 그 사건 처리가 부르는 줄 넣기 함수로 */
-  function shippedEvent(orderId: string): void {
-    psql(`select public.notification_enqueue('shipped', '${orderId}', null, 1::smallint, '${BYEOLBIT}', now())`);
+  /** 별빛에게 간 출고 사건·답장 사건을 그 사건 처리가 부르는 함수로 — 출고는 발송 묶음이 닫히는 때가 사건이다(INV-NB6 ④, 2026-12-10).
+   *  같은 상자로 다시 부르면 이미 묶음에 든 상자라 새 묶음도 줄도 생기지 않는다 */
+  function shippedEvent(box: { orderId: string; parcelId: string }): void {
+    shipParcelNow(box.orderId, box.parcelId);
   }
   function replyEvent(orderId: string, parcelId: string): void {
     psql(`select public.gift_reply_enqueue('gift_reply', '${orderId}', '${parcelId}', '${BYEOLBIT}')`);
@@ -544,7 +546,7 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
 
   it("INV-NB5 (S5): 바로 받기 꺼짐(기본) — 출고 1·답장 1은 사건 알림 없이 묶음 대기, 오후 7시 처리에 묶음 한 통(건수 2)", async () => {
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     replyEvent(box!.orderId, box!.parcelId);
     expect(statusRows()).toBe(0);
     expect(openItems()).toBe(2);
@@ -569,15 +571,19 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     return g;
   }
 
-  it("INV-NB5 · INV-N14 (S5, 2026-12-09): 실제 사건 — 입고는 묶음 대기에도 사건 줄에도 없고(상자 도착 알림 끔), 바로 받기 꺼짐이면 송장 출력의 출고는 묶음 대기로", async () => {
+  it("INV-NB5 · INV-N14 · INV-NB6 (S5, 2026-12-09): 실제 사건 — 입고는 묶음 대기에도 사건 줄에도 없고(상자 도착 알림 끔), 바로 받기 꺼짐이면 송장 출력의 출고는 발송 묶음이 닫힐 때 묶음 대기로", async () => {
     const g = await printedGift();
+    expect(statusRows()).toBe(0);
+    expect(openItems()).toBe(0);
+    closeShipBatchOf(g.orderId);
     expect(statusRows()).toBe(0);
     expect(psql(`select string_agg(kind, ',') from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("shipped");
   });
 
-  it("INV-NB5 (S5b): 바로 받기 켜짐 — 실제 송장 출력의 출고 알림이 바로 줄로 생기고 묶음에 들어가지 않는다. 입고 줄은 없다", async () => {
+  it("INV-NB5 · INV-NB6 (S5b): 바로 받기 켜짐 — 실제 송장 출력의 출고 알림이 발송 묶음이 닫힐 때 줄로 생기고 하루 묶음에 들어가지 않는다. 입고 줄은 없다", async () => {
     await setInstant("byeolbit_fan", true);
     const g = await printedGift();
+    closeShipBatchOf(g.orderId);
     expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${g.orderId}' and kind in ('box_arrived', 'shipped')`)).toBe("shipped|email");
     expect(openItems()).toBe(0);
     expect(await digest()).toBe(0);
@@ -587,7 +593,7 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
   it("INV-NB5 (S5b): 바로 받기 켜짐 — 출고 사건 알림이 바로 줄로 생긴다", async () => {
     await setInstant("byeolbit_fan", true);
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${box!.orderId}'`)).toBe("shipped|email");
     expect(openItems()).toBe(0);
   });
@@ -596,7 +602,7 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     await setInstant("byeolbit_fan", true);
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
     replyEvent(box!.orderId, box!.parcelId);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     const replyId = psql(`select id from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'gift_reply' and channel = 'email'`);
     const shippedId = psql(`select id from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'shipped' and channel = 'email'`);
     const publicName = psql(`select coalesce(c.name, p.nickname) from public.creators c join public.profiles p on p.id = c.profile_id where c.id = '${SEED.haruCreatorId}'`);
@@ -644,9 +650,9 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
 
   it("INV-NB5 (S5d, 실패경로): 바로 받기 꺼짐에 생긴 출고는 그 뒤 켜도 묶음으로 한 번만 — 같은 사건이 다시 와도 사건 알림 줄이 생기지 않는다", async () => {
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     await setInstant("byeolbit_fan", true);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     expect(statusRows()).toBe(0);
     expect(await digest()).toBe(1);
     expect(digestRows()).toBe(`email|1|${seoulToday()}`);
@@ -655,9 +661,9 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
   it("INV-NB5 (S5d, 실패경로): 바로 받기 켜짐에 생긴 출고는 그 뒤 꺼도 사건 알림으로 한 번만 — 묶음 대기에 들어가지 않는다", async () => {
     await setInstant("byeolbit_fan", true);
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     await setInstant("byeolbit_fan", false);
-    shippedEvent(box!.orderId);
+    shippedEvent(box!);
     expect(statusRows()).toBe(1);
     expect(openItems()).toBe(0);
     expect(await digest()).toBe(0);
@@ -676,7 +682,7 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     psql(`update pii.account_contacts set notify_email = false, notify_kakao = true where account_id = '${BYEOLBIT}'`);
     try {
       const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-      shippedEvent(box!.orderId);
+      shippedEvent(box!);
       expect(await digest()).toBe(2);
       expect(digestRows()).toBe(`email|1|${seoulToday()},kakao|1|${seoulToday()}`);
       const ids = Object.fromEntries(

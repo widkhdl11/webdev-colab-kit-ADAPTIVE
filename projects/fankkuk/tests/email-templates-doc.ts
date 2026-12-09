@@ -26,6 +26,9 @@ function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBo
     waitingCount: approval ? 3 : null,
     daysLeft: kind === "approval_reminder" ? 2 : null,
     itemCount: kind === "status_digest" ? 4 : null,
+    // 출고(INV-NB6 ③)는 이번 발송 묶음의 상자 수와 결제 전체 상자 수 — 꺼낼 때 DB 가 정한 값
+    boxCount: kind === "shipped" ? 2 : null,
+    totalBoxCount: kind === "shipped" ? 3 : null,
     recipientIsCreator: false,
     undeliveredReason: kind === "gift_undelivered" ? "declined" : null,
     senderName: kind === "revgift_offer" || kind === "gift_reply" || kind === "gift_approved" ? "모모" : approval ? "별빛" : null,
@@ -45,6 +48,12 @@ function variantsOf(kind: NotificationBodyInput["kind"]): [string, string, Parti
   if (kind === "gift_undelivered") return [["", "", {}], [" — 7일 반려", "-expired", { undeliveredReason: "expired" }]];
   if (kind === "status_digest") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
   if (kind === "inquiry_reply") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
+  if (kind === "shipped")
+    return [
+      ["", "", {}],
+      [" — 역조공을 보낸 크리에이터", "-creator", { orderNo: null, recipientIsCreator: true }],
+      [" — 발송 묶음 전에 생긴 줄(상자 수 없음)", "-legacy", { boxCount: null, totalBoxCount: null }],
+    ];
   return [["", "", {}]];
 }
 

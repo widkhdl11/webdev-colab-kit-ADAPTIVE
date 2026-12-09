@@ -53,6 +53,10 @@ import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type 
 // approval_request: 크리에이터마다 10분 창의 첫 통·끝 통(INV-NB1). approval_reminder: 결제 완료 3일째·6일째(INV-NB2). 둘 다 주문번호·선물 종류·개수가 없고
 //   보낸 팬 표기(「별빛님 외 2명」 — 2026-11-04 카카오 검수 반려)와 보내는 순간의 승인 대기 건수(재알림은 가장 이른 자동 반려까지 남은 일수도)가 들어간다(INV-NB3).
 //   알림톡 본문은 docs/copy/alimtalk-templates.md 2·3절.
+// shipped: 출고 — 발송 묶음마다 한 통(notification-batching INV-NB6, 2026-12-10). 받는 사람은 결제한 사람 — 팬 선물은 보낸 팬, 역조공은 보낸 크리에이터(INV-N3).
+//   이번 묶음 상자 수와 그 결제의 전체 상자 수(꺼낼 때 DB 가 정한 값 box_count · total_box_count)가 들어간다 — 뜻은 docs/copy/alimtalk-templates-batch2-20261209.md 3절.
+//   역조공 출고 줄은 주문이 없어 주문번호가 비어 온다(묶음이 보내기를 가리킨다) — 그때 크리에이터의 「보낸 역조공」 화면으로 잇는다.
+//   묶음 전에 생긴 옛 출고 줄(두 수가 빈 줄)은 개수 없는 옛 문장으로 보낸다 — 팬 선물만 있었다.
 // status_digest: 상태 알림 다섯의 하루 묶음(INV-NB5) — 받는 사람의 닉네임·소식 건수·선물 목록 링크(팬 /gifts · 크리에이터 처리할 일)뿐. 템플릿 9절.
 // 종류 목록과 꼭 가는 알림 판정은 entities/notification 이 정본이다(INV-N6 표).
 export { NOTIFICATION_KINDS, type NotificationKind } from "@/entities/notification/model/delivery-policy";
@@ -71,6 +75,10 @@ export type NotificationBodyInput = {
   daysLeft: number | null;
   /** 하루 묶음만 — 묶인 소식 건수(INV-NB5) */
   itemCount: number | null;
+  /** 출고만 — 이번 발송 묶음의 상자 수(DB 가 묶음을 닫을 때 센 값, notification-batching INV-NB6 ③) */
+  boxCount: number | null;
+  /** 출고만 — 그 결제(팬 선물은 주문, 역조공은 보내기)의 전체 상자 수(같은 때 센 값) */
+  totalBoxCount: number | null;
   /** 받는 사람이 크리에이터인가 — 하루 묶음의 링크를 고른다(INV-NB5 ②) */
   recipientIsCreator: boolean;
   /** 거절 알림(gift_undelivered)만 — 직접·차단 거절 declined · 7일 반려 expired. DB 가 정한 값이다 */
@@ -100,6 +108,18 @@ export const ORDERLESS_KINDS = ["approval_request", "approval_reminder", "status
 
 function isOrderless(kind: NotificationKind): boolean {
   return (ORDERLESS_KINDS as readonly NotificationKind[]).includes(kind);
+}
+
+/** 역조공 출고 — 출고 줄인데 주문번호가 비어 있다(DB 의 역조공 출고 줄은 주문이 없고 묶음이 보내기를 가리킨다, INV-NB6) */
+function isRevgiftShipped({ kind, orderNo }: Pick<NotificationBodyInput, "kind" | "orderNo">): boolean {
+  return kind === "shipped" && orderNo === null;
+}
+
+/** 출고의 두 수 — 둘 다 1 이상이고 이번 묶음이 전체를 넘지 않을 때만. 아니면 null */
+function shippedCounts(boxCount: number | null, totalBoxCount: number | null): { boxes: number; total: number } | null {
+  const boxes = positiveCount(boxCount);
+  const total = positiveCount(totalBoxCount);
+  return boxes !== null && total !== null && boxes <= total ? { boxes, total } : null;
 }
 
 /** 건수 칸 — 1 이상의 정수만. 아니면 만들지 않는다(대기 0건·소식 0건 통을 보내지 않는다) */
@@ -151,7 +171,7 @@ export function siteOrigin(appOrigin: string): string {
 type Draft = { subject: string; heading: string; preheader: string; body: string[]; facts?: MailFact[]; buttonLabel: string; path: string };
 
 function draftOf(
-  { kind, round, nickname, waitingCount, daysLeft, itemCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt, amountKrw, dueAt }: NotificationBodyInput,
+  { kind, round, nickname, waitingCount, daysLeft, itemCount, boxCount, totalBoxCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt, amountKrw, dueAt }: NotificationBodyInput,
   orderNo: string,
 ): Draft {
   // 2026-12-03 문구 다듬기(사용자가 GPT 로 다듬은 안을 반영) — 사실(기한·조건·환불 범위)은 그대로, 메일 문장만. 알림톡 문장(검수본)은 따로 그대로다.
@@ -227,16 +247,32 @@ function draftOf(
         buttonLabel: "검수 결과 확인하기",
         path: `/gifts/${orderNo}`,
       };
-    case "shipped":
+    case "shipped": {
+      const counts = shippedCounts(boxCount, totalBoxCount);
+      const revgift = orderNo === "";
+      if (counts === null) {
+        // 묶음 전에 생긴 옛 줄(팬 선물만) — 개수 없는 옛 문장. 역조공 출고는 묶음으로만 생겨 두 수가 늘 있다
+        if (revgift) throw new Error("크리에이터가 보낸 선물의 출고 알림에 상자 수가 없다");
+        return {
+          subject: "[팬꾹] 선물 출고 안내",
+          heading: "보내신 선물의 출고 처리가 완료되었습니다",
+          preheader: "택배사에 인계한 뒤 배송이 시작됩니다.",
+          body: ["택배사에 인계한 뒤 배송이 시작됩니다."],
+          facts: orderFact,
+          buttonLabel: "선물 보기",
+          path: `/gifts/${orderNo}`,
+        };
+      }
       return {
         subject: "[팬꾹] 선물 출고 안내",
-        heading: "보내신 선물의 출고 처리가 완료되었습니다",
-        preheader: "택배사에 인계한 뒤 배송이 시작됩니다.",
-        body: ["택배사에 인계한 뒤 배송이 시작됩니다."],
-        facts: orderFact,
-        buttonLabel: "선물 보기",
-        path: `/gifts/${orderNo}`,
+        heading: `보내신 선물 ${counts.total}상자 중 ${counts.boxes}상자가 출고되었습니다`,
+        preheader: "택배사에 인계되면 배송이 시작됩니다.",
+        body: ["택배사에 인계되면 배송이 시작됩니다."],
+        ...(revgift ? {} : { facts: orderFact }),
+        buttonLabel: "진행 상황 보기",
+        path: revgift ? "/creator/revgifts" : `/gifts/${orderNo}`,
       };
+    }
     case "box_arrived":
       return {
         subject: "[팬꾹] 상자 입고 안내",
@@ -495,14 +531,16 @@ function draftOf(
 /** 받는 사람 — 종류별 표의 받는 쪽. 역조공 상자 도착은 보낸 크리에이터가 받는다 */
 function audienceOf({ kind, recipientIsCreator }: NotificationBodyInput, orderNo: string): NotificationAudience {
   if ((kind === "box_arrived" || kind === "box_no_code" || kind === "return_address" || kind === "return_address_reminder") && REVGIFT_ORDER_NO.test(orderNo)) return "creator";
+  if (kind === "shipped" && orderNo === "") return "creator";
   if (kind === "status_digest" || kind === "inquiry_reply") return recipientIsCreator ? "creator" : "fan";
   return NOTIFICATION_POLICY[kind].audience;
 }
 
 export function buildNotificationBody(input: NotificationBodyInput): NotificationBody {
-  // 묶음 알림은 주문번호를 쓰지 않는다 — 넘어와도 본문·링크에 넣지 않는다(INV-NB3)
-  const orderNo = isOrderless(input.kind) ? "" : (input.orderNo ?? "");
-  if (!isOrderless(input.kind) && !ORDER_NO.test(orderNo)) throw new Error("알림 링크에 넣을 주문번호 형식이 아니다");
+  // 묶음 알림은 주문번호를 쓰지 않는다 — 넘어와도 본문·링크에 넣지 않는다(INV-NB3). 역조공 출고는 주문번호가 없다(INV-NB6)
+  const orderless = isOrderless(input.kind) || isRevgiftShipped(input);
+  const orderNo = orderless ? "" : (input.orderNo ?? "");
+  if (!orderless && !ORDER_NO.test(orderNo)) throw new Error("알림 링크에 넣을 주문번호 형식이 아니다");
   const origin = siteOrigin(input.appOrigin);
   const d = draftOf(input, orderNo);
   const link = `${origin}${d.path}`;
