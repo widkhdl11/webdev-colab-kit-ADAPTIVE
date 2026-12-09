@@ -204,6 +204,7 @@ export function FollowButton({
                 data-card-btn="main"
                 data-following=""
                 data-following-pill=""
+                data-solo=""
               >
                 <CardButtonLabel icon="heart">팔로우 중</CardButtonLabel>
               </button>
@@ -224,7 +225,7 @@ export function FollowButton({
             </button> : null}
           </>
         ) : (
-          <button ref={followRef} className="btn btn--sm btn--line" type="button" aria-label={`${creatorName} 팔로우`} onClick={onPress} aria-disabled={saving ? true : undefined} data-card-btn="main" data-follow-cta="">
+          <button ref={followRef} className="btn btn--sm btn--line" type="button" aria-label={`${creatorName} 팔로우`} onClick={onPress} aria-disabled={saving ? true : undefined} data-card-btn="main" data-follow-cta="" data-solo={canSend ? undefined : ""}>
             <CardButtonLabel icon="heart">팔로우</CardButtonLabel>
           </button>
         )}

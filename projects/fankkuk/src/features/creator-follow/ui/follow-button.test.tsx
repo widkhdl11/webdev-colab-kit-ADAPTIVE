@@ -72,6 +72,13 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
     expect(btns[0]!.querySelector("svg[data-icon='heart']")).not.toBeNull();
     expect(btns[0]!.getAttribute("title")).toBe("팔로우 취소");
     expect(host.querySelector("a[href^='/gifts/new']")).toBeNull();
+    // 띠에 버튼이 이것 하나 — 띠 폭만큼(data-solo, 2026-12-09 사용자 「팔로우 버튼을 띠 폭만큼」). 팔로우 전 「팔로우」도 같다
+    expect(btns[0]!.hasAttribute("data-solo")).toBe(true);
+    const notFollowing = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified canSend={false} />));
+    expect(notFollowing.querySelector("[data-follow-cta]")!.hasAttribute("data-solo")).toBe(true);
+    // 선물 버튼이 있는 카드(팬)의 「팔로우」는 작은 알약 그대로
+    const fanNotFollowing = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing={false} variant="card" mode="save" receiverVerified />));
+    expect(fanNotFollowing.querySelector("[data-follow-cta]")!.hasAttribute("data-solo")).toBe(false);
     // 선물을 그릴 때(canSend=true)는 알약이 아니라 하트 칸 — 두 모양이 같이 나오지 않는다
     const withGift = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified />));
     expect(withGift.querySelector("[data-following-pill]")).toBeNull();

@@ -107,6 +107,10 @@
 /* 선물 버튼이 없는 카드(크리에이터 로그인 등)의 팔로우 중 — 「팔로우」 알약과 같은 높이 32·글자만큼 폭, 면·하트는 위 팔로우 중 하트와 같다(2026-12-09 사용자) */
 .acts.acts > [data-card-btn][data-following-pill] { flex: none; width: auto; gap: var(--space-1); height: var(--follow-h); min-height: var(--follow-h); padding: 0 var(--space-3) 0 calc(var(--space-3) - 2px); font-weight: var(--fw-btn); }
 .acts.acts > [data-card-btn][data-following-pill]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
+/* 띠에 버튼이 이것 하나뿐인 카드(선물 버튼이 없는 크리에이터 로그인, data-solo) — 「팔로우」·「팔로우 중」이 「선물 보내기」처럼 띠 전체 폭·높이 36·같은 반경.
+   작은 알약 하나만 오른쪽 끝에 있으면 왼쪽이 비어 보였다(2026-12-09 사용자 「선물 보내기가 없으니 팔로우 버튼 왼쪽이 다 비어 보인다」 → 「팔로우 버튼을 띠 폭만큼」) */
+.acts.acts > [data-card-btn][data-solo] { flex: 1 1 auto; width: auto; height: var(--btn-h-sm); min-height: var(--btn-h-sm); padding: 0 var(--space-3); border-radius: var(--r-button); }
+.acts.acts > [data-card-btn][data-solo]::before { inset: calc((var(--hit) - var(--btn-h-sm)) / -2) 0; }
 @media (hover: hover) {
   .acts.acts > [data-card-btn][data-follow-cta]:hover { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--action-border); }
   .acts.acts > [data-card-btn][data-follow-cta]:hover > svg { fill: var(--primary); transform: scale(1.15); }
