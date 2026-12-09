@@ -41,6 +41,8 @@ import {
 // 「(manual/0011 뒤)」가 붙은 시험은 연락처를 읽는 함수(pii 를 읽는다 — 사람이 적용)가 있어야 통과한다.
 // supabase/manual/0011_notification_contact.sql 이 적용되기 전에는 빨간불이 맞다.
 // 「(manual/0016 뒤)」는 꼭 가는 알림을 넓힌 연락처 함수(2026-10-12 문제집 D7, 사람이 적용)가 있어야 통과한다.
+// 승인 뒤 승인함 줄(gift_approved, INV-N24)을 기대하는 시험은 supabase/manual/0046_approval_sign_gift_approved.sql(승인 함수에 알림 줄 — 사람이 적용)
+// 뒤에 통과한다. 적용 전에는 그 줄이 없어 빨간불이 맞다.
 
 const OUTBOX = "public.notification_outbox";
 const TEMPLATES = "public.notification_kakao_templates";
@@ -1249,17 +1251,9 @@ describe("일꾼 함수 고침 (INV-N5·N8) — 20261006000011", () => {
     expect(outboxRows(g.orderId).filter((r) => r.startsWith("shipped|"))).toEqual(["shipped|1|byeolbit_fan|email|pending"]);
   });
 
-  it("INV-N4 · INV-N3 (동시): 같은 주문의 상자 둘이 동시에 입고돼도 줄이 늘지 않는다 — 입고 줄은 없고(2026-12-09 끔) 결제 때의 두 줄 그대로", async () => {
-    const g = await paidGift(2);
-    // 한 사람은 라벨 대기 하나만 가질 수 있다 — 직원과 대표가 한 상자씩 동시에 받는다
-    const people = [await signedInClient("fankkuk_staff"), await signedInClient("fankkuk_admin")];
-    const nos = [waybill(), waybill()];
-    await fanSetsWaybill(g.boxIds[0]!, nos[0]!);
-    await fanSetsWaybill(g.boxIds[1]!, nos[1]!);
-    await Promise.all(nos.map((no, i) => receiveAndLabel(people[i]!, no)));
-    expect(orderStatus(g.orderId)).toBe("labeled");
-    expect(outboxRows(g.orderId)).toEqual([...PAID_ROWS]);
-  });
+  // 「같은 주문의 상자 둘이 동시에 입고돼도 줄 하나」 시험은 지웠다(2026-12-10) — 입고 알림을 끈 뒤로는 입고 줄이 아예 없어
+  // 「입고 줄 없음」(S3e — 위 시험과 alert-channel-cleanup-db)과 같은 것만 보게 됐다. 「동시에 와도 줄 하나」 약속이 살아 있는 종류는
+  // 출고 묶음이다 — ship-notice-batches-db 의 S6d(두 상자 동시 출력·닫기와 출력이 겹침·닫기 셋 동시)가 맡는다.
 
   it("INV-N3 (실패경로): 줄 넣기·재시도 함수는 누구에게도 실행 권한이 없다 — 사건 처리 안에서만 불린다", () => {
     for (const fn of ["public.notification_enqueue(text, uuid, uuid, smallint, uuid, timestamptz)", "public.notification_retry_or_fail(public.notification_outbox, text)"]) {

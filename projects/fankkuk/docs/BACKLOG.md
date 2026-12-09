@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- [ ] **멈춘 알림톡 줄 조회가 「알림톡 실패 + 대체 문자 성공」을 「안 갔음」으로 읽을 수 있다** (2026-12-10, 코드 리뷰 낮음) — 대체 문자를 켰는데(notifications INV-N7) 멈춘 줄 조회(`src/features/notification-dispatch/api/channels.ts` lookup · `src/shared/api/solapi/solapi.ts` findAlimtalkByField)는 알림톡 기록의 상태 코드만 본다. 솔라피 공식 문서(메시지 목록 조회·상태 코드)에는 `replacement`(대체발송 여부)·`replacements` 칸만 있고, 대체됐을 때 원래 알림톡 기록의 상태 코드·종류가 어떻게 바뀌는지, 대체 문자가 따로 기록되는지, 우리 발송 번호(customFields)가 따라가는지가 적혀 있지 않아 고치지 않았다 · 되살릴 조건: 솔라피 고객센터 답이나 운영 계정에서 실제로 대체된 건 하나를 조회해 기록 모양을 확인했을 때
 - [ ] **로그인 뒤 홈 수 칸 390 최대값 확인** (2026-12-10, ui-review 낮음) — `.stats a` 가 nowrap 이라 수가 4자리 이상이면 칸 안쪽 약 85px 를 넘칠 수 있다 · 수 최대값을 넣은 390 캡처로 확인
 
 - [ ] **로그인 뒤 화면도 --header-h 로 위치를 잡는 곳 정리** (2026-12-09) — base.css .my-side sticky·scroll-margin-top, signup.module.css 가 로그인 뒤에도 --header-h 를 쓴다. 지금은 --header-h·--topbar-h 가 둘 다 64라 어긋남 없음 · 두 높이가 다시 갈라지면 `var(--app-top, var(--header-h))` 로

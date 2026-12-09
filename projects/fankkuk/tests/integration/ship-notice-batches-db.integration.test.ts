@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adminClient, deleteTestOrders, holdRowLock, psql, signedInClient } from "./helpers";
@@ -83,6 +83,36 @@ function batchesOf(p: { orderId?: string; sendId?: string }): string[] {
      from ${BATCHES} b where ${payment(p)} order by b.seq`,
   );
   return out === "" ? [] : out.split("\n");
+}
+
+/** 닫힌 묶음에 적힌 상자 수와 실제로 그 묶음에 든 상자 수 */
+function closedCounts(p: { orderId?: string; sendId?: string }, seq: number): { stored: number; actual: number } {
+  const [stored, actual] = psql(
+    `select b.box_count || '|' || (select count(*) from ${BATCH_PARCELS} x where x.batch_id = b.id) from ${BATCHES} b where b.${payment(p)} and b.seq = ${seq}`,
+  ).split("|");
+  return { stored: Number(stored), actual: Number(actual) };
+}
+
+/** sql 을 한 트랜잭션에서 실행하고 커밋 전에 그만큼 머문다 — 그 sql 이 잡은 잠금을 쥔 채. sql 이 끝나고 잠자기에 들어간 뒤 돌아오고, result 는 sql 의 결과 */
+async function holdWithResult(sql: string, seconds: number): Promise<{ result: Promise<string> }> {
+  const marker = `hold_with_result_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const child = spawn(
+    "docker",
+    ["exec", "-i", "supabase_db_fankkuk", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-At", "-c", `begin; ${sql}; select pg_sleep(${seconds}) as ${marker}; commit;`],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let out = "";
+  child.stdout.on("data", (d: Buffer) => (out += d.toString()));
+  const result = new Promise<string>((resolve, reject) => {
+    child.on("exit", (code) => (code === 0 ? resolve(out.split(/\r?\n/).filter((l) => l.trim() !== "")[0] ?? "") : reject(new Error(`holdWithResult 실패 (${code})`))));
+  });
+  for (let i = 0; i < 100; i++) {
+    const n = psql(`select count(*) from pg_stat_activity where state = 'active' and query like '%as ${marker}%' and wait_event = 'PgSleep' and pid <> pg_backend_pid()`);
+    if (n === "1") return { result };
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  child.kill();
+  throw new Error("holdWithResult: 실행이 시작되지 않았다");
 }
 
 /** 그 결제의 출고 줄 「묶음 차례|받는 계정|통로」 */
@@ -175,30 +205,65 @@ describe("출고 알림 발송 묶음 (INV-NB6)", () => {
     expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
   });
 
+  it("INV-NB6 ② (경계): 출력 쪽 2시간 — 마지막 출력 + 1시간 59분의 출력은 같은 묶음, + 2시간이 넘은 출력은 그 묶음을 닫고 새 묶음을 연다", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(3);
+    print(qrs[0]!);
+    ageOpen(g, "1 hour 59 minutes");
+    print(qrs[1]!);
+    expect(batchesOf(g)).toEqual(["1|2|open"]);
+    ageOpen(g, "2 hours 1 minute");
+    print(qrs[2]!);
+    expect(batchesOf(g)).toEqual(["1|2|closed", "2|1|open"]);
+    expect(closedCounts(g, 1)).toEqual({ stored: 2, actual: 2 });
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+  });
+
   it("INV-NB6 ⑥ (S6d, 동시): 같은 결제의 두 상자 출력이 동시에 — 열린 묶음은 하나, 두 상자가 그 묶음에 든다", async () => {
     const { g, qrs } = await readyGift(2);
     const lock = await holdRowLock(`select 1 from public.orders where id = '${g.orderId}' for update`, 2);
+    const sentAt = Date.now();
     await Promise.all([printAsync(qrs[0]!), printAsync(qrs[1]!)]);
     await lock.released;
+    // 두 출력 모두 결제 행 잠금이 풀릴 때까지 기다렸다 — 겹친 상태에서 시작했다
+    expect(Date.now() - sentAt).toBeGreaterThanOrEqual(1000);
     expect(batchesOf(g)).toEqual(["1|2|open"]);
   });
 
-  it("INV-NB6 ⑥ (S6d, 동시): 2시간이 막 지난 열린 묶음 — 닫기와 새 출력이 동시에 와도 열린 묶음은 많아야 하나, 상자는 한 묶음에만, 출고 줄 1", async () => {
+  it("INV-NB6 ⑥ (S6d, 동시 — 출력이 먼저 잠금): 2시간이 막 지난 열린 묶음을 출력이 잡은 동안 닫기가 오면 닫기는 그 묶음을 건너뛰고(0), 출력이 닫고 새 묶음을 연다", async () => {
     setInstant(BYEOLBIT, true);
     const { g, qrs } = await readyGift(2);
     print(qrs[0]!);
     ageOpen(g, "2 hours 1 minute");
-    const lock = await holdRowLock(`select 1 from ${BATCHES} where order_id = '${g.orderId}' for update`, 2);
-    await Promise.all([closeBatches(), printAsync(qrs[1]!)]);
-    await lock.released;
-    // 앞 묶음은 첫 상자만 담고 닫혔고, 늦은 출력은 새 묶음을 열었다
+    // 출력 한 건이 묶음 행을 잡은 채(커밋 전) 2초 머문다 — 그 사이 닫기를 부른다
+    const printing = await holdWithResult(`select public.invoice_finish_print('${qrs[1]}', '${waybill()}')`, 2);
+    const closedByScheduler = await closeBatches();
+    // 출력의 결과는 오류 없음(빈 값) — 커밋까지 기다린다
+    await printing.result;
+    expect(closedByScheduler).toBe(0);
     expect(batchesOf(g)).toEqual(["1|1|closed", "2|1|open"]);
-    expect(psql(`select count(*) from ${BATCH_PARCELS} x join ${BATCHES} b on b.id = x.batch_id where b.order_id = '${g.orderId}'`)).toBe("2");
+    // 닫힌 묶음에 적힌 상자 수가 실제로 든 상자 수와 같다
+    expect(closedCounts(g, 1)).toEqual({ stored: 1, actual: 1 });
     expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
-    // 닫기를 두 번 더 돌려도 줄은 그대로 — 새 묶음은 아직 2시간이 안 됐다
-    expect(await closeBatches()).toBe(0);
     expect(await closeBatches()).toBe(0);
     expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+  });
+
+  it("INV-NB6 ⑥ (S6d, 동시 — 닫기가 먼저 잠금): 닫기가 묶음을 잡은 동안 새 출력이 오면 출력은 기다렸다가 닫힌 것을 보고 새 묶음을 연다 — 닫기는 1, 닫힌 묶음의 상자 수는 실제와 같다", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(2);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    const closing = await holdWithResult(`select public.notification_close_ship_batches()`, 2);
+    const sentAt = Date.now();
+    await printAsync(qrs[1]!);
+    // 출력은 닫기의 묶음 행 잠금이 풀릴 때까지 기다렸다 — 겹친 상태에서 시작했다
+    expect(Date.now() - sentAt).toBeGreaterThanOrEqual(1000);
+    expect(await closing.result).toBe("1");
+    expect(batchesOf(g)).toEqual(["1|1|closed", "2|1|open"]);
+    expect(closedCounts(g, 1)).toEqual({ stored: 1, actual: 1 });
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    expect(await closeBatches()).toBe(0);
   });
 
   it("INV-NB6 ⑥ (S6d, 동시): 닫기 셋이 동시에 돌아도 묶음은 한 번 닫히고 출고 줄은 하나", async () => {
@@ -271,6 +336,74 @@ describe("출고 알림 발송 묶음 (INV-NB6)", () => {
     expect(psql(`select count(*) from ${OUTBOX} where kind = 'shipped' and account_id in ('${BYEOLBIT}', '${PROFILE.daltokki}')`)).toBe("0");
     const [c] = await claimOnly(shippedRowId({ sendId: send.sendId }, 1));
     expect([c!.kind, c!.order_no, c!.nickname, c!.total_box_count, c!.box_count, c!.recipient_is_creator]).toEqual(["shipped", null, "하루", 2, 2, true]);
+  });
+});
+
+// ── INV-NB6 ③ 전체 상자 수는 나갈 상자만 (2026-12-10) ─────────────
+
+describe("출고 알림의 전체 상자 수 (INV-NB6 ③)", () => {
+  /** 트리거를 끄고 상자·몫 상태를 바로 바꾼다 — 그 상태에 이르는 흐름은 이 시험의 대상이 아니다 */
+  const raw = (sql: string) => psql(`begin; set local session_replication_role = replica; ${sql}; commit;`);
+
+  it("INV-NB6 ③ (팬 선물): 상자 넷 — 하나 출력, 하나는 아직 대기, 하나는 미도착으로 닫힘, 하나는 반송 대기 → 「2상자 중 1상자」", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(4);
+    raw(`update public.boxes set missing_at = now() where id = '${g.boxIds[2]}'`);
+    raw(`update public.office_parcels set state = 'return_waiting', return_waiting_at = now() where qr_code = '${qrs[3]}'`);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(await claimCounts(g, 1)).toEqual([2, 1]);
+  });
+
+  it("INV-NB6 ③ (팬 선물, 실패경로): 나가지 않는다고 확인되지 않은 상자(보류)는 센다 — 상자 셋 중 하나 출력, 하나 보류 → 「3상자 중 1상자」", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(3);
+    raw(`update public.office_parcels set state = 'held' where qr_code = '${qrs[2]}'`);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(await claimCounts(g, 1)).toEqual([3, 1]);
+  });
+
+  it("INV-NB6 ③ (팬 선물): 이미 출고된 상자는 나중에 반송 단계가 돼도 센다 — 둘 출력·닫힘, 하나가 반송으로 바뀐 뒤 셋째 출력 → 「3상자 중 1상자」", async () => {
+    setInstant(BYEOLBIT, true);
+    const { g, qrs } = await readyGift(3);
+    print(qrs[0]!);
+    print(qrs[1]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    raw(`update public.office_parcels set state = 'return_waiting', return_waiting_at = now() where qr_code = '${qrs[1]}'`);
+    print(qrs[2]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(await claimCounts(g, 1)).toEqual([3, 2]);
+    expect(await claimCounts(g, 2)).toEqual([3, 1]);
+  });
+
+  for (const [label, change] of [
+    ["받지 않음", "reply = 'declined', replied_at = now()"],
+    ["기한 지남", "reply = 'expired', replied_at = now()"],
+    ["취소", "cancelled_at = now()"],
+  ] as const) {
+    it(`INV-NB6 ③ (역조공): 몫 둘 중 하나 출력, 다른 몫은 ${label} → 「1상자 중 1상자」`, async () => {
+      setInstant(HARU, true);
+      const { send, qrs } = await readyRevgift();
+      raw(`update public.revgift_shares set ${change} where send_id = '${send.sendId}' and seq = 2`);
+      print(qrs[0]!);
+      ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+      expect(await closeBatches()).toBe(1);
+      expect(await claimCounts({ sendId: send.sendId }, 1)).toEqual([1, 1]);
+    });
+  }
+
+  it("INV-NB6 ③ (역조공, 실패경로): 다른 몫이 아직 받음·출력 전이면 센다 → 「2상자 중 1상자」", async () => {
+    setInstant(HARU, true);
+    const { send, qrs } = await readyRevgift();
+    print(qrs[0]!);
+    ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(await claimCounts({ sendId: send.sendId }, 1)).toEqual([2, 1]);
   });
 });
 

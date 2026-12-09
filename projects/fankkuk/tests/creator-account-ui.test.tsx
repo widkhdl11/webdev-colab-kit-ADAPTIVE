@@ -264,7 +264,8 @@ describe("알림 설정(크리에이터) — 알림", () => {
     const must = notify.querySelector("strong")!;
     expect(must.textContent).toContain("필수 알림:");
     expect(must.closest("details")).toBeNull();
-    expect(must.textContent).toContain("승인 요청 · 추적 장치 발견 · 선물 수령 여부 확인 · 반송 주소 확인");
+    // 2026-12-10 알림 채널 정리 — 꼭 가는 알림 표(notifications INV-N6)에 팬꾹 주소 없이 보낸 상자·1:1 문의 답변이 크리에이터 몫으로 들어갔다
+    expect(must.textContent).toContain("승인 요청 · 추적 장치 발견 · 선물 수령 여부 확인 · 팬꾹 주소 없이 보낸 상자 · 반송 주소 확인 · 1:1 문의 답변");
     const rows = notify.querySelector("h2")!.nextElementSibling as HTMLElement;
     const last = rows.lastElementChild as HTMLElement;
     expect(last.querySelector('[role="status"]')).not.toBeNull();

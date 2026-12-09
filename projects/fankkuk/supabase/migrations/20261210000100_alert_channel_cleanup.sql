@@ -14,7 +14,8 @@
 --   3) 반송 주소 재알림(INV-N22): 상자마다 → 같은 주문(역조공은 그 몫)에서 처분 날짜가 같은 상자끼리 차례마다 한 줄(office_run_expiry 10②).
 --   4) 추가 결제 요청(INV-N18): 꺼낼 때 추가 금액과 기한을 DB 가 정해 내준다(notification_claim 의 새 칸 amount_krw · due_at).
 --      꺼내는 함수의 돌려주는 칸이 바뀌어 지우고 다시 만든다 — 실행 권한은 앱 서버 키만 그대로.
---   5) 결제 확정(settle_payment)·승인(settle_approval_sign)·문의 답변(admin_answer_inquiry)에는 알림 줄을 넣는 것만 더했다. 다른 동작은 그대로다.
+--   5) 결제 확정(settle_payment)·문의 답변(admin_answer_inquiry)에는 알림 줄을 넣는 것만 더했다. 다른 동작은 그대로다.
+--      승인(settle_approval_sign)의 알림 줄은 개인정보 구역 함수라 supabase/manual/0046 에 있다 — 이 파일만 적용되면 승인 알림 줄이 생기지 않을 뿐이다.
 --
 -- 꼭 가는 알림의 메일 규칙(INV-N6 — 알림톡 템플릿이 없는 종류는 이메일을 끈 사람에게도)은 연락처 함수가 개인정보 구역을 읽어
 -- 사람이 적용하는 supabase/manual/0045_must_deliver_email_without_template.sql 에 있다. 이 파일만 적용되면 지금 연락처 규칙 그대로다.
@@ -336,94 +337,8 @@ begin
   return true;
 end $function$;
 
-CREATE OR REPLACE FUNCTION public.settle_approval_sign(p_actor_id uuid, p_sign_request_id uuid, p_signed_plaintext text, p_signature text, p_signed_at timestamp with time zone, p_method text)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_sr public.approval_sign_requests;
-  v_req public.approval_requests;
-  v_order public.orders;
-  v_now timestamptz := now();
-begin
-  -- INV-S11: 승인하는 사람이 그 주문의 크리에이터일 때만. 아니면 없는 요청과 같은 답(S17d).
-  select r.* into v_sr
-  from public.approval_sign_requests r
-  join public.approval_requests q on q.request_id = r.approval_request_id
-  join public.orders o on o.id = q.order_id
-  join public.creators c on c.id = o.creator_id
-  where r.id = p_sign_request_id and p_actor_id is not null and c.profile_id = p_actor_id;
-  if v_sr.id is null then
-    return 'not_found';
-  end if;
-
-  -- 잠그는 순서는 서명 요청 만들기와 같다: 승인 요청 → 서명 요청(같은 서명이 동시에 두 번 와도 승인은 한 번, INV-S5)
-  select q.* into v_req from public.approval_requests q where q.request_id = v_sr.approval_request_id for update;
-  select r.* into v_sr from public.approval_sign_requests r where r.id = p_sign_request_id for update;
-  if v_req.status = 'approved' then
-    return 'already';
-  end if;
-  if v_sr.state = 'expired' then
-    return 'sign_expired';
-  end if;
-  if v_sr.state <> 'pending' then
-    return 'sign_failed';
-  end if;
-  -- INV-S17: 만든 때부터 5분이 지난 요청의 결과는 받지 않는다(S17c)
-  if v_now > v_sr.expires_at then
-    update public.approval_sign_requests r set state = 'expired', finished_at = v_now where r.id = v_sr.id;
-    return 'sign_expired';
-  end if;
-
-  -- INV-S2·S11: 서명된 원문은 저장한 원문과 같아야 하고(바이트 그대로), 방식은 요청 때와 같아야 하고, 가짜는 허용 줄이 있는 DB 에서만.
-  -- 게이트웨이 거래 ID 없이 온 결과는 게이트웨이를 거치지 않은 것이다.
-  if p_method is null or p_method not in ('kakao', 'fake') or p_method <> v_sr.method
-     or (p_method = 'fake' and not exists (select 1 from public.local_dev_flags where flag = 'allow_fake_signatures'))
-     or v_sr.gateway_tx_id is null
-     or p_signed_plaintext is distinct from v_sr.plaintext
-     or p_signature is null or char_length(p_signature) not between 1 and 65536
-     or p_signed_at is null then
-    update public.approval_sign_requests r set state = 'failed', finished_at = v_now where r.id = v_sr.id;
-    return 'signature_mismatch';
-  end if;
-
-  select o.* into v_order from public.orders o where o.id = v_req.order_id;
-  -- INV-S6 (2026-10-10): 대기 중인데 결제 완료부터 168시간이 지났으면 「기한 지남」 — 반려는 자동 처리가 한다
-  if v_req.status = 'waiting' and v_order.approved_at is null and v_now >= v_order.registered_at + interval '168 hours' then
-    update public.approval_sign_requests r set state = 'failed', finished_at = v_now where r.id = v_sr.id;
-    return 'expired';
-  end if;
-  if v_req.status <> 'waiting'
-     or v_order.approved_at is not null
-     or v_order.status not in ('registered', 'received', 'labeled', 'inspected')
-     or v_order.inspection_result is not distinct from 'returned'
-     or v_now >= v_order.registered_at + interval '168 hours' then
-    update public.approval_sign_requests r set state = 'failed', finished_at = v_now where r.id = v_sr.id;
-    return 'not_approvable';
-  end if;
-  -- INV-S13 (2026-10-14): 받는 주소를 등록하지 않은 크리에이터는 승인하지 못한다. 서명 요청은 기한까지 그대로 둔다 —
-  -- 주소를 등록하고 「승인 요청 보내기」를 다시 누르면 같은 요청을 이어 기다린다.
-  if not exists (select 1 from pii.creator_addresses a where a.creator_id = v_order.creator_id) then
-    return 'no_address';
-  end if;
-
-  perform set_config('fankkuk.approving', 'on', true);
-  update public.approval_requests q set status = 'approved', decided_at = v_now where q.id = v_req.id;
-  update public.orders o set approved_at = v_now where o.id = v_req.order_id;
-  perform set_config('fankkuk.approving', '', true);
-  -- INV-S12: 승인과 서명 저장은 한 처리. 서명값·원문 해시·서명 시각·방식만 — 원문은 서명 요청 줄에 있다
-  insert into public.approval_signatures (request_id, signed_content, signer_id, content_hash, signature, method, signed_at, sign_request_id)
-  values (v_req.request_id, null, null,
-          encode(extensions.digest(convert_to(v_sr.plaintext, 'UTF8'), 'sha256'), 'hex'),
-          p_signature, p_method, p_signed_at, v_sr.id);
-  update public.approval_sign_requests r set state = 'signed', finished_at = v_now where r.id = v_sr.id;
-  -- 알림 INV-N24 (2026-12-09): 승인했다고 그 주문의 보낸 팬에게 한 번. 본문의 크리에이터 공개 이름은 꺼낼 때 DB 가 넣는다(notification_claim)
-  perform public.notification_enqueue('gift_approved', v_req.order_id, null, 1::smallint, v_order.fan_id, v_now);
-  return 'approved';
-end;
-$function$;
+-- 승인(settle_approval_sign)의 알림 줄(INV-N24)은 이 파일에 없다 — 그 함수는 개인정보 구역(pii.creator_addresses)을 읽어
+-- 사람이 적용하는 supabase/manual/0046_approval_sign_gift_approved.sql 에 있다(0028 의 정의에 알림 줄 하나만 더함).
 
 CREATE OR REPLACE FUNCTION public.admin_answer_inquiry(p_id uuid, p_answer text)
  RETURNS void

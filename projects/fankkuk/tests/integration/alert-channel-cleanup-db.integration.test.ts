@@ -5,7 +5,7 @@ import type { ChannelMessage, NotificationChannel } from "@/features/notificatio
 import { adminClient, deleteTestBlocks, deleteTestOrders, payTestOrder, psql, registerTestOrder, SEED, signedInClient, testPhoneKeys } from "./helpers";
 import { approve, FAN_PASS, fanSetsWaybill, inspect, paidGift, receiveAndLabel, waybill } from "./office-helpers";
 import { labeled, measure, paidOrder } from "./difference-helpers";
-import { CV, createCvAccounts, dropCvAccounts, ensureHandle, resetCv, as as cvAs } from "./creator-verification-helpers";
+import { CV, createCvAccounts, dropCvAccounts, ensureHandle, reject as cvReject, requestOk, resetCv, shiftApp, withdraw as cvWithdraw, as as cvAs } from "./creator-verification-helpers";
 import { formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { shipParcelNow } from "./ship-batch-helpers";
 
@@ -13,6 +13,9 @@ import { shipParcelNow } from "./ship-batch-helpers";
 // 끄는 알림(INV-N3·N14 · notification-batching INV-NB5) · 새 알림 넷(INV-N23~N26) · 추가 결제 금액·기한(INV-N18) · 템플릿 없는 꼭 가는 알림의 메일(INV-N6).
 // 반송 주소 재알림 묶기(INV-N22)는 return-address-db 의 기한 시험이 본다.
 // 「(manual/0045 뒤)」가 붙은 시험은 연락처 함수(개인정보 구역을 읽는다 — 사람이 적용)가 바뀌어야 통과한다. 적용 전에는 빨간불이 맞다.
+// 승인함 시험(INV-N24 — 승인 줄이 생기는 쪽)은 승인 함수(settle_approval_sign — 개인정보 구역을 읽는다)에 알림 줄을 더하는
+// supabase/manual/0046_approval_sign_gift_approved.sql 이 적용돼야 통과한다. 사람이 적용한다 — 적용 전에는 빨간불이 맞다(승인해도 gift_approved 줄이 없다).
+// S6g 의 승인함 줄을 쓰는 시험도 0045·0046 둘 다 뒤에 통과한다.
 
 /** 그 주문의 첫 상자에 사무실 상자 줄 — 없으면 입고된 것으로 만든다. 출고 줄은 발송 묶음에 상자를 넣고 닫아야 생긴다(notification-batching INV-NB6) */
 function parcelOf(orderId: string): string {
@@ -130,6 +133,13 @@ describe("결제 완료 알림 (INV-N23)", () => {
     const id = psql(`select id from ${OUTBOX} where order_id = '${o.orderId}' and kind = 'payment_done'`);
     const c = claimOneRow(id);
     expect([c.kind, c.order_no, c.must_deliver]).toEqual(["payment_done", o.orderNo, true]);
+  });
+
+  it("INV-N23 (S23): 결제 완료 알림톡 템플릿이 있으면 카카오 줄도 하나 생긴다", async () => {
+    psql(`insert into ${TEMPLATES} (kind, template_code) values ('payment_done', 'KA01TP_TEST')`);
+    const o = await registerTestOrder(1);
+    await payTestOrder(o);
+    expect(rows(o.orderId, ["payment_done"])).toEqual(["payment_done|1|byeolbit_fan|email", "payment_done|1|byeolbit_fan|kakao"]);
   });
 
   it("INV-N23 (S23, 실패경로): 차액 결제가 끝나도 결제 완료 줄은 늘지 않는다", async () => {
@@ -286,6 +296,40 @@ describe("채널 인증 안내 메일 (INV-N26)", () => {
     expect(verifyRows()).toBe("");
   });
 
+  it("INV-N26 (기한 지난 신청): 올리기 기한이 지난 코드 신청은 「인증 요청함」이 아니다 — 줄을 만들고 꺼낼 때 건너뛰지 않는다. 기한 안의 신청은 막는다", async () => {
+    created("25 hours");
+    const a = await requestOk("ggul", "https://www.youtube.com/@GgulDanji");
+    // 옛 인증 코드 신청(코드 받음)으로 둔다 — 기한(7일) 안이면 살아 있는 신청이다
+    shiftApp(a.application_id, "status = 'issued', issued_at = now() - interval '1 day'");
+    await runDue();
+    expect(verifyRows()).toBe("");
+    shiftApp(a.application_id, "issued_at = now() - interval '8 days'");
+    await runDue();
+    expect(verifyRows()).toBe("1|email");
+    const id = psql(`select id from ${OUTBOX} where kind = 'channel_verify' and account_id = '${ggul.id}'`);
+    expect(claimStatus(id)).toBe("sending");
+  });
+
+  it("INV-N26 (반려): 지금 반려된 상태면 만들지 않고 꺼낼 때도 건너뛴다 — 반려 뒤 다시 요청했다가 거둔 크리에이터는 막지 않는다", async () => {
+    created("25 hours");
+    const first = await requestOk("ggul", "https://www.youtube.com/@GgulDanji");
+    expect((await cvReject(first.application_id)).error).toBeNull();
+    await runDue();
+    expect(verifyRows()).toBe("");
+    // 이미 만든 줄이 있었어도 지금 반려 상태면 꺼낼 때 건너뛴다
+    psql(`insert into ${OUTBOX} (kind, round, account_id, channel, event_at) values ('channel_verify', 1, '${ggul.id}', 'email', now())`);
+    const early = psql(`select id from ${OUTBOX} where kind = 'channel_verify' and account_id = '${ggul.id}'`);
+    expect(claimStatus(early)).toBe("skipped|channel_verify_not_needed");
+    psql(`delete from ${OUTBOX} where kind = 'channel_verify'`);
+    // 다시 요청 → 거둠: 마지막 신청은 반려가 아니다
+    const second = await requestOk("ggul", "https://www.youtube.com/@GgulDanji");
+    expect((await cvWithdraw("ggul", second.application_id)).error).toBeNull();
+    await runDue();
+    expect(verifyRows()).toBe("1|email");
+    const id = psql(`select id from ${OUTBOX} where kind = 'channel_verify' and account_id = '${ggul.id}'`);
+    expect(claimStatus(id)).toBe("sending");
+  });
+
   it("INV-N26: 채널 만들기가 빈 닉네임을 처음 채우는 순간 채널을 만든 시각이 남는다", async () => {
     psql(
       `begin; set local session_replication_role = replica; update public.profiles set nickname = null where id = '${ggul.id}'; update public.creators set name = null, channel_created_at = null where id = '${ggul.creatorId}'; commit;`,
@@ -351,5 +395,17 @@ describe("꼭 가는 알림 메일 — 알림톡 템플릿이 없으면 이메�
     shipParcelNow(g.orderId, parcelOf(g.orderId));
     await dispatchNotifications(depsWith(email));
     expect(psql(`select status || '|' || coalesce(error_code, '') from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'shipped' and channel = 'email'`)).toBe("skipped|no_contact");
+  });
+
+  it("INV-N6 (S6g 반대편): 템플릿이 있는 꼭 가는 알림(승인함)도 이메일 칸을 켠 사람에게는 메일이 간다", async () => {
+    notifyEmail(true);
+    psql(`insert into ${TEMPLATES} (kind, template_code) values ('gift_approved', 'KA01TP_TEST')`);
+    const g = await paidGift();
+    await approve(g);
+    const email = capture();
+    await dispatchNotifications(depsWith(email));
+    const id = psql(`select id from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'gift_approved' and channel = 'email'`);
+    expect(psql(`select status from ${OUTBOX} where id = '${id}'`)).toBe("sent");
+    expect(email.sent.filter((m) => m.outboxId === id)).toHaveLength(1);
   });
 });

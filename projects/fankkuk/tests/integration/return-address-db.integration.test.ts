@@ -107,6 +107,17 @@ const parcelNotices = (parcelId: string, kind: string, account?: string) =>
 const parcelIdOf = (qr: string) => psql(`select id from public.office_parcels where qr_code = '${qr}'`);
 const backdateReturnWaiting = (qr: string, interval: string) =>
   psql(`update public.office_parcels set return_waiting_at = now() - interval '${interval}' where qr_code = '${qr}'`);
+/** 그 주문의 반송 주소 재알림 줄(이메일) 「차례|처분 날짜|상자」 — 처분 날짜로 묶은 줄은 상자가 비어 있다(-) */
+const reminderRows = (orderId: string): string[] => {
+  const out = psql(
+    `select round || '|' || coalesce(due_date::text, '-') || '|' || coalesce(parcel_id::text, '-') from public.notification_outbox
+     where order_id = '${orderId}' and kind = 'return_address_reminder' and channel = 'email' order by round, due_date`,
+  );
+  return out === "" ? [] : out.split("\n");
+};
+/** 여러 상자의 반송 대기 시각을 한 문장으로 지금 − ms 로 */
+const backdateAllMs = (qrs: string[], ms: number) =>
+  psql(`update public.office_parcels set return_waiting_at = now() - interval '${Math.round(ms)} milliseconds' where qr_code in (${qrs.map((q) => `'${q}'`).join(", ")})`);
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 /** 반송 대기 시각을 지금 − ms 로 */
@@ -197,30 +208,51 @@ describe("반송 주소 알림 (notifications INV-N22)", () => {
 });
 
 describe("반송 주소 기한 (office-workflow INV-W15 S15c, notifications INV-N22)", () => {
-  it("INV-W15 · N22 (S15c·S22): 재알림은 반송 대기 + 7·14·25일 차례마다 상자마다 1(차례 1분 전이면 없음·두 번 돌려도 1), 기한 1분 전 그대로, 기한에 처분 대상(다시 돌려도 그대로·재알림 늘지 않음)", async () => {
+  it("INV-W15 · N22 (S15c·S22): 처분 날짜가 같은 상자 둘 — 재알림은 반송 대기 + 7·14·25일 차례마다 주문 + 처분 날짜로 한 줄(차례 1분 전이면 없음·두 번 돌려도 1, 합계 3), 기한 1분 전 그대로, 기한에 처분 대상", async () => {
     const { g, qrs } = await returnWaitingGift(2);
     const span = await returnDeadlineSpanMs(g.orderNo, qrs[0]!);
     const [first] = THIRTY_DAY_NOTICE_HOURS;
-    for (const qr of qrs) backdateReturnWaitingMs(qr, first * HOUR - MINUTE);
+    // 두 상자의 반송 대기 시각을 한 문장으로 같이 옮긴다 — 처분 날짜가 같다
+    backdateAllMs(qrs, first * HOUR - MINUTE);
     await runExpiry(g.orderNo);
     expect(orderNotices(g.orderId, "return_address_reminder", BYEOLBIT)).toBe("0");
-    // 차례마다 상자마다 한 줄씩 늘어난다 — 두 번 돌려도 한 줄
+    // 차례마다 주문 + 처분 날짜로 한 줄씩 늘어난다 — 상자마다가 아니다, 두 번 돌려도 한 줄
     for (const [i, hours] of THIRTY_DAY_NOTICE_HOURS.entries()) {
-      for (const qr of qrs) backdateReturnWaitingMs(qr, hours * HOUR);
+      backdateAllMs(qrs, hours * HOUR);
       await runExpiry(g.orderNo);
       await runExpiry(g.orderNo);
-      expect(qrs.map((qr) => parcelNotices(parcelIdOf(qr), "return_address_reminder", BYEOLBIT))).toEqual([String(i + 1), String(i + 1)]);
+      // 시험은 시간을 기다리는 대신 반송 대기 시각을 옮기므로 차례마다 처분 날짜가 달라진다 — 차례마다 줄이 하나(두 상자가 한 줄)인지 본다
+      const rows = reminderRows(g.orderId);
+      expect(rows).toHaveLength(i + 1);
+      expect(rows.map((r) => r.split("|")[0])).toEqual(THIRTY_DAY_NOTICE_HOURS.slice(0, i + 1).map((_, k) => String(k + 1)));
+      expect(rows.every((r) => /^\d\|\d{4}-\d{2}-\d{2}\|-$/.test(r))).toBe(true);
     }
-    for (const qr of qrs) backdateReturnWaitingMs(qr, span - MINUTE);
+    for (const qr of qrs) expect(parcelNotices(parcelIdOf(qr), "return_address_reminder", BYEOLBIT)).toBe("0");
+    // 상자 둘 × 차례 셋이어도 줄은 차례 수만큼(상자마다가 아니다)
+    expect(orderNotices(g.orderId, "return_address_reminder", BYEOLBIT)).toBe(String(THIRTY_DAY_NOTICE_HOURS.length));
+    // 아래 기한 확인은 반송 대기 시각을 또 옮기므로 처분 날짜가 바뀌어 마지막 차례 줄이 새 이름으로 하나 더 생길 수 있다(실제로는 시각이 그대로라 생기지 않는다) — 줄 수는 위에서 본다
+    backdateAllMs(qrs, span - MINUTE);
     await runExpiry(g.orderNo);
     expect(qrs.map(parcelState)).toEqual(["return_waiting", "return_waiting"]);
-    for (const qr of qrs) backdateReturnWaitingMs(qr, span);
+    backdateAllMs(qrs, span);
     const counts = await runExpiry(g.orderNo);
     expect(counts.dispose_due).toBe(2);
     expect(qrs.map(parcelState)).toEqual(["dispose_due", "dispose_due"]);
     expect((await runExpiry(g.orderNo)).dispose_due).toBe(0);
     expect(qrs.map(parcelState)).toEqual(["dispose_due", "dispose_due"]);
-    expect(orderNotices(g.orderId, "return_address_reminder", BYEOLBIT)).toBe(String(qrs.length * THIRTY_DAY_NOTICE_HOURS.length));
+  });
+
+  it("INV-N22 (S22, 실패경로): 같은 주문이라도 처분 날짜가 다른 상자는 따로 간다 — 하루 차이 나는 상자 둘이 같은 차례에 닿으면 그 차례 줄은 둘", async () => {
+    const { g, qrs } = await returnWaitingGift(2);
+    const [first] = THIRTY_DAY_NOTICE_HOURS;
+    backdateReturnWaitingMs(qrs[0]!, first * HOUR);
+    backdateReturnWaitingMs(qrs[1]!, first * HOUR + 24 * HOUR);
+    await runExpiry(g.orderNo);
+    await runExpiry(g.orderNo);
+    const rows = reminderRows(g.orderId);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => /^1\|\d{4}-\d{2}-\d{2}\|-$/.test(r))).toBe(true);
+    expect(new Set(rows).size).toBe(2);
   });
 
   it("INV-W15 · N22 (실패경로): 반송 주소를 확인한 상자에는 재알림도 처분 대상도 없다", async () => {
