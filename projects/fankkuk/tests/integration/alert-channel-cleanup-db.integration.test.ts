@@ -275,7 +275,9 @@ describe("채널 인증 안내 메일 (INV-N26)", () => {
     psql(
       `begin; set local session_replication_role = replica; update public.profiles set nickname = null where id = '${ggul.id}'; update public.creators set name = null, channel_created_at = null where id = '${ggul.creatorId}'; commit;`,
     );
-    const r = await (await cvAs("ggul")).rpc("create_my_channel", { p_nickname: ggul.name, p_fan_name: null, p_tag_ids: [], p_custom_tag: null });
+    // 채널 만들기는 태그를 1~5개 받는다 — 숨기지 않은 선택지 하나
+    const tag = psql("select id from public.creator_tag_options where not hidden order by position limit 1");
+    const r = await (await cvAs("ggul")).rpc("create_my_channel", { p_nickname: ggul.name, p_fan_name: null, p_tag_ids: [tag], p_custom_tag: null });
     expect(r.error).toBeNull();
     expect(psql(`select (channel_created_at > now() - interval '1 minute')::text from public.creators where id = '${ggul.creatorId}'`)).toBe("true");
   });

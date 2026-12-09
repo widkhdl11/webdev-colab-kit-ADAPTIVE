@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { adminClient, anonClient, deleteTestOrders, holdRowLock, payTestOrder, psql, registerTestOrder, SEED, signedInClient } from "./helpers";
-import { approve, fanSetsWaybill, paidGift, receiveAndLabel, waybill, type Unit } from "./office-helpers";
+import { approve, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, receiveAndLabel, waybill, type Unit } from "./office-helpers";
 import { giftBoxes } from "./gift-reply-helpers";
 
 // 알림 묶어 보내기 — DB 층 (docs/specs/notification-batching.md INV-NB1·NB2·NB5, 본문 칸은 INV-NB3·NB4).
@@ -556,24 +556,29 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     expect(c).toMatchObject({ kind: "status_digest", order_no: null, item_count: 2, nickname: "별빛", recipient_is_creator: false, must_deliver: false, waiting_count: null });
   });
 
-  it("INV-NB5 (S5): 실제 입고 사건 — 바로 받기 꺼짐이면 상자 도착은 묶음 대기로, 사건 알림 줄은 없다", async () => {
+  /** 실제 사건 처리로 송장 출력까지 — 입고·검수·승인·송장 출력(출고 알림은 송장 출력 때 생긴다, notifications INV-N3 2026-11-09) */
+  async function printedGift(): Promise<Unit> {
     const g = await paidGift();
     const staff = await signedInClient("fankkuk_staff");
     const no = waybill();
     await fanSetsWaybill(g.boxIds[0]!, no);
-    await receiveAndLabel(staff, no);
+    const qr = await receiveAndLabel(staff, no);
+    await inspect(staff, qr, FAN_PASS);
+    await approve(g);
+    expect(finishPrint(qr, waybill())).toBeNull();
+    return g;
+  }
+
+  it("INV-NB5 · INV-N14 (S5, 2026-12-09): 실제 사건 — 입고는 묶음 대기에도 사건 줄에도 없고(상자 도착 알림 끔), 바로 받기 꺼짐이면 송장 출력의 출고는 묶음 대기로", async () => {
+    const g = await printedGift();
     expect(statusRows()).toBe(0);
-    expect(psql(`select string_agg(kind, ',') from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("box_arrived");
+    expect(psql(`select string_agg(kind, ',') from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("shipped");
   });
 
-  it("INV-NB5 (S5b): 바로 받기 켜짐 — 실제 입고 사건의 상자 도착 알림이 바로 줄로 생기고 묶음에 들어가지 않는다", async () => {
+  it("INV-NB5 (S5b): 바로 받기 켜짐 — 실제 송장 출력의 출고 알림이 바로 줄로 생기고 묶음에 들어가지 않는다. 입고 줄은 없다", async () => {
     await setInstant("byeolbit_fan", true);
-    const g = await paidGift();
-    const staff = await signedInClient("fankkuk_staff");
-    const no = waybill();
-    await fanSetsWaybill(g.boxIds[0]!, no);
-    await receiveAndLabel(staff, no);
-    expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'box_arrived'`)).toBe("box_arrived|email");
+    const g = await printedGift();
+    expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${g.orderId}' and kind in ('box_arrived', 'shipped')`)).toBe("shipped|email");
     expect(openItems()).toBe(0);
     expect(await digest()).toBe(0);
     expect(digestRows()).toBe("");
@@ -658,10 +663,10 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     expect(await digest()).toBe(0);
   });
 
-  it("INV-NB5 ④: 다섯 종류 밖의 알림(받았다고 확인됐어요)은 바로 받기 꺼짐이어도 묶지 않는다", async () => {
-    const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    psql(`select public.gift_reply_enqueue('gift_received', '${box!.orderId}', '${box!.parcelId}', '${BYEOLBIT}')`);
-    expect(psql(`select count(*) from ${OUTBOX} where order_id = '${box!.orderId}' and kind = 'gift_received'`)).toBe("1");
+  it("INV-NB5 ④ · INV-N23: 다섯 종류 밖의 알림(결제 완료)은 바로 받기 꺼짐이어도 묶지 않는다 — 사건 줄로 바로 생긴다", async () => {
+    // 2026-12-09 받았다고 확인됐어요 알림을 꺼서 다섯 종류 밖의 알림은 결제 완료로 본다
+    const g = await paidGift();
+    expect(psql(`select count(*) from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'payment_done'`)).toBe("1");
     expect(openItems()).toBe(0);
   });
 

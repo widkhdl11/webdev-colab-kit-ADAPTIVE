@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { dispatchNotifications, type DispatchDeps } from "@/features/notification-dispatch/model/dispatch-notifications";
 import type { ChannelMessage, NotificationChannel } from "@/features/notification-dispatch/api/channels";
 import { adminClient, deleteTestOrders, psql, settleSeedReminders, signedInClient, testPhoneKeys } from "./helpers";
-import { approve, deleteTestUnmatched, fanSetsWaybill, paidGift, receiveAndLabel, waybill } from "./office-helpers";
+import { approve, deleteTestUnmatched, paidGift } from "./office-helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 import { labeled, measure, paidOrder } from "./difference-helpers";
 
@@ -39,6 +39,13 @@ function capture(fake: boolean, delayMs = 0): Capture {
 
 function depsWith(email: Capture, kakao: Capture | null = null): DispatchDeps {
   return { admin: adminClient(), phoneKeys: testPhoneKeys, appOrigin: "http://127.0.0.1:3311", chooseChannels: () => ({ email, kakao }) };
+}
+
+/** 별빛 몫 출고 줄(끌 수 있는 알림)을 통로마다 넣는다 — 2026-12-09 입고 알림을 꺼서, 끌 수 있는 팬 몫 줄이 필요한 시험이 쓴다 */
+function fanShippedRows(orderId: string, channels: readonly ("email" | "kakao")[]): void {
+  for (const ch of channels) {
+    psql(`insert into ${OUTBOX} (kind, order_id, round, account_id, channel, event_at) select 'shipped', '${orderId}', 1, id, '${ch}', now() from public.profiles where login_id = 'byeolbit_fan'`);
+  }
 }
 
 function statusOf(orderId: string, kind: string, channel = "email", round = 1): string {
@@ -156,7 +163,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     }
   });
 
-  it("INV-N18 (S18): 차액이 생기면 일꾼이 별빛의 확인된 이메일로 추가 결제 알림을 한 번 보낸다 — 선물 상세 링크, 금액은 없다", async () => {
+  it("INV-N18 (S18, 2026-12-09): 차액이 생기면 일꾼이 별빛의 확인된 이메일로 추가 결제 알림을 한 번 보낸다 — 선물 상세 링크와 추가 금액", async () => {
     const g = await paidOrder(["small"]);
     expect((await measure(await labeled(g.boxIds[0]!), "medium")).data).toEqual({ result: "difference", amount_krw: 2000 });
     const email = capture(false);
@@ -166,7 +173,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(mine[0]!.to).toBe(psql(`select c.email from pii.account_contacts c join public.profiles p on p.id = c.account_id where p.login_id = 'byeolbit_fan'`));
     expect(mine[0]!.text).toContain("보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.");
     expect(mine[0]!.text).toContain(`http://127.0.0.1:3311/gifts/${g.orderNo}`);
-    expect(mine[0]!.text).not.toMatch(/2,?000/);
+    expect(mine[0]!.text).toContain("추가 금액: 2,000원");
     expect(statusOf(g.orderId, "difference_due")).toBe("sent");
   });
 
@@ -211,44 +218,38 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     }
   });
 
-  it("INV-N6 (S6b, 실패경로): 알림을 모두 끈 별빛에게 입고 알림(끌 수 있는 알림)은 가지 않는다", async () => {
+  it("INV-N6 (S6b, 실패경로): 알림을 모두 끈 별빛에게 출고 알림(끌 수 있는 알림)은 가지 않는다", async () => {
     const fan = `(select id from public.profiles where login_id = 'byeolbit_fan')`;
     const saved = psql(`select notify_kakao || '|' || notify_email from pii.account_contacts where account_id = ${fan}`);
     psql(`update pii.account_contacts set notify_kakao = false, notify_email = false where account_id = ${fan}`);
     try {
       const g = await paidGift();
-      const staff = await signedInClient("fankkuk_staff");
-      const no = waybill();
-      await fanSetsWaybill(g.boxIds[0]!, no);
-      await receiveAndLabel(staff, no);
+      fanShippedRows(g.orderId, ["email"]);
       const email = capture(false);
       await dispatchNotifications(depsWith(email));
-      expect(statusOf(g.orderId, "arrived")).toBe("skipped");
-      expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "arrived"))).toBe(false);
+      expect(statusOf(g.orderId, "shipped")).toBe("skipped");
+      expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "shipped"))).toBe(false);
     } finally {
       const [k, m] = saved.split("|");
       psql(`update pii.account_contacts set notify_kakao = ${k === "true"}, notify_email = ${m === "true"} where account_id = ${fan}`);
     }
   });
 
-  it("INV-N6 (S6): 카카오 칸을 끈 팬의 입고 카카오 줄은 건너뛰고 이메일 줄은 보낸다", async () => {
-    psql(`insert into ${TEMPLATES} (kind, template_code) values ('arrived', 'TPL_ARRIVED_1')`);
+  it("INV-N6 (S6): 카카오 칸을 끈 팬의 출고 카카오 줄은 건너뛰고 이메일 줄은 보낸다", async () => {
+    psql(`insert into ${TEMPLATES} (kind, template_code) values ('shipped', 'TPL_SHIPPED_1')`);
     const fan = `(select id from public.profiles where login_id = 'byeolbit_fan')`;
     const saved = psql(`select notify_kakao from pii.account_contacts where account_id = ${fan}`);
     psql(`update pii.account_contacts set notify_kakao = false where account_id = ${fan}`);
     try {
       const g = await paidGift();
-      const staff = await signedInClient("fankkuk_staff");
-      const no = waybill();
-      await fanSetsWaybill(g.boxIds[0]!, no);
-      await receiveAndLabel(staff, no);
+      fanShippedRows(g.orderId, ["email", "kakao"]);
       const kakao = capture(true);
       await dispatchNotifications(depsWith(capture(false), kakao));
-      const k = idOf(g.orderId, "arrived", "kakao");
-      expect(statusOf(g.orderId, "arrived", "kakao")).toBe("skipped");
+      const k = idOf(g.orderId, "shipped", "kakao");
+      expect(statusOf(g.orderId, "shipped", "kakao")).toBe("skipped");
       expect(psql(`select error_code from ${OUTBOX} where id = '${k}'`)).toBe("no_contact");
       expect(kakao.sent.some((m) => m.outboxId === k)).toBe(false);
-      expect(statusOf(g.orderId, "arrived", "email")).toBe("sent");
+      expect(statusOf(g.orderId, "shipped", "email")).toBe("sent");
     } finally {
       psql(`update pii.account_contacts set notify_kakao = ${saved === "t"} where account_id = ${fan}`);
     }
