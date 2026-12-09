@@ -51,6 +51,12 @@ describe("로그인 뒤 사이드바 맨 위 — 로고 · 접기", () => {
     expect(document.activeElement).toBe(fold);
   });
 
+  it("상단 바는 로그인 전 바 배치 — 검색칸 바로 뒤에 안내 메뉴, 오른쪽 끝에 계정", () => {
+    const bar = document.querySelector(".app-bar")!;
+    const order = [...bar.children].map((el) => el.classList[el.classList.length - 1]);
+    expect(order.slice(-3)).toEqual(["ab-search", "ab-info", "ab-right"]);
+  });
+
   it("`[` 키로 접고 펴도 초점이 사이드바 맨 위 버튼에 남는다(숨는 버튼에 두지 않는다)", () => {
     const fold = host.querySelector<HTMLButtonElement>(".sb-top .sb-fold")!;
     const mark = host.querySelector<HTMLButtonElement>(".sb-top .sb-mark")!;

@@ -14,7 +14,7 @@ import {
 } from "../model/app-menu";
 import { Icon } from "./app-icons";
 
-// 로그인 후 틀 — 왼쪽 앱 사이드바(화면 높이 전체, 맨 위 로고 · 접기 — design-rules 00절 기존 디자인) + 그 오른쪽 상단 바(높이 56).
+// 로그인 후 틀 — 왼쪽 앱 사이드바(화면 높이 전체, 맨 위 로고 · 접기 — design-rules 00절 기존 디자인) + 그 오른쪽 상단 바(높이 64 — 로그인 전 상단 바와 같은 높이·배치).
 // 2026-12-09 사용자 「메뉴바를 사이드바랑 디자인 맞춰라. 기존디자인으로. 상단바는 그 움직임에 맞춰서 움직이도록」:
 // 769 이상은 로고·접기가 사이드바 위에 있고 상단 바는 사이드바 폭만큼 오른쪽에서 시작해 접고 펼 때 같이 움직인다.
 // 상단 바: 크리에이터 검색 · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 768 이하는 상단 바가 화면 폭 전체(☰ · 로고)이고 그 아래 서랍.
@@ -200,19 +200,20 @@ export function AppSidebar({
             autoComplete="off"
           />
         </form>
+        {/* 사이트 안내 세 메뉴는 로그인 뒤에도 남긴다(2026-12-09 사용자). 768 이하는 서랍 맨 아래로.
+            배치는 로그인 전 상단 바 그대로 — 검색칸이 「크리에이터 찾기·선물 보내기」 자리, 그 뒤 안내 메뉴, 오른쪽 끝 계정(2026-12-09 사용자 「로그인 후에 크리에이터 찾기·선물 보내기를 검색칸으로」) */}
+        <nav className="ab-info" aria-label="팬꾹 안내">
+          {INFO_LINKS.map((it) => (
+            <Link
+              key={it.href}
+              href={it.href}
+              aria-current={current === it.href ? "page" : undefined}
+            >
+              {it.label}
+            </Link>
+          ))}
+        </nav>
         <div className="ab-right">
-          {/* 사이트 안내 세 메뉴는 로그인 뒤에도 남긴다(2026-12-09 사용자). 768 이하는 서랍 맨 아래로 */}
-          <nav className="ab-info" aria-label="팬꾹 안내">
-            {INFO_LINKS.map((it) => (
-              <Link
-                key={it.href}
-                href={it.href}
-                aria-current={current === it.href ? "page" : undefined}
-              >
-                {it.label}
-              </Link>
-            ))}
-          </nav>
           <Link
             className="icon-btn ab-search-btn"
             href="/creators"
@@ -252,7 +253,7 @@ export function AppSidebar({
         id="app-sidebar"
         aria-label={`${roleLabel} 메뉴`}
       >
-        {/* 769 이상: 맨 위 56 = 로고 · 접기(접히면 로고 표시가 펼치기 버튼 — 마우스를 올리면 펼치기 그림). 768 이하 서랍에서는 숨긴다(상단 바에 ☰ · 로고) */}
+        {/* 769 이상: 맨 위 64 = 로고 · 접기(접히면 로고 표시가 펼치기 버튼 — 마우스를 올리면 펼치기 그림). 768 이하 서랍에서는 숨긴다(상단 바에 ☰ · 로고) */}
         <div className="sb-top">
           <button
             ref={markRef}

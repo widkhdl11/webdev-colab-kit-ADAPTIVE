@@ -5,7 +5,7 @@
 
 /* 목차 줄이 붙는 높이 — 로그인 전 상단 바 64, 로그인 후는 모든 폭에서 상단 바 56 */
 .page { --doc-top: var(--header-h); --bar-h: 44px; padding: var(--space-10) 0 96px; }
-:global(body:has(.sidebar)) .page { --doc-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 56(2026-12-09) */
+:global(body:has(.sidebar)) .page { --doc-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 --topbar-h(2026-12-09) */
 
 .head :global(.pub-inner) { display: flex; flex-direction: column; gap: var(--space-6); }
 /* 배치는 화면 폭이 아니라 글 기둥 칸 폭으로 바꾼다 — 로그인 후 사이드바가 붙으면 같은 화면 폭에서도 칸이 240 좁다(design-prompt 14-8, 시안 guide-fan-r2) */

@@ -3,7 +3,7 @@
    시안의 미리보기용 글꼴(PreviewBody·Tmoney @font-face)은 옮기지 않고 사이트 글꼴(--font·제목 --font-round)을 쓴다.
    화면 폭 전환은 사이트 토큰과 같은 767 에서 한다(시안은 700). 화면 전용 크기는 .root 변수로만 둔다. */
 .root {
-  /* 구역 바로가기가 붙는 높이 — 사이트 상단 바 아래. 로그인 후(사이드바)는 PC 에서 위 막대가 없고, 768 이하는 위 막대 56 */
+  /* 구역 바로가기가 붙는 높이 — 사이트 상단 바 아래. 로그인 후는 모든 폭에서 상단 바 --topbar-h(아래 :global 규칙) */
   --nav-top: var(--header-h);
   --snav-h: 64px;
   --snav-gap: var(--space-8); /* 앵커로 옮겼을 때 바로가기 아래 남는 여백 — 시안 scroll-padding-top 96 = 64 + 32 */
@@ -24,7 +24,7 @@
   word-break: keep-all;
   background: var(--white);
 }
-:global(body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 56(2026-12-09) */
+:global(body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 --topbar-h(2026-12-09) */
 
 /* 공용 「section + section 위 64」를 지운다 — 구역 사이는 각 구역의 안쪽 여백으로만 둔다 */
 .root section { margin-block: 0; scroll-margin-top: calc(var(--nav-top) + var(--snav-h) + var(--snav-gap)); }
