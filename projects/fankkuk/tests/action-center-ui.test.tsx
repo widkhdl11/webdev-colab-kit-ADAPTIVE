@@ -147,9 +147,9 @@ async function counts(rows: readonly unknown[]) {
 
   // 홈(`/`)은 역할별 구역의 「지금 할 일」 목록 — 제목의 수·「모두 보기 (N건)」·줄 수가 그 수다(DECISIONS 2026-12-09, 옛 바로가기 칸을 대신한다)
   act(() =>
-    root.render(<MemberHome role="fan" nickname="별빛" stats={[]} todo={fanTodoList(items)} progress={fanProgressList([])} banner={null} creators={null} early={null} notices={[]} />),
+    root.render(<MemberHome role="fan" nickname="별빛" stats={[]} todo={fanTodoList(items)} progress={fanProgressList([])} />),
   );
-  const homeBlock = host.querySelector('main section[aria-labelledby="todo-title"]');
+  const homeBlock = host.querySelector('section[aria-labelledby="todo-title"]');
   const homeText = homeBlock?.querySelector("#todo-title")?.textContent ?? null;
   const homeAll = homeBlock?.querySelector('a[href="/me/actions"]');
   const homeHref = homeAll?.getAttribute("href") ?? null;

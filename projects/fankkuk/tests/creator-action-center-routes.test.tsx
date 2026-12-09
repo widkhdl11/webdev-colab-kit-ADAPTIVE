@@ -53,6 +53,11 @@ vi.mock("@/entities/creator/api/creator-link-reads", async (orig) => ({
 vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({ ...(await orig<object>()), readOwnCreatorId: vi.fn(async () => null), readCreatorCards: vi.fn(async () => []), readCreatorSearchLooks: vi.fn(async () => ({})), readCreatorLooks: vi.fn(async () => ({})), readMyPublicPageHref: vi.fn(async () => null) }));
 // 홈 공통 구역 읽기(배너·초기 크리에이터 판·받은 선물 수) — 이 시험의 대상이 아니라 비워 둔다
 vi.mock("@/entities/banner/api/read-banners", () => ({ readPublicBannersOrNull: vi.fn(async () => []) }));
+// 로그인 뒤 홈은 배너 아래가 로그인 전 메인과 같은 화면이라 요금 칸을 그린다(2026-12-09)
+vi.mock("@/entities/payment/api/read-tier-prices", async (orig) => {
+  const price = (krw: number) => ({ priceKrw: krw, revgiftPriceKrw: krw - 1500, returnShippingKrw: 4000 });
+  return { ...(await orig<object>()), readPublicPrices: vi.fn(async () => ({ small: price(6900), medium: price(8900), large: price(10900) })) };
+});
 vi.mock("@/entities/revgift-box/api/read-early-board", async (orig) => ({ ...(await orig<object>()), readEarlyBoard: vi.fn(async () => null) }));
 vi.mock("@/entities/gift-reply/api/gift-reply-reads", async (orig) => ({ ...(await orig<object>()), readMyReceivedBoxes: vi.fn(async () => []) }));
 vi.mock("@/entities/creator/api/my-creator-settings", async (orig) => ({ ...(await orig<object>()), readMyCreatorSettings: vi.fn(async () => null) }));

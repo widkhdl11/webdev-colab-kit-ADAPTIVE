@@ -6,7 +6,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import type { HomeList } from "@/widgets/home/model/member-home";
-import { CreatorsSlot } from "@/widgets/home/ui/creator-tabs";
 import { CreatorCardRow } from "@/widgets/home/ui/front-slots";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
 import { MemberHome } from "@/widgets/home/ui/member-home";
@@ -53,27 +52,17 @@ afterEach(() => {
 });
 
 const NO_ROWS: HomeList = { count: 0, rows: [], all: { href: "/gifts", label: "보낸 선물 모두 보기" } };
-/** 로그인 홈 — 라우트(`/`)가 넣는 그대로 크리에이터 구역에 팔로우 줄(넘기는 줄)을 넣는다 */
+/** 로그인 홈 — 라우트(`/`)가 넣는 그대로 메인 크리에이터 구역 「팔로우」 탭에 팔로우 줄(넘기는 줄)을 넣는다 */
 const renderHome = (following: readonly CreatorCard[]) =>
   act(() =>
     root.render(
-      <MemberHome
-        role="fan"
-        nickname="별빛"
-        stats={[]}
-        todo={NO_ROWS}
-        progress={NO_ROWS}
-        banner={null}
-        creators={
-          <CreatorsSlot
-            className=""
-            more={{ href: "/creators", label: "크리에이터 찾기" }}
-            follow={<CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={following} looks={{}} scroll />}
-            newest={null}
-          />
-        }
-        early={null}
+      <LandingPage
+        prices={prices}
+        newest={[]}
+        looks={{}}
         notices={[]}
+        top={<MemberHome role="fan" nickname="별빛" stats={[]} todo={NO_ROWS} progress={NO_ROWS} />}
+        follow={<CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={following} looks={{}} scroll />}
       />,
     ),
   );

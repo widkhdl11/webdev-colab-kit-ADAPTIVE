@@ -27,7 +27,7 @@ const STATS: readonly MemberStat[] = [
   { label: "보낸 선물", href: "/gifts", count: 0 },
 ];
 const creator = (props: Partial<React.ComponentProps<typeof MemberHome>> = {}) => (
-  <MemberHome role="creator" nickname="하루" stats={STATS} todo={creatorTodoList([])} progress={list([])} banner={null} creators={null} early={null} notices={[]} {...props} />
+  <MemberHome role="creator" nickname="하루" stats={STATS} todo={creatorTodoList([])} progress={list([])} {...props} />
 );
 const todoSection = () => host.querySelector('section[aria-labelledby="todo-title"]')!;
 const progressSection = () => host.querySelector('section[aria-labelledby="progress-title"]')!;
@@ -45,10 +45,10 @@ describe("홈 구성", () => {
     expect(host.querySelectorAll("h1")).toHaveLength(1);
   });
 
-  it("로그인 홈(팬·크리에이터)은 h1 「OO님, 반가워요」 하나 → 수 세 칸 → 그다음 배너, 공지 제목은 「팬꾹 소식」", () => {
+  it("로그인 홈(팬·크리에이터)은 h1 「OO님, 반가워요」 하나 → 수 세 칸 → 그다음 배너, 그 아래는 로그인 전 메인과 같은 구역(소개 띠·요금·「팬꾹 소식」), 첫 화면·바로가기·검색은 없다", () => {
     const banner = <div data-example-banner="">소개 배너</div>;
     for (const role of ["fan", "creator"] as const) {
-      draw(creator({ role, nickname: "별빛", banner }));
+      draw(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} banner={banner} top={creator({ role, nickname: "별빛" })} />);
       const h1s = host.querySelectorAll("h1");
       expect(h1s).toHaveLength(1);
       expect(h1s[0]!.textContent).toBe("별빛님, 반가워요");
@@ -56,6 +56,14 @@ describe("홈 구성", () => {
       expect([...mine.querySelectorAll('ul[aria-label="내 선물 현황"] a')].map((a) => a.getAttribute("aria-label"))).toEqual(["진행 중 1건", "받은 선물 0건", "보낸 선물 0건"]);
       expect(mine.compareDocumentPosition(host.querySelector("[data-example-banner]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(host.querySelector("#notice-title")?.textContent).toContain("팬꾹 소식");
+      // 배너 아래는 로그인 전 메인과 같은 부품 — 소개 띠·요금이 있다
+      expect(host.querySelector("#how-title")).not.toBeNull();
+      expect(host.querySelector('[aria-labelledby="hero-title"]')).toBeNull();
+      expect(host.querySelector('ul[aria-label="바로가기"]')).toBeNull();
+      expect(host.querySelector('form[role="search"]')).toBeNull();
+      // 요금 옆 카드 — 로그인한 사람에게 가입 권유는 없고 찾기 하나
+      expect(host.querySelector('a[href="/signup"]')).toBeNull();
+      expect(host.querySelector('aside a[href="/creators"]')?.textContent).toBe("선물 보낼 크리에이터 찾기");
     }
   });
 

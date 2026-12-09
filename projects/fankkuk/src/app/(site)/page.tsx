@@ -29,8 +29,6 @@ import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-boar
 import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
 import { CREATOR_PROGRESS_ROWS, creatorTodoList, fanProgressList, fanTodoList, type HomeList, type HomeRow } from "@/widgets/home/model/member-home";
 import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
-import { CreatorsSlot } from "@/widgets/home/ui/creator-tabs";
-import { EarlyCreatorBoard } from "@/widgets/home/ui/early-creator-board";
 import { CreatorCardRow, SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
@@ -150,12 +148,9 @@ async function readFollowRow(supabase: SupabaseClient, storageBase: string): Pro
   return { cards, looks: toCardLooks(cards, await readCreatorLooks(supabase, cards.map((c) => c.id)), storageBase) };
 }
 
-/** 공지 — 고정 여부와 상관없이 최신 셋 */
+/** 공지 — 「팬꾹 소식」 칸이 왼쪽 큰 칸(고정한 공지 중 가장 최근)과 오른쪽 최근 줄을 고른다(widgets/home/model/notice-board) */
 function latestNotices(rows: Awaited<ReturnType<typeof readNotices>>) {
-  return rows
-    .toSorted((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3)
-    .map(({ id, title, date }) => ({ id, title, date }));
+  return rows.map(({ id, title, date, pinned }) => ({ id, title, date, pinned }));
 }
 
 function isMember(viewer: Viewer | null): viewer is MemberViewer {
@@ -165,7 +160,8 @@ function isMember(viewer: Viewer | null): viewer is MemberViewer {
 // `/` 하나가 손님에게는 소개 첫 화면(design-rules 16절 — 내용 그대로), 로그인한 팬·크리에이터에게는 홈이다(DECISIONS 2026-12-09 로그인 뒤 화면 틀 — 옛 /home · /creator 를 합쳤다).
 // 운영자는 운영 화면이 따로 있어 손님과 같은 소개 첫 화면을 본다.
 // 손님: 바로가기 아래는 배너 넘김 칸(home.md 요소 3 — 개발용 그림 목록), 옆에 떠 있는 세로 배너(요소 9, 개발 서버만). 「신규 크리에이터」는 크리에이터 찾기와 같은 목록(my-account INV-A10)을 최근 순으로 최대 열둘.
-// 로그인 뒤 홈: 역할별 구역 카드 → 운영자 광고 배너(banners INV-Y8 — 옛 역할 홈과 같은 읽기, 소개 그림이 첫 장이라 늘 있다) → 크리에이터(팔로우·신규 탭) → 초기 크리에이터 판 → 공지.
+// 로그인 뒤 홈: 역할별 구역 카드 → 운영자 광고 배너(banners INV-Y8 — 옛 역할 홈과 같은 읽기, 소개 그림이 첫 장이라 늘 있다) → 그 아래는 로그인 전 메인과 같은 화면
+// (크리에이터(팔로우·신규 탭) → 초기 크리에이터 판 → 소개 띠 → 요금 → 팬꾹 소식 — 2026-12-09 사용자 「메인배너 아래 디자인은 다 통일시켜」).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
   const storageBase = readPublicStorageBase();
@@ -204,8 +200,9 @@ export default async function Page() {
 
 /** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
 async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
-  const [mine, creators, looks, noticeRows, banners, ownCreatorId, board, followed] = await Promise.all([
+  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed] = await Promise.all([
     readMineHome(supabase, viewer),
+    readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: true, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
@@ -227,23 +224,16 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
   return (
     <>
       <SiteHeader {...header} />
-      <MemberHome
-        role={viewer.role}
-        nickname={mine.nickname}
-        stats={mine.stats}
-        todo={mine.todo}
-        progress={mine.progress}
-        banner={mainBannerSlot(banners, "wide")}
-        creators={
-          <CreatorsSlot
-            className=""
-            more={{ href: "/creators", label: "크리에이터 찾기" }}
-            follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={followAction} /> : null}
-            newest={newest.length > 0 ? <CreatorCardRow id="newest-row" label="신규 크리에이터" creators={newest} looks={toCardLooks(newest, looks, storageBase)} scroll main action={followAction} /> : null}
-          />
-        }
-        early={board ? <EarlyCreatorBoard data={board} cards={earlyCards} looks={toCardLooks(earlyCards, looks, storageBase)} join={null} action={followAction} /> : null}
+      <LandingPage
+        top={<MemberHome role={viewer.role} nickname={mine.nickname} stats={mine.stats} todo={mine.todo} progress={mine.progress} />}
+        prices={prices}
+        newest={newest}
+        looks={toCardLooks(newest, looks, storageBase)}
         notices={latestNotices(noticeRows)}
+        banner={mainBannerSlot(banners, "wide")}
+        follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={followAction} /> : null}
+        action={followAction}
+        early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: null } : null}
       />
       <SiteFooter />
     </>

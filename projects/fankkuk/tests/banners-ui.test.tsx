@@ -72,7 +72,7 @@ const PLACES: { name: string; render: (slot: React.ReactNode) => React.ReactNode
   ...(["fan", "creator"] as const).map((role) => ({
     name: `로그인 홈(${role === "fan" ? "팬" : "크리에이터"}) 역할별 구역 아래`,
     render: (slot: React.ReactNode) => (
-      <MemberHome role={role} nickname="별빛" stats={[]} todo={NO_ROWS} progress={NO_ROWS} banner={slot} creators={null} early={null} notices={[]} />
+      <LandingPage prices={PRICES} newest={[]} looks={{}} notices={[]} banner={slot} top={<MemberHome role={role} nickname="별빛" stats={[]} todo={NO_ROWS} progress={NO_ROWS} />} />
     ),
     before: afterMemberSection,
   })),

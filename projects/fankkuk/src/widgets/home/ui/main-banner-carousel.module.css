@@ -13,6 +13,10 @@
 @media (max-width: 927.98px) {
   .root { --slide: 82cqi; --area: 100cqi; }
 }
+/* 사이드바 옆(로그인한 홈)은 화면보다 본문이 좁다 — 같은 경계를 메인의 컨테이너 폭으로도 잰다(컨테이너가 없는 자리는 위 화면 폭 규칙만) */
+@container (max-width: 927.98px) {
+  .root { --slide: 82cqi; --area: 100cqi; }
+}
 /* 본문 기둥 폭 그대로(fit="column" — 팬 홈·크리에이터 홈·크리에이터 찾기, design-rules 「배너는 본문 기둥 폭」).
    사이드바 옆 좁은 본문이라 기둥 밖으로 내밀지 않는다 — 엿보는 칸 없이 장 = 칸 = 기둥.
    화살표는 그림 위에 얹지 않고 그림 아래 점 줄 양끝에 둔다 — 그림 안의 글자를 가리기 때문이다(design-rules 457 「아래 줄 단추 44 원형」, 2026-12-08 /creators 실측에서 「크리에이터에게」가 가려짐).
@@ -92,6 +96,9 @@
 .arrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .arrow:active { transform: translate(-50%, -50%) scale(0.96); }
 @media (max-width: 999.98px) {
+  .arrow { display: none; }
+}
+@container (max-width: 999.98px) {
   .arrow { display: none; }
 }
 

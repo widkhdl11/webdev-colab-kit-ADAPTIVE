@@ -17,7 +17,8 @@ import { SlashShortcut } from "./slash-shortcut";
 // 메인(`/`) — 재구성 명세 docs/ux/pages/home.md(2026-12-07, 지시문 workspace/prompts/home-main-apply-20261207). 그 전 모양은 시안 4(design-rules 34절).
 // 순서: 검색 구역 → ① 첫 화면 → 바로가기 넷 → 배너 넘김 칸 → 신규 크리에이터 줄 → 초기 크리에이터 판(이벤트 기간) → 「주소 공개 없이 전하는 선물」 띠 → 배송 요금 + 옆 카드 → 팬꾹 소식.
 // 끝 검색 띠는 뺐다(검색은 맨 위 구역 하나). 옆에 떠 있는 세로 배너는 화면에 고정되므로 main 밖(라우트)에 그린다.
-// 로그인 전(손님·운영자) 전용이다 — 로그인한 팬·크리에이터는 MemberHome(member-home)을 본다. 신규 크리에이터·요금·공지 칸은 같은 부품을 쓴다(카드 모양·넘김·요금표가 한 곳에서 오게).
+// 로그인 전(손님·운영자)의 메인이자, 로그인한 팬·크리에이터 홈의 배너부터 아래다 — 2026-12-09 사용자 「메인배너 아래 디자인은 다 통일시켜. 같은 화면을 공유하는거다」.
+// 로그인한 홈은 top 칸에 역할별 구역(MemberHome)을 넣어 검색·첫 화면·바로가기를 대신하고, 배너 아래는 이 화면 그대로(크리에이터 구역에 「팔로우」 탭, 요금 옆 카드에 가입 권유 없음만 다르다).
 // 채움 버튼은 검색 하나 — 첫 화면의 「선물 보내기」「크리에이터 찾기」 버튼은 바로가기·검색과 같은 일이라 뺐다.
 
 type Props = {
@@ -34,6 +35,12 @@ type Props = {
   followMode?: FollowMode;
   /** 팔로우 중인 카드에 「선물 보내기」를 그릴지 — 찾기 화면과 같은 판정(giftSendOpenFor). 기본 그린다(2026-12-09 사용자 「선물 보내기 버튼은 왜 없어졌지?」 — 기본형태로 돌린 뒤 찾기와 같게) */
   canSend?: boolean;
+  /** 로그인한 홈 — 검색·첫 화면·바로가기 대신 맨 위에 둘 역할별 구역. 없으면 로그인 전 첫 화면 */
+  top?: ReactNode;
+  /** 크리에이터 구역 「팔로우」 탭 카드 줄(로그인한 홈만). 없으면 「신규 크리에이터」 하나 */
+  follow?: ReactNode;
+  /** 카드 버튼을 라우트가 정할 때(로그인한 홈 — 자기 카드에는 버튼 없음, INV-L8). 없으면 followMode 로 그린다 */
+  action?: (c: CreatorCard) => ReactNode;
 };
 
 function SearchGlyph() {
@@ -71,8 +78,20 @@ function LandingSearch({ id }: { id: string }) {
 }
 
 /** 요금 옆 카드(home.md 요소 7) — 로그인 전 첫 화면.
- *  가입은 유형을 고르는 /signup 으로 — /signup/creator 는 로그인 전이면 로그인 화면으로 보낸다 */
-function PriceSide() {
+ *  가입은 유형을 고르는 /signup 으로 — /signup/creator 는 로그인 전이면 로그인 화면으로 보낸다. 로그인한 홈은 가입 권유 없이 찾기 하나 */
+function PriceSide({ signedIn }: { signedIn: boolean }) {
+  if (signedIn) {
+    return (
+      <aside className={s.side} aria-labelledby="side-title">
+        <p className={s.sideEyebrow} id="side-title">
+          선물을 보내려면
+        </p>
+        <Link className="btn btn--line" href="/creators">
+          선물 보낼 크리에이터 찾기
+        </Link>
+      </aside>
+    );
+  }
   return (
     <aside className={s.side} aria-labelledby="side-title">
       <div>
@@ -150,72 +169,84 @@ function IntroBand() {
   );
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, followMode = "login", canSend = true }: Props) {
-  // 「신규 크리에이터」·초기 크리에이터 판 카드의 버튼 — 팔로우·팔로우 취소 하나(「선물 보내기」 없음). 운영자는 없음
-  const followAction = (c: CreatorCard) =>
-    followMode === "hidden" ? null : (
-      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
-    );
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, followMode = "login", canSend = true, top = null, follow = null, action }: Props) {
+  // 카드 버튼 — 로그인 전은 팔로우 하나, 로그인한 홈은 라우트가 넘긴 action(선물 보내기 + 팔로우). 운영자는 없음
+  const followAction =
+    action ??
+    ((c: CreatorCard) =>
+      followMode === "hidden" ? null : (
+        <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
+      ));
+  const signedIn = top !== null;
   return (
     <main id="main" className={`${f.landing} ${s.page}`}>
-      {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}
-      <section className={s.find} aria-labelledby="search-title">
-        <div className={`${f.col} ${s.findIn}`}>
-          <h2 id="search-title" className="sr-only">
-            크리에이터 검색
-          </h2>
-          <LandingSearch id="hero-q" />
+      {signedIn ? (
+        <div className={f.col}>
+          {top}
+          {banner ? <div className={s.banner}>{banner}</div> : null}
         </div>
-        <SlashShortcut targetId="hero-q" />
-      </section>
+      ) : (
+        <>
+          {/* 크리에이터 검색 — 상단 바 바로 아래, 칸만 가운데. 제목은 화면 낭독기에만. 「/」를 누르면 칸으로 */}
+          <section className={s.find} aria-labelledby="search-title">
+            <div className={`${f.col} ${s.findIn}`}>
+              <h2 id="search-title" className="sr-only">
+                크리에이터 검색
+              </h2>
+              <LandingSearch id="hero-q" />
+            </div>
+            <SlashShortcut targetId="hero-q" />
+          </section>
 
-      {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다. 검색 칸은 위 구역으로 옮겼다 */}
-      <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
-        <div className={`${f.col} ${s.heroIn}`}>
-          <div className={s.heroCopy}>
-            <p className={s.eyebrow}>크리에이터에게 선물을 보낼 때</p>
-            <h1 className="t-hero" id="hero-title">
-              선물을 보낼
-              <br /> 크리에이터 찾기
-            </h1>
-            {/* 가치 문장 — 무엇을 해 주는 서비스인지 두 줄(S01-3 B안, 2026-11-21). 로그인 후 홈에는 없다 */}
-            <p className={s.value}>
-              <span>
-                <strong>주소를 몰라도</strong> 선물을 보낼 수 있어요.
-              </span>
-              <span>
-                <strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.
-              </span>
-            </p>
+          {/* ① 첫 화면 — 문구 묶음과 그림의 세로 중심을 맞춘다. 검색 칸은 위 구역으로 옮겼다 */}
+          <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
+            <div className={`${f.col} ${s.heroIn}`}>
+              <div className={s.heroCopy}>
+                <p className={s.eyebrow}>크리에이터에게 선물을 보낼 때</p>
+                <h1 className="t-hero" id="hero-title">
+                  선물을 보낼
+                  <br /> 크리에이터 찾기
+                </h1>
+                {/* 가치 문장 — 무엇을 해 주는 서비스인지 두 줄(S01-3 B안, 2026-11-21). 로그인 후 홈에는 없다 */}
+                <p className={s.value}>
+                  <span>
+                    <strong>주소를 몰라도</strong> 선물을 보낼 수 있어요.
+                  </span>
+                  <span>
+                    <strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.
+                  </span>
+                </p>
+              </div>
+              <img className={s.heroArt} src="/images/home/creator-cat.webp" width={240} height={240} alt="" aria-hidden="true" fetchPriority="high" />
+            </div>
+          </section>
+
+          <div className={f.col}>
+            {/* 바로가기 넷 — 첫 화면 아래에 걸친 한 단계 낮은 줄 */}
+            <ul className={s.tiles} aria-label="바로가기">
+              {guestTiles(prices).map((t) => (
+                <li key={t.label}>
+                  <Link className={`card ${s.tile}`} href={t.href}>
+                    <span className={s.ico} aria-hidden="true">
+                      <img src={`/images/home/${t.icon}.webp`} width={28} height={28} alt="" loading="lazy" />
+                    </span>
+                    <span className={s.tileLabel}>{t.label}</span>
+                    <span className={s.tileNote}>{t.note}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {banner ? <div className={s.banner}>{banner}</div> : null}
           </div>
-          <img className={s.heroArt} src="/images/home/creator-cat.webp" width={240} height={240} alt="" aria-hidden="true" fetchPriority="high" />
-        </div>
-      </section>
-
-      <div className={f.col}>
-        {/* 바로가기 넷 — 첫 화면 아래에 걸친 한 단계 낮은 줄 */}
-        <ul className={s.tiles} aria-label="바로가기">
-          {guestTiles(prices).map((t) => (
-            <li key={t.label}>
-              <Link className={`card ${s.tile}`} href={t.href}>
-                <span className={s.ico} aria-hidden="true">
-                  <img src={`/images/home/${t.icon}.webp`} width={28} height={28} alt="" loading="lazy" />
-                </span>
-                <span className={s.tileLabel}>{t.label}</span>
-                <span className={s.tileNote}>{t.note}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {banner ? <div className={s.banner}>{banner}</div> : null}
-      </div>
+        </>
+      )}
 
       {/* 크리에이터 구역(home.md 요소 4·6, 상태 follow-none) — 1200 이상은 배너 넘김 칸 안쪽 96 까지 넓어진다. 로그인 전은 팔로우 탭 없이
-          「신규 크리에이터」 하나(탭은 로그인한 홈 MemberHome 에서). 카드는 간소화형태 — 팔로우·팔로우 취소 하나만(design-rules 17-1) */}
+          「신규 크리에이터」 하나, 로그인한 홈은 follow 가 오면 「팔로우」 탭이 붙는다. 카드는 기본형태(design-rules 17-1) */}
       <CreatorsSlot
         className={`${f.col} ${s.creators}`}
         more={{ href: "/creators", label: "크리에이터 찾기" }}
-        follow={null}
+        follow={follow}
         newest={newest.length > 0 ? <CreatorCardRow id="newest-row" label="신규 크리에이터" creators={newest} looks={looks} scroll main action={followAction} /> : null}
       />
 
@@ -229,7 +260,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
       <IntroBand />
 
       <div className={f.col}>
-        <PriceSlot prices={prices} joined aside={<PriceSide />} />
+        <PriceSlot prices={prices} joined aside={<PriceSide signedIn={signedIn} />} />
         <NoticesSlot notices={notices} title="팬꾹 소식" />
       </div>
     </main>

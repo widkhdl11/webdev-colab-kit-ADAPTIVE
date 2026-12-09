@@ -8,6 +8,7 @@ import { INTAKE_LIMIT_TEXT, PARCEL_TIER_GUIDE } from "@/entities/parcel/model/si
 import { lowestPriceKrw, PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
 import { PROMISE } from "@/shared/config/site-copy";
 import type { StatusTone } from "@/shared/ui/status-tone";
+import { noticeBoard, type BoardNotice } from "../model/notice-board";
 import { CardRowScroller } from "./card-row-scroller";
 import s from "./front.module.css";
 import h from "./home.module.css";
@@ -36,32 +37,6 @@ export function StatusBadge({ tone, text }: { tone: StatusTone; text: string }) 
     <span className={`tag tag--dot ${h.stt}`} data-tone={tone}>
       {text}
     </span>
-  );
-}
-
-const EMPTY_ICON = {
-  check: "m5 12 5 5L20 7",
-  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z",
-  gift: "M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7S10.5 3 8 3a2 2 0 0 0 0 4M12 7s1.5-4 4-4a2 2 0 0 1 0 4",
-  heart: "M12 21 3.5 12.5a5.5 5.5 0 0 1 8.5-7 5.5 5.5 0 0 1 8.5 7Z",
-  bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
-} as const;
-
-/** 빈 상태·못 읽음 — 같은 문구를 흰 카드 안에(35절). 첫 줄이 상태, children 은 그 아래(안내 문장·버튼) */
-function EmptyCard({ icon, text, children }: { icon: keyof typeof EMPTY_ICON; text: string; children?: ReactNode }) {
-  return (
-    <div className={h.emptyCard}>
-      <span className={h.emptyIco} aria-hidden="true">
-        <svg data-icon="line" viewBox="0 0 24 24" focusable="false">
-          {icon === "eye" ? <circle data-duo="" cx="12" cy="12" r="3" /> : null}
-          <path data-duo={/z/i.test(EMPTY_ICON[icon]) ? "" : undefined} d={EMPTY_ICON[icon]} />
-        </svg>
-      </span>
-      <div className={h.emptyText}>
-        <p>{text}</p>
-        {children}
-      </div>
-    </div>
   );
 }
 
@@ -236,29 +211,43 @@ export function PriceSlot({ prices, joined = false, aside = null }: { prices: Pu
   );
 }
 
-export type FrontNotice = { id: string; title: string; date: string };
+export type FrontNotice = BoardNotice;
 
 /** "2026-09-28" → "09.28" */
 const shortDate = (date: string) => date.slice(5).replace("-", ".");
 
-/** ⑦ 공지 최신 셋. cardEmpty: 0건일 때 같은 문구를 흰 카드 안에(35절 두 역할 홈) — 로그인 전 메인은 34절대로 기존 빈 판.
- *  title: 메인(`/`)은 「팬꾹 소식」(용어집 — 공지는 메인 구역 제목만 「팬꾹 소식」). 다른 화면은 「공지사항」 */
-export function NoticesSlot({ notices, cardEmpty = false, title = "공지사항" }: { notices: readonly FrontNotice[]; cardEmpty?: boolean; title?: string }) {
+/** ⑦ 메인(`/` — 로그인 전·로그인한 홈 같은 화면) 「팬꾹 소식」. 2026-12-09 사용자 — 참고 그림 docs/design/previews 「홈 (크리에이터가 보는 화면)」.
+ *  왼쪽 큰 하늘 칸 = 고정한 공지 중 가장 최근 것(없으면 가장 최근 공지), 오른쪽 = 그 밖의 최근 공지 줄. 글은 지금 모두 공지라 꼬리표는 「공지」 하나.
+ *  누르면 공지사항 목록(공지마다 따로 주소가 없다 — /notices). 제목은 용어집대로 메인 구역만 「팬꾹 소식」 */
+export function NoticesSlot({ notices, title = "공지사항" }: { notices: readonly FrontNotice[]; title?: string }) {
+  const { lead, rest } = noticeBoard(notices);
   return (
     <SlotSection id="notice" title={title} more={{ href: "/notices", label: "전체 보기" }}>
-      {notices.length === 0 ? (
-        cardEmpty ? <EmptyCard icon="bell" text="등록된 공지사항이 없습니다." /> : <p className="empty">등록된 공지사항이 없습니다.</p>
+      {lead === null ? (
+        <p className="empty">등록된 공지사항이 없습니다.</p>
       ) : (
-        <ul className={`nlist ${s.notices}`}>
-          {notices.map((n) => (
-            <li key={n.id}>
-              <Link href="/notices">
-                <b>{n.title}</b>
-                <span className="t-meta">{shortDate(n.date)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className={s.noticeBoard} data-single={rest.length === 0 ? "" : undefined}>
+          <Link className={s.noticeLead} href="/notices">
+            <span className={s.noticeTag}>공지</span>
+            <span className={s.noticeLeadText}>
+              <b>{lead.title}</b>
+              <span>{shortDate(lead.date)}</span>
+            </span>
+          </Link>
+          {rest.length > 0 ? (
+            <ul className={s.noticeRows}>
+              {rest.map((n) => (
+                <li key={n.id}>
+                  <Link href="/notices">
+                    <span className={s.noticeTag}>공지</span>
+                    <b>{n.title}</b>
+                    <span className="t-meta">{shortDate(n.date)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       )}
     </SlotSection>
   );

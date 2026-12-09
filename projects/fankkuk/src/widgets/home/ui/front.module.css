@@ -193,12 +193,34 @@
 .notes { display: grid; gap: var(--space-2); margin-top: var(--space-6); color: var(--gray-600); }
 .notes li::before { content: "· "; }
 
-/* ⑦ 공지 — 한 줄 목록 카드 묶음. 줄마다 제목 왼쪽 · 날짜 오른쪽 */
-.notices:global(.nlist) { border-top: 0; border-radius: var(--r-card); background: var(--card-fx); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); overflow: hidden; }
-.notices:global(.nlist) li + li { border-top: 1px solid var(--gray-200); }
-.notices:global(.nlist) a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; padding: var(--space-3) var(--space-4); border-radius: 0; box-shadow: none; }
-.notices:global(.nlist) b { min-width: 0; font-weight: var(--fw-btn); }
-.notices:global(.nlist) :global(.t-meta) { flex-shrink: 0; }
+/* ⑦ 「팬꾹 소식」(2026-12-09 참고 그림 docs/design/previews 「홈 (크리에이터가 보는 화면)」) — 왼쪽 큰 하늘 칸(고정 공지) + 오른쪽 줄 목록.
+   하늘 면 위 글자는 --on-brand(8.8:1). 767 이하는 큰 칸 위 · 목록 아래로 쌓는다 */
+.noticeBoard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.noticeBoard[data-single] { grid-template-columns: minmax(0, 1fr); }
+.noticeLead { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-8); min-height: 200px; padding: var(--space-6); border-radius: var(--r-panel); background: var(--brand); color: var(--on-brand); text-decoration: none; transition: box-shadow 0.2s var(--ease-micro), translate 0.2s var(--ease-micro); }
+.noticeLead .noticeTag { align-self: flex-start; background: var(--white); }
+.noticeLeadText { display: grid; gap: var(--space-2); }
+.noticeLeadText b { font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
+.noticeLeadText span { font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.noticeTag { display: inline-flex; flex: none; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--fs-caption); font-weight: var(--fw-bold); }
+.noticeRows { margin: 0; padding: 0; list-style: none; }
+.noticeRows li { border-bottom: 1px solid var(--gray-200); }
+.noticeRows a { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-1); color: var(--gray-900); text-decoration: none; }
+.noticeRows b { flex: 1; min-width: 0; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
+.noticeRows :global(.t-meta) { flex: none; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .noticeLead:hover { box-shadow: var(--card-shadow-hover); translate: 0 -2px; }
+  .noticeRows a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (max-width: 767px) {
+  .noticeBoard { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .noticeLead { min-height: 160px; padding: var(--space-4) var(--space-4) var(--space-6); }
+  .noticeLeadText b { font-size: var(--fs-card); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noticeLead { transition: none; }
+  .noticeLead:hover { translate: none; }
+}
 
 @media (max-width: 1024px) {
   .root { --cols-4: 2; }
@@ -249,16 +271,9 @@
   .tile img { transform: none !important; }
   .rowArrow { scale: none !important; }
 }
-/* 3) 공지 줄 — 마우스를 올리면 왼쪽 하늘색 3px 막대가 0→24px(시안 v38-home-micro 3번, 꺾쇠는 새로 붙이지 않는다. 처리할 일 줄은 home.module.css) */
-.notices:global(.nlist) a { position: relative; }
-.notices:global(.nlist) a::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; border-radius: 0 3px 3px 0; background: var(--primary); transform: translateY(-50%); transition: height 0.2s var(--ease-micro); pointer-events: none; }
-@media (hover: hover) {
-  .notices:global(.nlist) a:hover::before { height: 24px; }
-}
 
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
 .landing { background: var(--white); }
-.notices:global(.nlist) { border: 0; border-bottom: 1px solid var(--gray-200); border-radius: 0; background: none; box-shadow: none; }
 
 /* 메인(`/`) 크리에이터 줄(home.md 요소 4 · 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 ①② · 2차 A). CardRowScroller main 일 때만.
    - 카드는 본문 기둥 안에 딱 맞게 --n 장: 1200 이상 3 · 680~1199 2 · 679 이하 1(2026-12-08 간소화형태 — 옛 4·3·2·1)
@@ -300,7 +315,8 @@
 .scrollerMain > .rowArrow { --dot: 36px; --dot-gap: 4px; width: var(--hit); }
 .scrollerMain > .rowPrev { left: calc(-1 * var(--m)); }
 .scrollerMain > .rowNext { right: calc(-1 * var(--m)); }
-@media (min-width: 1072px) and (max-width: 1199.98px) {
+/* 경계는 화면이 아니라 메인의 컨테이너 폭 — 사이드바 옆에서 화살표가 화면 밖으로 나가지 않게(2026-12-09) */
+@container (min-width: 1072px) and (max-width: 1199.98px) {
   .scrollerMain > .rowPrev { left: calc(-1 * var(--m) - 48px); }
   .scrollerMain > .rowNext { right: calc(-1 * var(--m) - 48px); }
 }

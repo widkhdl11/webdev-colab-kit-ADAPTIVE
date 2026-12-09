@@ -147,17 +147,33 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     expect(side.previousElementSibling!.querySelectorAll("article")).toHaveLength(3);
   });
 
-  it("공지 구역 제목은 「팬꾹 소식」 — 종류 칩 없이 제목·날짜만, 「전체 보기」는 공지 목록으로(요소 8, 2026-12-07 d1)", () => {
-    act(() =>
-      root.render(
-        <LandingPage prices={prices} newest={[]} looks={{}} notices={[{ id: "n1", title: "연말 배송 안내", date: "2026-12-01" }]} banner={<div data-banner="">배너</div>} />,
-      ),
-    );
+  it("공지 구역 제목은 「팬꾹 소식」 — 왼쪽 큰 칸은 고정한 공지 중 가장 최근 것, 오른쪽은 그 밖의 최근 공지 줄, 꼬리표는 모두 「공지」(2026-12-09 참고 그림), 「전체 보기」는 공지 목록으로", () => {
+    const notices = [
+      { id: "n1", title: "연말 배송 안내", date: "2026-12-01", pinned: false },
+      { id: "n2", title: "팬꾹 서비스 시작 안내", date: "2026-10-01", pinned: true },
+      { id: "n3", title: "요금 안내", date: "2026-09-30", pinned: false },
+    ];
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={notices} banner={<div data-banner="">배너</div>} />));
     const notice = host.querySelector('[aria-labelledby="notice-title"]')!;
     expect(notice.querySelector("#notice-title")!.textContent).toBe("팬꾹 소식");
-    const row = notice.querySelector("li a")!;
-    expect([...row.children].map((c) => c.textContent)).toEqual(["연말 배송 안내", "12.01"]);
+    const links = [...notice.querySelectorAll('a[href="/notices"]:not(.more-link)')];
+    // 첫 링크(왼쪽 큰 칸) = 고정 공지 — 더 최근의 고정 안 한 공지보다 앞
+    expect(links[0]!.textContent).toBe("공지팬꾹 서비스 시작 안내10.01");
+    expect([...notice.querySelectorAll("li a")].map((a) => [...a.children].map((c) => c.textContent))).toEqual([
+      ["공지", "연말 배송 안내", "12.01"],
+      ["공지", "요금 안내", "09.30"],
+    ]);
     expect(notice.querySelector('a.more-link[href="/notices"]')?.textContent).toBe("전체 보기");
+    expect(notice.querySelector("[data-single]")).toBeNull();
+  });
+
+  it("공지가 하나뿐이면 큰 칸 하나(구역 폭 전체 — 오른쪽 목록 없음), 0건이면 빈 줄", () => {
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[{ id: "n1", title: "하나", date: "2026-12-01", pinned: false }]} />));
+    const notice = host.querySelector('[aria-labelledby="notice-title"]')!;
+    expect(notice.querySelector("[data-single]")).not.toBeNull();
+    expect(notice.querySelector("ul")).toBeNull();
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} />));
+    expect(host.querySelector('[aria-labelledby="notice-title"]')!.textContent).toContain("등록된 공지사항이 없습니다.");
   });
 
   it("칸 순서: 검색 → 첫 화면 → 바로가기 → 배너 → 신규 크리에이터 → 소개 띠 → 요금 → 팬꾹 소식(맨 끝)", () => {
