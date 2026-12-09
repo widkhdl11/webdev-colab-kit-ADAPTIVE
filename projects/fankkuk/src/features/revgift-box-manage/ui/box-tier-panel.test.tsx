@@ -115,6 +115,14 @@ describe("상자 고르기", () => {
     expect(dock()).toContain(`택배비 ${won(ship)} + 서비스료 ${won(fee)}(${won(PRICE.serviceFeeKrw)} × 2명) · 사무실 도착 후 실측해 확정됩니다`);
   });
 
+  it("아무 상자도 고르지 않았으면 0원을 보이지 않고 「상자를 고르면 예상 금액이 나옵니다」, 고르면 금액이 나온다", async () => {
+    expect(dock()).toContain("상자를 고르면 예상 금액이 나옵니다");
+    expect(dock()).not.toContain("0원");
+    await act(async () => radio("small").click());
+    expect(dock()).not.toContain("상자를 고르면 예상 금액이 나옵니다");
+    expect(dock()).toContain(`택배비 ${won(PRICE.fees.small * 2)}`);
+  });
+
   it("초기 크리에이터 혜택이 남아 있으면 혜택 값과 「초기 크리에이터 혜택」을 적고, 남은 건수를 넘는 팬은 정가로 나눠 적는다", async () => {
     const early = { ...PRICE, earlyLeft: 1 };
     act(() => root.render(<BoxTierPanel box={BOX} price={early} />));

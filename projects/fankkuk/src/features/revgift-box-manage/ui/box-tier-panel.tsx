@@ -191,15 +191,18 @@ export function BoxTierPanel({ box, price }: { box: MyBox; price: PriceTable }) 
             이전 단계
           </Link>
           <p className={s.cDockSum} aria-live="polite">
-            <span className={s.cDockL}>
-              예상 금액 <b>{won(money.total)}</b>
-              {byTier.length > 0 ? <em>{byTier.map((x) => `${TIER_NAME[x.t]} ${x.n}`).join(" · ")}</em> : null}
-            </span>
-            <small>
-              {money.count > 0
-                ? `택배비 ${won(money.shipping)} + 서비스료 ${won(money.service)}(${serviceParts(money, price)}) · 사무실 도착 후 실측해 확정됩니다`
-                : "사무실 도착 후 실측해 확정됩니다"}
-            </small>
+            {/* 아무 상자도 고르지 않았을 때 「0원」을 보이면 택배비가 없는 것처럼 읽힌다(사용자 2026-12-09 「왜 택배비는 0원이야」) — 금액 대신 고르라는 말만 */}
+            {money.count > 0 ? (
+              <>
+                <span className={s.cDockL}>
+                  예상 금액 <b>{won(money.total)}</b>
+                  {byTier.length > 0 ? <em>{byTier.map((x) => `${TIER_NAME[x.t]} ${x.n}`).join(" · ")}</em> : null}
+                </span>
+                <small>{`택배비 ${won(money.shipping)} + 서비스료 ${won(money.service)}(${serviceParts(money, price)}) · 사무실 도착 후 실측해 확정됩니다`}</small>
+              </>
+            ) : (
+              <span className={s.cDockL}>상자를 고르면 예상 금액이 나옵니다</span>
+            )}
             {done ? null : (
               <small className={s.cDockWhy} id={`tier-need-${box.id}`}>
                 {NEED_ALL}
