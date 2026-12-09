@@ -110,7 +110,8 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  align-items: start;
+  /* stretch — 같은 줄 카드 높이를 맞춘다. 버튼 띠가 없는 카드(로그인한 크리에이터 본인)가 짧아지던 것(2026-12-09 사용자 「초기 크리에이터 카드 높이가 다른 게 있다」) */
+  align-items: stretch;
   gap: var(--gap);
   margin: 0 calc(-1 * var(--space-2));
   padding: var(--space-2);

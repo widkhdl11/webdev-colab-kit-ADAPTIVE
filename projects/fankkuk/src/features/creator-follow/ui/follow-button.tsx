@@ -189,9 +189,26 @@ export function FollowButton({
             </Link>
             ) : null}
             {/* 팔로우 중 = 하늘로 채운 하트 하나(A안, 2026-12-08 사용자 「A안으로 간다」 — 트위치 방식). 글자는 화면 낭독기·title 로만 「팔로우 취소」.
-                누르면 지금처럼 확인 창. 「선물 보내기」가 없으면(canSend=false) 이 하트가 띠의 유일한 버튼이다 */}
-            <button
-              ref={canSend ? undefined : unfollowRef}
+                누르면 지금처럼 확인 창. 「선물 보내기」가 없으면(canSend=false — 크리에이터끼리 선물이 닫힌 때) 하트 칸 하나만 남아 띠가 비어 보여서
+                「팔로우」 알약과 같은 자리·크기의 「♥ 팔로우 중」 알약으로 그린다(2026-12-09 사용자 「크리에이터 로그인일 때 하단에 팔로우 하트만 나오니까 비어 보인다」).
+                이름은 보이는 글자와 같게 「○○ 팔로우 중」(크리에이터 페이지 버튼과 같은 말), 누르면 풀린다는 것은 title 과 마우스 올림 모양이 알린다 */}
+            {canSend ? null : (
+              <button
+                ref={unfollowRef}
+                className="btn btn--sm btn--line"
+                type="button"
+                aria-label={`${creatorName} 팔로우 중`}
+                title="팔로우 취소"
+                onClick={onPress}
+                aria-disabled={saving ? true : undefined}
+                data-card-btn="main"
+                data-following=""
+                data-following-pill=""
+              >
+                <CardButtonLabel icon="heart">팔로우 중</CardButtonLabel>
+              </button>
+            )}
+            {canSend ? <button
               className="btn btn--sm btn--line"
               type="button"
               aria-label={`${creatorName} 팔로우 취소`}
@@ -204,7 +221,7 @@ export function FollowButton({
               <CardButtonLabel icon="heart" hideText>
                 팔로우 취소
               </CardButtonLabel>
-            </button>
+            </button> : null}
           </>
         ) : (
           <button ref={followRef} className="btn btn--sm btn--line" type="button" aria-label={`${creatorName} 팔로우`} onClick={onPress} aria-disabled={saving ? true : undefined} data-card-btn="main" data-follow-cta="">

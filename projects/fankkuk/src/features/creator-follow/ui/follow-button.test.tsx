@@ -62,12 +62,20 @@ describe("카드 띠 팔로우 — 팔로우 상태별 버튼 구성", () => {
     expect(btns[1]!.getAttribute("aria-label")).toBe("모모 팔로우 취소");
   });
 
-  it("선물 보내기를 그리지 않을 때(canSend=false · 메인·팬 홈·초기 판): 팔로우 중은 채운 하트 하나 — 글자는 화면 낭독기·title 로만(2026-12-08 A안)", () => {
+  it("선물 보내기를 그리지 않을 때(canSend=false · 크리에이터끼리 선물이 닫힌 크리에이터 로그인): 팔로우 중은 「♥ 팔로우 중」 알약 하나 — 하트 칸만 남으면 띠가 비어 보인다(2026-12-09 사용자)", () => {
     const host = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified canSend={false} />));
     const btns = cardButtons(host);
-    expect(btns.map((b) => [b.getAttribute("aria-label"), b.dataset.cardBtn, b.hasAttribute("data-following")])).toEqual([["모모 팔로우 취소", "sub", true]]);
-    expect(btns[0]!.querySelector(".sr-only")?.textContent).toBe("팔로우 취소");
+    expect(btns.map((b) => [b.getAttribute("aria-label"), b.dataset.cardBtn, b.hasAttribute("data-following"), b.hasAttribute("data-following-pill")])).toEqual([["모모 팔로우 중", "main", true, true]]);
+    // 글자는 보이게(숨김 글자 아님) — 이름과 같은 말, 누르면 풀린다는 것은 title
+    expect(btns[0]!.textContent).toBe("팔로우 중");
+    expect(btns[0]!.querySelector(".sr-only")).toBeNull();
+    expect(btns[0]!.querySelector("svg[data-icon='heart']")).not.toBeNull();
+    expect(btns[0]!.getAttribute("title")).toBe("팔로우 취소");
     expect(host.querySelector("a[href^='/gifts/new']")).toBeNull();
+    // 선물을 그릴 때(canSend=true)는 알약이 아니라 하트 칸 — 두 모양이 같이 나오지 않는다
+    const withGift = dom(renderToStaticMarkup(<FollowButton creatorId={ID} creatorName="모모" initialFollowing variant="card" mode="save" receiverVerified />));
+    expect(withGift.querySelector("[data-following-pill]")).toBeNull();
+    expect(withGift.querySelectorAll("[data-following]")).toHaveLength(1);
   });
 
   it("카드 밖(row·profile)은 그대로 — 「팔로우」「팔로우 중」 글자, 아이콘·선물 보내기 없음", () => {
@@ -117,7 +125,7 @@ describe("카드 띠 팔로우 — 누르면 그 자리에서 바뀐다", () => 
     const before = document.activeElement;
     await draw(true);
     expect(host.querySelector("[data-follow-cta]")).toBeNull();
-    expect(host.querySelector("[data-following]")!.getAttribute("aria-label")).toBe("모모 팔로우 취소");
+    expect(host.querySelector("[data-following]")!.getAttribute("aria-label")).toBe("모모 팔로우 중");
     expect(document.activeElement).toBe(before);
     await draw(false);
     expect(host.querySelector("[data-follow-cta]")).not.toBeNull();

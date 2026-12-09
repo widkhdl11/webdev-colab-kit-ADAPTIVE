@@ -104,6 +104,9 @@
 .acts.acts > [data-card-btn][data-follow-cta]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
 .acts.acts > [data-card-btn][data-following] { width: var(--btn-h-sm); border-radius: var(--r-pill); background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--action-border); color: var(--action-ink); }
 .acts.acts > [data-card-btn][data-following] > svg { fill: var(--primary); }
+/* 선물 버튼이 없는 카드(크리에이터 로그인 등)의 팔로우 중 — 「팔로우」 알약과 같은 높이 32·글자만큼 폭, 면·하트는 위 팔로우 중 하트와 같다(2026-12-09 사용자) */
+.acts.acts > [data-card-btn][data-following-pill] { flex: none; width: auto; gap: var(--space-1); height: var(--follow-h); min-height: var(--follow-h); padding: 0 var(--space-3) 0 calc(var(--space-3) - 2px); font-weight: var(--fw-btn); }
+.acts.acts > [data-card-btn][data-following-pill]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
 @media (hover: hover) {
   .acts.acts > [data-card-btn][data-follow-cta]:hover { background: var(--primary-50); box-shadow: inset 0 0 0 1px var(--action-border); }
   .acts.acts > [data-card-btn][data-follow-cta]:hover > svg { fill: var(--primary); transform: scale(1.15); }
