@@ -12,12 +12,19 @@
 .gAcct { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: var(--r-nav); background: none; color: var(--gray-900); font: inherit; font-size: var(--fs-small); font-weight: var(--fw-nav); cursor: pointer; }
 .gAcct:hover { background: var(--gray-100); }
 .gAcct .sb-avatar { width: 32px; height: 32px; }
+.gAcct .nm { white-space: nowrap; }
 .gAcct svg { width: 16px; height: 16px; color: var(--sub); }
 .gMenu { position: fixed; top: calc(var(--topbar-h) - 4px); right: var(--space-4); z-index: 47; display: grid; min-width: 200px; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--float); }
 .gMenu a, .gMenu button { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-3); border: 0; border-radius: var(--r-nav); background: none; color: var(--gray-900); font: inherit; font-size: var(--fs-small); text-align: left; text-decoration: none; }
 .gMenu a:hover, .gMenu button:hover { background: var(--gray-100); }
 .gMenu hr { margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--divider); }
 .gMenu .who { padding: var(--space-2) var(--space-3); color: var(--sub); font-size: var(--fs-caption); }
+
+/* 로그인 뒤에도 남기는 안내 세 메뉴(2026-12-09 사용자 제안) — 계정 왼쪽, 소개 메뉴와 같은 글자. 휴대폰은 서랍 맨 아래로 */
+.gInfo { display: flex; gap: var(--space-6); margin-right: var(--space-4); font-size: var(--fs-nav); font-weight: var(--fw-nav); white-space: nowrap; }
+.gInfo a { color: var(--gray-600); text-decoration: none; }
+.gInfo a:hover { color: var(--gray-900); }
+.sbInfo { display: none; }
 
 /* 로그인 전 상단 바 — 지금 사이트 그대로(소개 메뉴 + 로그인·회원가입) */
 .gNav { display: flex; gap: var(--space-6); margin-left: var(--space-8); font-size: var(--fs-nav); font-weight: var(--fw-nav); }
@@ -94,12 +101,15 @@ body { padding-top: var(--topbar-h); }
 .dockBtns { display: flex; gap: var(--space-2); }
 .measure { position: fixed; right: var(--space-4); top: calc(var(--topbar-h) + var(--space-4)); z-index: 60; padding: var(--space-2) var(--space-3); border-radius: var(--r-btn); background: var(--gray-900); color: var(--white); font-size: var(--fs-caption); }
 
-@media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* 안내 세 메뉴가 들어가면 좁은 PC 에서 계정 이름 자리가 모자란다 — 1100 이하는 얼굴 동그라미만(이름은 계정 메뉴 맨 위에 있다) */
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gAcct .nm, .gAcct > svg { display: none; } }
 @media (max-width: 768px) {
   .gSearch { display: none; }
   .gSearchBtn, .gGuestMenu { display: grid; }
   .gAcct .nm, .gAcct > svg { display: none; }
-  .gNav { display: none; }
+  .gNav, .gInfo { display: none; }
+  .sbInfo { display: grid; flex: none; padding: var(--space-3) var(--space-4) var(--space-6); border-top: 1px solid var(--gray-200); }
+  .sbInfo a { display: flex; align-items: center; min-height: 44px; color: var(--gray-600); font-size: var(--fs-navitem); text-decoration: none; }
   .gbar { gap: var(--space-2); }
   .sidebar { top: var(--topbar-h); }
   .hm { gap: var(--space-10); padding: var(--space-6) var(--space-4) var(--space-12); }

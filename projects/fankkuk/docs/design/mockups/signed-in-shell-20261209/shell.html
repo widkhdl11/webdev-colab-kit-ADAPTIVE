@@ -43,7 +43,7 @@ const ico = (k, cls = "ico") => `<svg data-icon="line" class="${cls}" viewBox="0
 const esc = (s) => s;
 
 // 사이드바 — 지금 항목 그대로, 「크리에이터 찾기」만 뺌(상단 바 검색이 맡는다 — 결정 2 추천)
-const FAN_MENU = [["", [["house", "홈", 1], ["clip", "지금 할 일", 0, state === "empty" ? 0 : 2], ["gift", "선물 보내기"], ["pkg", "보낸 선물"], ["mail", "받은 선물"], ["heart", "팔로우한 크리에이터"], ["msg", "문의"]]]];
+const FAN_MENU = [["", [["house", "홈", 1], ["clip", "지금 할 일", 0, state === "empty" ? 0 : 2], ["gift", "선물 보내기"], ["pkg", "보낸 선물"], ["mail", "받은 선물"], ["heart", "팔로우한 크리에이터"]]]];
 const CRE_MENU = [
   ["", [["user", "내 팬꾹"]]],
   ["기본", [["house", "홈", 1], ["truck", "선물 현황"], ["clip", "지금 할 일", 0, state === "full" ? 14 : state === "unverified" ? 1 : 0]]],
@@ -62,7 +62,7 @@ function sidebar() {
     }).join("");
     return g ? `<div><p class="sb-group" id="g${gi}"><span class="sb-group-t">${g}</span></p><ul aria-labelledby="g${gi}">${lis}</ul></div>` : `<div class="sb-plain"><ul>${lis}</ul></div>`;
   }).join("");
-  return `<aside class="sidebar" aria-label="${role === "creator" ? "크리에이터" : "팬"} 메뉴"><nav class="sb-nav" aria-label="내 메뉴">${groups}</nav></aside><div class="sb-scrim" aria-hidden="true"></div>`;
+  return `<aside class="sidebar" aria-label="${role === "creator" ? "크리에이터" : "팬"} 메뉴"><nav class="sb-nav" aria-label="내 메뉴">${groups}</nav><nav class="sbInfo" aria-label="팬꾹 안내"><a href="#">공지사항</a><a href="#">팬꾹 소개</a><a href="#">고객센터</a></nav></aside><div class="sb-scrim" aria-hidden="true"></div>`;
 }
 
 function topbar() {
@@ -77,6 +77,7 @@ function topbar() {
     <a class="logo" href="#" aria-label="팬꾹 홈"><img src="assets/logo-mark.png" alt="" width="28" height="28" style="border-radius:var(--r-logo)">팬꾹</a>
     <label class="gSearch">${ico("search")}<span>크리에이터 검색</span></label>
     <div class="gRight">
+      <nav class="gInfo" aria-label="팬꾹 안내"><a href="#">공지사항</a><a href="#">팬꾹 소개</a><a href="#">고객센터</a></nav>
       <button class="icon-btn gSearchBtn" type="button" aria-label="크리에이터 검색">${ico("search")}</button>
       <button class="gAcct" type="button" aria-haspopup="menu"><span class="sb-avatar" aria-hidden="true">${name[0]}</span><span class="nm">${name}님</span>${ico("chev", "")}</button>
     </div></header>${acct}`;
