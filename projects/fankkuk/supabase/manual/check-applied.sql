@@ -80,6 +80,8 @@ from (values
                    and (position('v_day_start) >= 10 then' in def) > 0 or position('v_day_start) >= 20 then' in def) > 0)),
            '카카오톡 서명 요청 한도 1시간·하루 10번'),
   ('0043', exists (select 1 from body where name = 'public.start_creator_address_sign' and position('v_day_start) >= 20 then' in def) > 0),
-           '카카오톡 서명 요청 한도 1시간·하루 20번')
+           '카카오톡 서명 요청 한도 1시간·하루 20번'),
+  ('0045', exists (select 1 from body where name = 'public.notification_contact' and position('notification_kakao_templates' in def) > 0),
+           '템플릿 없는 꼭 가는 알림은 이메일을 끈 사람에게도 메일')
 ) as v(file, applied, marker)
 order by file;
