@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 ---
 # 주문 목록·주문 상세 UX 명세 — `/admin/orders` · `/admin/orders/[orderNo]`
 
@@ -93,7 +93,7 @@ status: draft
 | 결제·환불 명세 `docs/ux/pages/admin-payments.md` | 크리에이터 칸 · 승인 상태 거르기(I4) · 주문번호 링크(I2) | I2·I4 |
 | 주문번호가 나오는 화면 넷 — 결제·환불 · 들어온 상자 · 1:1 문의 · 회원 상세 | 주문번호를 상세 링크로 | I2 |
 | 주문번호가 나오는 그 밖의 운영자 화면 — 보류 상자 · 입고·검수·출고 작업 화면 · 자동 처리 현황 · 주소 열람 기록 | 구현 때 주문번호(`FC-…`)가 화면에 찍히는지 하나씩 보고, 찍히면 같은 링크(작업 지시 I2 「빠진 화면이 있으면 같이 건다」). 상자 번호(`FC-…-N`)는 `-N` 을 떼어 잇는다 | I2 |
-| 스펙 admin-console · 이 화면의 시험 | INV-K22~K24 와 시나리오(카드 d2 승인 뒤) | — |
+| 스펙 admin-console · 이 화면의 시험 | INV-K22~K24 와 S21c·S22~S24 | — |
 
 제안 — 고치지 않아도 틀린 곳은 없다.
 
@@ -112,7 +112,7 @@ status: draft
 
 ## 스펙 참조
 
-- admin-console INV-K1 · K7 · K8 · K21, 새로 INV-K22(주문 목록) · K23(주문 상세) · K24(대시보드 두 칸) — 승인 뒤 스펙에 넣는다
+- admin-console INV-K1 · K7 · K8 · K21, 새로 INV-K22(주문 목록) · K23(주문 상세) · K24(대시보드 두 칸) (2026-12-09 카드 d2 승인으로 스펙에 넣음)
 - approval-signature INV-S6 · approval-cancel · office-workflow · delivery-status · payment INV-M8·M9
 
 ## 일 설계 확인
