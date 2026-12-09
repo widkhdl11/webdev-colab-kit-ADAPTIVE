@@ -1,14 +1,83 @@
-<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>카드 기본형태만 · 닉네임 16 (2026-12-09)</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#111;background:#f6f7f9}h2{font-size:18px;margin:32px 0 8px}figure{display:inline-block;vertical-align:top;margin:0 16px 16px 0}figcaption{font-size:14px;color:#555;margin-bottom:4px}img{border:1px solid #ddd;background:#fff;max-width:100%}</style><h1 style="font-size:24px">캐러셀도 기본형태 · 닉네임 20 → 16</h1>
-<h2>메인 「신규 크리에이터」</h2>
-<figure><figcaption>main-fan-1440.png</figcaption><img src="main-fan-1440.png"></figure>
-<figure><figcaption>main-fan-390.png</figcaption><img src="main-fan-390.png"></figure>
-<figure><figcaption>main-guest-1440.png</figcaption><img src="main-guest-1440.png"></figure>
-<figure><figcaption>main-guest-390.png</figcaption><img src="main-guest-390.png"></figure>
-<h2>팬 홈 「팔로우한 크리에이터」</h2>
-<figure><figcaption>home-fan-1440.png</figcaption><img src="home-fan-1440.png"></figure>
-<figure><figcaption>home-fan-390.png</figcaption><img src="home-fan-390.png"></figure>
-<h2>크리에이터 찾기</h2>
-<figure><figcaption>creators-fan-1440.png</figcaption><img src="creators-fan-1440.png"></figure>
-<figure><figcaption>creators-fan-390.png</figcaption><img src="creators-fan-390.png"></figure>
-<figure><figcaption>creators-guest-1440.png</figcaption><img src="creators-guest-1440.png"></figure>
-<figure><figcaption>creators-guest-390.png</figcaption><img src="creators-guest-390.png"></figure>
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>크리에이터 카드 — 12-09 바꾼 것</title>
+<style>
+  body { margin: 0; padding: 40px 32px 80px; background: #f6f7f9; color: #111827; font-family: Pretendard, system-ui, sans-serif; line-height: 1.6; }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .lead { margin: 0 0 32px; color: #4b5563; }
+  section { margin: 0 0 40px; padding: 24px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #e5e7eb; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .why { margin: 0 0 16px; color: #4b5563; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  figcaption span { font-weight: 400; color: #6b7280; }
+  img { display: block; max-width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px #e5e7eb; background: #fff; }
+  .text-only { display: grid; place-items: center; min-height: 160px; border-radius: 8px; background: #f3f4f6; color: #374151; font-size: 14px; text-align: center; padding: 16px; }
+  .commit { font-size: 13px; color: #6b7280; }
+</style>
+<main>
+  <h1>크리에이터 카드 — 12-09 에 바꾼 것 다섯 가지</h1>
+  <p class="lead">왼쪽이 바꾸기 전(12-08), 오른쪽이 지금입니다. 모두 1440 화면이고, 휴대폰(390) 그림은 맨 아래에 있습니다.</p>
+
+  <section>
+    <h2>1. 메인·팬 홈 카드를 찾기 카드와 같은 모양으로</h2>
+    <p class="why">사진 위에 이름·버튼을 얹던 간소화 카드를 빼고, 찾기와 같은 기본 카드(소개 한 줄 + 아래 버튼 띠)로 바꿨습니다. 간소화 카드는 나중에 쓰려고 코드만 남겨 두었습니다. <span class="commit">d3db694e</span></p>
+    <div class="pair">
+      <figure><figcaption>전 <span>메인 「신규 크리에이터」 — 간소화 카드</span></figcaption><img src="../follow-button-20261208/after-main-guest-1440.png" alt=""></figure>
+      <figure><figcaption>지금 <span>메인 「신규 크리에이터」 — 기본 카드</span></figcaption><img src="main-guest-1440.png" alt=""></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. 카드 크기를 찾기 카드 하나로 통일</h2>
+    <p class="why">메인 신규 줄은 320, 초기 크리에이터 판은 234, 팬 홈은 약 430 으로 제각각이었습니다. 화면 폭 769 이상에서는 모두 찾기 카드와 같은 폭 277 입니다(크리에이터 페이지 카드는 제외). <span class="commit">eff0beb5</span></p>
+    <div class="pair">
+      <figure><figcaption>전 <span>팬 홈 「팔로우한 크리에이터」 — 넓은 카드</span></figcaption><img src="../follow-button-20261208/after-home-fan-1440.png" alt=""></figure>
+      <figure><figcaption>지금 <span>팬 홈 — 폭 277</span></figcaption><img src="home-fan-1440.png" alt=""></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. 닉네임 20 → 16, 카드 높이 353 → 325</h2>
+    <p class="why">닉네임 글자를 한 단계 줄이고, 카드 안 여백(24→16)·줄 사이(8→4)·버튼 띠(60→52)를 좁혔습니다. 사진 비율 2:1 과 소개 두 줄 자리는 그대로입니다. <span class="commit">d3db694e · 0b6693fe</span></p>
+    <div class="pair">
+      <figure><figcaption>전 <span>찾기 — 닉네임 20, 높이 353</span></figcaption><img src="../follow-button-20261208/after-creators-fan-1440.png" alt=""></figure>
+      <figure><figcaption>지금 <span>찾기 — 닉네임 16, 높이 325</span></figcaption><img src="creators-fan-1440.png" alt=""></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 메인·팬 홈에도 팔로우하면 「선물 보내기」</h2>
+    <p class="why">간소화 카드 때 꺼 두었던 선물 버튼을 다시 켰습니다. 이제 찾기처럼 팔로우한 카드에는 「선물 보내기」 + 하트(팔로우 취소)가 나옵니다. <span class="commit">ca676230</span></p>
+    <div class="pair">
+      <figure><figcaption>전 <span>메인 팬 로그인 — 하트만</span></figcaption><img src="../follow-button-20261208/after-main-fan-1440.png" alt=""></figure>
+      <figure><figcaption>지금 <span>메인 팬 로그인 — 선물 보내기 + 하트</span></figcaption><img src="main-fan-1440.png" alt=""></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. 크리에이터 로그인 화면 — 비어 보이던 버튼 띠, 짧던 본인 카드</h2>
+    <p class="why">크리에이터끼리는 아직 선물을 못 보내서 띠 오른쪽에 하트 칸 하나만 있었습니다. 이제 「팔로우」와 같은 크기의 「♥ 팔로우 중」 알약이 나옵니다(마우스를 올리면 흰 면 + 「팔로우 취소」 안내). 버튼 띠가 없는 본인 카드(하루)가 옆 카드보다 짧던 것도 높이를 맞췄습니다. <span class="commit">c7bb2bd8</span></p>
+    <div class="pair">
+      <figure><figcaption>전 <span>그림 없음</span></figcaption><div class="text-only">팔로우한 카드: 띠 오른쪽 끝에 하늘 하트 칸 하나만<br>본인 카드(하루): 버튼 띠가 없어 옆 카드보다 짧음</div></figure>
+      <figure><figcaption>지금 <span>초기 크리에이터 판, haru_creator 로그인 — 모모 「♥ 팔로우 중」</span></figcaption><img src="creator-early-1440.png" alt=""></figure>
+    </div>
+    <div class="pair" style="margin-top:16px">
+      <figure><figcaption>지금 <span>「팔로우 중」에 마우스를 올렸을 때</span></figcaption><img src="creator-pill-hover-1440.png" alt="" style="max-width:280px"></figure>
+      <figure><figcaption>지금 <span>휴대폰 390</span></figcaption><img src="creator-early-390.png" alt="" style="max-width:360px"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>휴대폰 390 (지금)</h2>
+    <p class="why">휴대폰은 찾기처럼 한 장이 폭을 채우는 배치 그대로입니다.</p>
+    <div class="pair">
+      <figure><figcaption>메인 팬</figcaption><img src="main-fan-390.png" alt="" style="max-width:390px"></figure>
+      <figure><figcaption>팬 홈</figcaption><img src="home-fan-390.png" alt="" style="max-width:390px"></figure>
+    </div>
+  </section>
+</main>
+</html>
