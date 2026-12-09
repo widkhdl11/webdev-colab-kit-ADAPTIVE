@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팬꾹 · 로그인 전 메인 다듬기 시안 (2026-12-10)</title>
+<!-- 시안: 로그인 전 메인(/) 다듬기. 구성·문구·링크 목적지는 지금 화면 그대로, 위계·간격·면 구분·장식·마감만 design-prompt 16절·design-rules 2026-12-10 절 기준으로 바로잡았다. 바뀐 곳은 notes.md. 정적 HTML — 로직 없음. -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#" aria-label="팬꾹 처음 화면"><img src="assets/logo-mark.png" alt="" width="32" height="32">팬꾹</a>
+    <nav aria-label="주요 메뉴"><ul>
+      <li><a href="#">크리에이터 찾기</a></li><li><a href="#">선물 보내기</a></li><li><a href="#">공지사항</a></li><li><a href="#">팬꾹 소개</a></li><li><a href="#">고객센터</a></li>
+    </ul></nav>
+    <div class="auth"><a href="#">로그인</a><a href="#">회원가입</a></div>
+    <button class="burger" type="button" aria-label="메뉴 열기" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="find" aria-labelledby="search-title">
+    <h2 id="search-title" class="sr">크리에이터 검색</h2>
+    <form class="search" role="search" onsubmit="return false">
+      <svg class="s-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <label class="sr" for="q">크리에이터 검색</label>
+      <input id="q" type="search" placeholder="크리에이터 이름" autocomplete="off">
+      <kbd aria-hidden="true">/</kbd>
+      <button class="go" type="submit" aria-label="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+  </section>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <h1 id="hero-title">선물을 보낼<br> 크리에이터 찾기</h1>
+        <p class="value"><span><strong>주소를 몰라도</strong> 선물을 보낼 수 있어요.</span><span><strong>승인한 선물만</strong> 팬꾹이 검수해 전달해요.</span></p>
+      </div>
+      <img class="hero-art" src="assets/creator-cat.webp" width="240" height="240" alt="">
+    </div>
+  </section>
+
+  <div class="wrap">
+    <ul class="tiles" aria-label="바로가기">
+      <li><a class="tile" href="#"><span class="ico"><img src="assets/icon-gift.webp" width="28" height="28" alt=""></span><span class="t-l">선물 보내기</span><span class="t-n">상자별 팬꾹 주소 안내</span></a></li>
+      <li><a class="tile" href="#"><span class="ico"><img src="assets/icon-find.webp" width="28" height="28" alt=""></span><span class="t-l">크리에이터 찾기</span><span class="t-n">확인된 채널 먼저</span></a></li>
+      <li><a class="tile" href="#price"><span class="ico"><img src="assets/icon-fee.webp" width="28" height="28" alt=""></span><span class="t-l">요금 안내</span><span class="t-n">검수 포함 6,900원부터</span></a></li>
+      <li><a class="tile" href="#"><span class="ico"><img src="assets/icon-help.webp" width="28" height="28" alt=""></span><span class="t-l">자주 묻는 질문</span><span class="t-n">이용 방법·요금·배송</span></a></li>
+    </ul>
+  </div>
+
+  <section class="carousel" aria-roledescription="캐러셀" aria-label="팬꾹 안내 배너">
+    <div class="car-view">
+      <div class="car-track">
+        <a class="slide" href="#" tabindex="-1"><img src="assets/main-07-haru-creator-ad.webp" width="1760" height="587" alt="팬꾹. 초기 크리에이터 하루를 만나 보세요."></a>
+        <a class="slide is-on" href="#" tabindex="-1"><img src="assets/main-01-private-address.webp" width="1760" height="587" alt="팬꾹. 팬의 마음을, 크리에이터에게. 승인된 선물을 검수 후 전달합니다."></a>
+        <a class="slide" href="#" tabindex="-1"><img src="assets/main-02-creator-link.webp" width="1760" height="587" alt="팬꾹. 팬 선물 받을 곳, 링크 하나로 알려요."></a>
+        <a class="slide" href="#" tabindex="-1"><img src="assets/main-03-fan-gift.webp" width="1760" height="587" alt="팬꾹. 좋아하는 크리에이터에게, 선물로 전하는 응원."></a>
+      </div>
+      <button class="car-arrow prev" type="button" aria-label="이전 배너"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="car-arrow next" type="button" aria-label="다음 배너"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="dots">
+      <button type="button" class="dot on" aria-label="1번째 배너 보기" aria-current="true"></button><button type="button" class="dot" aria-label="2번째 배너 보기"></button><button type="button" class="dot" aria-label="3번째 배너 보기"></button><button type="button" class="dot" aria-label="4번째 배너 보기"></button><button type="button" class="dot" aria-label="5번째 배너 보기"></button><button type="button" class="dot" aria-label="6번째 배너 보기"></button><button type="button" class="dot" aria-label="7번째 배너 보기"></button>
+      <button type="button" class="pause" aria-label="자동 넘김 멈추기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    </div>
+  </section>
+
+  <section class="sec wide" aria-labelledby="newest-title">
+    <div class="sec-head">
+      <h2 id="newest-title">신규 크리에이터</h2>
+      <a class="more" href="#">크리에이터 찾기</a>
+    </div>
+    <div class="scroller">
+      <ul class="row" aria-label="신규 크리에이터">
+<li class="cc">
+  <article class="card">
+    <div class="cover"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">서하</a></h3>
+      <p class="fan">서하단</p>
+      <p class="cintro">잔잔한 게임 방송을 해요.</p>
+      <p class="plats"><span class="plat">유튜브</span><span class="plat">SOOP</span></p>
+      <a class="follow" href="#" aria-label="서하 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover" style="--cv:var(--face-3)"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">유나</a></h3>
+      
+      <p class="cintro">그림 그리는 모습을 보여 드려요.</p>
+      <p class="plats"><span class="plat">치지직</span><span class="plat">인스타그램</span></p>
+      <a class="follow" href="#" aria-label="유나 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">다온</a></h3>
+      
+      <p class="cintro">매일 저녁 노래 방송을 해요.</p>
+      <p class="plats"><span class="plat">유튜브</span><span class="plat">인스타그램+1</span></p>
+      <a class="follow" href="#" aria-label="다온 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">이든</a></h3>
+      
+      <p class="cintro">같이 운동하며 수다 떨어요.</p>
+      <p class="plats"><span class="plat">SOOP</span><span class="plat">X</span></p>
+      <a class="follow" href="#" aria-label="이든 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">지안</a></h3>
+      
+      <p class="cintro">책 읽어 주는 방송이에요.</p>
+      <p class="plats"><span class="plat">치지직</span></p>
+      <a class="follow" href="#" aria-label="지안 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">로아</a></h3>
+      
+      <p class="cintro">옛날 게임을 천천히 즐겨요.</p>
+      <p class="plats"><span class="plat">유튜브</span></p>
+      <a class="follow" href="#" aria-label="로아 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+      </ul>
+      <button class="row-next" type="button" aria-label="다음 크리에이터"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </section>
+
+  <section class="sec wide" aria-labelledby="early-title">
+    <div class="board">
+      <div class="b-head">
+        <span class="chip">오픈 이벤트</span>
+        <h2 id="early-title">초기 크리에이터</h2>
+        <p class="desc">팬꾹과 처음부터 함께하는 크리에이터 50명입니다.</p>
+        <div class="count">
+          <span class="faces" aria-hidden="true"><i><img src="assets/cat-silhouette.webp" alt=""></i><i><img src="assets/cat-silhouette.webp" alt=""></i><i><img src="assets/cat-silhouette.webp" alt=""></i><i><img src="assets/cat-silhouette.webp" alt=""></i><i><img src="assets/cat-silhouette.webp" alt=""></i><b>+44</b></span>
+          <p class="num"><strong>50</strong> / 50명 참여</p>
+        </div>
+      </div>
+      <ul class="row grid" aria-label="초기 크리에이터">
+<li class="cc">
+  <article class="card">
+    <div class="cover" style="--cv:var(--face-6)"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">하루</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">버추얼 방송을 해요.</p>
+      <p class="plats"><span class="plat">치지직</span><span class="plat">버추얼+2</span></p>
+      <a class="follow" href="#" aria-label="하루 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">모모</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">노래 방송을 해요.</p>
+      <p class="plats"><span class="plat">유튜브</span><span class="plat">인스타그램+2</span></p>
+      <a class="follow" href="#" aria-label="모모 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">새벽달</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">새벽에 이야기를 나눠요.</p>
+      <p class="plats"><span class="plat">SOOP</span><span class="plat">치지직</span></p>
+      <a class="follow" href="#" aria-label="새벽달 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc">
+  <article class="card">
+    <div class="cover" style="--cv:var(--face-2)"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">별이</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">그림 그리는 방송을 해요.</p>
+      <p class="plats"><span class="plat">유튜브</span><span class="plat">버추얼+2</span></p>
+      <a class="follow" href="#" aria-label="별이 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc more-row" aria-hidden="true">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">솜사탕</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">맛있는 걸 같이 먹어요.</p>
+      <p class="plats"><span class="plat">치지직</span><span class="plat">X+2</span></p>
+      <a class="follow" href="#" aria-label="솜사탕 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc more-row" aria-hidden="true">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">도담</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">집에서 같이 운동해요.</p>
+      <p class="plats"><span class="plat">유튜브</span><span class="plat">인스타그램+2</span></p>
+      <a class="follow" href="#" aria-label="도담 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc more-row" aria-hidden="true">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">보리</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">여행 이야기를 들려 드려요.</p>
+      <p class="plats"><span class="plat">SOOP</span><span class="plat">유튜브+2</span></p>
+      <a class="follow" href="#" aria-label="보리 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+<li class="cc more-row" aria-hidden="true">
+  <article class="card">
+    <div class="cover"><span class="ctag">초기 크리에이터</span></div>
+    <img class="face" src="assets/cat-silhouette.webp" alt="" width="52" height="52">
+    <div class="cbody">
+      <h3 class="cname"><a href="#">라온</a><svg class="vk" viewBox="0 0 24 24" aria-label="채널 확인됨" role="img"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></h3>
+      
+      <p class="cintro">옛날 게임을 해요.</p>
+      <p class="plats"><span class="plat">치지직</span></p>
+      <a class="follow" href="#" aria-label="라온 팔로우 — 로그인 필요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-7-10.2A4 4 0 0 1 12 7.5a4 4 0 0 1 7 2.3C19 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>팔로우</a>
+    </div>
+  </article>
+</li>
+      </ul>
+      <div class="unfold"><button class="btn-line" type="button" aria-expanded="false">펼치기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </div>
+  </section>
+
+  <section class="band" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">주소 공개 없이 전하는 <span class="seonmul">선물</span></h2>
+      <p class="lede">크리에이터가 승인한 선물만 배송합니다.</p>
+      <ol class="flow">
+        <li>
+          <div class="art" aria-hidden="true"><img src="assets/icon-gift.webp" width="64" height="64" alt=""><span class="addr">팬꾹 주소</span></div>
+          <div class="cap"><span class="no" aria-hidden="true">01</span><h3>선물 등록·결제</h3><p>결제 후 상자별 팬꾹 주소가 발급됩니다. 승인 전에는 ‘먼저 보내기’로 주소를 확인할 수 있습니다.</p></div>
+        </li>
+        <li>
+          <div class="art" aria-hidden="true"><img src="assets/icon-approve.webp" width="64" height="64" alt=""><span class="ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="cap"><span class="no" aria-hidden="true">02</span><h3>크리에이터 승인</h3><p>크리에이터가 승인한 선물만 배송합니다.</p></div>
+        </li>
+        <li>
+          <div class="art" aria-hidden="true"><img src="assets/icon-inspect.webp" width="64" height="64" alt=""></div>
+          <div class="cap"><span class="no" aria-hidden="true">03</span><h3>팬꾹 검수</h3><p>팬이 보낸 모든 상자를 검사하고, 탐지기에 반응한 상자는 개봉해 확인합니다.</p></div>
+        </li>
+        <li>
+          <div class="art" aria-hidden="true"><img src="assets/icon-truck.webp" width="64" height="64" alt=""></div>
+          <div class="cap"><span class="no" aria-hidden="true">04</span><h3>크리에이터에게 배송</h3><p>승인과 검수가 완료된 선물을 출고합니다.</p></div>
+        </li>
+      </ol>
+      <div class="stages">
+        <p id="stages-label">선물 진행 단계</p>
+        <ol aria-labelledby="stages-label"><li><span>등록</span></li><li><span>입고</span></li><li><span>검수</span></li><li><span>출고</span></li><li><span>배송 중</span></li><li><span>수령</span></li></ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="sec" id="price" aria-labelledby="price-title">
+      <div class="sec-head stack">
+        <h2 id="price-title">배송 요금 안내</h2>
+        <p class="lede">상자 크기·무게 중 더 높은 요금 구간이 적용됩니다.</p>
+      </div>
+      <div class="price-row">
+        <div class="tiers">
+          <div class="tier">
+            <span class="tier-name">소형</span>
+            <div class="box-art"><img class="box" data-size="small" src="assets/gift-box-small-clear.png" alt=""></div>
+            <p class="amount">6,900<span>원</span></p>
+            <p class="inc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>검수 포함</p>
+            <p class="spec">세 변의 합 100cm 이하·무게 5kg 이하</p>
+          </div>
+          <div class="tier">
+            <span class="tier-name">중형</span>
+            <div class="box-art"><img class="box" data-size="medium" src="assets/gift-box-medium-clear.png" alt=""></div>
+            <p class="amount">8,900<span>원</span></p>
+            <p class="inc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>검수 포함</p>
+            <p class="spec">세 변의 합 120cm 이하·무게 10kg 이하</p>
+          </div>
+          <div class="tier">
+            <span class="tier-name">대형</span>
+            <div class="box-art"><img class="box" data-size="large" src="assets/gift-box-large.png" alt=""></div>
+            <p class="amount">10,900<span>원</span></p>
+            <p class="inc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>검수 포함</p>
+            <p class="spec">세 변의 합 140cm 이하·무게 15kg 이하</p>
+          </div>
+        </div>
+        <aside class="side" aria-labelledby="side-title">
+          <div><p class="s-eyebrow">크리에이터이신가요?</p><p class="s-title" id="side-title">주소를 알리지 않고 팬의 선물을 받아 보세요</p></div>
+          <a class="btn" href="#">내 팬꾹 만들기</a>
+          <div class="s-fan"><p class="s-eyebrow">선물을 보내려면</p><a class="btn btn-line" href="#">선물 보낼 크리에이터 찾기</a></div>
+        </aside>
+      </div>
+      <ul class="notes"><li>접수 한도: 세 변의 합 140cm 이하 · 무게 15kg 이하</li><li>실측 요금 구간이 선택한 구간을 초과하면 차액이 청구됩니다.</li></ul>
+    </section>
+
+    <section class="sec" aria-labelledby="news-title">
+      <div class="sec-head"><h2 id="news-title">팬꾹 소식 &amp; 공지사항</h2><a class="more" href="#">전체 보기</a></div>
+      <div class="news">
+        <a class="lead" href="#">
+          <span class="ntag">공지</span>
+          <span class="n-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+          <span class="lead-text"><b>팬꾹 서비스 시작 안내</b><span>10.01</span></span>
+          <span class="n-go" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+        <ul class="rows">
+          <li><a href="#"><span class="ntag">공지</span><b>선물 보내기 전에 크기·무게 기준을 확인해 주세요</b><time>10.01</time></a></li>
+          <li><a href="#"><span class="ntag">공지</span><b>요금 안내: 상자마다 택배비가 포함돼 있어요</b><time>09.30</time></a></li>
+          <li><a href="#"><span class="ntag">공지</span><b>개천절·한글날 배송 일정 안내</b><time>09.29</time></a></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="f-top">
+      <p class="f-logo"><img src="assets/logo-mark.png" alt="" width="24" height="24">팬꾹</p>
+      <nav aria-label="정책"><a href="#">이용약관</a><a href="#"><strong>개인정보처리방침</strong></a><a href="#">취소⁠·⁠환불 규정</a><a href="#">분쟁 처리 안내</a><a href="#">신고⁠·⁠문의</a><a href="#">고객센터</a></nav>
+    </div>
+    <nav class="f-guide" aria-label="이용 안내"><a href="#">팬꾹 소개</a><a href="#">요금 안내</a><a href="#">팬 이용 안내</a><a href="#">크리에이터 이용 안내</a><a href="#">보안 안내</a><a href="#">검수 기준</a><a href="#">자주 묻는 질문</a><a href="#">공지사항</a></nav>
+    <dl class="f-info">
+      <div><dt>상호</dt><dd>팬꾹</dd></div><div><dt>대표자</dt><dd>정재원</dd></div><div><dt>사업자등록번호</dt><dd>260-12-03086</dd></div><div><dt>통신판매업 신고번호</dt><dd>제2026-서울강남-05946호</dd></div>
+      <div><dt>사업장 주소</dt><dd>서울특별시 강남구 언주로134길 18, 5층 가42호 (논현동, 신승빌딩)</dd></div><div><dt>고객센터</dt><dd>support@fankkuk.com · 0502-1931-8289</dd></div><div><dt>호스팅 제공자</dt><dd>Vercel Inc.</dd></div>
+    </dl>
+    <p class="copy">© 2026 팬꾹. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- 옆 세로 배너(1400 이상, 화면에 고정) -->
+<aside class="float" aria-label="광고 배너">
+  <button class="f-fold" type="button" aria-label="옆 배너 접기">−</button>
+  <a class="f-img" href="#"><span class="f-ad">광고</span><img src="assets/side-01-raon.webp" width="132" height="247" alt="라온 크리에이터 광고"></a>
+  <div class="f-ctl"><button type="button" aria-label="이전 광고"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>1/4</span><button type="button" aria-label="다음 광고"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+</aside>
+</body>
+</html>
