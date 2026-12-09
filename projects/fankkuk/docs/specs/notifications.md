@@ -3,7 +3,7 @@ feature: 알림 — 카카오 알림톡과 이메일 대체 (notifications)
 status: approved
 # ↑ 값은 반드시 이 줄에 붙여 쓴다.
 # 이력:
-#   2026-12-10 알림 채널 정리(DECISIONS 2026-12-09, 카드 fankkuk-20261209-1-d3 「승인」 — 변경안 workspace/alert-channel-spec-change-20261209.md).
+#   2026-12-10 알림 채널 정리(DECISIONS 2026-12-09, 카드 fankkuk-20261209-1-d3 「승인」).
 #              INV-N3·N4: 출고는 발송 묶음 단위(notification-batching INV-NB6), 역조공 보낸 크리에이터에게도. 입고·검수 끝 알림 없앰. INV-N6: 알림톡 템플릿이 없는 꼭 가는 알림은 이메일을 끈 사람에게도 메일.
 #              INV-N7: 알림톡이 실패하면 모든 종류가 문자로 대신 간다. INV-N14 상자 도착 알림 없앰. INV-N2 「승인은 팬에게 알리지 않는다」 지움. INV-N18 추가 금액을 본문에. INV-N22 재알림은 같은 처분 날짜끼리.
 #              INV-N23~N26 새로(결제 완료·승인함·문의 답변·채널 인증 안내). 받았다고 확인(gift_received) 알림 없앰. 표 고침. 사용자 결정이라 승인 상태 유지.

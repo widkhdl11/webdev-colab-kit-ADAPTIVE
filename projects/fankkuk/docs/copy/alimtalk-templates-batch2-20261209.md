@@ -2,7 +2,7 @@
 
 > **적용 상태: 초안. 사용자 확인 전이다.** 솔라피에는 1차(`alimtalk-templates.md` 1~10절) 검수 결과를 본 뒤 사용자가 올린다.
 > 코드와 발송 정본 문서에는 아직 반영하지 않았다. 검수를 통과한 본문만 `alimtalk-templates.md` 로 옮기고, 같은 커밋에서 코드와 템플릿 ID 를 넣는다.
-> 결정 기록은 DECISIONS 2026-12-09 「알림 채널 정리」, 보내는 때의 스펙 변경안은 `workspace/alert-channel-spec-change-20261209.md` 다.
+> 결정 기록은 DECISIONS 2026-12-09 「알림 채널 정리」이고, 보내는 때는 알림 스펙(`docs/specs/notifications.md`)에 반영됐다.
 
 ## 쓰는 규칙 (지시문 3절)
 
