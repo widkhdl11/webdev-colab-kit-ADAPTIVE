@@ -182,9 +182,14 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
     <main id="main" className={`${f.landing} ${s.page}`}>
       {signedIn ? (
         <>
-          {/* 로그인 뒤 맨 위 구역도 로그인 전 첫 화면과 같은 띠(선물 아이콘 그림) 위에 — 흰 바탕만이면 880 기둥이 좁아 보인다(2026-12-10 사용자) */}
-          <div className={`${s.hero} ${s.heroGifts} ${s.memberBand}`}>
-            <div className={f.col}>{top}</div>
+          {/* 로그인 뒤 맨 위 띠 — 파스텔 그라데이션 + 유리 오브젝트(기둥 바깥 여백). 흰 바탕만이면 880 기둥이 좁아 보인다(2026-12-10 사용자) */}
+          <div className={`${s.hero} ${s.memberBand}`}>
+            <span className={s.glass} aria-hidden="true">
+              <i className={s.orbBig} />
+              <i className={s.orbSmall} />
+              <i className={s.ring} />
+            </span>
+            <div className={`${f.col} ${s.memberIn}`}>{top}</div>
           </div>
           {banner ? (
             <div className={f.col}>

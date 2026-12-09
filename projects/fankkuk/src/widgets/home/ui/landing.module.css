@@ -125,9 +125,47 @@
 /* 메인(로그인 전)만의 배경 — 하늘색 한 색 5단계의 선물 아이콘 그림. 로그인 후 두 홈은 공용 .heroBand(비눗방울) 그대로.
    그림은 늘리지 않고 높이에 맞춘다(PC 판 2560 폭 가운데 · 모바일 판 800 폭 오른쪽 끝). 넓은 화면에서 키우면 위쪽 아이콘이
    잘리고 내용 자리와 어긋난다. 아래 변은 그림 안에서 흰 바탕으로 사라진다. 클래스 둘을 겹쳐 .heroBand 보다 우선한다 */
-.hero.heroGifts { background: url("/images/home/hero-gifts.svg") center bottom / auto 100% no-repeat, var(--white); }
-/* 로그인 뒤 맨 위 구역 띠 — 같은 그림, 위아래 48. 배너는 띠 아래 48(.banner) */
-.hero.memberBand { padding-block: var(--space-12); }
+/* 위 변 — 그림 위쪽이 하늘색으로 바로 시작해 흰 검색 구역과 선처럼 나뉘었다. 맨 위 120 을 흰색에서 투명으로 덮어 이어지게 한다(2026-12-10 사용자) */
+.hero.heroGifts {
+  background:
+    linear-gradient(180deg, var(--white) 0, transparent 120px) top / 100% 100% no-repeat,
+    url("/images/home/hero-gifts.svg") center bottom / auto 100% no-repeat,
+    var(--white);
+}
+/* 로그인 뒤 맨 위 띠(2026-12-10 사용자 「은은하게 미니멀하고 부드러운 파스텔 그라데이션 배경, 유리처럼 투명한 3D 오브젝트, 여백 활용」).
+   바탕: 하늘·연보라·복숭아 빛이 아주 옅게 번지고 아래 변은 흰색으로 사라진다. 오브젝트: CSS 만으로 그린 유리 구슬 둘 + 기울어진 고리 하나,
+   본문 기둥(880) 바깥 여백에 두어 글을 가리지 않는다. 움직임 없음. 위아래 64 */
+.hero.memberBand {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: var(--space-16) var(--space-12);
+  background: var(--grad-pastel);
+}
+.hero.memberBand::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 96px; background: linear-gradient(180deg, transparent, var(--white)); }
+.memberIn { position: relative; }
+.glass { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5; } /* 티가 날 듯 안 날 듯(사용자 12-10) */
+.glass i { position: absolute; display: block; }
+/* 유리 구슬 — 왼쪽 위 흰 반사 + 가장자리 하늘 굴절 + 아래 옅은 그림자 */
+.orbBig, .orbSmall {
+  border-radius: 50%;
+  background: var(--glass-orb);
+  box-shadow: var(--glass-orb-shadow);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.orbBig { top: -96px; right: -72px; width: 260px; height: 260px; }
+.orbSmall { top: 58%; left: max(16px, calc(50% - var(--col-list) / 2 - 64px)); width: 56px; height: 56px; }
+/* 유리 고리 — 가운데를 뚫은 원을 눕혀 입체로. 위 가장자리 흰 반사 */
+.ring {
+  top: 14%; left: max(8px, calc(50% - var(--col-list) / 2 - 150px)); width: 120px; height: 120px; border-radius: 50%;
+  background: var(--glass-ring);
+  -webkit-mask: radial-gradient(circle, transparent 46%, black 47%, black 69%, transparent 70%);
+  mask: radial-gradient(circle, transparent 46%, black 47%, black 69%, transparent 70%);
+  transform: rotate(-24deg) scaleY(0.46);
+  filter: var(--glass-drop);
+  opacity: 0.85;
+}
 .heroIn { display: grid; grid-template-columns: minmax(0, 1fr) var(--hero-art); align-items: center; gap: var(--space-8); padding-block: var(--space-16) var(--space-12); }
 .heroCopy { min-width: 0; }
 .eyebrow { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; color: var(--gray-600); }
@@ -230,8 +268,11 @@
   .page { --hero-art: 128px; --art-w: 96px; --art-h: 84px; }
   .hero { padding-bottom: var(--space-10); }
   /* 좁은 폭은 고양이가 위·글이 아래라 아이콘을 오른쪽 위에만 둔 판을 쓴다 */
-  .hero.heroGifts { background-image: url("/images/home/hero-gifts-mobile.svg"); background-position: right bottom; }
-  .hero.memberBand { padding-block: var(--space-8); }
+  .hero.heroGifts { background-image: linear-gradient(180deg, var(--white) 0, transparent 72px), url("/images/home/hero-gifts-mobile.svg"); background-position: top, right bottom; }
+  .hero.memberBand { padding-block: var(--space-10); }
+  /* 좁은 폭은 여백이 없어 큰 구슬만 오른쪽 위 모서리에 작게 걸친다 */
+  .orbBig { top: -56px; right: -48px; width: 140px; height: 140px; }
+  .orbSmall, .ring { display: none; }
   .heroIn { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-8) var(--space-10); }
   .heroArt { order: -1; }
   .search { max-width: none; height: 56px; padding-left: var(--space-4); }
