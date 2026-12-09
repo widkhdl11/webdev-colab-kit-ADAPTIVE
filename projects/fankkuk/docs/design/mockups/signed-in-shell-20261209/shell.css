@@ -35,7 +35,8 @@ body { padding-top: var(--topbar-h); }
 }
 
 /* ── 홈 ── */
-.hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); max-width: var(--col-wide); margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-16); }
+/* 폭: 지금 역할 홈과 같은 --col-list(880, 로그인 후 목록형·홈) — 처음 시안은 --col-wide(1200)를 잘못 써서 넓어 보였다(2026-12-09 사용자 지적, design-prompt 2-23) */
+.hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); max-width: calc(var(--col-list) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-8) var(--gutter) var(--space-16); }
 .hm h2 { margin: 0; font-family: var(--font); font-size: var(--fs-title); font-weight: var(--fw-bold); line-height: 1.35; }
 .secHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
 .secHead a { color: var(--sub); font-size: var(--fs-small); }
@@ -44,11 +45,13 @@ body { padding-top: var(--topbar-h); }
 .cc { color: var(--gray-900); text-decoration: none; }
 .notices a { color: var(--gray-900); text-decoration: none; }
 /* 역할별 구역 — 카드 한 장. 왼쪽 인사·수, 오른쪽 중심 목록 */
-.mine { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-8); padding: var(--space-8); border-radius: var(--r-panel); background: var(--tint); }
-.mineHi { display: grid; align-content: start; gap: var(--space-6); }
+/* 880 안에서는 두 칸으로 나누면 숫자 칸 이름이 두 줄로 깨진다 — 위: 인사 + 수 세 칸 한 줄, 아래: 목록 전체 폭 */
+.mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--space-8); border-radius: var(--r-panel); background: var(--tint); }
+.mineHi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); }
+.mineHi .stats { flex: 0 1 360px; }
 .mineHi h1 { margin: 0; font-family: var(--font); font-size: var(--fs-page); font-weight: var(--fw-bold); line-height: 1.3; letter-spacing: -0.02em; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.stats a { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--r-btn); background: var(--white); color: var(--gray-900); text-decoration: none; }
+.stats a { display: grid; white-space: nowrap; gap: var(--space-1); padding: var(--space-3); border-radius: var(--r-btn); background: var(--white); color: var(--gray-900); text-decoration: none; }
 .stats span { color: var(--sub); font-size: var(--fs-caption); }
 .stats b { font-size: var(--fs-card); font-variant-numeric: tabular-nums; }
 .mineList { display: grid; align-content: start; gap: var(--space-6); min-width: 0; }
@@ -67,7 +70,7 @@ body { padding-top: var(--topbar-h); }
 /* 공통 구역 */
 .banner { display: grid; place-items: center; aspect-ratio: 4 / 1; border-radius: var(--r-panel); background: var(--primary-50); color: var(--brand-ink); font-weight: var(--fw-bold); }
 .tabsRow { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
-.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .cc { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; background: var(--white); }
 .cc i { display: block; aspect-ratio: 3 / 2; background: var(--primary-50); }
 .cc:nth-child(2n) i { background: var(--warn-soft); }
@@ -81,7 +84,7 @@ body { padding-top: var(--topbar-h); }
 .notices time { color: var(--sub); font-size: var(--fs-small); }
 
 /* 선물함(아래 고정 줄이 있는 화면) */
-.box { max-width: var(--col-wide); margin: 0 auto; padding: var(--space-8) var(--space-6) 0; }
+.box { max-width: calc(var(--col-flow) + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-8) var(--space-6) 0; }
 .box h1 { margin: 0 0 var(--space-6); font-family: var(--font); font-size: var(--fs-page); }
 .filler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .filler i { display: block; height: 64px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--white); }
@@ -100,7 +103,8 @@ body { padding-top: var(--topbar-h); }
   .gbar { gap: var(--space-2); }
   .sidebar { top: var(--topbar-h); }
   .hm { gap: var(--space-10); padding: var(--space-6) var(--space-4) var(--space-12); }
-  .mine { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--space-6) var(--space-4); }
+  .mine { padding: var(--space-6) var(--space-4); }
+  .mineHi .stats { flex: 1 1 100%; }
   .mineHi h1 { font-size: var(--fs-title); }
   .banner { aspect-ratio: 2 / 1; }
   .cards { display: flex; overflow-x: auto; margin-right: calc(-1 * var(--space-4)); }
