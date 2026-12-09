@@ -88,31 +88,35 @@ describe("현재 칸 — 보낸 내역은 두 화면에서 켜진다", () => {
   });
 });
 
-describe("이름 메뉴 — 팬은 프로필 수정·계정 설정 (design-rules 12절, 시안 v21-addendum3 fan-*.html)", () => {
-  it("팬 이름 메뉴는 프로필 수정(/me/profile) → 계정 설정(/me) 순서", () => {
-    expect(FAN_PROFILE_EDIT_HREF).toBe("/me/profile");
-    expect(ACCOUNT_MENU.fan).toEqual([
-      { label: "프로필 수정", href: "/me/profile" },
-      { label: "계정 설정", href: "/me" },
-    ]);
+describe("이름 메뉴 — 팬은 로그아웃만, 크리에이터는 알림 설정 (2026-12-10 카드 fankkuk-20261210-1-d1)", () => {
+  it("팬 이름 메뉴에는 링크가 없다 — 프로필 수정·계정 설정은 사이드바 「설정」 묶음으로 올라갔다", () => {
+    expect(ACCOUNT_MENU.fan).toEqual([]);
   });
 
   it("크리에이터 이름 메뉴는 「알림 설정」 하나 — 옛 계정 설정 주소(/creator/account) 그대로(2026-11-13 재분류), 팬 프로필 수정 화면으로 가는 길이 없다", () => {
     expect(ACCOUNT_MENU.creator).toEqual([{ label: "알림 설정", href: "/creator/account" }]);
   });
-
-  it("프로필 수정은 사이드바 위 메뉴 칸이 아니다(시안 사이드바에 없음) — 그 화면에서 위 메뉴의 어느 칸도 켜지지 않는다", () => {
-    expect(currentMenuItem(FAN_APP_MENU, FAN_PROFILE_EDIT_HREF)).toBeNull();
-  });
 });
 
-describe("팬 메뉴 — 묶음 없이 한 줄 (action-center 「팬 메뉴 재구성」 · INV-J2, design-rules 21절)", () => {
-  it("팬 메뉴는 묶음 이름 없는 한 묶음이고, 순서는 홈 / 지금 할 일 / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터 — 크리에이터 찾기·문의는 상단 바(검색칸·고객센터)로(2026-12-09)", () => {
-    expect(FAN_APP_MENU.map((g) => g.label)).toEqual([""]);
-    expect(FAN_APP_MENU[0]!.items.map((i) => i.label)).toEqual(["홈", "지금 할 일", "선물 보내기", "보낸 선물", "받은 선물", "팔로우한 크리에이터"]);
+describe("팬 메뉴 — 크리에이터처럼 묶음 넷 (2026-12-10 카드 fankkuk-20261210-1-d1, INV-J2)", () => {
+  it("묶음은 기본 / 보내기 / 받기 / 설정 — 팬은 보내기가 받기보다 위", () => {
+    expect(FAN_APP_MENU.map((g) => g.label)).toEqual(["기본", "보내기", "받기", "설정"]);
+    expect(FAN_APP_MENU.map((g) => g.items.map((i) => i.label))).toEqual([
+      ["홈", "지금 할 일"],
+      ["선물 보내기", "보낸 선물", "팔로우한 크리에이터"],
+      ["받은 선물"],
+      ["프로필 수정", "계정 설정"],
+    ]);
     expect(FAN_APP_MENU[0]!.items[0]!.href).toBe("/");
-    // 「물품 보관소」는 그 화면을 만들 때 들어간다 — 지금은 칸이 없다
-    expect(FAN_APP_MENU[0]!.items.some((i) => i.label === "물품 보관소")).toBe(false);
+    // 「크리에이터 찾기」·「문의」는 상단 바(검색칸·고객센터)로(2026-12-09), 「물품 보관소」는 그 화면을 만들 때 들어간다
+    const labels = FAN_APP_MENU.flatMap((g) => g.items.map((i) => i.label));
+    for (const gone of ["크리에이터 찾기", "문의", "물품 보관소"]) expect(labels).not.toContain(gone);
+  });
+
+  it("설정 묶음 칸은 프로필 수정(/me/profile)·계정 설정(/me) — 그 화면에서 그 칸이 켜진다", () => {
+    expect(FAN_PROFILE_EDIT_HREF).toBe("/me/profile");
+    expect(currentMenuItem(FAN_APP_MENU, FAN_PROFILE_EDIT_HREF)?.label).toBe("프로필 수정");
+    expect(currentMenuItem(FAN_APP_MENU, "/me")?.label).toBe("계정 설정");
   });
 
   it("INV-J2: 지금 할 일 칸은 /me/actions, 숫자 뱃지는 처리할 일 읽기 결과(actions) 하나뿐 — 보낸 선물에는 숫자가 없다(시안 v34-part1)", () => {

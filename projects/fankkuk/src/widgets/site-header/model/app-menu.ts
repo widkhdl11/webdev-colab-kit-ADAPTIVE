@@ -6,7 +6,7 @@ import { CREATOR_ACCOUNT, SIGNED_IN_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS
 
 // 로그인 후 왼쪽 앱 사이드바 메뉴(design-rules 00절, 시안 docs/design/mockups/site/v18/home-fan.html·home-creator.html).
 // 크리에이터 메뉴의 묶음·하위 줄은 design-rules 11절(시안 docs/design/mockups/site/v19-sidebar/creator-a.html),
-// 팬 메뉴는 묶음 없이 한 줄(action-center 「팬 메뉴 재구성」 — 「지금 할 일」 숫자 뱃지, 0 이면 없음 — INV-J2). 「설정」 묶음(옛 「내 팬꾹」 묶음, 2026-12-03 이름 바꿈 — 「내 팬꾹」 칸은 맨 위 단독 칸)은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 — 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html).
+// 팬 메뉴도 2026-12-10 부터 묶음 넷(기본·보내기·받기·설정 — 「지금 할 일」 숫자 뱃지, 0 이면 없음 — INV-J2). 「설정」 묶음(옛 「내 팬꾹」 묶음, 2026-12-03 이름 바꿈 — 「내 팬꾹」 칸은 맨 위 단독 칸)은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 — 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html).
 // 아이콘 이름은 lucide 선 아이콘 이름 — 그림은 ui/app-icons.tsx 에 있다.
 
 export type AppIcon =
@@ -56,26 +56,42 @@ export const BADGE_SPEECH: Readonly<Record<AppBadge, (n: number) => string>> = {
   actions: (n) => `${n}건`,
 };
 
-/** label 이 빈 글자면 묶음 머리 없이 칸만 그린다(팬 메뉴) */
+/** label 이 빈 글자면 묶음 머리 없이 칸만 그린다(크리에이터 「내 팬꾹」 단독 칸) */
 export type AppMenuGroup = { label: string; items: readonly AppMenuItem[] };
 
 /**
- * 팬 메뉴(action-center 「팬 메뉴 재구성」, design-rules 00절·21절, 시안 v34-part1) — 묶음 이름 없이 한 줄로.
- * 홈 / 지금 할 일(숫자 뱃지 — 처리할 일 읽기 결과의 줄 수, INV-J2) / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터.
+ * 팬 메뉴 — 크리에이터 메뉴처럼 묶음 넷(2026-12-10 카드 fankkuk-20261210-1-d1 「묶음 넷 + 설정 올림」).
+ * 기본(홈 / 지금 할 일 — 숫자 뱃지, 처리할 일 읽기 결과의 줄 수, INV-J2) / 보내기(선물 보내기 / 보낸 선물 / 팔로우한 크리에이터)
+ * / 받기(받은 선물) / 설정(프로필 수정 / 계정 설정). 팬은 보내는 일이 주라 보내기가 받기보다 위다(크리에이터는 받기가 위).
+ * 2026-10-21 카드 d104 가 없앤 묶음 이름을 이 카드가 되살렸다. 설정 두 칸은 아래 이름 메뉴에서 올라왔다(이름 메뉴는 로그아웃만).
  * 2026-12-09(DECISIONS 로그인 뒤 화면 틀): 「크리에이터 찾기」는 상단 바 검색칸이 맡아 뺐고, 「문의」는 상단 바 「고객센터」와 같은 화면이라 뺐다.
- * 「물품 보관소」는 그 화면(design-rules 20절)을 만들 때 받은 선물 다음에 들어간다.
- * 묶음 이름이 빈 글자면 사이드바가 묶음 머리를 그리지 않는다(ui/app-sidebar.tsx).
+ * 「물품 보관소」는 그 화면(design-rules 20절)을 만들 때 받기 묶음 받은 선물 다음에 들어간다.
  */
 export const FAN_APP_MENU: readonly AppMenuGroup[] = [
   {
-    label: "",
+    label: "기본",
     items: [
       { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
       { href: ACTION_CENTER_HREF, label: "지금 할 일", icon: "clipboard-list", badge: "actions" },
+    ],
+  },
+  {
+    label: "보내기",
+    items: [
       { href: "/gifts/new", label: "선물 보내기", icon: "gift" },
       { href: "/gifts", label: "보낸 선물", icon: "package" },
-      { href: "/me/revgifts", label: "받은 선물", icon: "mail" },
       { href: "/me/following", label: "팔로우한 크리에이터", icon: "heart" },
+    ],
+  },
+  {
+    label: "받기",
+    items: [{ href: "/me/revgifts", label: "받은 선물", icon: "mail" }],
+  },
+  {
+    label: "설정",
+    items: [
+      { href: FAN_PROFILE_EDIT, label: "프로필 수정", icon: "user-round" },
+      { href: FAN_ACCOUNT_SETTINGS, label: "계정 설정", icon: "settings" },
     ],
   },
 ];
@@ -149,15 +165,12 @@ export function creatorAppMenu(myPageHref: string | null): readonly AppMenuGroup
  */
 export const ACCOUNT_HREF = { fan: FAN_ACCOUNT_SETTINGS, creator: CREATOR_ACCOUNT } as const;
 
-/** 팬 프로필 수정 화면(my-account INV-A12, design-rules 12절) — 사이드바 위 메뉴 칸이 아니라 이름 메뉴와 홈 프로필 구간에서 간다(시안 v21-addendum3). */
+/** 팬 프로필 수정 화면(my-account INV-A12, design-rules 12절) — 2026-12-10 부터 사이드바 「설정」 묶음 칸(옛: 이름 메뉴). 홈 프로필 구간에서도 간다. */
 export const FAN_PROFILE_EDIT_HREF = FAN_PROFILE_EDIT;
 
-/** 아래 이름 메뉴의 링크(로그아웃 위). 팬은 시안대로 「프로필 수정」·「계정 설정」, 크리에이터는 「알림 설정」 하나(2026-11-13 재분류 — 옛 계정 설정 화면, 주소 그대로. 보안·회원 탈퇴는 「계정 설정」, 본인 채널 인증은 프로필 수정 채널 탭으로). */
+/** 아래 이름 메뉴의 링크(로그아웃 위). 팬은 없다 — 「프로필 수정」·「계정 설정」은 2026-12-10 사이드바 「설정」 묶음으로 올라갔다(카드 fankkuk-20261210-1-d1). 크리에이터는 「알림 설정」 하나(2026-11-13 재분류 — 옛 계정 설정 화면, 주소 그대로. 보안·회원 탈퇴는 「계정 설정」, 본인 채널 인증은 프로필 수정 채널 탭으로). */
 export const ACCOUNT_MENU: Record<"fan" | "creator", readonly { label: string; href: string }[]> = {
-  fan: [
-    { label: "프로필 수정", href: FAN_PROFILE_EDIT_HREF },
-    { label: "계정 설정", href: ACCOUNT_HREF.fan },
-  ],
+  fan: [],
   creator: [{ label: "알림 설정", href: ACCOUNT_HREF.creator }],
 };
 
