@@ -48,6 +48,16 @@ describe("로그인 전 휴대폰 상단 바·메뉴의 로그인·회원가입"
     expect(login[0].className).toBe("btn");
     expect(signup[0].className).toBe("btn btn--line");
   });
+  it("로그인 뒤 상단 바와 같은 배치 — ☰ · 로고 · 크리에이터 검색칸 · 안내 메뉴 · 로그인(크리에이터 찾기 글 메뉴는 휴대폰 메뉴에만)", () => {
+    render();
+    const inner = host.querySelector(".header-inner")!;
+    const kids = [...inner.children].map((el) => el.className);
+    expect(kids).toEqual(["menu-toggle", "logo", "ab-search", "ab-right header-actions"]);
+    expect(inner.querySelector<HTMLFormElement>("form.ab-search")?.getAttribute("action")).toBe("/creators");
+    const barLinks = [...inner.querySelectorAll<HTMLAnchorElement>(".ab-info a")].map((a) => a.getAttribute("href"));
+    expect(barLinks).toEqual(["/gifts/new", "/notices", "/about", "/support"]);
+    expect(host.querySelector('.mobile-menu a[href="/creators"]')?.textContent).toBe("크리에이터 찾기");
+  });
 });
 
 // 로그인한 사람의 상단 바(2026-12-09 — 손님 바의 「내 홈」 변형을 없애고 `/` 도 팬·크리에이터 상단 바 + 사이드바).

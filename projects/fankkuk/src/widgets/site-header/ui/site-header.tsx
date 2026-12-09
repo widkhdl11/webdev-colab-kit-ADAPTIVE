@@ -11,7 +11,7 @@ import { useLastHeader, useRememberHeader } from "../model/header-memory";
 import { Icon } from "./app-icons";
 import { AppSidebar } from "./app-sidebar";
 
-// 사이트 머리(design-rules 00절, 시안 v18). 로그인 전 = 위쪽 상단 바(높이 64, 767 이하 햄버거) ·
+// 사이트 머리(design-rules 00절). 로그인 전 = 위쪽 상단 바(높이 56, 768 이하 ☰ — 로그인 뒤 상단 바와 같은 배치) ·
 // 로그인 후 = 위쪽 상단 바(56) + 왼쪽 앱 사이드바(app-sidebar.tsx — 2026-12-09 DECISIONS 로그인 뒤 화면 틀, 시안 signed-in-shell-20261209)
 
 type NavItem = { href: string; label: string };
@@ -23,6 +23,8 @@ const SITE_NAV: NavItem[] = [
   { href: "/about", label: "팬꾹 소개" },
   { href: "/support", label: "고객센터" },
 ];
+/** PC 상단 바의 글 메뉴 — 크리에이터 찾기는 검색칸이 맡는다(로그인 뒤 상단 바와 같게) */
+const BAR_NAV = SITE_NAV.filter((it) => it.href !== "/creators");
 
 export type SiteHeaderProps =
   | { role: "guest"; current?: string }
@@ -58,7 +60,7 @@ function GuestTopBar({ current }: { current?: string }) {
       }
     };
     const onResize = () => {
-      if (window.innerWidth > 767) setMenuOpen(false); // 메뉴가 접히는 폭(site-header.css)과 같은 값
+      if (window.innerWidth > 768) setMenuOpen(false); // 메뉴가 접히는 폭(site-header.css)과 같은 값
     };
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -73,23 +75,52 @@ function GuestTopBar({ current }: { current?: string }) {
 
   return (
     <header className="site-header">
-      <div className="pub-inner header-inner">
+      {/* 로그인 뒤 상단 바(app-sidebar.tsx .app-bar)와 같은 배치 — 높이 56·화면 폭 전체, 왼쪽 로고·검색칸, 오른쪽 안내 메뉴·로그인(2026-12-09 사용자 「로그인 전 후 상단바 배치 비슷하게」).
+          크리에이터 찾기는 로그인 뒤처럼 검색칸이 맡고(빈 채로 보내면 찾기 목록 전체), 휴대폰 메뉴에는 그대로 둔다 */}
+      <div className="header-inner">
+        <button
+          ref={toggleRef}
+          className="menu-toggle"
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          aria-label={menuOpen ? "메뉴 닫기" : "메뉴 열기"}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <Icon name={menuOpen ? "x" : "menu"} />
+        </button>
         <Link className="logo" href="/" aria-label="팬꾹 처음 화면">
-          <LogoMark size={32} />
+          <LogoMark size={28} />
           팬꾹
         </Link>
-        <nav className="nav" aria-label="주요 메뉴">
-          <ul>
-            {SITE_NAV.map((it) => (
-              <li key={it.href}>
-                <Link href={it.href} aria-current={cur(it.href)}>
-                  {it.label}
-                </Link>
-              </li>
+        <form className="ab-search" role="search" action="/creators">
+          <Icon name="search" />
+          <label className="sr-only" htmlFor="guest-bar-q">
+            크리에이터 검색
+          </label>
+          <input
+            id="guest-bar-q"
+            type="search"
+            name="q"
+            placeholder="크리에이터 검색"
+            autoComplete="off"
+          />
+        </form>
+        <div className="ab-right header-actions">
+          <nav className="ab-info" aria-label="주요 메뉴">
+            {BAR_NAV.map((it) => (
+              <Link key={it.href} href={it.href} aria-current={cur(it.href)}>
+                {it.label}
+              </Link>
             ))}
-          </ul>
-        </nav>
-        <div className="header-actions">
+          </nav>
+          <Link
+            className="icon-btn ab-search-btn"
+            href="/creators"
+            aria-label="크리에이터 검색"
+          >
+            <Icon name="search" />
+          </Link>
           <div className="auth">
             <Link
               className="login-btn"
@@ -108,17 +139,6 @@ function GuestTopBar({ current }: { current?: string }) {
               회원가입
             </Link>
           </div>
-          <button
-            ref={toggleRef}
-            className="menu-toggle"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            aria-label={menuOpen ? "메뉴 닫기" : "메뉴 열기"}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <Icon name={menuOpen ? "x" : "menu"} />
-          </button>
         </div>
       </div>
       <div className="mobile-menu" id={menuId} hidden={!menuOpen}>
