@@ -63,8 +63,6 @@ h1.title { font-size: var(--fs-title); line-height: 1.3; }
    — 2026-10-18 하한 260 으로 2열이 됐다가 사용자 「원래 3열이었는데 2열로 바뀐 걸 말한 거야」로 210 */
 @container (min-width: 444px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--space-6); } }
 @container (min-width: 678px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* 880(본문 기둥) 이상은 4열 — 카드 202, 홈 카드(--card-w)와 같은 크기(2026-12-10 사용자 「크리에이터 카드가 다른 요소에 비해 너무 커」) */
-@container (min-width: 880px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 결과 없음 — 폭 480 상자를 결과 영역 가로 가운데에(design-prompt 2-17 빈 상태 묶음, 2026-12-05 — 전에는 왼쪽) */
 .results :global(.empty) { max-width: 480px; margin-inline: auto; }
 
