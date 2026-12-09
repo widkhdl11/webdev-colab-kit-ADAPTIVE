@@ -2,7 +2,7 @@
    색·반경은 사이트 토큰. 공용 표·버튼·알림은 admin.module.css 를 같이 쓴다. */
 
 .work { display: grid; gap: 16px; max-width: 980px; }
-.pendingLine { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: var(--r-btn-sm); background: var(--surface); font-size: 14px; position: sticky; top: var(--app-top, var(--header-h)); z-index: 30; box-shadow: var(--hair); }
+.pendingLine { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: var(--r-btn-sm); background: var(--surface); font-size: 14px; position: sticky; top: 64px; z-index: 30; box-shadow: var(--hair); }
 .pendingOn { background: var(--warn-soft); color: var(--warn-ink); font-weight: 700; box-shadow: none; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
 .pendingOn .dot { background: var(--warn-ink); }

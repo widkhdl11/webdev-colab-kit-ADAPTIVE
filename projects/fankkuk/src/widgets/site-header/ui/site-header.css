@@ -8,14 +8,16 @@
 .logo svg { flex-shrink: 0; }
 .menu-action { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 
-/* ---------- 로그인 전 상단 바 (높이 56, 로그인 뒤 상단 바와 같은 배치) — .pub-inner 는 본문·푸터가 쓴다 ---------- */
+/* ---------- 로그인 전 상단 바 (높이 64, 로고~오른쪽 메뉴가 본문과 같은 880 선) ---------- */
 .pub-inner { width: 100%; max-width: var(--pub-max); margin-inline: auto; padding-inline: var(--gutter); }
 .site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: var(--white); border-bottom: 1px solid var(--gray-200); }
-/* 로그인 뒤 상단 바(.app-bar)와 같은 배치 — 화면 폭 전체, 로고는 사이드바 로고와 같은 왼쪽 16 */
-.header-inner { display: flex; align-items: center; gap: var(--space-4); height: 100%; padding: 0 var(--space-4); }
-.site-header .logo { flex: none; }
-/* ☰·검색 아이콘 버튼 크기도 로그인 뒤 상단 바와 같게(누름 칸 44) */
-.site-header :is(.menu-toggle, .icon-btn) { flex: none; width: var(--hit); height: var(--hit); padding: 10px; }
+.header-inner { display: flex; align-items: stretch; justify-content: space-between; gap: var(--nav-gap); height: 100%; }
+.nav { display: flex; flex: 1; }
+.nav ul { display: flex; gap: var(--nav-gap); }
+.nav li { display: flex; height: 100%; }
+.nav a { display: flex; align-items: center; height: 100%; font-size: var(--fs-nav); font-weight: var(--fw-nav); line-height: 1; color: var(--gray-600); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.nav a:hover { color: var(--gray-900); }
+.nav a[aria-current="page"] { color: var(--gray-900); border-bottom-color: var(--primary); }
 .header-actions { display: flex; align-items: center; gap: 8px; }
 .site-header .auth { display: flex; align-items: center; gap: 16px; font-size: var(--fs-nav); font-weight: var(--fw-nav); line-height: 1; white-space: nowrap; }
 .site-header .auth a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gray-600); text-decoration: none; }
@@ -25,8 +27,8 @@
 .menu-toggle:hover, .icon-btn:hover { background: var(--gray-50); }
 .menu-toggle { display: none; }
 .mobile-menu { display: none; }
-@media (max-width: 768px) {
-  .header-inner { gap: var(--space-2); padding-left: var(--space-2); }
+@media (max-width: 767px) {
+  .site-header .nav { display: none; }
   /* 휴대폰: 메뉴를 펼치기 전에도 햄버거 옆에 「로그인」 — 하늘 채움 작은 버튼(사이트 주 버튼과 같은 면·글자·모서리, 2026-11-27 사용자 「딱 봐도 보이게, 버튼 모양으로」).
      회원가입은 펼친 메뉴 안 회색 테두리 버튼. 펼친 메뉴에도 로그인(채움)을 남긴다(사용자 지시) */
   .site-header .auth .sep, .site-header .auth a.strong { display: none; }
@@ -78,8 +80,8 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .sb-btn:hover { background: var(--gray-100); color: var(--gray-900); }
 .app-bar .icon-btn { flex: none; width: var(--hit); height: var(--hit); padding: 10px; }
 .ab-search { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 var(--col-auth); min-width: 0; height: var(--btn-h); margin-left: var(--space-6); padding: 0 var(--space-4); border: 1px solid var(--gray-300); border-radius: var(--r-pill); background: var(--white); color: var(--sub); }
-/* 검색창 초점은 바깥 선 없이 칸 안쪽 테두리만(design-rules 색 절 — 입력칸과 같은 값). 투명 외곽선은 고대비 모드용 */
-.ab-search:focus-within { border-color: var(--field-focus); outline: 2px solid transparent; box-shadow: inset 0 0 0 calc(var(--field-ring) - 1px) var(--field-focus); }
+.ab-search:focus-within { border-color: var(--brand-ink); }
+.ab-search:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ab-search .ico { flex: none; width: 18px; height: 18px; }
 .ab-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--gray-900); font: inherit; font-size: var(--fs-small); }
 .ab-search input::placeholder { color: var(--sub); }
@@ -87,10 +89,6 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .ab-info { display: flex; gap: var(--space-6); margin-right: var(--space-4); font-size: var(--fs-nav); font-weight: var(--fw-nav); white-space: nowrap; }
 .ab-info a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--gray-600); text-decoration: none; }
 .ab-info a:hover, .ab-info a[aria-current="page"] { color: var(--gray-900); }
-/* 현재 페이지는 굵게 + 하늘 밑줄 2px(design-rules 색 절 「상단 메뉴의 현재 칸」) — 마우스 올림(색만)과 구분된다 */
-.ab-info a[aria-current="page"] { font-weight: var(--fw-btn); box-shadow: inset 0 -2px var(--primary); }
-/* 769~1023 은 메뉴 사이를 16 으로 — 검색칸 안내 글(「크리에이터 검색」)이 잘리지 않게(769 에서 7 모자랐다) */
-@media (max-width: 1023px) { .ab-info { gap: var(--space-4); } }
 .ab-search-btn { display: none; }
 .ab-acct { position: relative; }
 .ab-acct > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--hit); padding: 0 var(--space-2); border-radius: var(--r-nav); cursor: pointer; font-size: var(--fs-small); font-weight: var(--fw-nav); color: var(--gray-900); }

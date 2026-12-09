@@ -187,8 +187,7 @@ describe("INV-Y7·Y8: 실제 라우트 — 공개 읽기 한 번, 칸 ②", () =
 });
 
 describe("크리에이터 찾기 — 메인 검색어(q)를 검색칸 처음 값으로", () => {
-  // 상단 바에도 크리에이터 검색칸이 있다(로그인 전·후 같은 배치) — 찾기 화면 본문의 칸만 본다
-  const searchBox = () => [...host.querySelectorAll<HTMLInputElement>('input[type="search"]')].find((el) => !el.closest("header"))!;
+  const searchBox = () => host.querySelector<HTMLInputElement>('input[type="search"]')!;
   it("q 가 있으면 앞뒤 공백을 떼고 검색칸에 넣는다", async () => {
     db.viewer = null;
     await draw(CreatorsRoute({ searchParams: Promise.resolve({ q: "  하루 " }) }));
