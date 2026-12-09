@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
-import { readMyCreatorLink } from "@/entities/creator/api/creator-link-reads";
+import { readPublicBannersOrNull } from "@/entities/banner/api/read-banners";
 import { readCreatorCards, readCreatorLooks, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
 import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
 import { toCardLooks, type CardLook } from "@/entities/creator/model/card-look";
@@ -13,24 +13,33 @@ import { readMyGiftViews } from "@/entities/order/api/fan-gift-rows";
 import { readPublicPrices } from "@/entities/payment/api/read-tier-prices";
 import { readReceivedRevgiftsOrNull } from "@/entities/revgift/api/revgift-reads";
 import { readEarlyBoard } from "@/entities/revgift-box/api/read-early-board";
+import { CREATOR_GIFT_PROGRESS_HREF } from "@/entities/gift-progress/model/progress-href";
 import { viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { followModeOf } from "@/features/creator-follow/model/follow-mode";
+import { FollowButton } from "@/features/creator-follow/ui/follow-button";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { OFFICIAL_ACCOUNTS, SITE_INFO } from "@/shared/config/site-info";
 import { siteOrigin } from "@/shared/config/site-origin";
+import type { StatusTone } from "@/shared/ui/status-tone";
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
-import { countProgress } from "@/widgets/creator-gift-progress/model/gift-progress";
+import { countProgress, receivedStepOf, sentStepOf, type GiftProgress, type ProgressStepKey } from "@/widgets/creator-gift-progress/model/gift-progress";
+import { PROGRESS_STEP_LABEL } from "@/widgets/creator-gift-progress/ui/gift-progress-page";
 import { EARLY_BOARD_ON, earlyBoardCards } from "@/widgets/home/model/early-board";
 import { mainBannerSlides, sideBannerSlides } from "@/widgets/home/model/main-banners";
-import { SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
+import { CREATOR_PROGRESS_ROWS, creatorTodoList, fanProgressList, fanTodoList, type HomeList, type HomeRow } from "@/widgets/home/model/member-home";
+import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
+import { CreatorsSlot } from "@/widgets/home/ui/creator-tabs";
+import { EarlyCreatorBoard } from "@/widgets/home/ui/early-creator-board";
+import { CreatorCardRow, SCROLL_ROW_MAX } from "@/widgets/home/ui/front-slots";
 import { giftSendOpenFor } from "@/features/creator-follow/model/creator-gift-open";
-import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
+import { LandingPage } from "@/widgets/home/ui/landing-page";
 import { MainBannerCarousel } from "@/widgets/home/ui/main-banner-carousel";
-import { creatorMemberCard, fanMemberCard, type MemberCardData } from "@/widgets/home/ui/member-card";
+import { creatorMemberCard, fanMemberCard, type MemberStat } from "@/widgets/home/ui/member-card";
+import { MemberHome } from "@/widgets/home/ui/member-home";
 import { SideFloatBanner } from "@/widgets/home/ui/side-float-banner";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
-import { loadSession, signedInHome } from "@/widgets/site-header/api/session-header";
+import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 export const dynamic = "force-dynamic";
@@ -65,12 +74,49 @@ function orNull<T>(p: Promise<T>, what: string): Promise<T | null> {
   });
 }
 
+// 홈 진행 중인 선물 뱃지 색(design-rules 35절 「진행 상태 색 뱃지」) — 옛 크리에이터 홈(/creator)에서 옮김. 팬 화면 뱃지(fanBadge)와 같은 갈래:
+// 기다리는 단계 warn · 움직이는 단계 info · 문제·끝나지 않는 단계 danger. 단계 이름은 PROGRESS_STEP_LABEL 그대로
+const PROGRESS_STEP_TONE: Record<ProgressStepKey, StatusTone> = {
+  approval_waiting: "warn",
+  to_office: "warn",
+  inspecting: "warn",
+  inspected: "info",
+  shipped: "info",
+  in_transit: "info",
+  reply_waiting: "warn",
+  not_received: "danger",
+  late: "danger",
+  returning: "danger",
+  dispose_due: "danger",
+};
+
+/** 크리에이터 진행 중인 선물 — 선물 현황과 같은 읽기의 순서·단계 표시, 받은 선물 먼저(옛 크리에이터 홈과 같다). 줄은 모두 선물 현황으로 */
+function creatorProgressList(progress: GiftProgress | null): HomeList {
+  const all = { href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황 모두 보기" };
+  if (!progress) return { count: null, rows: [], all };
+  const received = progress.received.map((row): HomeRow => {
+    const key = receivedStepOf(row).key;
+    return { id: row.orderNo, title: `${row.nickname}님이 보낸 선물`, description: row.itemKind, status: PROGRESS_STEP_LABEL[key], tone: PROGRESS_STEP_TONE[key], href: CREATOR_GIFT_PROGRESS_HREF };
+  });
+  const sent = progress.sent
+    .flatMap((group) => group.rows)
+    .map((row): HomeRow => {
+      const key = sentStepOf(row).key;
+      return { id: row.shareId, title: `${row.nickname}님께 보낸 선물`, description: row.orderNo, status: PROGRESS_STEP_LABEL[key], tone: PROGRESS_STEP_TONE[key], href: CREATOR_GIFT_PROGRESS_HREF };
+    });
+  return { count: countProgress(progress), rows: [...received, ...sent].slice(0, CREATOR_PROGRESS_ROWS), all };
+}
+
+type MemberViewer = Viewer & { role: "fan" | "creator" };
+type MineHome = { nickname: string; stats: readonly MemberStat[]; todo: HomeList; progress: HomeList; actions: readonly unknown[] | null };
+
 /**
- * 로그인한 사람의 개인 카드(home.md 요소 1-1)와 요금 옆 카드(요소 7) — 새 읽기 경로를 만들지 않고 역할 홈(/home · /creator)이 부르는 읽기를 그대로 부른다.
- * 모두 그 사람의 세션으로 부르는 본인 읽기다(INV-L2 로 확인한 사람 — 남의 값은 읽기 함수 쪽 권한 규칙이 막는다). 손님·운영자(아직 화면 없음)는 null.
+ * 홈 역할별 구역(DECISIONS 2026-12-09) — 새 읽기 경로를 만들지 않고 옛 역할 홈(/home · /creator)과 옛 개인 카드가 부르던 읽기를 그대로 부른다.
+ * 모두 그 사람의 세션으로 부르는 본인 읽기다(INV-L2 로 확인한 사람 — 남의 값은 읽기 함수 쪽 권한 규칙이 막는다).
+ * 할 일 읽기 결과는 사이드바 숫자에도 같이 넘긴다(action-center INV-J2·J6 — 따로 세지 않는다).
  */
-async function readMine(supabase: SupabaseClient, viewer: Viewer | null): Promise<{ member: MemberCardData; side: PriceSideKind } | null> {
-  if (viewer?.role === "fan") {
+async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer): Promise<MineHome> {
+  if (viewer.role === "fan") {
     const [profile, actions, gifts, received] = await Promise.all([
       readFanProfile(supabase, viewer.userId),
       readActionItemsOrNull(supabase),
@@ -78,93 +124,127 @@ async function readMine(supabase: SupabaseClient, viewer: Viewer | null): Promis
       readReceivedRevgiftsOrNull(supabase),
     ]);
     const nickname = profile?.nickname || viewerOwnName(viewer);
-    return { member: fanMemberCard({ nickname, actions, gifts, receivedCount: received?.length ?? null }), side: { kind: "fan" } };
+    const card = fanMemberCard({ nickname, actions, gifts, receivedCount: received?.length ?? null });
+    return { nickname, stats: card.stats, todo: fanTodoList(actions), progress: fanProgressList(gifts), actions };
   }
-  if (viewer?.role === "creator") {
-    const [settings, actions, progress, boxes, gifts, link] = await Promise.all([
-      orNull(readMyCreatorSettings(supabase), "공개 이름"),
-      readCreatorActionItemsOrNull(supabase),
-      orNull(readMyGiftProgress(supabase), "선물 현황"),
-      orNull(readMyReceivedBoxes(supabase), "받은 선물"),
-      orNull(readMyGiftViews(supabase), "보낸 선물"),
-      orNull(readMyCreatorLink(supabase), "팬꾹 링크"),
-    ]);
-    // 크리에이터 홈 인사와 같은 이름 — 공개 이름, 없으면 본인 이름(채널을 만들기 전이면 로그인 아이디)
-    const nickname = settings?.publicName || viewerOwnName(viewer);
-    return {
-      member: creatorMemberCard({
-        nickname,
-        actions,
-        ongoingCount: progress ? countProgress(progress) : null,
-        receivedCount: boxes ? boxes.length : null,
-        sentGifts: gifts,
-      }),
-      side: link?.handle ? { kind: "creator", handle: link.handle } : { kind: "none" },
-    };
-  }
-  return null;
+  const [settings, actions, progress, boxes, gifts] = await Promise.all([
+    orNull(readMyCreatorSettings(supabase), "공개 이름"),
+    readCreatorActionItemsOrNull(supabase),
+    orNull(readMyGiftProgress(supabase), "선물 현황"),
+    orNull(readMyReceivedBoxes(supabase), "받은 선물"),
+    orNull(readMyGiftViews(supabase), "보낸 선물"),
+  ]);
+  // 인사 이름 — 공개 이름, 없으면 본인 이름(채널을 만들기 전이면 로그인 아이디 — 본인만 보는 자리)
+  const nickname = settings?.publicName || viewerOwnName(viewer);
+  const card = creatorMemberCard({ nickname, actions, ongoingCount: progress ? countProgress(progress) : null, receivedCount: boxes ? boxes.length : null, sentGifts: gifts });
+  return { nickname, stats: card.stats, todo: creatorTodoList(actions), progress: creatorProgressList(progress), actions };
 }
 
 /**
- * 크리에이터 구역 「팔로우」 탭의 카드(home.md 요소 4·6) — 팬 홈(/home)과 같은 읽기다. 팔로우한 크리에이터는 찾기 노출을 꺼도 그 팬에게 보이므로(list_creators)
- * 찾기 목록이 아니라 팔로우 목록에서 고르고, 꾸밈도 보이는 카드만 ID 로 읽는다. 팬·크리에이터만 — 손님·운영자는 null(탭 없음).
+ * 크리에이터 구역 「팔로우」 탭의 카드(home.md 요소 4·6) — 옛 팬 홈(/home)과 같은 읽기다. 팔로우한 크리에이터는 찾기 노출을 꺼도 그 팬에게 보이므로(list_creators)
+ * 찾기 목록이 아니라 팔로우 목록에서 고르고, 꾸밈도 보이는 카드만 ID 로 읽는다.
  */
-async function readFollowRow(supabase: SupabaseClient, viewer: Viewer | null, storageBase: string): Promise<{ cards: CreatorCard[]; looks: Record<string, CardLook> } | null> {
-  if (viewer?.role !== "fan" && viewer?.role !== "creator") return null;
+async function readFollowRow(supabase: SupabaseClient, storageBase: string): Promise<{ cards: CreatorCard[]; looks: Record<string, CardLook> }> {
   const cards = (await readCreatorCards(supabase, { signedIn: true })).filter((c) => c.following).slice(0, SCROLL_ROW_MAX);
   if (cards.length === 0) return { cards, looks: {} };
   return { cards, looks: toCardLooks(cards, await readCreatorLooks(supabase, cards.map((c) => c.id)), storageBase) };
 }
 
-// 소개 첫 화면(design-rules 16절). 2026-12-06 사용자 답 ① — 로그인한 사람도 `/` 에서 이 메인을 본다(전에는 역할 홈으로 보냈다).
-// 로그인 후에는 세 군데만 바뀐다(home.md 「이 페이지만의 특이점」): 상단 바 입구 「내 홈」 하나(결정 4) · 첫 화면 오른쪽 개인 카드 · 요금 옆 카드.
-// 상단 바는 사이드바가 아니라 위쪽 상단 바 그대로 — 역할 홈(/home · /creator)은 「내 홈」으로 가고 모양은 그대로다.
-// 바로가기 아래는 배너 넘김 칸(home.md 요소 3) — 1번 장은 사용자 선택 소개 그림, 나머지는 임시 그림(widgets/home/model/main-banners).
-// 옆에 떠 있는 세로 배너(요소 9)는 화면에 고정되므로 main 밖에 둔다. 광고 예시 그림은 개발 서버에서만 — 운영 빌드는 옆 배너 0장이라 그리지 않는다.
-// 운영자 광고 배너는 다른 화면에서 기존대로 읽는다.
-// 「신규 크리에이터」는 크리에이터 찾기와 같은 목록(본인 확인됨 + 찾기 노출 켜짐 — my-account INV-A10)을 최근 순으로 최대 열둘까지 넘겨 본다. 공지는 최신 셋.
+/** 공지 — 고정 여부와 상관없이 최신 셋 */
+function latestNotices(rows: Awaited<ReturnType<typeof readNotices>>) {
+  return rows
+    .toSorted((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3)
+    .map(({ id, title, date }) => ({ id, title, date }));
+}
+
+function isMember(viewer: Viewer | null): viewer is MemberViewer {
+  return viewer?.role === "fan" || viewer?.role === "creator";
+}
+
+// `/` 하나가 손님에게는 소개 첫 화면(design-rules 16절 — 내용 그대로), 로그인한 팬·크리에이터에게는 홈이다(DECISIONS 2026-12-09 로그인 뒤 화면 틀 — 옛 /home · /creator 를 합쳤다).
+// 운영자는 운영 화면이 따로 있어 손님과 같은 소개 첫 화면을 본다.
+// 손님: 바로가기 아래는 배너 넘김 칸(home.md 요소 3 — 개발용 그림 목록), 옆에 떠 있는 세로 배너(요소 9, 개발 서버만). 「신규 크리에이터」는 크리에이터 찾기와 같은 목록(my-account INV-A10)을 최근 순으로 최대 열둘.
+// 로그인 뒤 홈: 역할별 구역 카드 → 운영자 광고 배너(banners INV-Y8 — 옛 역할 홈과 같은 읽기, 소개 그림이 첫 장이라 늘 있다) → 크리에이터(팔로우·신규 탭) → 초기 크리에이터 판 → 공지.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  const home = signedInHome(viewer);
   const storageBase = readPublicStorageBase();
-  // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 크리에이터 찾기와 같게 로그인했으면 팔로우 상태를 같이 읽는다
+  if (isMember(viewer)) return <SignedInHome supabase={supabase} viewer={viewer} storageBase={storageBase} />;
+  // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 로그인 전은 로그인으로 보내는 「팔로우」
   // 초기 크리에이터 판(home.md 요소 5) — 누구나 읽는 판 읽기(revgift-box INV-GB24)가 한도·찬 자리 수·ID 순서만 준다. 카드는 위의 찾기 목록에서 그 순서로 고른다.
-  const [prices, creators, looks, noticeRows, mine, ownCreatorId, board, followed] = await Promise.all([
+  const [prices, creators, looks, noticeRows, board] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
-    readMine(supabase, viewer),
-    viewer?.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
-    orNull(readFollowRow(supabase, viewer, storageBase), "팔로우한 크리에이터"),
   ]);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
-  const notices = noticeRows
-    .toSorted((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3)
-    .map(({ id, title, date }) => ({ id, title, date }));
   return (
     <>
       <script type="application/ld+json">{HOME_JSON_LD}</script>
-      <SiteHeader role="guest" current="/" member={home && viewer ? { homeHref: home, viewerId: viewer.userId } : undefined} />
+      <SiteHeader role="guest" current="/" />
       <LandingPage
         prices={prices}
         newest={newest}
         looks={toCardLooks(newest, looks, storageBase)}
-        notices={notices}
+        notices={latestNotices(noticeRows)}
         banner={<MainBannerCarousel slides={mainBannerSlides(process.env)} />}
-        member={mine?.member ?? null}
-        side={mine?.side ?? { kind: "guest" }}
         followMode={followModeOf(viewer)}
-        ownCreatorId={ownCreatorId}
-        followed={followed}
         canSend={giftSendOpenFor(viewer)}
-        // 판의 「내 팬꾹 만들기」는 로그인 전에만 — 로그인한 팬은 계정 하나에 역할 하나라 크리에이터 가입으로 갈 수 없고, 크리에이터는 이미 만들었다(BACKLOG 2026-12-08)
+        // 판의 「내 팬꾹 만들기」는 로그인 전에만(운영자는 가입하지 않는다)
         early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: viewer ? null : "/signup" } : null}
       />
       <SideFloatBanner slides={sideBannerSlides(process.env)} />
+      <SiteFooter />
+    </>
+  );
+}
+
+/** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
+async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
+  const [mine, creators, looks, noticeRows, banners, ownCreatorId, board, followed] = await Promise.all([
+    readMineHome(supabase, viewer),
+    readCreatorCards(supabase, { signedIn: true, forSearch: true }),
+    readCreatorSearchLooks(supabase),
+    readNotices(supabase),
+    readPublicBannersOrNull(supabase, storageBase, "main"),
+    viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
+    EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
+    orNull(readFollowRow(supabase, storageBase), "팔로우한 크리에이터"),
+  ]);
+  const header = await readSiteHeader(supabase, viewer, "/", mine.actions);
+  const newest = newestFirst(creators, SCROLL_ROW_MAX);
+  const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
+  const canSend = giftSendOpenFor(viewer);
+  const followMode = followModeOf(viewer);
+  // 카드의 팔로우 버튼 — 자기 카드에는 없다(INV-L8). 팔로우 중이면 찾기와 같은 판정으로 「선물 보내기」
+  const followAction = (c: CreatorCard) =>
+    followMode === "hidden" || c.id === ownCreatorId ? null : (
+      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
+    );
+  return (
+    <>
+      <SiteHeader {...header} />
+      <MemberHome
+        role={viewer.role}
+        nickname={mine.nickname}
+        stats={mine.stats}
+        todo={mine.todo}
+        progress={mine.progress}
+        banner={mainBannerSlot(banners)}
+        creators={
+          <CreatorsSlot
+            className=""
+            more={{ href: "/creators", label: "크리에이터 찾기" }}
+            follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={followAction} /> : null}
+            newest={newest.length > 0 ? <CreatorCardRow id="newest-row" label="신규 크리에이터" creators={newest} looks={toCardLooks(newest, looks, storageBase)} scroll main action={followAction} /> : null}
+          />
+        }
+        early={board ? <EarlyCreatorBoard data={board} cards={earlyCards} looks={toCardLooks(earlyCards, looks, storageBase)} join={null} action={followAction} /> : null}
+        notices={latestNotices(noticeRows)}
+      />
       <SiteFooter />
     </>
   );

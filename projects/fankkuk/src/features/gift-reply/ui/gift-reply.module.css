@@ -48,7 +48,7 @@
 .dside.dside { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; white-space: normal; font-size: var(--fs-small); color: var(--sub); }
 
 /* 오른쪽 회색 칸 — 아직 답장 안 한 선물 수(INV-G10) */
-.bside { position: sticky; top: var(--space-8); margin-top: var(--space-12); padding: var(--space-10) var(--space-6) var(--space-6); border-radius: var(--r-panel); background: var(--muted-fx); box-shadow: var(--muted-shadow); } /* 회색 보조 카드(23-1) — 누르지 않는 칸이라 선 없이 면만(design-prompt 4-6) */
+.bside { position: sticky; top: calc(var(--app-top, 0px) + var(--space-8)); margin-top: var(--space-12); padding: var(--space-10) var(--space-6) var(--space-6); border-radius: var(--r-panel); background: var(--muted-fx); box-shadow: var(--muted-shadow); } /* 회색 보조 카드(23-1) — 누르지 않는 칸이라 선 없이 면만(design-prompt 4-6) */
 .bsideImg { position: absolute; right: var(--space-6); top: calc(var(--space-10) * -1); width: 80px; height: 80px; object-fit: contain; }
 .lab.lab { font-family: var(--font); font-size: var(--fs-small); font-weight: var(--fw-btn); letter-spacing: 0; line-height: 1.5; color: var(--sub); }
 .bside :global(.num-big) { margin-top: var(--space-1); }

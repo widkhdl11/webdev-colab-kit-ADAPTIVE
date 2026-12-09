@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CREATOR_HOME, FAN_HOME, homePathOf } from "./home-path";
+import { SIGNED_IN_HOME, homePathOf } from "./home-path";
 import { movedCreatorSectionHref, movedProfileTabSectionHref } from "./home-path";
 
 describe("로그인한 사람의 첫 화면", () => {
-  it("팬은 팬 메인, 크리에이터는 크리에이터 메인으로 간다", () => {
-    expect(homePathOf("fan")).toBe("/home");
-    expect(homePathOf("creator")).toBe("/creator");
-    expect(FAN_HOME).toBe("/home");
-    expect(CREATOR_HOME).toBe("/creator");
+  it("팬·크리에이터 모두 홈은 `/` 하나다(DECISIONS 2026-12-09 — 역할마다 있던 /home · /creator 는 없앴다)", () => {
+    expect(SIGNED_IN_HOME).toBe("/");
+    expect(homePathOf("fan")).toBe(SIGNED_IN_HOME);
+    expect(homePathOf("creator")).toBe(SIGNED_IN_HOME);
   });
 
   it("크리에이터의 첫 화면은 승인 요청 목록이 아니다", () => {

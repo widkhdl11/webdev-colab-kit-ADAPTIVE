@@ -146,6 +146,8 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
+  // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
   state.viewer = FAN;
   state.actions = [];
   state.gifts = [];

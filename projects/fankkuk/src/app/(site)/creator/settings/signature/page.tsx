@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { readOwnCreatorId } from "@/entities/creator/api/creator-reads";
 import { readMyPendingSignatureLink } from "@/entities/creator/api/signature-link-reads";
-import { CREATOR_SETTINGS, CREATOR_SIGNATURE_LINK, FAN_HOME } from "@/entities/session/model/home-path";
+import { CREATOR_SETTINGS, CREATOR_SIGNATURE_LINK, SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { SignatureLinkPanel } from "@/features/signature-link/ui/signature-link-panel";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 // 다시 연결해도 새 시험 서명이 검증될 때까지 지금 연결은 그대로다(DB 가 검증된 요청의 정보로만 바꾼다).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${CREATOR_SIGNATURE_LINK}`);
   const [header, creatorId, pending] = await Promise.all([
     readSiteHeader(supabase, viewer, CREATOR_SETTINGS),

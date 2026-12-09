@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { readOfficeAddress } from "@/entities/order/api/read-office-address";
 import { readMyShareBoxes } from "@/entities/parcel/api/box-reads";
 import { readSentRevgifts } from "@/entities/revgift/api/revgift-reads";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { RevgiftSentPage } from "@/widgets/revgift-sent/ui/revgift-sent-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { paid } = await searchParams;
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect("/login");
   // 「내 상자 찾기」는 선물 현황(/creator/progress)으로 옮겼다(action-center INV-J10)
   const [header, rows, boxes, officeAddress] = await Promise.all([

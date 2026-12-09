@@ -4,7 +4,7 @@ import { readCreatorActionItems } from "@/features/creator-action-items/api/read
 import { readBoxCards } from "@/entities/revgift-box/api/box-reads";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { isOrderNo } from "@/entities/order/model/order-no";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { readSentBoxCandidates } from "@/features/box-waybill/api/read-sent-box-candidates";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
 import { CreatorActionCenterPage } from "@/widgets/creator-action-center/ui/creator-action-center-page";
@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
   const { order } = await searchParams;
   const orderNo = typeof order === "string" && isOrderNo(order) ? order : null;
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${encodeURIComponent(orderNo ? `${CREATOR_ACTION_CENTER_HREF}?order=${orderNo}` : CREATOR_ACTION_CENTER_HREF)}`);
   // 선물함 카드(revgift-box INV-GB12 확인 필요 · GB23 취소한 선물함 상자)는 처리할 일 줄과 따로 읽어 제목 아래 맨 위에 둔다 — 읽기가 실패해도 목록은 그린다
   const [items, candidates, address, boxCards] = await Promise.all([

@@ -24,8 +24,7 @@
   word-break: keep-all;
   background: var(--white);
 }
-:global(body:has(.sidebar)) .root { --nav-top: 0px; }
-@media (max-width: 768px) { :global(body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } }
+:global(body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 56(2026-12-09) */
 
 /* 공용 「section + section 위 64」를 지운다 — 구역 사이는 각 구역의 안쪽 여백으로만 둔다 */
 .root section { margin-block: 0; scroll-margin-top: calc(var(--nav-top) + var(--snav-h) + var(--snav-gap)); }

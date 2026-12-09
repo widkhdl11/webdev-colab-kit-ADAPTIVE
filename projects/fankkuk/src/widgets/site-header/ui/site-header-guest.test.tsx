@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
 import { HeaderMemoryProvider } from "../model/header-memory";
-import { SiteHeader } from "./site-header";
+import { SiteHeader, type SiteHeaderProps } from "./site-header";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -50,41 +50,48 @@ describe("로그인 전 휴대폰 상단 바·메뉴의 로그인·회원가입"
   });
 });
 
-describe("메인(`/`)의 로그인 변형 상단 바 — 입구는 「내 홈」 하나(home.md 결정 4)", () => {
-  function render(member?: { homeHref: string; viewerId: string }) {
+// 로그인한 사람의 상단 바(2026-12-09 — 손님 바의 「내 홈」 변형을 없애고 `/` 도 팬·크리에이터 상단 바 + 사이드바).
+// 그 바를 그리면 다른 계정의 폼 임시 저장을 지운다(session-login INV-L20).
+describe("로그인한 팬·크리에이터 상단 바 — 다른 계정의 임시 저장 지우기(session-login INV-L20)", () => {
+  beforeEach(() => {
+    // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => localStorage.clear());
+
+  function render(props: SiteHeaderProps) {
     act(() =>
       root.render(
         <HeaderMemoryProvider>
-          <SiteHeader role="guest" current="/" member={member} />
+          <SiteHeader {...props} />
         </HeaderMemoryProvider>,
       ),
     );
   }
-
-  it("상단 바와 펼친 메뉴 모두 「내 홈」 하나 — 로그인·회원가입이 없다", () => {
-    render({ homeHref: "/home", viewerId: "A" });
-    expect([...host.querySelectorAll(".header-actions .auth a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 홈", "/home"]]);
-    expect([...host.querySelectorAll(".mobile-menu .btn-row a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["내 홈", "/home"]]);
-    expect(host.querySelector('a[href="/login"], a[href="/signup"]')).toBeNull();
-    // 주요 메뉴는 로그인 전과 같다 — 사이드바가 아니다
-    expect(host.querySelector('nav[aria-label="주요 메뉴"]')).not.toBeNull();
-  });
-
-  it("session-login INV-L20: 로그인 변형 상단 바를 열면 다른 계정의 임시 저장을 지우고 내 것은 둔다", () => {
+  const seed = () => {
     const now = Date.now();
     localStorage.setItem("fk-draft:B:notice", JSON.stringify({ savedAt: now, values: {} }));
     localStorage.setItem("fk-draft:A:notice", JSON.stringify({ savedAt: now, values: {} }));
-    render({ homeHref: "/creator", viewerId: "A" });
+  };
+
+  it("session-login INV-L20: 팬 상단 바를 열면 다른 계정의 임시 저장을 지우고 내 것은 둔다", () => {
+    seed();
+    render({ role: "fan", current: "/", nickname: "별빛", actionCount: 0, viewerId: "A" });
     expect(localStorage.getItem("fk-draft:B:notice")).toBeNull();
     expect(localStorage.getItem("fk-draft:A:notice")).not.toBeNull();
-    localStorage.clear();
+  });
+
+  it("session-login INV-L20: 크리에이터 상단 바도 같다", () => {
+    seed();
+    render({ role: "creator", current: "/", nickname: "하루", actionCount: 0, viewerId: "A", myPageHref: null });
+    expect(localStorage.getItem("fk-draft:B:notice")).toBeNull();
+    expect(localStorage.getItem("fk-draft:A:notice")).not.toBeNull();
   });
 
   it("INV-L20 (실패경로): 손님 상단 바(로그인 안 함)는 남의 임시 저장을 계정으로 가르지 않는다", () => {
-    const now = Date.now();
-    localStorage.setItem("fk-draft:B:notice", JSON.stringify({ savedAt: now, values: {} }));
-    render();
+    seed();
+    render({ role: "guest", current: "/" });
     expect(localStorage.getItem("fk-draft:B:notice")).not.toBeNull();
-    localStorage.clear();
   });
+
 });

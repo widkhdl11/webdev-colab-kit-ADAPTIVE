@@ -17,6 +17,8 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
+  // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -44,10 +46,12 @@ function show(screen: "page" | "loading", props: SiteHeaderProps = fan) {
 }
 
 describe("페이지 이동 중 로딩 화면", () => {
-  it("직전 페이지가 그린 사이드바를 그대로 보여 주고, 본문 자리만 뼈대로 바꾼다", () => {
+  it("직전 페이지가 그린 상단 바·사이드바를 그대로 보여 주고, 본문 자리만 뼈대로 바꾼다", () => {
     show("page");
     show("loading");
-    expect(host.querySelector(".sidebar")?.textContent).toContain("별빛");
+    // 이름은 상단 바 계정 메뉴에 있다(2026-12-09 상단 바 + 사이드바 틀)
+    expect(host.querySelector("details.ab-acct")?.textContent).toContain("별빛");
+    expect(host.querySelector(".sidebar")).not.toBeNull();
     expect(host.querySelector("main[data-loading]")).not.toBeNull();
     expect(host.textContent).not.toContain("본문");
   });

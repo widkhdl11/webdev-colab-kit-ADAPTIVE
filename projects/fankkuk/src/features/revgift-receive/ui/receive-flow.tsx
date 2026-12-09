@@ -9,7 +9,7 @@ import type { Envelope } from "@/shared/lib/envelope/envelope";
 import { TODO_FRAGMENT } from "@/entities/action-item/model/action-items";
 import type { ReceivedStage } from "@/entities/revgift/model/received-stage";
 import { settledStageCopy } from "@/entities/revgift/ui/received-status";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { acceptRevgift, declineRevgift } from "../api/reply-requests";
 import { PROMISE } from "@/shared/config/site-copy";
@@ -253,7 +253,7 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
           {stage === "accepted" ? (
             // 수락 완료는 왼쪽 정렬 판이라 버튼 줄도 글과 같은 왼쪽 선(2-21 의 10), 순서는 보조 → primary(2-22)
             <div className={`btnrow ${s.links}`}>
-              <Link className="btn btn--line" href={FAN_HOME}>
+              <Link className="btn btn--line" href={SIGNED_IN_HOME}>
                 메인으로
               </Link>
               <Link className="btn" href="/me/revgifts">
@@ -262,7 +262,7 @@ export function ReceiveFlow(props: ReceiveFlowProps) {
             </div>
           ) : (
             <div className={`btnrow ${s.links}`}>
-              <Link className="btn btn--line" href={FAN_HOME}>
+              <Link className="btn btn--line" href={SIGNED_IN_HOME}>
                 메인으로
               </Link>
               <Link className="btn" href="/me/revgifts">

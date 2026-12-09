@@ -1,10 +1,10 @@
-import { act } from "react";
+import { act, isValidElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 광고 배너 — 실제 라우트 셋(팬 홈 · 크리에이터 홈 · 크리에이터 찾기)이 큰 배너 자리(main)의 공개 읽기(list_banners)를 한 번 부르고
+// 광고 배너 — 실제 라우트(로그인한 팬·크리에이터의 홈 `/` — 2026-12-09 옛 /home · /creator 를 합침 — · 크리에이터 찾기)가 큰 배너 자리(main)의 공개 읽기(list_banners)를 한 번 부르고
 // 소개 그림 다음 장으로 그리는지, 읽기가 실패해도 페이지는 뜨고 소개 그림 한 장만 남는지 본다(docs/specs/banners.md INV-Y7·Y8·Y11).
-// 메인(`/`)은 아직 DB 배너를 읽지 않는다(다른 작업이 그 라우트를 고치는 중 — 소개 그림 한 장).
+// 로그인 전 첫 화면(`/`, 손님)은 DB 배너를 읽지 않는다(소개 그림만).
 // 배너 읽기는 실제 함수(entities/banner/api/read-banners)를 두고 DB 응답만 가짜로 준다. 나머지 읽기는 화면을 그릴 만큼만 채운다.
 
 const nav = vi.hoisted(() => ({
@@ -57,6 +57,7 @@ vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({
   readCreatorSearchLooks: vi.fn(async () => ({})),
   readCreatorLooks: vi.fn(async () => ({})),
   readOwnCreatorId: vi.fn(async () => null),
+  readMyPublicPageHref: vi.fn(async () => null),
 }));
 vi.mock("@/entities/creator/api/creator-tag-reads", () => ({ readTagOptions: vi.fn(async () => []) }));
 vi.mock("@/entities/fan/api/read-fan-profile", () => ({ readFanProfile: vi.fn(async () => null) }));
@@ -77,9 +78,7 @@ vi.mock("@/entities/creator/api/my-creator-settings", async (orig) => ({ ...(awa
 vi.mock("@/widgets/creator-gift-progress/api/read-gift-progress", () => ({ readMyGiftProgress: vi.fn(async () => null) }));
 
 import LandingRoute from "@/app/(site)/page";
-import CreatorHomeRoute from "@/app/(site)/creator/page";
 import CreatorsRoute from "@/app/(site)/creators/page";
-import HomeRoute from "@/app/(site)/home/page";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,8 +97,8 @@ const ROW = {
 };
 
 const ROUTES = [
-  { name: "팬 홈 /home", viewer: FAN, route: () => HomeRoute() },
-  { name: "크리에이터 홈 /creator", viewer: CREATOR, route: () => CreatorHomeRoute() },
+  { name: "홈 / (팬)", viewer: FAN, route: () => LandingRoute() },
+  { name: "홈 / (크리에이터)", viewer: CREATOR, route: () => LandingRoute() },
   { name: "크리에이터 찾기 /creators", viewer: null, route: () => CreatorsRoute({ searchParams: Promise.resolve({}) }) },
 ];
 
@@ -118,8 +117,19 @@ afterEach(() => {
   host.remove();
 });
 
+/**
+ * 홈(`/`)은 로그인한 사람이면 서버 컴포넌트 하나(SignedInHome, async)를 돌려준다 — 브라우저용 렌더러는 async 컴포넌트를 그리지 못하므로
+ * 맨 위가 async 함수 컴포넌트면 그 결과를 먼저 기다린다(Next 서버가 하는 일). 다른 라우트는 그대로 둔다.
+ */
+async function serverTree(node: React.ReactNode): Promise<React.ReactNode> {
+  if (isValidElement(node) && typeof node.type === "function" && node.type.constructor.name === "AsyncFunction") {
+    return serverTree(await (node.type as (p: unknown) => Promise<React.ReactNode>)(node.props));
+  }
+  return node;
+}
+
 async function draw(page: Promise<React.ReactNode>) {
-  const tree = await page;
+  const tree = await serverTree(await page);
   act(() => root.render(<>{tree}</>));
 }
 

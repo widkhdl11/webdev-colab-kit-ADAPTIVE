@@ -34,7 +34,6 @@
 .w b { display: block; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
 .w span { display: block; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--gray-600); }
 .chev { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gray-600); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.faceSm { width: 40px; height: 40px; flex-shrink: 0; }
 
 /* 크리에이터 홈 바로가기 — 시안 v21-addendum3/cre-21.css .row .ri · .rv (한 줄 목록은 위 .rows · .row 그대로) */
 .ri { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); }
@@ -94,9 +93,6 @@
   /* 보안 줄: 방패 옆에 문장, 뱃지는 문장 줄에 맞춰 들여 쓴다 */
   .secRow .w { flex-basis: calc(100% - 20px - 24px - 2 * var(--space-4)); }
   .secRow .stt { margin-left: calc(24px + var(--space-4)); }
-  /* 팬 홈 줄은 앞에 얼굴 40 — 뱃지를 이름 글자 줄에 맞춘다 */
-  .row:has(.faceSm) .w { flex-basis: calc(100% - 40px - 20px - 2 * var(--space-4)); }
-  .row:has(.faceSm) .stt { margin-left: calc(40px + var(--space-4)); }
 }
 .stt[data-tone="warn"] { background: var(--warn-soft); color: var(--warn-ink); }
 .stt[data-tone="info"] { background: var(--info-soft); color: var(--info); }

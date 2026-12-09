@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, isValidElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,9 +80,11 @@ vi.mock("@/entities/order/api/fan-gift-rows", async (orig) => {
   const real = await orig<typeof import("@/entities/order/api/fan-gift-rows")>();
   return { ...real, readMyGiftViews: vi.fn(async () => real.parseFanGiftRows([giftRow], "사무실 주소")) };
 });
-vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({ ...(await orig<object>()), readCreatorCards: vi.fn(async () => []) }));
+vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({ ...(await orig<object>()), readCreatorCards: vi.fn(async () => []), readCreatorSearchLooks: vi.fn(async () => ({})), readCreatorLooks: vi.fn(async () => ({})) }));
+// 홈 초기 크리에이터 판 — 이 시험의 대상이 아니라 판이 없는 것으로 둔다
+vi.mock("@/entities/revgift-box/api/read-early-board", async (orig) => ({ ...(await orig<object>()), readEarlyBoard: vi.fn(async () => null) }));
 vi.mock("@/entities/fan/api/read-fan-profile", () => ({ readFanProfile: vi.fn(async () => null) }));
-vi.mock("@/entities/revgift/api/revgift-reads", async (orig) => ({ ...(await orig<object>()), readReceivedRevgifts: vi.fn(async () => []) }));
+vi.mock("@/entities/revgift/api/revgift-reads", async (orig) => ({ ...(await orig<object>()), readReceivedRevgifts: vi.fn(async () => []), readReceivedRevgiftsOrNull: vi.fn(async () => []) }));
 vi.mock("@/entities/payment/api/read-tier-prices", async (orig) => {
   const price = (priceKrw: number) => ({ priceKrw, revgiftPriceKrw: priceKrw, returnShippingKrw: 0 });
   return { ...(await orig<object>()), readPublicPrices: vi.fn(async () => ({ small: price(6900), medium: price(8900), large: price(10900) })) };
@@ -100,7 +102,7 @@ vi.mock("@/entities/order/api/my-gift-memo", async (orig) => ({ ...(await orig<o
 
 import ActionsRoute from "@/app/(site)/me/actions/page";
 import GiftRoute from "@/app/(site)/gifts/[orderNo]/page";
-import HomeRoute from "@/app/(site)/home/page";
+import HomeRoute from "@/app/(site)/page";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -129,6 +131,8 @@ beforeEach(() => {
   root = createRoot(host);
   reads.calls = 0;
   reads.rows = THREE;
+  // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
 
 afterEach(() => {
@@ -136,24 +140,37 @@ afterEach(() => {
   host.remove();
 });
 
+/**
+ * 홈(`/`)은 로그인한 사람이면 서버 컴포넌트 하나(SignedInHome, async)를 돌려준다 — 브라우저용 렌더러는 async 컴포넌트를 그리지 못하므로
+ * 맨 위가 async 함수 컴포넌트면 그 결과를 먼저 기다린다(Next 서버가 하는 일). 다른 라우트는 그대로 둔다.
+ */
+async function serverTree(node: React.ReactNode): Promise<React.ReactNode> {
+  if (isValidElement(node) && typeof node.type === "function" && node.type.constructor.name === "AsyncFunction") {
+    return serverTree(await (node.type as (p: unknown) => Promise<React.ReactNode>)(node.props));
+  }
+  return node;
+}
+
 async function draw(page: Promise<React.ReactNode>) {
-  const tree = await page;
+  const tree = await serverTree(await page);
   act(() => root.render(<>{tree}</>));
   const badge = host.querySelector('a[href="/me/actions"] .badge')?.textContent ?? null;
   // 선물 상세는 맨 위 「지금 할 일」 칸의 줄 수(INV-J13 — 전에는 한 줄)
   const box = host.querySelector("main #todo");
   const line = box ? box.querySelectorAll("[data-kind]").length : null;
-  // 홈은 바로가기 「지금 할 일」 칸의 작은 글(design-rules 16절)
-  const tile = [...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.getAttribute("href") === "/me/actions")?.textContent ?? null;
-  return { badge, line, tile };
+  // 홈(`/`, 로그인한 팬)은 역할별 구역의 「지금 할 일」 목록 — 제목 숫자와 홈에 보이는 줄 수
+  const todoTitle = host.querySelector("main #todo-title")?.textContent ?? null;
+  const todoRows = host.querySelector('main section[aria-labelledby="todo-title"]')?.querySelectorAll("li").length ?? null;
+  return { badge, line, todoTitle, todoRows };
 }
 
 describe("INV-J2: 실제 라우트 — 한 화면의 숫자는 한 번 읽은 결과의 줄 수", () => {
-  it("INV-J2: 홈(/home) — 처리할 일은 한 번 읽고, 사이드바 뱃지 3 · 홈 바로가기 「지금 할 일」 칸 3건", async () => {
+  it("INV-J2: 홈(/) — 처리할 일은 한 번 읽고, 사이드바 뱃지 3 · 홈 「지금 할 일 3건」 · 줄 3", async () => {
     const r = await draw(HomeRoute());
     expect(reads.calls).toBe(1);
     expect(r.badge).toBe("3");
-    expect(r.tile).toBe("지금 할 일3건");
+    expect(r.todoTitle).toBe("지금 할 일 3건");
+    expect(r.todoRows).toBe(3);
   });
 
   it("INV-J2: 지금 할 일(/me/actions) — 한 번 읽고, 사이드바 뱃지 3 · 제목 숫자 3 · 줄 3", async () => {
@@ -171,7 +188,7 @@ describe("INV-J2: 실제 라우트 — 한 화면의 숫자는 한 번 읽은 �
     expect(r.line).toBe(2);
   });
 
-  it("INV-J2·J13 (실패경로): 0건이면 세 라우트 모두 뱃지·상세 칸이 없고, 홈 칸은 0건", async () => {
+  it("INV-J2·J13 (실패경로): 0건이면 세 라우트 모두 뱃지·상세 칸이 없고, 팬 홈에는 할 일 칸이 없다", async () => {
     reads.rows = [];
     const routes = [() => HomeRoute(), () => ActionsRoute(), () => GiftRoute({ params: Promise.resolve({ orderNo: ORDER }), searchParams: Promise.resolve({}) })];
     for (const route of routes) {
@@ -180,7 +197,7 @@ describe("INV-J2: 실제 라우트 — 한 화면의 숫자는 한 번 읽은 �
       expect(reads.calls).toBe(1);
       expect(r.badge).toBeNull();
       expect(r.line).toBeNull();
-      expect(r.tile).toBe(route === routes[0] ? "지금 할 일0건" : null);
+      expect(r.todoTitle).toBeNull();
     }
     expect(host.querySelector("main #todo")).toBeNull();
   });

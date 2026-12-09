@@ -16,9 +16,9 @@ import { BannerForm, type BannerDraft } from "@/features/admin-banner-edit/ui/ba
 import { BannersPanel } from "@/widgets/admin-banners/ui/banners-panel";
 import { CreatorSearchPage } from "@/widgets/creator-search/ui/creator-search-page";
 import { mainBannerSlot } from "@/widgets/home/ui/banner-slots";
-import { CreatorHomePage } from "@/widgets/home/ui/creator-home-page";
-import { HomePage } from "@/widgets/home/ui/home-page";
+import type { HomeList } from "@/widgets/home/model/member-home";
 import { LandingPage } from "@/widgets/home/ui/landing-page";
+import { MemberHome } from "@/widgets/home/ui/member-home";
 
 // 광고 배너 화면 (docs/specs/banners.md INV-Y6·Y7·Y8·Y11, S6·S6b·S7·S7b·S8b). 2026-12-08 부터 배너는 그림 + 「그림 속 글자」(대체 글)이고 자리(큰 배너·옆 세로 배너)가 있다.
 // 큰 배너 칸(widgets/home banner-slots → 넘김 부품 → 배너 그림 부품)을 각 화면 부품에 실제로 넣어 그리고, 운영자 화면(표·양식·미리보기)을 그려 DOM 으로 본다.
@@ -52,43 +52,30 @@ const activeSlide = () => host.querySelector("[data-active]") ?? host.querySelec
 
 const PRICE = (priceKrw: number) => ({ priceKrw, revgiftPriceKrw: priceKrw, returnShippingKrw: 0 });
 const PRICES: PublicPriceTable = { small: PRICE(6900), medium: PRICE(8900), large: PRICE(10900) };
-const PROFILE = {
-  name: "하루",
-  intro: "",
-  photoUrl: null,
-  initial: "하",
-  backgroundUrl: null,
-  colors: { personal: null, fan: null },
-  fanName: "",
-  symbolUrl: null,
-};
+/** 로그인 홈(`/`)의 빈 목록 — 배너 자리만 볼 때 */
+const NO_ROWS: HomeList = { count: 0, rows: [], all: { href: "/me/actions", label: "지금 할 일 모두 보기" } };
 
-/** 자리 — 각 화면에 큰 배너 칸을 넣어 그린다. before: 칸이 화면의 정해진 자리(바로가기 아래 · 찾기는 본문 맨 위)에 있는지 */
+/** 자리 — 각 화면에 큰 배너 칸을 넣어 그린다. before: 칸이 화면의 정해진 자리(손님 첫 화면은 바로가기 아래 · 로그인 홈은 역할별 구역 바로 아래 · 찾기는 본문 맨 위)에 있는지 */
 const first = (slot: Element) => slot.previousElementSibling === null;
 /** 첫 화면 띠 — 띠 자체이거나, 띠를 바로 안에 담은 상자(크리에이터 홈은 띠를 본문 기둥 상자로 한 겹 감쌌다) */
 const isHero = (el: Element | null | undefined) =>
   el?.getAttribute("aria-labelledby") === "hero-title" || el?.querySelector(':scope > [aria-labelledby="hero-title"]') != null;
 const afterHomeTiles = (slot: Element) => slot.parentElement?.previousElementSibling?.tagName === "UL" && isHero(slot.parentElement?.parentElement?.previousElementSibling);
+const afterMemberSection = (slot: Element) => slot.parentElement?.previousElementSibling?.getAttribute("aria-labelledby") === "hi";
 const PLACES: { name: string; render: (slot: React.ReactNode) => React.ReactNode; before: (slot: Element) => boolean }[] = [
   {
     name: "메인 바로가기 아래",
     render: (slot) => <LandingPage prices={PRICES} newest={[]} looks={{}} notices={[]} banner={slot} />,
     before: afterHomeTiles,
   },
-  {
-    name: "팬 홈 바로가기 아래",
-    render: (slot) => (
-      <HomePage nickname="별빛" gifts={[]} following={[]} looks={{}} faceToneByName={{}} notices={[]} prices={PRICES} actionCount={0} receivedCount={0} banner={slot} />
+  // 로그인한 팬·크리에이터의 홈(`/`, 2026-12-09 옛 /home · /creator 를 합침) — 역할별 구역 바로 아래
+  ...(["fan", "creator"] as const).map((role) => ({
+    name: `로그인 홈(${role === "fan" ? "팬" : "크리에이터"}) 역할별 구역 아래`,
+    render: (slot: React.ReactNode) => (
+      <MemberHome role={role} nickname="별빛" stats={[]} todo={NO_ROWS} progress={NO_ROWS} banner={slot} creators={null} early={null} notices={[]} />
     ),
-    before: afterHomeTiles,
-  },
-  {
-    name: "크리에이터 홈 바로가기 아래",
-    render: (slot) => (
-      <CreatorHomePage profile={PROFILE} accountHref="/creator/account" notices={[]} actionCount={0} accessLog={[]} ongoingCount={0} sentGifts={[]} banner={slot} />
-    ),
-    before: afterHomeTiles,
-  },
+    before: afterMemberSection,
+  })),
   {
     name: "크리에이터 찾기 맨 위",
     render: (slot) => <CreatorSearchPage creators={[]} tagOptions={[]} followMode="login" banner={slot} />,

@@ -69,7 +69,7 @@ describe("channel_new / channel_made (signup INV-U21)", () => {
     expect(host.textContent).not.toContain("팬꾹 링크");
     expect(host.querySelector("input")).toBeNull();
     const actions = [...host.querySelectorAll(".card a, .card button")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-disabled")]);
-    expect(actions).toEqual([["가입 완료", "/creator", null]]);
+    expect(actions).toEqual([["가입 완료", "/", null]]);
   });
 
   it("INV-U21 (channel_made): 팬덤 이름이 없으면 요약 줄에 닉네임만", () => {
@@ -137,10 +137,10 @@ describe("address_new (signup INV-U22)", () => {
     expect(host.querySelector("form")).not.toBeNull();
   });
 
-  it("INV-U22 (실패경로): 봉인 공개키가 없으면 입력 칸 대신 안내와 「나중에 하기」(크리에이터 홈) — 막힌 화면에 갇히지 않는다", () => {
+  it("INV-U22 (실패경로): 봉인 공개키가 없으면 입력 칸 대신 안내와 「나중에 하기」(홈 `/`) — 막힌 화면에 갇히지 않는다", () => {
     act(() => root.render(<SignupCreatorSteps view="address" creatorId={CREATOR_ID} sealingKeyPem={null} />));
     expect(host.querySelector("form")).toBeNull();
     const later = [...host.querySelectorAll(".card a")].find((a) => a.textContent === "나중에 하기");
-    expect(later?.getAttribute("href")).toBe("/creator");
+    expect(later?.getAttribute("href")).toBe("/");
   });
 });

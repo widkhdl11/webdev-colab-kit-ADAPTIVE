@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { TagOption } from "@/entities/creator/model/creator-tags";
-import { CREATOR_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
 import { sendSignupStop } from "@/features/creator-signup-stop/api/send-signup-stop";
 import { ChannelCreateForm, ChannelMadeSummary } from "./channel-create-form";
@@ -95,12 +95,12 @@ function ChannelStep({ channel }: { channel: ChannelInfo }) {
             <div className={[s["step-actions"], done ? s["no-prev"] : ""].filter(Boolean).join(" ")}>
               {done ? null : (
                 // creator-verification INV-V23: 어디서 멈췄는지 남긴다(채널 만들기 전) — 기록은 이동을 기다리게 하지 않는다. 만든 뒤에는 이 버튼이 없다(2026-12-04)
-                <Link className="btn btn--line" href={CREATOR_HOME} onClick={() => sendSignupStop("later_channel_new")}>
+                <Link className="btn btn--line" href={SIGNED_IN_HOME} onClick={() => sendSignupStop("later_channel_new")}>
                   나중에 하기
                 </Link>
               )}
               {done ? (
-                <Link className={`btn ${s.next}`} href={CREATOR_HOME}>
+                <Link className={`btn ${s.next}`} href={SIGNED_IN_HOME}>
                   가입 완료
                 </Link>
               ) : (

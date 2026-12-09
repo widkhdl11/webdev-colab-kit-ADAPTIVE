@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { readMyReceivedBoxes, readMyReplyPending } from "@/entities/gift-reply/api/gift-reply-reads";
 import { readDeliveryStatusSource } from "@/features/delivery-tracking/api/read-delivery-source";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { ReceivedBoxesPage } from "@/widgets/approval-requests/ui/received-boxes-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // 받은 선물(gift-reply — 출고된 상자마다 받았어요·답장, 아직 답장 안 한 수는 본인에게만 INV-G10). 모두 인자 없이 로그인 토큰의 크리에이터 것만 돌려준다.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect("/login");
   const [header, received, replyPending, deliverySource] = await Promise.all([
     readSiteHeader(supabase, viewer, "/creator/boxes"),

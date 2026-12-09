@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { LogoutButton } from "@/features/auth/ui/logout-button";
 import { LogoMark } from "@/shared/ui/logo";
-import { ACCOUNT_MENU, BADGE_SPEECH, currentMenuItem, type AppBadge, type AppMenuGroup } from "../model/app-menu";
+import {
+  ACCOUNT_MENU,
+  BADGE_SPEECH,
+  currentMenuItem,
+  type AppBadge,
+  type AppMenuGroup,
+} from "../model/app-menu";
 import { Icon } from "./app-icons";
 
-// 로그인 후 왼쪽 앱 사이드바(design-rules 00절, 시안 v18/home-fan.html·home-creator.html·v18-app.css).
-// 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css). 768 이하는 위 막대 + 서랍.
+// 로그인 후 틀 — 위 상단 바(높이 56, 모든 폭) + 왼쪽 앱 사이드바(design-rules 00절, 시안 v18 · 2026-12-09 signed-in-shell-20261209).
+// 상단 바: ☰ · 로고(→ 홈 `/`) · 크리에이터 검색 · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 사이드바에는 메뉴만 남는다.
+// 사이드바 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css). 768 이하는 상단 바 아래 서랍.
 // 접힘 여부는 localStorage "sidebar-collapsed"(저장값 우선, 없으면 펼침). 첫 그림이 깜빡이지 않게
 // app/layout.tsx 의 짧은 스크립트가 그리기 전에 <html data-collapsed> 를 먼저 단다. `[` 키로 접고 편다.
 
@@ -22,19 +30,29 @@ export type AppSidebarProps = {
   role: "fan" | "creator";
   groups: readonly AppMenuGroup[];
   current?: string;
-  homeHref: string;
   nickname: string;
   /** 메뉴 칸 옆 숫자 — 0 이면 붙이지 않는다 */
   counts: Partial<Record<AppBadge, number>>;
 };
 
-export function AppSidebar({ role, groups, current, homeHref, nickname, counts }: AppSidebarProps) {
+/** 사이트 안내 — 로그인 전 상단 바와 같은 주소·이름(site-header.tsx SITE_NAV 의 뒤 셋) */
+const INFO_LINKS = [
+  { href: "/notices", label: "공지사항" },
+  { href: "/about", label: "팬꾹 소개" },
+  { href: "/support", label: "고객센터" },
+] as const;
+
+export function AppSidebar({
+  role,
+  groups,
+  current,
+  nickname,
+  counts,
+}: AppSidebarProps) {
   const [collapsed, setCollapsedState] = useState(false);
   const [open, setOpenState] = useState(false);
-  const markRef = useRef<HTMLButtonElement>(null);
-  const foldRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const [narrow, setNarrow] = useState(false);
   const accountRef = useRef<HTMLDetailsElement>(null);
   const roleLabel = role === "fan" ? "팬" : "크리에이터";
   const here = currentMenuItem(groups, current);
@@ -56,9 +74,20 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
     else document.documentElement.removeAttribute("data-open");
   }, []);
 
+  // ☰ 가 무엇을 할지(접기 / 서랍) 폭으로 정한다 — 첫 그림은 넓은 폭으로 보고, 그린 뒤 실제 폭으로 맞춘다
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   // 그리기 전 스크립트가 단 값을 읽어 버튼 상태(aria-expanded)를 맞춘다
   useEffect(() => {
-    setCollapsedState(document.documentElement.getAttribute("data-collapsed") === "1");
+    setCollapsedState(
+      document.documentElement.getAttribute("data-collapsed") === "1",
+    );
   }, []);
 
   // 서랍이 열린 채 넓은 폭으로 바뀌면 닫는다. 서랍이 떠 있는 동안 뒤 페이지가 스크롤되지 않게
@@ -86,8 +115,21 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
         return;
       }
       const t = e.target as HTMLElement | null;
-      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-      if (e.key === "[" && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !narrowNow()) setCollapsed(!collapsed);
+      const typing =
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" ||
+          t.isContentEditable);
+      if (
+        e.key === "[" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !typing &&
+        !narrowNow()
+      )
+        setCollapsed(!collapsed);
     };
     const onDocClick = (e: MouseEvent) => {
       const d = accountRef.current;
@@ -102,85 +144,114 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
   }, [open, collapsed, setOpen, setCollapsed]);
 
   // 페이지를 떠나면 서랍을 닫는다(다음 화면의 사이드바는 새로 그려지지만 html 속성은 남는다)
-  useEffect(() => () => document.documentElement.removeAttribute("data-open"), []);
+  useEffect(
+    () => () => document.documentElement.removeAttribute("data-open"),
+    [],
+  );
+
+  // ☰ 하나가 PC 에서는 사이드바를 접고 펴고, 768 이하에서는 서랍을 연다(DECISIONS 2026-12-09 — 사이드바 위 로고·접기 칸을 상단 바로 옮겼다)
+  const menuExpanded = narrow ? open : !collapsed;
+  const menuLabel = narrow
+    ? open
+      ? "메뉴 닫기"
+      : "메뉴 열기"
+    : collapsed
+      ? "사이드바 펼치기"
+      : "사이드바 접기";
 
   return (
     <>
-      <header className="topbar">
-        <Link className="logo" href={homeHref} aria-label="팬꾹 홈">
+      <header className="app-bar">
+        <button
+          ref={openRef}
+          className="icon-btn ab-menu"
+          type="button"
+          aria-label={menuLabel}
+          aria-expanded={menuExpanded}
+          aria-controls="app-sidebar"
+          onClick={() => (narrow ? setOpen(!open) : setCollapsed(!collapsed))}
+        >
+          <Icon name={narrow && open ? "x" : "menu"} />
+        </button>
+        <Link className="logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
           <LogoMark size={28} />
           팬꾹
         </Link>
-        <button
-          ref={openRef}
-          className="icon-btn"
-          type="button"
-          aria-label="메뉴 열기"
-          aria-expanded={open}
-          aria-controls="app-sidebar"
-          onClick={() => {
-            setOpen(true);
-            closeRef.current?.focus();
-          }}
-        >
-          <Icon name="menu" />
-        </button>
-      </header>
-      <aside className="sidebar" id="app-sidebar" aria-label={`${roleLabel} 메뉴`}>
-        <div className="sb-top">
-          <button
-            ref={markRef}
-            className="sb-mark"
-            type="button"
-            aria-label="사이드바 펼치기"
-            aria-controls="app-sidebar"
-            aria-expanded={!collapsed}
-            onClick={() => {
-              setCollapsed(false);
-              foldRef.current?.focus();
-            }}
+        {/* 크리에이터 찾기는 이 검색칸이 맡는다(사이드바 칸은 없앴다). 빈 채로 보내면 찾기 목록 전체 */}
+        <form className="ab-search" role="search" action="/creators">
+          <Icon name="search" />
+          <label className="sr-only" htmlFor="app-bar-q">
+            크리에이터 검색
+          </label>
+          <input
+            id="app-bar-q"
+            type="search"
+            name="q"
+            placeholder="크리에이터 검색"
+            autoComplete="off"
+          />
+        </form>
+        <div className="ab-right">
+          {/* 사이트 안내 세 메뉴는 로그인 뒤에도 남긴다(2026-12-09 사용자). 768 이하는 서랍 맨 아래로 */}
+          <nav className="ab-info" aria-label="팬꾹 안내">
+            {INFO_LINKS.map((it) => (
+              <Link
+                key={it.href}
+                href={it.href}
+                aria-current={current === it.href ? "page" : undefined}
+              >
+                {it.label}
+              </Link>
+            ))}
+          </nav>
+          <Link
+            className="icon-btn ab-search-btn"
+            href="/creators"
+            aria-label="크리에이터 검색"
           >
-            <span className="m-txt" aria-hidden="true">
-              <LogoMark size={28} />
-            </span>
-            <Icon name="panel-left-open" className="m-ico" />
-          </button>
-          <Link className="logo" href={homeHref} aria-label="팬꾹 홈">
-            <LogoMark size={28} />
-            팬꾹
+            <Icon name="search" />
           </Link>
-          <button
-            ref={foldRef}
-            className="sb-btn sb-fold"
-            type="button"
-            aria-label="사이드바 접기"
-            aria-controls="app-sidebar"
-            onClick={() => {
-              setCollapsed(true);
-              markRef.current?.focus();
-            }}
-          >
-            <Icon name="panel-left-close" />
-          </button>
-          <button
-            ref={closeRef}
-            className="sb-btn sb-close"
-            type="button"
-            aria-label="메뉴 닫기"
-            onClick={() => {
-              setOpen(false);
-              openRef.current?.focus();
-            }}
-          >
-            <Icon name="x" />
-          </button>
+          <details className="ab-acct" ref={accountRef}>
+            <summary aria-label={`${nickname}님 계정 메뉴`}>
+              <span className="sb-avatar" aria-hidden="true">
+                {Array.from(nickname)[0] ?? roleLabel[0]}
+              </span>
+              <span className="ab-name">{nickname}님</span>
+              <Icon name="chevrons-up-down" className="ab-chev" />
+            </summary>
+            <div className="ab-acct-list">
+              <p className="ab-who">{nickname}님</p>
+              {/* 크리에이터의 계정 설정은 사이드바 「설정」과 같은 화면이라, 사이드바에서 현재 칸이 잡혔으면 여기는 켜지 않는다(한 화면에 현재 표시 하나) */}
+              {ACCOUNT_MENU[role].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={
+                    here === null && current === link.href ? "page" : undefined
+                  }
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <LogoutButton className="menu-action" />
+            </div>
+          </details>
         </div>
+      </header>
+      <aside
+        className="sidebar"
+        id="app-sidebar"
+        aria-label={`${roleLabel} 메뉴`}
+      >
         <nav className="sb-nav" aria-label={`${roleLabel} 메뉴`}>
           {groups.map((g, gi) => {
             const gid = `sb-g${gi}`;
             // 묶음 이름이 없으면(팬 메뉴 — 묶음 하나) 머리 줄 없이 칸만. 목록 이름은 바깥 nav 의 「팬 메뉴」가 맡는다
             return (
-              <div key={`${gi}-${g.label}`} className={g.label ? undefined : "sb-plain"}>
+              <div
+                key={`${gi}-${g.label}`}
+                className={g.label ? undefined : "sb-plain"}
+              >
                 {g.label ? (
                   <p className="sb-group" id={gid}>
                     <span className="sb-group-t">{g.label}</span>
@@ -208,18 +279,27 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
                                 {n}
                               </span>
                               {/* 칸 이름과 뜻 사이를 끊어 읽게 쉼표 — 「지금 할 일, 3건」 */}
-                              <span className="sr-only">{it.badge ? `, ${BADGE_SPEECH[it.badge](n)}` : null}</span>
+                              <span className="sr-only">
+                                {it.badge
+                                  ? `, ${BADGE_SPEECH[it.badge](n)}`
+                                  : null}
+                              </span>
                             </>
                           ) : null}
                         </Link>
                         {it.sub ? (
                           // 하위 줄은 늘 펼쳐 둔다(design-rules 11절). 접힘(64)에서는 css 가 숨기고 부모 아이콘만 남긴다
-                          <ul className="sb-sub" aria-label={`${it.label} 방식`}>
+                          <ul
+                            className="sb-sub"
+                            aria-label={`${it.label} 방식`}
+                          >
                             {it.sub.map((sub) =>
                               "soon" in sub ? (
                                 <li key={sub.label}>
                                   <span className="sb-soon">
-                                    <span className="sb-label">{sub.label}</span>
+                                    <span className="sb-label">
+                                      {sub.label}
+                                    </span>
                                     {/* 낭독기가 「합포장준비 중」으로 붙여 읽지 않게 */}
                                     <span className="sr-only">, </span>
                                     <span className="sb-soon-tag">준비 중</span>
@@ -234,7 +314,9 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
                                       if (open) setOpen(false);
                                     }}
                                   >
-                                    <span className="sb-label">{sub.label}</span>
+                                    <span className="sb-label">
+                                      {sub.label}
+                                    </span>
                                   </Link>
                                 </li>
                               ),
@@ -249,26 +331,19 @@ export function AppSidebar({ role, groups, current, homeHref, nickname, counts }
             );
           })}
         </nav>
-        <div className="sb-bottom">
-          <details className="sb-menu" ref={accountRef}>
-            <summary aria-label={`${nickname}님 계정 메뉴`}>
-              <span className="sb-avatar" aria-hidden="true">
-                {Array.from(nickname)[0] ?? roleLabel[0]}
-              </span>
-              <span className="sb-name">{nickname}님</span>
-              <Icon name="chevrons-up-down" className="sb-chev" />
-            </summary>
-            <div className="sb-menu-list">
-              {/* 크리에이터의 계정 설정은 위 「설정」과 같은 화면이라, 위 메뉴에서 현재 칸이 잡혔으면 여기는 켜지 않는다(한 화면에 현재 표시 하나) */}
-              {ACCOUNT_MENU[role].map((link) => (
-                <Link key={link.href} href={link.href} aria-current={here === null && current === link.href ? "page" : undefined}>
-                  {link.label}
-                </Link>
-              ))}
-              <LogoutButton className="menu-action" />
-            </div>
-          </details>
-        </div>
+        {/* 768 이하 서랍 맨 아래 — 상단 바의 안내 세 메뉴가 들어갈 자리가 없어 여기로 */}
+        <nav className="sb-info" aria-label="팬꾹 안내">
+          {INFO_LINKS.map((it) => (
+            <Link
+              key={it.href}
+              href={it.href}
+              aria-current={current === it.href ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {it.label}
+            </Link>
+          ))}
+        </nav>
       </aside>
       <div
         className="sb-scrim"

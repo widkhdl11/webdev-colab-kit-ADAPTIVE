@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creatorActionRows } from "./creator-home-page";
+import { creatorActionRows } from "./creator-action-rows";
 
 // 크리에이터 홈 「지금 할 일」 한 줄(action-center INV-J6) — 승인 서명 연결 줄(signup INV-U20 「크리에이터 홈 할 일」)만 연결 화면으로 간다.
 describe("INV-U20: 홈 지금 할 일 — 승인 서명 연결 줄", () => {

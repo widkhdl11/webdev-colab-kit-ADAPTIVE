@@ -8,9 +8,11 @@ const group = (label: string) => CREATOR_APP_MENU.find((g) => g.label === label)
 const labels = (label: string) => group(label).items.map((i) => i.label);
 
 describe("크리에이터 메뉴 — 묶음", () => {
-  it("기본·받기·보내기·설정 순서, 칸은 시안 그대로 — 기본은 홈 → 선물 현황 → 지금 할 일 → 크리에이터 찾기, 「승인 대기」 칸은 없다(design-rules 13절, action-center INV-J6)", () => {
+  it("기본·받기·보내기·설정 순서, 칸은 시안 그대로 — 기본은 홈 → 선물 현황 → 지금 할 일(「크리에이터 찾기」는 2026-12-09 상단 바 검색칸으로), 「승인 대기」 칸은 없다(design-rules 13절, action-center INV-J6)", () => {
     expect(CREATOR_APP_MENU.map((g) => g.label)).toEqual(["기본", "받기", "보내기", "설정"]);
-    expect(labels("기본")).toEqual(["홈", "선물 현황", "지금 할 일", "크리에이터 찾기"]);
+    expect(labels("기본")).toEqual(["홈", "선물 현황", "지금 할 일"]);
+    // 홈은 팬·크리에이터 같은 `/`(DECISIONS 2026-12-09)
+    expect(group("기본").items[0]!.href).toBe("/");
     expect(labels("받기")).toEqual(["승인 내역", "받은 선물", "열람 기록"]);
     // 「다른 크리에이터에게 선물」은 크리에이터끼리 선물이 열려 있을 때만(2026-11-11 사용자가 닫음 — creator-gift-open)
     expect(labels("보내기")).toEqual(
@@ -105,9 +107,10 @@ describe("이름 메뉴 — 팬은 프로필 수정·계정 설정 (design-rules
 });
 
 describe("팬 메뉴 — 묶음 없이 한 줄 (action-center 「팬 메뉴 재구성」 · INV-J2, design-rules 21절)", () => {
-  it("팬 메뉴는 묶음 이름 없는 한 묶음이고, 순서는 홈 / 지금 할 일 / 크리에이터 찾기 / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터 / 문의", () => {
+  it("팬 메뉴는 묶음 이름 없는 한 묶음이고, 순서는 홈 / 지금 할 일 / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터 — 크리에이터 찾기·문의는 상단 바(검색칸·고객센터)로(2026-12-09)", () => {
     expect(FAN_APP_MENU.map((g) => g.label)).toEqual([""]);
-    expect(FAN_APP_MENU[0]!.items.map((i) => i.label)).toEqual(["홈", "지금 할 일", "크리에이터 찾기", "선물 보내기", "보낸 선물", "받은 선물", "팔로우한 크리에이터", "문의"]);
+    expect(FAN_APP_MENU[0]!.items.map((i) => i.label)).toEqual(["홈", "지금 할 일", "선물 보내기", "보낸 선물", "받은 선물", "팔로우한 크리에이터"]);
+    expect(FAN_APP_MENU[0]!.items[0]!.href).toBe("/");
     // 「물품 보관소」는 그 화면을 만들 때 들어간다 — 지금은 칸이 없다
     expect(FAN_APP_MENU[0]!.items.some((i) => i.label === "물품 보관소")).toBe(false);
   });

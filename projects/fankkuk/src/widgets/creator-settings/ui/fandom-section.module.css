@@ -48,7 +48,7 @@
 .chk input { flex: none; margin: 0; } /* 칸 모양은 base.css 18) 체크박스 */
 
 /* 오른쪽 미리보기 — 판·상자 없이 제목 아래 카드 하나(카드 안에 카드를 겹치지 않는다), 스크롤하면 따라온다 */
-.pv { position: sticky; top: var(--space-6); display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+.pv { position: sticky; top: calc(var(--app-top, 0px) + var(--space-6)); display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
 .pvT { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-bold); line-height: 1.4; }
 /* 카드 미리보기 — 찾기 화면 카드 틀 그대로(entities CreatorCardPreview). 하단 버튼은 모양만이라 누름을 받지 않는다. 프로필·채널 탭(creator-profile-edit.module.css .pv)과 같은 값 */
 .pv > [data-card-preview] { width: 100%; cursor: default; } /* 폭은 놓이는 열(320, 58절)이 정한다 — 세 탭이 같은 폭 */

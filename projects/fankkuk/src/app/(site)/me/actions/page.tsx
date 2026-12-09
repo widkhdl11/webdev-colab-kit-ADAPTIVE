@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { readActionItems } from "@/entities/action-item/api/read-action-items";
 import { ACTION_CENTER_HREF } from "@/entities/action-item/model/action-items";
-import { CREATOR_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { ActionCenterPage } from "@/widgets/action-center/ui/action-center-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 // 이 화면에는 처리 칸이 없다 — 줄은 선물 상세의 「지금 할 일」 칸으로 가고, 처리(반송 주소 확인 창의 주소 입력 포함)는 그 칸이 한다(J13).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "creator") redirect(CREATOR_HOME);
+  if (viewer?.role === "creator") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "fan") redirect("/login");
   const items = await readActionItems(supabase);
   const header = await readSiteHeader(supabase, viewer, ACTION_CENTER_HREF, items);

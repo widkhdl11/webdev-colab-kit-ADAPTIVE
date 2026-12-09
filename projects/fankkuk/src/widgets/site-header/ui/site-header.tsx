@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { CREATOR_HOME, FAN_HOME } from "@/entities/session/model/home-path";
 import { DRAFT_MAX_AGE_MS } from "@/entities/session/model/session-lifetime";
 import { DraftPurge } from "@/shared/lib/form-draft/use-form-draft";
 import { LogoMark } from "@/shared/ui/logo";
@@ -13,7 +12,7 @@ import { Icon } from "./app-icons";
 import { AppSidebar } from "./app-sidebar";
 
 // 사이트 머리(design-rules 00절, 시안 v18). 로그인 전 = 위쪽 상단 바(높이 64, 767 이하 햄버거) ·
-// 로그인 후 = 왼쪽 앱 사이드바(app-sidebar.tsx). 시안: v18/landing.html(상단 바) · home-fan.html·home-creator.html(사이드바)
+// 로그인 후 = 위쪽 상단 바(56) + 왼쪽 앱 사이드바(app-sidebar.tsx — 2026-12-09 DECISIONS 로그인 뒤 화면 틀, 시안 signed-in-shell-20261209)
 
 type NavItem = { href: string; label: string };
 
@@ -25,15 +24,26 @@ const SITE_NAV: NavItem[] = [
   { href: "/support", label: "고객센터" },
 ];
 
-/** 로그인한 사람이 위쪽 상단 바를 쓰는 화면(메인 `/` — home.md 결정 4)의 입구 하나와 그 사람 ID(임시 저장 지우기, session-login INV-L20) */
-export type TopBarMember = { homeHref: string; viewerId: string };
-
 export type SiteHeaderProps =
-  | { role: "guest"; current?: string; /** 있으면 「로그인·회원가입」 자리에 「내 홈」 하나 */ member?: TopBarMember }
-  | { role: "fan"; current?: string; nickname: string; actionCount: number; viewerId?: string }
-  | { role: "creator"; current?: string; nickname: string; actionCount: number; viewerId?: string; /** 「내 팬꾹」 칸(옛 「내 페이지」) 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?: string | null };
+  | { role: "guest"; current?: string }
+  | {
+      role: "fan";
+      current?: string;
+      nickname: string;
+      actionCount: number;
+      viewerId?: string;
+    }
+  | {
+      role: "creator";
+      current?: string;
+      nickname: string;
+      actionCount: number;
+      viewerId?: string;
+      /** 「내 팬꾹」 칸(옛 「내 페이지」) 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?:
+        string | null;
+    };
 
-function GuestTopBar({ current, member }: { current?: string; member?: TopBarMember }) {
+function GuestTopBar({ current }: { current?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -80,24 +90,24 @@ function GuestTopBar({ current, member }: { current?: string; member?: TopBarMem
           </ul>
         </nav>
         <div className="header-actions">
-          {/* 로그인한 사람이 메인(`/`)에 있으면 입구는 「내 홈」 하나(home.md 결정 4) — 역할 홈은 사이드바 화면 그대로 */}
-          {member ? (
-            <div className="auth">
-              <Link className="login-btn" href={member.homeHref}>
-                내 홈
-              </Link>
-            </div>
-          ) : (
-            <div className="auth">
-              <Link className="login-btn" href="/login" aria-current={cur("/login")} onClick={() => setMenuOpen(false)}>
-                로그인
-              </Link>
-              <span className="sep" aria-hidden="true" />
-              <Link className="strong" href="/signup" aria-current={cur("/signup")}>
-                회원가입
-              </Link>
-            </div>
-          )}
+          <div className="auth">
+            <Link
+              className="login-btn"
+              href="/login"
+              aria-current={cur("/login")}
+              onClick={() => setMenuOpen(false)}
+            >
+              로그인
+            </Link>
+            <span className="sep" aria-hidden="true" />
+            <Link
+              className="strong"
+              href="/signup"
+              aria-current={cur("/signup")}
+            >
+              회원가입
+            </Link>
+          </div>
           <button
             ref={toggleRef}
             className="menu-toggle"
@@ -113,36 +123,41 @@ function GuestTopBar({ current, member }: { current?: string; member?: TopBarMem
       </div>
       <div className="mobile-menu" id={menuId} hidden={!menuOpen}>
         {SITE_NAV.map((it) => (
-          <Link key={it.href} href={it.href} aria-current={cur(it.href)} onClick={() => setMenuOpen(false)}>
+          <Link
+            key={it.href}
+            href={it.href}
+            aria-current={cur(it.href)}
+            onClick={() => setMenuOpen(false)}
+          >
             {it.label}
           </Link>
         ))}
-        {member ? (
-          <div className="btn-row">
-            <Link className="btn" href={member.homeHref} onClick={() => setMenuOpen(false)}>
-              내 홈
-            </Link>
-          </div>
-        ) : (
-          <div className="btn-row">
-            {/* 로그인은 하늘 채움(이 메뉴의 메인 행동, 상단 바와 같은 면), 회원가입은 회색 테두리 — 두 버튼이 같은 모양이면 안 된다(design-prompt 1-3).
+        <div className="btn-row">
+          {/* 로그인은 하늘 채움(이 메뉴의 메인 행동, 상단 바와 같은 면), 회원가입은 회색 테두리 — 두 버튼이 같은 모양이면 안 된다(design-prompt 1-3).
                 상단 바에도 로그인이 있지만 펼친 메뉴에도 남긴다(2026-11-27 사용자 지시) */}
-            <Link className="btn" href="/login" onClick={() => setMenuOpen(false)}>
-              로그인
-            </Link>
-            <Link className="btn btn--line" href="/signup" onClick={() => setMenuOpen(false)}>
-              회원가입
-            </Link>
-          </div>
-        )}
+          <Link
+            className="btn"
+            href="/login"
+            onClick={() => setMenuOpen(false)}
+          >
+            로그인
+          </Link>
+          <Link
+            className="btn btn--line"
+            href="/signup"
+            onClick={() => setMenuOpen(false)}
+          >
+            회원가입
+          </Link>
+        </div>
       </div>
     </header>
   );
 }
 
-/** 상단 바를 그리는 사람의 ID — 손님이면 없음. 로그인 변형 상단 바(member)는 그 안의 ID */
+/** 상단 바를 그리는 사람의 ID — 손님이면 없음 */
 function viewerIdOf(props: SiteHeaderProps): string | undefined {
-  return props.role === "guest" ? props.member?.viewerId : props.viewerId;
+  return props.role === "guest" ? undefined : props.viewerId;
 }
 
 /** 각 페이지가 그리는 상단 바. 그린 값을 기억해 두어 페이지를 옮기는 동안 로딩 화면(RememberedSiteHeader)이 같은 바를 보여 준다. */
@@ -152,8 +167,10 @@ export function SiteHeader(props: SiteHeaderProps) {
   return (
     <>
       {/* session-login INV-L20: 로그인한 사람이 있으면 다른 계정의 폼 임시 저장도 지운다(만료된 것은 사이트 공통 틀이 늘 지운다) */}
-      {/* 메인(`/`)의 로그인 변형 상단 바(팬·크리에이터)도 같다. 운영자는 다른 공개 화면처럼 손님 상단 바라 ID 가 없어 만료된 것만 지운다(BACKLOG) */}
-      {viewerId ? <DraftPurge userId={viewerId} maxAgeMs={DRAFT_MAX_AGE_MS} /> : null}
+      {/* 운영자는 공개 화면에서 손님 상단 바라 ID 가 없어 만료된 것만 지운다(BACKLOG) */}
+      {viewerId ? (
+        <DraftPurge userId={viewerId} maxAgeMs={DRAFT_MAX_AGE_MS} />
+      ) : null}
       <SiteHeaderView {...props} />
     </>
   );
@@ -167,14 +184,13 @@ export function RememberedSiteHeader() {
 }
 
 function SiteHeaderView(props: SiteHeaderProps) {
-  if (props.role === "guest") return <GuestTopBar current={props.current} member={props.member} />;
+  if (props.role === "guest") return <GuestTopBar current={props.current} />;
   if (props.role === "fan") {
     return (
       <AppSidebar
         role="fan"
         groups={FAN_APP_MENU}
         current={props.current}
-        homeHref={FAN_HOME}
         nickname={props.nickname}
         counts={{ actions: props.actionCount }}
       />
@@ -185,7 +201,6 @@ function SiteHeaderView(props: SiteHeaderProps) {
       role="creator"
       groups={creatorAppMenu(props.myPageHref ?? null)}
       current={props.current}
-      homeHref={CREATOR_HOME}
       nickname={props.nickname}
       counts={{ actions: props.actionCount }}
     />

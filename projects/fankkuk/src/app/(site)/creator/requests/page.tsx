@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { readApprovalCancelTargets } from "@/entities/order/api/approval-cancel-rows";
 import { readMyDecidedRequests } from "@/entities/order/api/creator-request-rows";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { ApprovalRequestsPage } from "@/widgets/approval-requests/ui/approval-requests-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 // 받은 선물(상자·받았어요·답장)은 v18 시안대로 /creator/boxes — 옛 주소 ?tab=received 는 그 화면으로, ?tab=checks(옛 확인할 선물 탭)는 처리할 일로 보낸다.
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect("/login");
   const { tab } = await searchParams;
   if (tab === "received") redirect("/creator/boxes");

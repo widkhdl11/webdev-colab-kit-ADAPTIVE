@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { readOfficeAddress } from "@/entities/order/api/read-office-address";
 import { readBoxCards, readMyBox, readPriceTable } from "@/entities/revgift-box/api/box-reads";
 import { readDeliveryStatusSource } from "@/features/delivery-tracking/api/read-delivery-source";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { BoxManagePage } from "@/widgets/revgift-box/ui/box-manage-page";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
 import { loadSession, readSiteHeader } from "@/widgets/site-header/api/session-header";
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // 결제창에서 돌아온 결과(revgift-box INV-GB18) — 문구 고르기에만 쓴다. 결제 상태는 읽기 함수가 정한다
   const notice = q.paid === "1" ? "paid" : q.payment === "failed" ? "failed" : q.payment === "in_progress" ? "in_progress" : null;
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${encodeURIComponent(`/creator/revgift-boxes/${boxId}`)}`);
   const [header, box, deliverySource] = await Promise.all([
     readSiteHeader(supabase, viewer, "/creator/revgift-boxes"),

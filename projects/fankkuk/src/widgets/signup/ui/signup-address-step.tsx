@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CREATOR_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { AddressChangeForm } from "@/features/creator-address/ui/address-change-form";
 import { ADDRESS_KEY_MISSING_TEXT } from "@/features/creator-address/ui/address-copy";
 import { CREATOR_CHANNEL_CREATE_PATH } from "@/shared/config/creator-paths";
@@ -48,7 +48,7 @@ export function SignupAddressStep({ creatorId, sealingKeyPem }: { creatorId: str
               {ADDRESS_KEY_MISSING_TEXT}
             </p>
             <div className={`${s["step-actions"]} ${s["no-prev"]}`}>
-              <Link className="btn btn--line" href={CREATOR_HOME}>
+              <Link className="btn btn--line" href={SIGNED_IN_HOME}>
                 나중에 하기
               </Link>
             </div>

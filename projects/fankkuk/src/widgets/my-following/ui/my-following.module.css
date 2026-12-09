@@ -4,7 +4,7 @@
 .wrap { min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--grid-gap); align-items: start; }
 .list { grid-column: span 8; min-width: 0; }
-.side { grid-column: span 4; position: sticky; top: var(--space-6); min-width: 0; }
+.side { grid-column: span 4; position: sticky; top: calc(var(--app-top, 0px) + var(--space-6)); min-width: 0; }
 
 /* 줄 목록 — 위·줄마다 아래 1px 낮은 대비 선. 높이 72(저장 실패 알림이 뜬 순간만 그 줄이 높아진다 — 실패 순간이라 허용) */
 .rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-on-white); }

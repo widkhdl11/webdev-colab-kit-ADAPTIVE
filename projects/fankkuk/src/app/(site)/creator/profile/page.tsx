@@ -8,7 +8,7 @@ import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-setting
 import { readMyCreatorReceiving } from "@/entities/creator/api/receiving-reads";
 import { kstToday } from "@/entities/creator/model/receiving";
 import { creatorBackgroundUrl, creatorPhotoUrl, creatorSymbolUrl } from "@/entities/creator/model/link-images";
-import { CREATOR_PROFILE_EDIT, creatorProfileTabHref, FAN_HOME, parseCreatorProfileTab } from "@/entities/session/model/home-path";
+import { CREATOR_PROFILE_EDIT, creatorProfileTabHref, SIGNED_IN_HOME, parseCreatorProfileTab } from "@/entities/session/model/home-path";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { CreatorChannelOwnerRow } from "@/widgets/creator-account/ui/creator-account-page";
 import { NoticeSection } from "@/widgets/creator-customize/ui/customize-sections";
@@ -45,7 +45,7 @@ export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const tab = parseCreatorProfileTab((await searchParams).tab);
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   // 로그인 뒤 같은 탭으로 돌아온다(주소 끝 #앵커는 서버가 받지 못해 탭까지만)
   if (viewer?.role !== "creator") redirect(`/login?next=${encodeURIComponent(creatorProfileTabHref(tab))}`);
   const [header, settings, tagOptions, link, myLook] = await Promise.all([

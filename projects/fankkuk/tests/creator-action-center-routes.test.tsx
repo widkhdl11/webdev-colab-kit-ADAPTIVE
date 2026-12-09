@@ -1,9 +1,9 @@
-import { act } from "react";
+import { act, isValidElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 크리에이터 처리할 일 (action-center INV-J6 S6·S6b) — 실제 라우트(크리에이터 홈·처리할 일, 그 안의 헤더)를 불러,
-// 사이드바 숫자·홈 「처리할 일 N건」·목록 줄 수가 같은 읽기 한 번의 결과에서 나오는지 본다.
+// 크리에이터 처리할 일 (action-center INV-J6 S6·S6b) — 실제 라우트(홈 `/` — 2026-12-09 옛 크리에이터 홈 /creator 를 합침 — ·처리할 일, 그 안의 헤더)를 불러,
+// 사이드바 숫자·홈 「지금 할 일 N건」·목록 줄 수가 같은 읽기 한 번의 결과에서 나오는지 본다.
 // 처리할 일 읽기만 가짜로 둔다 — 첫 읽기는 N 줄, 두 번째부터는 다른 수(N+5)를 준다. 라우트가 다시 읽거나 숫자를 다른 데서 세면
 // (예: 홈이 승인 요청만 따로 세면) 숫자가 어긋나 잡힌다. 나머지 읽기는 화면을 그릴 만큼만 채운다.
 
@@ -50,7 +50,11 @@ vi.mock("@/entities/creator/api/creator-link-reads", async (orig) => ({
   readMyCreatorLook: vi.fn(async () => null),
   resolveCreatorHandle: vi.fn(async () => null),
 }));
-vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({ ...(await orig<object>()), readOwnCreatorId: vi.fn(async () => null), readCreatorCards: vi.fn(async () => []) }));
+vi.mock("@/entities/creator/api/creator-reads", async (orig) => ({ ...(await orig<object>()), readOwnCreatorId: vi.fn(async () => null), readCreatorCards: vi.fn(async () => []), readCreatorSearchLooks: vi.fn(async () => ({})), readCreatorLooks: vi.fn(async () => ({})), readMyPublicPageHref: vi.fn(async () => null) }));
+// 홈 공통 구역 읽기(배너·초기 크리에이터 판·받은 선물 수) — 이 시험의 대상이 아니라 비워 둔다
+vi.mock("@/entities/banner/api/read-banners", () => ({ readPublicBannersOrNull: vi.fn(async () => []) }));
+vi.mock("@/entities/revgift-box/api/read-early-board", async (orig) => ({ ...(await orig<object>()), readEarlyBoard: vi.fn(async () => null) }));
+vi.mock("@/entities/gift-reply/api/gift-reply-reads", async (orig) => ({ ...(await orig<object>()), readMyReceivedBoxes: vi.fn(async () => []) }));
 vi.mock("@/entities/creator/api/my-creator-settings", async (orig) => ({ ...(await orig<object>()), readMyCreatorSettings: vi.fn(async () => null) }));
 vi.mock("@/entities/notice/api/notice-reads", async (orig) => ({ ...(await orig<object>()), readNotices: vi.fn(async () => []) }));
 vi.mock("@/entities/order/api/fan-gift-rows", async (orig) => ({ ...(await orig<object>()), readMyGiftViews: vi.fn(async () => []) }));
@@ -74,10 +78,8 @@ vi.mock("@/widgets/creator-gift-progress/api/read-gift-progress", async () => {
 });
 
 import CreatorActionsRoute from "@/app/(site)/creator/actions/page";
-import CreatorHomeRoute from "@/app/(site)/creator/page";
 import CreatorProgressRoute from "@/app/(site)/creator/progress/page";
-import { readMyCreatorLink, resolveCreatorHandle } from "@/entities/creator/api/creator-link-reads";
-import { readCreatorCards, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
+import HomeRoute from "@/app/(site)/page";
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -115,31 +117,47 @@ beforeEach(() => {
   reads.rows = THREE;
   who.viewer = null;
   nav.redirect.mockClear();
+  // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
 });
 
+/**
+ * 홈(`/`)은 로그인한 사람이면 서버 컴포넌트 하나(SignedInHome, async)를 돌려준다 — 브라우저용 렌더러는 async 컴포넌트를 그리지 못하므로
+ * 맨 위가 async 함수 컴포넌트면 그 결과를 먼저 기다린다(Next 서버가 하는 일). 다른 라우트는 그대로 둔다.
+ */
+async function serverTree(node: React.ReactNode): Promise<React.ReactNode> {
+  if (isValidElement(node) && typeof node.type === "function" && node.type.constructor.name === "AsyncFunction") {
+    return serverTree(await (node.type as (p: unknown) => Promise<React.ReactNode>)(node.props));
+  }
+  return node;
+}
+
+/** 홈 역할별 구역의 목록 하나(todo · progress) */
+const homeList = (id: "todo" | "progress") => host.querySelector(`main section[aria-labelledby="${id}-title"]`);
+/** 홈 수 세 칸 중 하나의 읽는 이름(「진행 중 3건」, 못 읽었으면 「진행 중」) */
+const homeStat = (label: string) => [...host.querySelectorAll('ul[aria-label="내 선물 현황"] a')].find((a) => a.querySelector("span")?.textContent === label);
+
 async function draw(page: Promise<React.ReactNode>) {
-  const tree = await page;
+  const tree = await serverTree(await page);
   act(() => root.render(<>{tree}</>));
   const badge = host.querySelector('a[href="/creator/actions"] .badge')?.textContent ?? null;
   return { badge };
 }
 
 describe("INV-J6: 실제 라우트 — 사이드바 숫자·홈 「처리할 일 N건」·목록 줄 수는 한 번 읽은 결과의 줄 수", () => {
-  it("INV-J6 S6: 크리에이터 홈 — 한 번 읽고, 사이드바 3 · 바로가기 「처리할 일 3건」", async () => {
-    const r = await draw(CreatorHomeRoute());
+  it("INV-J6 S6: 홈(/, 크리에이터) — 한 번 읽고, 사이드바 3 · 「지금 할 일 3건」 · 줄 3 · 「모두 보기 (3건)」", async () => {
+    const r = await draw(HomeRoute());
     expect(reads.calls).toBe(1);
     expect(r.badge).toBe("3");
-    // 바로가기 칸 — 첫 화면 인사의 「지금 할 일 3건 확인하기」 링크(design-rules 2026-11-06 creator-welcome)와 따로 찾는다
-    const row = [...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.textContent?.startsWith("지금 할 일"));
-    expect(row?.textContent).toBe("지금 할 일3건");
-    // 첫 화면 인사의 링크도 같은 한 번의 읽기에서 같은 건수
-    const hero = [...host.querySelectorAll("main a")].find((a) => a.textContent?.includes("확인하기"));
-    expect(hero?.textContent).toContain("지금 할 일 3건");
-    expect(hero?.getAttribute("href")).toBe("/creator/actions");
+    const todo = homeList("todo")!;
+    expect(todo.querySelector("h2")?.textContent).toBe("지금 할 일 3건");
+    expect(todo.querySelectorAll("li")).toHaveLength(3);
+    const all = todo.querySelector('a[href="/creator/actions"]');
+    expect(all?.textContent).toBe("지금 할 일 모두 보기 (3건)");
   });
 
   it("INV-J6 S6: 처리할 일 — 한 번 읽고, 사이드바 3 · 제목 「3건」 · 줄 3", async () => {
@@ -150,10 +168,14 @@ describe("INV-J6: 실제 라우트 — 사이드바 숫자·홈 「처리할 일
     expect(host.querySelectorAll("[data-row]")).toHaveLength(3);
   });
 
-  it("INV-J6 S6 (실패경로): 0건이면 사이드바 숫자가 없고 홈은 「0건」, 처리할 일은 빈 상태", async () => {
+  it("INV-J6 S6 (실패경로): 0건이면 사이드바 숫자가 없고 홈은 「지금 할 일이 없습니다.」 한 줄(모두 보기 없음), 처리할 일은 빈 상태", async () => {
     reads.rows = [];
-    expect((await draw(CreatorHomeRoute())).badge).toBeNull();
-    expect([...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.textContent?.startsWith("지금 할 일"))?.textContent).toBe("지금 할 일0건");
+    expect((await draw(HomeRoute())).badge).toBeNull();
+    const todo = homeList("todo")!;
+    expect(todo.querySelector("h2")?.textContent).toBe("지금 할 일");
+    expect(todo.querySelectorAll("li")).toHaveLength(0);
+    expect(todo.querySelector("p")?.textContent).toBe("지금 할 일이 없습니다.");
+    expect(todo.querySelector('a[href="/creator/actions"]')).toBeNull();
     reads.calls = 0;
     expect((await draw(CreatorActionsRoute({ searchParams: Promise.resolve({}) }))).badge).toBeNull();
     expect(host.textContent).toContain("지금 할 일이 없습니다");
@@ -180,14 +202,12 @@ describe("INV-J6·J11: 선물 현황 라우트 — 「처리할 일」 버튼은
     expect(host.querySelectorAll("main li [data-title]").length).toBe(2);
   });
 
-  it("크리에이터 홈 「진행 중인 선물」 줄은 선물 현황으로 가고, 숫자는 선물 현황 머리와 같은 값·같은 단위(3건)", async () => {
-    await draw(CreatorHomeRoute());
-    const row = [...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.textContent?.startsWith("선물 현황"));
-    expect(row?.getAttribute("href")).toBe("/creator/progress");
-    expect(row?.textContent).toBe("선물 현황진행 중 3건");
-    const actions = [...host.querySelectorAll("main a")].find((a) => a.textContent?.startsWith("지금 할 일"));
-    expect(actions?.getAttribute("href")).toBe("/creator/actions");
-    const summary = host.querySelector('[aria-labelledby="creator-progress-title"]')!;
+  it("홈(/, 크리에이터) 「진행 중인 선물」 줄은 선물 현황으로 가고, 「진행 중」 칸 숫자는 선물 현황 머리와 같은 값·같은 단위(3건)", async () => {
+    await draw(HomeRoute());
+    const stat = homeStat("진행 중");
+    expect(stat?.getAttribute("href")).toBe("/creator/progress");
+    expect(stat?.getAttribute("aria-label")).toBe("진행 중 3건");
+    const summary = homeList("progress")!;
     expect(summary.querySelectorAll("li")).toHaveLength(3);
     expect(summary.textContent).toContain("다온님이 보낸 선물");
     expect(summary.textContent).toContain("승인 대기");
@@ -198,23 +218,16 @@ describe("INV-J6·J11: 선물 현황 라우트 — 「처리할 일」 버튼은
     expect([...summary.querySelectorAll("li a")].every((a) => a.getAttribute("href") === "/creator/progress")).toBe(true);
   });
 
-  it("선물 현황 읽기 실패는 실제 홈 본문에도 실패 안내로 표시하고 건수를 비운다", async () => {
+  it("선물 현황 읽기 실패는 실제 홈 본문에도 실패 안내로 표시하고 「진행 중」 칸의 건수를 비운다", async () => {
     vi.mocked(readMyGiftProgress).mockRejectedValueOnce(new Error("read failed"));
-    await draw(CreatorHomeRoute());
-    expect(host.querySelector('[aria-labelledby="creator-progress-title"]')!.textContent).toContain("불러오지 못했습니다");
-    const tile = [...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.getAttribute("href") === "/creator/progress");
-    expect(tile?.textContent).toBe("선물 현황");
-  });
-
-  it("크리에이터 홈 첫 화면에는 「내 페이지 보기」·「프로필 수정」 버튼이 없다 — 공개 아이디가 있어도(design-rules 2026-11-06 creator-welcome)", async () => {
-    vi.mocked(readMyCreatorLink).mockResolvedValueOnce({ handle: "haru", lockedDays: 0, photoPath: null });
-    vi.mocked(resolveCreatorHandle).mockResolvedValueOnce({ creatorId: "00000000-0000-4000-b000-000000000001", handle: "haru" });
-    await draw(CreatorHomeRoute());
-    const labels = [...host.querySelectorAll("main a")].map((a) => a.textContent);
-    expect(labels).not.toContain("내 페이지 보기");
-    expect(labels).not.toContain("프로필 수정");
-    // 첫 화면은 그려졌다(빈 화면이라 없는 것이 아니다)
-    expect(host.querySelector("main h1")?.textContent).toContain("반가워요");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await draw(HomeRoute());
+    } finally {
+      errors.mockRestore();
+    }
+    expect(homeList("progress")!.textContent).toContain("불러오지 못했습니다");
+    expect(homeStat("진행 중")?.getAttribute("aria-label")).toBe("진행 중");
   });
 });
 
@@ -230,9 +243,9 @@ describe("처리할 일 라우트 — 로그인 전 (notifications INV-N9)", () 
 });
 
 describe("선물 현황 라우트 — 크리에이터만", () => {
-  it("팬은 팬 홈으로, 로그인하지 않았거나 크리에이터가 아니면 로그인으로 — 현황을 읽지 않는다", async () => {
+  it("팬은 홈(/)으로, 로그인하지 않았거나 크리에이터가 아니면 로그인으로 — 현황을 읽지 않는다", async () => {
     who.viewer = { userId: "00000000-0000-4000-a000-000000000001", role: "fan", nickname: "별빛" };
-    await expect(CreatorProgressRoute()).rejects.toThrow("redirect /home");
+    await expect(CreatorProgressRoute()).rejects.toThrow(/^redirect \/$/);
     who.viewer = { userId: "x", role: "staff" as "fan", nickname: "직원" };
     await expect(CreatorProgressRoute()).rejects.toThrow("redirect /login");
     expect(reads.calls).toBe(0);

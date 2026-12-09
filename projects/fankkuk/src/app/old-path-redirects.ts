@@ -17,4 +17,7 @@ export const OLD_PATH_REDIRECTS: readonly OldPathRedirect[] = [
   // 옛 받은 선물 상세 — 같은 주문번호의 선물 상세로(action-center INV-J12). 이미 나간 알림 링크가 살아 있어야 한다.
   // :orderNo 는 경로 한 칸만 받는다 — /me/revgifts/a/b 는 넘기지 않는다. 누구 것인지·있는지는 넘어간 상세가 판정한다
   { source: "/me/revgifts/:orderNo", destination: "/gifts/:orderNo", permanent: true },
+  // 옛 역할 홈 — 2026-12-09 팬·크리에이터 홈을 `/` 하나로 합쳤다(DECISIONS 같은 날). 정확히 이 두 주소만 — /creator/… 아래 화면은 그대로다
+  { source: "/home", destination: "/", permanent: true },
+  { source: "/creator", destination: "/", permanent: true },
 ];

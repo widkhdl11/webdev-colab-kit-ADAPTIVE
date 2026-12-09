@@ -38,6 +38,7 @@ import { ApprovalWindowWithAddress } from "./approval-window-with-address";
 import { CreatorReturnAddressButton } from "./creator-return-address-button";
 import s from "./creator-action-center.module.css";
 import { KeepTail } from "@/shared/ui/keep-tail";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 
 // 크리에이터 처리할 일 (action-center INV-J5~J8, design-rules 23-3절 A안, 시안 v37-part2/actions-a.html · 창은 v21-addendum3/cre-action-center-c.html).
 // 가장 급한 승인 요청 하나는 하늘 판(받지 않기·승인하기 — 둘 다 지금의 승인 창을 연다), 나머지 승인 요청은 카드 2열, 확인할 상자·보낸 선물 쪽 일은 촘촘한 줄.
@@ -344,7 +345,7 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
         <section className={`card ${s.empty}`} aria-labelledby="ca-empty">
           <img className={s.emptyImg} src="/images/home/icon-approve.webp" alt="" width={72} height={72} />
           <h2 id="ca-empty">지금 할 일이 없습니다</h2>
-          <Link className="btn btn--line" href="/creator">
+          <Link className="btn btn--line" href={SIGNED_IN_HOME}>
             홈으로
           </Link>
         </section>

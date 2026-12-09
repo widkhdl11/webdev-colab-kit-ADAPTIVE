@@ -2,7 +2,7 @@ import { ACTION_CENTER_HREF } from "@/entities/action-item/model/action-items";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { CREATOR_GIFT_PROGRESS_HREF } from "@/entities/gift-progress/model/progress-href";
 import { CREATOR_TO_CREATOR_GIFT_OPEN } from "@/features/creator-follow/model/creator-gift-open";
-import { CREATOR_ACCOUNT, CREATOR_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS, FAN_ACCOUNT_SETTINGS, FAN_HOME, FAN_PROFILE_EDIT } from "@/entities/session/model/home-path";
+import { CREATOR_ACCOUNT, SIGNED_IN_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS, FAN_ACCOUNT_SETTINGS, FAN_PROFILE_EDIT } from "@/entities/session/model/home-path";
 
 // 로그인 후 왼쪽 앱 사이드바 메뉴(design-rules 00절, 시안 docs/design/mockups/site/v18/home-fan.html·home-creator.html).
 // 크리에이터 메뉴의 묶음·하위 줄은 design-rules 11절(시안 docs/design/mockups/site/v19-sidebar/creator-a.html),
@@ -61,7 +61,8 @@ export type AppMenuGroup = { label: string; items: readonly AppMenuItem[] };
 
 /**
  * 팬 메뉴(action-center 「팬 메뉴 재구성」, design-rules 00절·21절, 시안 v34-part1) — 묶음 이름 없이 한 줄로.
- * 홈 / 지금 할 일(숫자 뱃지 — 처리할 일 읽기 결과의 줄 수, INV-J2) / 크리에이터 찾기 / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터 / 문의.
+ * 홈 / 지금 할 일(숫자 뱃지 — 처리할 일 읽기 결과의 줄 수, INV-J2) / 선물 보내기 / 보낸 선물 / 받은 선물 / 팔로우한 크리에이터.
+ * 2026-12-09(DECISIONS 로그인 뒤 화면 틀): 「크리에이터 찾기」는 상단 바 검색칸이 맡아 뺐고, 「문의」는 상단 바 「고객센터」와 같은 화면이라 뺐다.
  * 「물품 보관소」는 그 화면(design-rules 20절)을 만들 때 받은 선물 다음에 들어간다.
  * 묶음 이름이 빈 글자면 사이드바가 묶음 머리를 그리지 않는다(ui/app-sidebar.tsx).
  */
@@ -69,14 +70,12 @@ export const FAN_APP_MENU: readonly AppMenuGroup[] = [
   {
     label: "",
     items: [
-      { href: FAN_HOME, label: "홈", icon: "house" },
+      { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
       { href: ACTION_CENTER_HREF, label: "지금 할 일", icon: "clipboard-list", badge: "actions" },
-      { href: "/creators", label: "크리에이터 찾기", icon: "search" },
       { href: "/gifts/new", label: "선물 보내기", icon: "gift" },
       { href: "/gifts", label: "보낸 선물", icon: "package" },
       { href: "/me/revgifts", label: "받은 선물", icon: "mail" },
       { href: "/me/following", label: "팔로우한 크리에이터", icon: "heart" },
-      { href: "/support", label: "문의", icon: "message-circle" },
     ],
   },
 ];
@@ -94,12 +93,11 @@ export const CREATOR_APP_MENU: readonly AppMenuGroup[] = [
   {
     label: "기본",
     items: [
-      { href: CREATOR_HOME, label: "홈", icon: "house" },
-      // 홈 → 선물 현황 → 지금 할 일 → 크리에이터 찾기(design-rules 13절). 선물 현황은 읽기 전용 목록이라 숫자가 없다.
+      { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
+      // 홈 → 선물 현황 → 지금 할 일(design-rules 13절 — 「크리에이터 찾기」는 2026-12-09 상단 바 검색칸으로). 선물 현황은 읽기 전용 목록이라 숫자가 없다.
       // 지금 할 일 숫자는 크리에이터 처리할 일 읽기의 줄 수(action-center INV-J6). 이름은 2026-10-21 팬 쪽과 같게 「지금 할 일」(카드 d104 ⑤)
       { href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황", icon: "truck" },
       { href: CREATOR_ACTION_CENTER_HREF, label: "지금 할 일", icon: "clipboard-list", badge: "actions" },
-      { href: "/creators", label: "크리에이터 찾기", icon: "search" },
     ],
   },
   {

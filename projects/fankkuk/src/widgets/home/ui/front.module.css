@@ -1,5 +1,5 @@
 /* 홈 칸(design-rules 16절, 시안 docs/design/mockups/site/v27-home-airy/) — 로그인 전 첫 화면과 로그인 후 팬 홈이 같이 쓴다.
-   로그인 전 첫 화면만의 모양(띠·흰 바로가기·4단계 줄·약속 띠·요금 한 장)은 19절, 시안 v29-landing-fix — 아래 .landing 묶음.
+   로그인 전 첫 화면만의 모양(띠·흰 바로가기·요금 한 장)은 19절, 시안 v29-landing-fix — 아래 .landing 묶음.
    판·단계·약속·요금·화면 모형은 옛 랜딩(시안 v18/landing.html · v18.css · v20 C안) 모양 그대로 옮겼다. 화면 전용 크기는 여기 변수로만 둔다.
    본문 폭은 두 화면 모두 880(--col-list). 구간 사이는 칸 사이 48 + 구간 위 96(휴대폰 64) */
 .root {
@@ -19,14 +19,9 @@
 /* 로그인 전 첫 화면(시안 v29-landing-fix) — 배경 띠(①·⑤)는 화면 끝까지, 글은 880 기둥(로그인 후 홈과 같은 폭).
    구간 사이는 --section-gap(PC 96 · 767 이하 48), 배너·바로가기 사이는 48 */
 .landing {
-  --icon-wrap: 64px;
-  --icon: 48px;
-  --mock-ic: 20px;
   --cols-3: 3;
-  --cols-2: 2;
   --hero-art: 280px;
   --hero-search: 520px;
-  --pr-icon-wrap: 44px;
   padding-bottom: var(--section-gap);
 }
 .col { width: 100%; min-width: 0; max-width: calc(var(--col-list) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
@@ -34,26 +29,6 @@
 
 /* ① 첫 화면 띠 — 비눗방울 그림 + 하늘 그라데이션, 화면 끝까지. 안쪽 배치는 landing.module.css(.hero · .heroIn) */
 .heroBand { background: url("/images/home/hero-bubbles.png") center / cover no-repeat, var(--grad-hero); }
-
-/* ③ 4단계 — 카드 없이 2×2 줄(그림 64 + 번호 · 제목 20 · 설명) */
-.stepRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-12); margin: 0; padding: 0; list-style: none; }
-.stepRow { display: flex; align-items: flex-start; gap: var(--space-4); min-width: 0; }
-.stepRow > div { min-width: 0; }
-.stepRow img { flex: none; width: var(--icon-wrap); height: var(--icon-wrap); padding: var(--space-2); object-fit: contain; }
-.stepNum { margin: 0; font-size: var(--fs-small); line-height: var(--lh-caption); font-weight: var(--fw-btn); color: var(--gray-600); }
-.stepRow h3 { margin: var(--space-1) 0; }
-
-/* ⑤ 약속 띠 — 하나뿐인 색 띠, 화면 끝까지. 약속 카드는 아이콘 44 왼쪽 · 글 오른쪽 */
-.promiseBand { margin-top: var(--section-gap); padding-block: var(--section-gap); background: var(--tint); }
-.promiseBand :global(.card) { padding: var(--space-6); box-shadow: inset 0 0 0 1px var(--primary-50); } /* 테두리만(18절) */
-.promiseBand .mock { margin-bottom: var(--space-8); }
-.promiseRow { display: flex; align-items: flex-start; gap: var(--space-4); }
-.promiseRow > div { min-width: 0; }
-.promiseArt { flex: none; width: var(--icon-wrap); height: var(--icon-wrap); object-fit: contain; }
-.promiseRow .iconWrap { flex: none; width: var(--pr-icon-wrap); height: var(--pr-icon-wrap); }
-.promiseRow .iconWrap svg { width: var(--icon-xs); height: var(--icon-xs); }
-.promiseRow h3 { margin: 0 0 var(--space-1); font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
-.promiseRow .muted { font-size: var(--fs-small); line-height: var(--lh-caption); }
 
 /* ⑥ 요금 한 장 — 세 칸, 칸 사이 세로 1px 선 */
 .priceJoined { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r-card); background: var(--card-fx); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); overflow: hidden; }
@@ -67,7 +42,7 @@
 }
 
 /* 로그인 전 구간 사이 — 공용 「section + section 은 위 48」(base.css)보다 앞서야 해서 선택자를 셋으로 둔다 */
-.landing .col > :is(.intro, .block, .slot) { margin-top: var(--section-gap); }
+.landing .col > :is(.block, .slot) { margin-top: var(--section-gap); }
 
 /* 로그인 전 구간 머리 — 모두 왼쪽 한 선, 제목 아래 32 */
 .landing .head, .landing .slotHead { margin-bottom: var(--space-8); }
@@ -87,9 +62,6 @@
 .tileLabel { margin-top: var(--space-2); font-family: var(--font-round); font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
 .caption { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--gray-600); }
 
-/* ③ 사이트 소개(로그인 전만) — 흰 바탕, 머리 아래 4단계 줄(위 .stepRows)과 상태 흐름 */
-.intro { margin-top: var(--section-gap); }
-
 /* 구간 공통 — 왼쪽 정렬 머리(제목 32 + 설명) */
 .block, .slot { margin-top: var(--section-gap); }
 .head { margin-bottom: var(--space-12); }
@@ -97,10 +69,8 @@
 .head :global(.t-lead) { margin-top: var(--space-2); }
 /* 구간 제목 강조 낱말 — 글자는 짙은 회색 그대로, 아래쪽에 하늘 그라데이션 띠(글자색으로 쓰면 대비 1.7:1) */
 .head h2 :global(.accent) { padding-inline: 2px; background: var(--grad-title) no-repeat 0 90% / 100% 0.4em; }
-.muted { color: var(--gray-600); }
-.grid3, .grid2 { display: grid; gap: var(--space-6); }
+.grid3 { display: grid; gap: var(--space-6); }
 .grid3 { grid-template-columns: repeat(var(--cols-3), minmax(0, 1fr)); }
-.grid2 { grid-template-columns: repeat(var(--cols-2), minmax(0, 1fr)); }
 
 /* ③-2·④·⑦ 구역 머리 — 제목 32 왼쪽 + 「모두 보기」 오른쪽, 아래 24 */
 .slotHead { margin-bottom: var(--space-6); }
@@ -108,9 +78,6 @@
 /* 제목 옆에 탭이 붙는 머리(메인 크리에이터 구역 — 시안 home-main-carousel-20261206 .mk-headl) — 좁으면 탭이 제목 아래로 내려간다 */
 .slotHeadL { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); min-width: 0; }
 .slotMeta { margin-left: var(--space-2); font-family: var(--font); font-size: var(--fs-body); font-weight: 400; color: var(--gray-600); }
-
-/* 상태 흐름 줄 — 4단계 아래 32, 위 1px 선 */
-.stepsLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--gray-200); font-size: var(--fs-caption); color: var(--gray-600); }
 
 /* ④·④-2 카드 줄 — 크리에이터 찾기와 같은 카드 틀(design-rules 17절). 본문 칸 678 이상 3열 · 444 이상 2열(카드 210 이상),
    찾기 격자와 같은 기준(DECISIONS 2026-10-18). 그 아래는 옆으로 넘기는 한 줄(카드 68%, 한 장씩 멈춤).
@@ -212,25 +179,6 @@
   .rowArrow { display: none; }
 }
 
-/* ⑤ 약속 — 옅은 하늘 큰 판(반경 24 · 안쪽 48). 제목·모형·카드가 같은 왼쪽 선, 가입 버튼만 가운데(2026-10-17 사용자 지시) */
-.promise { padding: var(--space-12); border-radius: var(--r-panel); background: var(--surface-accent-fx); box-shadow: var(--surface-accent-shadow); }
-.promise :global(.card) { box-shadow: inset 0 0 0 1px var(--primary-50), var(--card-shadow); }
-.promiseCard { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
-.iconWrap { display: grid; place-items: center; width: var(--icon-wrap); height: var(--icon-wrap); border-radius: var(--r-pill); color: var(--brand-ink); }
-.iconWrap svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.foot { display: flex; justify-content: center; margin-top: var(--space-12); }
-
-/* 열람 기록 화면 모형(누를 수 없는 예시) */
-.mock { margin: 0 0 var(--space-10); text-align: left; cursor: default; user-select: none; }
-.mock * { pointer-events: none; }
-.mockBar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); font-weight: var(--fw-btn); color: var(--gray-900); }
-.mockTag { display: inline-flex; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-3); font-size: var(--fs-badge); line-height: 1.2; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-900); font-weight: var(--fw-btn); }
-.mockCard { display: grid; gap: var(--space-2); padding: var(--space-6); border-radius: var(--r-card); background: var(--card-fx); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); }
-.mockRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--gray-50); }
-.mockRow:first-child { background: var(--primary-50); }
-.mockRow b { font-weight: var(--fw-btn); }
-.mockIc { width: var(--mock-ic); height: var(--mock-ic); flex: none; fill: none; stroke: var(--brand-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
 /* ⑥ 요금 */
 .priceCard { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .priceBoxArt { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 136px; margin-block: var(--space-2); }
@@ -257,16 +205,14 @@
 }
 @media (max-width: 768px) {
   .root { --cols-3: 1; --cols-2: 1; --hero-px: var(--space-4); padding-top: var(--space-4); }
-  .promise { padding: var(--space-12) var(--space-6); }
 }
 @media (max-width: 767px) {
   /* 바로가기 두 장씩 — 사이 12 · 안쪽 16 으로 글자 칸을 95 → 117(「크리에이터」 약 96 이 한 줄에) */
   .tiles { gap: var(--space-3); }
   .tile:global(.card) { padding: var(--space-4); }
   /* 로그인 전 — 첫 화면은 마스코트 160 이 위, 4단계·약속·요금은 한 줄에 하나 */
-  .landing { --hero-art: 160px; --cols-3: 1; --cols-2: 1; }
+  .landing { --hero-art: 160px; --cols-3: 1; }
   .heroBand { background-position: right center; }
-  .stepRows { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .priceJoined { grid-template-columns: minmax(0, 1fr); }
   .priceTier + .priceTier { border-left: 0; border-top: 1px solid var(--gray-200); }
 }
@@ -277,44 +223,12 @@
   .moreBottom:global(.more-link) { display: flex; width: fit-content; margin: var(--space-4) 0 0 auto; }
 }
 
-/* 로그인 후 두 역할 홈(20절 순서, 35절 모양 — 시안 part5-v4-20261101 「팬 홈」「크리에이터 홈」 바꾼 뒤).
-   첫 화면·검색·바로가기·배너는 메인과 같은 부품(landing.module.css)이고, 그 부품이 읽는 크기 변수만 여기서 둔다.
-   마스코트는 시안대로 200(767 이하 128 위). 구간 사이는 두 홈 모두 --section-gap(PC 96 · 767 이하 48, 메인과 같은 값) */
-.roleHome { --hero-art: 200px; --search-max: 560px; --ico: 44px; }
-.roleHome .heroCopy :global(.t-hero) { overflow-wrap: anywhere; }
-/* 구간 머리 — 제목 아래 24, 건수는 14 보조 글 */
-.roleHome .slotHead { margin-bottom: var(--space-6); }
-.roleHome .slotMeta { font-size: var(--fs-small); font-weight: var(--fw-btn); }
-/* 「모두 보기」 — 밑줄 글자 대신 오른쪽 꺾쇠 달린 링크(누르는 칸 44 그대로) */
-.roleHome :global(.more-link) { gap: var(--space-1); text-decoration: none; }
-.roleHome :global(.more-link)::after { content: ""; width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 6 6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 6 6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
-.roleHome :global(.more-link):hover { text-decoration: underline; text-underline-offset: 3px; }
-
 /* 크리에이터 첫 화면 — 내 정보 줄은 글자 폭만큼의 경계 카드, 채움 버튼은 「내 페이지 보기」 하나 */
 .heroProfile { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); max-width: 100%; margin-top: var(--space-6); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--r-card); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-200), var(--card-shadow); }
 .heroProfileName { min-width: 0; overflow-wrap: anywhere; font-weight: var(--fw-btn); }
 .heroAvatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: var(--r-pill); background: var(--primary-50); font-weight: var(--fw-bold); }
 .heroAvatar img { width: 100%; height: 100%; object-fit: cover; }
 .heroActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); }
-
-@container home (width < 960px) {
-  .roleHome .scroller { --edge: var(--space-2); --fade: 40px; }
-  .roleHome .rowArrow { display: none; }
-  .roleHome .cardRow.cardRowScroll { scrollbar-width: auto; }
-  .roleHome .cardRow.cardRowScroll::-webkit-scrollbar { display: block; }
-}
-.roleHome { container: home / inline-size; }
-@media (max-width: 767.98px) {
-  .roleHome { --hero-art: 128px; }
-  /* 요금 — 세로로 길던 세 칸을 그림 왼쪽 · 글 오른쪽의 낮은 줄로 */
-  .roleHome .priceTier { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "pic tag" "pic amt" "pic inc" "pic cap"; align-items: center; column-gap: var(--space-4); row-gap: var(--space-1); padding: var(--space-4); }
-  .roleHome .priceTier > :global(.tag) { grid-area: tag; justify-self: start; }
-  .roleHome .priceTier > .priceBoxArt { grid-area: pic; height: 80px; margin: 0; }
-  .roleHome .priceTier > .amount { grid-area: amt; font-size: var(--fs-page); }
-  .roleHome .priceTier > .inc { grid-area: inc; }
-  .roleHome .priceTier > .caption { grid-area: cap; }
-  .roleHome .priceBox { max-height: 80px; }
-}
 
 /* 24절 메인 화면 마이크로 디테일(2026-10-22 승인, 시안 v38-home-micro 1·2번 「바꾼 뒤」). 떠오름·확대는 마우스 기기에서만, 움직임 줄이기면 끈다. 키보드 포커스 표시는 그대로.
    1) 바로가기 — 아이콘 그림만 2px 떠오르며 1.04배, 누르면 98%(칸 면 효과는 넣지 않는다) */

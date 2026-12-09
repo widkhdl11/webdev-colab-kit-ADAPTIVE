@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
-import { CREATOR_ACCOUNT, FAN_HOME } from "@/entities/session/model/home-path";
+import { CREATOR_ACCOUNT, SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { CreatorAccountPage } from "@/widgets/creator-account/ui/creator-account-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
 import { SiteFooter } from "@/widgets/site-footer/ui/site-footer";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 // 연락처가 담긴 화면이라 요청마다 그린다(force-dynamic — 운영 모드에서 Cache-Control: private, no-store).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${CREATOR_ACCOUNT}`);
   const [header, settings] = await Promise.all([readSiteHeader(supabase, viewer, CREATOR_ACCOUNT), readMyCreatorSettings(supabase)]);
   // 크리에이터 역할인데 크리에이터 줄이 없으면 이 화면을 그릴 수 없다 — 숨기지 않고 오류로 드러낸다

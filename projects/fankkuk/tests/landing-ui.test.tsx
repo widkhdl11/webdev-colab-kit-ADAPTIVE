@@ -3,8 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
-import { LandingPage, type PriceSideKind } from "@/widgets/home/ui/landing-page";
-import type { MemberCardData } from "@/widgets/home/ui/member-card";
+import { FollowButton } from "@/features/creator-follow/ui/follow-button";
+import { CreatorsSlot } from "@/widgets/home/ui/creator-tabs";
+import { CreatorCardRow } from "@/widgets/home/ui/front-slots";
+import { LandingPage } from "@/widgets/home/ui/landing-page";
 
 // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08)이 라우터를 쓴다 — 화면 구조만 보는 시험이라 빈 라우터로 둔다
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
@@ -200,21 +202,19 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     act(() => root.render(<LandingPage prices={prices} newest={[{ ...creator(1), following: true }, creator(2)]} looks={{}} notices={[]} followMode="save" canSend={false} />));
     expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리1 팔로우 중", "크리2 팔로우"]);
     expect(host.querySelector('#newest-row a[href^="/gifts/new"]')).toBeNull();
-    // 본인 카드는 버튼 칸째 없다, 운영자는 어느 카드에도 없다
-    act(() => root.render(<LandingPage prices={prices} newest={[creator(1), creator(2)]} looks={{}} notices={[]} followMode="save" ownCreatorId={creator(1).id} />));
-    expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리2 팔로우"]);
+    // 운영자는 어느 카드에도 없다
     act(() => root.render(<LandingPage prices={prices} newest={[creator(1)]} looks={{}} notices={[]} followMode="hidden" />));
     expect(host.querySelectorAll("#newest-row [data-card-actions]")).toHaveLength(0);
   });
 
-  it("초기 크리에이터 판 카드에도 같은 버튼 하나 — 「팔로우」는 빈 하트, 팔로우 중은 「선물 보내기」+「팔로우 취소」, 본인·운영자는 없음(design-rules 17-1)", () => {
+  it("초기 크리에이터 판 카드에도 같은 버튼 하나 — 「팔로우」는 빈 하트, 팔로우 중은 「선물 보내기」+「팔로우 취소」, 운영자는 없음(design-rules 17-1)", () => {
     const early = (cards: ReturnType<typeof creator>[]) => ({ data: { max: 50, taken: cards.length, ids: cards.map((c) => c.id) }, cards, looks: {}, join: null });
     const btns = () => [...host.querySelectorAll("#early-row [data-card-btn]")];
     act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} early={early([creator(1), creator(2)])} />));
     expect(btns().map((b) => b.getAttribute("aria-label"))).toEqual(["크리1 팔로우 — 로그인 필요", "크리2 팔로우 — 로그인 필요"]);
     expect(btns().every((b) => b.hasAttribute("data-follow-cta") && b.querySelector("svg[data-icon='heart']") !== null)).toBe(true);
     act(() => root.render(<></>));
-    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="save" ownCreatorId={creator(3).id} early={early([{ ...creator(1), following: true }, creator(2), creator(3)])} />));
+    act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="save" early={early([{ ...creator(1), following: true }, creator(2)])} />));
     expect(btns().map((b) => [b.getAttribute("aria-label"), b.hasAttribute("data-follow-cta")])).toEqual([
       ["크리1 선물 보내기", false],
       ["크리1 팔로우 취소", false],
@@ -226,109 +226,30 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
   });
 });
 
-// 메인 로그인 후 — 3단계(home.md 상태 fan·creator·todo-none, 요소 1-1·7, 결정 3·5)
-const memberCard = (over: Partial<MemberCardData> = {}): MemberCardData => ({
-  nickname: "별빛",
-  todo: { count: 2, line: "결제 대기 · 하늘별님께 보낼 선물", href: "/gifts/FC-1#todo", allHref: "/me/actions" },
-  stats: [
-    { label: "진행 중", href: "/gifts", count: 2 },
-    { label: "받은 선물", href: "/me/revgifts", count: null },
-    { label: "보낸 선물", href: "/gifts", count: 5 },
-  ],
-  ...over,
-});
-const drawSigned = (member: MemberCardData, side: PriceSideKind) =>
-  act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} member={member} side={side} />));
-const side = () => host.querySelector("#price aside");
-
-describe("메인 로그인 후 — 3단계(home.md)", () => {
+describe("메인 로그인 전 — 첫 화면 그림", () => {
   it("로그인 전에는 첫 화면 오른쪽이 그림이고 개인 카드가 없다", () => {
     expect(hero().querySelector('img[src="/images/home/creator-cat.webp"]')).not.toBeNull();
     expect(hero().querySelector('[aria-labelledby="me-title"]')).toBeNull();
   });
-
-  it("개인 카드가 그림 자리에 — 제목 칸 없이 인사 한 줄 → 지금 할 일(건수·모두 보기·첫 줄·확인하기) → 숫자 칸 셋(요소 1-1, 결정 3)", () => {
-    drawSigned(memberCard(), { kind: "fan" });
-    expect(hero().querySelector('img[src="/images/home/creator-cat.webp"]')).toBeNull();
-    const card = hero().querySelector('[aria-labelledby="me-title"]')!;
-    expect(card.querySelector("#me-title")!.textContent).toBe("별빛님, 반가워요");
-    expect(card.querySelectorAll("h2, h3")).toHaveLength(1);
-    const todo = card.querySelector("#me-title")!.nextElementSibling!;
-    expect(todo.textContent).toContain("지금 할 일 2건");
-    expect([...todo.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["모두 보기", "/me/actions"],
-      ["확인하기", "/gifts/FC-1#todo"],
-    ]);
-    expect(todo.querySelector("p:nth-of-type(2)")!.textContent).toBe("결제 대기 · 하늘별님께 보낼 선물");
-    const stats = card.querySelector('ul[aria-label="내 선물 현황"]')!;
-    expect([...stats.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-label")])).toEqual([
-      ["2진행 중", "/gifts", "진행 중 2건"],
-      // 못 읽은 수(null)는 숫자를 비우되 자리는 남긴다 — 「0」처럼 사실로 보이지 않고, 이름 줄 높이는 옆 칸과 같다
-      ["\u00a0받은 선물", "/me/revgifts", "받은 선물"],
-      ["5보낸 선물", "/gifts", "보낸 선물 5건"],
-    ]);
-  });
-
-  it("todo-none: 할 일이 없으면 할 일 칸째 없고 인사 다음이 숫자 칸", () => {
-    drawSigned(memberCard({ todo: null }), { kind: "fan" });
-    const hi = host.querySelector("#me-title")!;
-    expect(hi.nextElementSibling!.tagName).toBe("UL");
-    expect(host.querySelector('[aria-labelledby="me-title"]')!.textContent).not.toContain("지금 할 일");
-  });
-
-  it("이름을 아직 정하지 않았으면(빈 이름) 「님, 반가워요」 대신 팬 홈과 같은 「팬꾹에 오신 걸 환영해요」", () => {
-    drawSigned(memberCard({ nickname: "" }), { kind: "fan" });
-    expect(hero().querySelector("#me-title")!.textContent).toBe("팬꾹에 오신 걸 환영해요");
-  });
-
-  it("로그인한 팬의 요금 옆 카드는 「선물을 보내려면」 찾기만 — 가입 버튼이 없다(번호 하나에 계정 하나, 가입 화면은 로그인한 사람을 홈으로)", () => {
-    drawSigned(memberCard(), { kind: "fan" });
-    expect(side()!.querySelector("#side-title")!.textContent).toBe("선물을 보내려면");
-    expect([...side()!.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["선물 보낼 크리에이터 찾기", "/creators"]]);
-    expect(side()!.querySelector('a[href="/signup"]')).toBeNull();
-  });
-
-  it("로그인한 크리에이터의 요금 옆 카드 — 「내 팬꾹 알리기」 + fankkuk.com/아이디 + 「링크 복사」 버튼, 가입·찾기 링크는 없다(요소 7, 상태 creator)", () => {
-    drawSigned(memberCard(), { kind: "creator", handle: "haneul" });
-    expect(side()!.querySelector("#side-title")!.textContent).toBe("내 팬꾹 알리기");
-    expect(side()!.textContent).toContain("fankkuk.com/haneul");
-    const copy = side()!.querySelector("button")!;
-    expect(copy.textContent).toBe("링크 복사");
-    expect(copy.getAttribute("aria-label")).toBe("내 팬꾹 링크 복사");
-    expect(side()!.querySelectorAll("a")).toHaveLength(0);
-  });
-
-  it("복사 알림 줄은 버튼 위에 미리 자리를 잡고(버튼이 카드 맨 끝), 복사하면 그 자리에 문구가 뜬다 — 늦게 뜨는 글이 버튼을 밀지 않는다", async () => {
-    drawSigned(memberCard(), { kind: "creator", handle: "haneul" });
-    const copy = side()!.querySelector("button")!;
-    expect(side()!.lastElementChild).toBe(copy);
-    const status = side()!.querySelector('[role="status"]')!;
-    expect(status.textContent).toBe("");
-    expect(status.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t: string) => (written.push(t), Promise.resolve()) } });
-    try {
-      await act(async () => copy.click());
-      expect(written).toEqual(["https://fankkuk.com/haneul"]);
-      expect(status.textContent).toBe("팬꾹 링크가 복사되었습니다.");
-      expect(side()!.querySelectorAll('[role="status"]')).toHaveLength(1);
-    } finally {
-      Reflect.deleteProperty(navigator, "clipboard");
-    }
-  });
-
-  it("팬꾹 아이디가 아직 없는 크리에이터는 요금 옆 카드가 없다 — 요금 세 칸만", () => {
-    drawSigned(memberCard(), { kind: "none" });
-    expect(side()).toBeNull();
-    expect(host.querySelectorAll("#price article")).toHaveLength(3);
-  });
 });
 
-describe("메인 크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, 상태 follow-none)", () => {
+// 크리에이터 구역 탭(CreatorsSlot) — 탭은 로그인한 홈(MemberHome)에만 뜬다. 메인 첫 화면은 탭 없는 「신규 크리에이터」 하나라 부품을 직접 그려 본다
+describe("크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, 상태 follow-none)", () => {
   const followedCards = [creator(31), creator(32)].map((c) => ({ ...c, following: true }));
   const newestCards = [creator(1), creator(2), creator(3)];
+  // 카드 버튼은 로그인한 홈과 같은 팔로우 버튼(초점 시험이 카드 안 버튼을 누른다)
+  const action = (c: CreatorCard) => <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode="save" receiverVerified={c.verified} canSend />;
   const drawTabs = (followed: { cards: readonly CreatorCard[]; looks: Record<string, never> } | null, newest: readonly CreatorCard[] = newestCards) =>
-    act(() => root.render(<LandingPage prices={prices} newest={newest} looks={{}} notices={[]} followMode="save" followed={followed} />));
+    act(() =>
+      root.render(
+        <CreatorsSlot
+          className=""
+          more={{ href: "/creators", label: "크리에이터 찾기" }}
+          follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={action} /> : null}
+          newest={newest.length > 0 ? <CreatorCardRow id="newest-row" label="신규 크리에이터" creators={newest} looks={{}} scroll main action={action} /> : null}
+        />,
+      ),
+    );
   const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')];
   // 구역은 처음 그릴 때의 모양을 기억한다 — 시험마다 메인을 새로 연 것처럼 앞에서 그려 둔 것을 지우고 시작한다(같은 root 에 다시 그리면 「보는 중에 바뀐 것」이 된다)
   beforeEach(() => {

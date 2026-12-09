@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { readBoxLabels, readMyBox } from "@/entities/revgift-box/api/box-reads";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { BoxLabelsPage } from "@/widgets/revgift-box/ui/box-labels-page";
 import { loadSession } from "@/widgets/site-header/api/session-header";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "번호 라벨" };
 export default async function Page({ params }: { params: Promise<{ boxId: string }> }) {
   const { boxId } = await params;
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${encodeURIComponent(`/creator/revgift-boxes/${boxId}/labels`)}`);
   const [box, labels] = await Promise.all([readMyBox(supabase, boxId), readBoxLabels(supabase, boxId)]);
   if (!box || labels.kind !== "ok") notFound();

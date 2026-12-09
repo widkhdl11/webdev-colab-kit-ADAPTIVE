@@ -3,7 +3,7 @@ import { readCreatorActionItems } from "@/features/creator-action-items/api/read
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
 import { CREATOR_GIFT_PROGRESS_HREF } from "@/entities/gift-progress/model/progress-href";
 import { readApprovalCancelTargets } from "@/entities/order/api/approval-cancel-rows";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { createAdminSupabase } from "@/shared/api/supabase/admin";
 import { readSentBoxCandidates } from "@/features/box-waybill/api/read-sent-box-candidates";
 import { GiftProgressPage } from "@/widgets/creator-gift-progress/ui/gift-progress-page";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 // 승인 취소 대상(approval-cancel INV-AC4)은 앱 서버 키 전용 읽기 — 세션에서 확인한 사람 ID 만 넘긴다.
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect("/login");
   const [progress, items, candidates, cancelTargets] = await Promise.all([
     readMyGiftProgress(supabase),

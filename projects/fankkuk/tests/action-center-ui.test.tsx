@@ -14,16 +14,16 @@ vi.mock("@/shared/api/supabase/server", () => ({ createRequestSupabase: vi.fn() 
 import { readActionItems } from "@/entities/action-item/api/read-action-items";
 import { actionItemsOfOrder, parseActionItems, type ActionItem } from "@/entities/action-item/model/action-items";
 import { parseFanGiftRows } from "@/entities/order/api/fan-gift-rows";
-import type { PublicPriceTable } from "@/entities/payment/model/price-table";
 import { ActionCenterPage } from "@/widgets/action-center/ui/action-center-page";
 import { GiftTodoBox } from "@/widgets/action-center/ui/gift-todo-box";
 import { GiftStatusPage } from "@/widgets/gift-status/ui/gift-status-page";
-import { HomePage } from "@/widgets/home/ui/home-page";
+import { fanProgressList, fanTodoList } from "@/widgets/home/model/member-home";
+import { MemberHome } from "@/widgets/home/ui/member-home";
 import { readSiteHeader } from "@/widgets/site-header/api/session-header";
 import { SiteHeader } from "@/widgets/site-header/ui/site-header";
 
 // 지금 할 일 (action-center INV-J2·J13, design-rules 21절, 시안 v34-part1/todo.html·gift-detail.html — 2026-10-21 이름 「처리할 일」 → 「지금 할 일」).
-// 사이드바 숫자·홈 바로가기 칸·지금 할 일 화면의 줄·선물 상세 맨 위 「지금 할 일」 칸이 모두 같은 읽기(my_action_items) 한 번의 결과에서 나오는지 본다.
+// 사이드바 숫자·홈(`/`) 「지금 할 일」 목록·지금 할 일 화면의 줄·선물 상세 맨 위 「지금 할 일」 칸이 모두 같은 읽기(my_action_items) 한 번의 결과에서 나오는지 본다.
 // DB 는 이 시험의 대상이 아니라 가짜 client 로 줄을 준다 — 대상은 「한 결과를 화면 넷이 같은 수로 그리는가」다. 화면은 DOM 으로 본다.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,6 +38,8 @@ beforeEach(() => {
   nav.refresh.mockReset();
   api.prepare.mockReset();
   api.find.mockReset();
+  // 앱 상단 바가 폭(768 이하)을 matchMedia 로 본다 — jsdom 에는 없다
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
 
 afterEach(() => {
@@ -130,9 +132,6 @@ const [view] = parseFanGiftRows(
   "사무실 주소",
 );
 
-const tierPrice = (priceKrw: number) => ({ priceKrw, revgiftPriceKrw: priceKrw, returnShippingKrw: 0 });
-const PRICES: PublicPriceTable = { small: tierPrice(6900), medium: tierPrice(8900), large: tierPrice(10900) };
-
 /** 한 화면이 하는 그대로 — 한 번 읽어 사이드바와 본문에 함께 넘긴다 */
 async function counts(rows: readonly unknown[]) {
   const { client, calls } = fakeClient(rows);
@@ -146,11 +145,16 @@ async function counts(rows: readonly unknown[]) {
   // 낭독기가 읽는 링크 이름 — aria-hidden 숫자를 뺀 글자
   const speech = badgeLink ? [...badgeLink.querySelectorAll("span:not([aria-hidden])")].map((e) => e.textContent).join("") : null;
 
-  // 홈은 바로가기 「처리할 일」 칸의 작은 글이 그 수다(design-rules 16절 — 예전 홈 한 줄을 대신한다)
-  act(() => root.render(<HomePage nickname="별빛" gifts={[]} following={[]} looks={{}} faceToneByName={{}} notices={[]} prices={PRICES} actionCount={items.length} receivedCount={0} />));
-  const homeTile = [...host.querySelectorAll('ul[aria-label="내 바로가기"] a')].find((a) => a.getAttribute("href") === "/me/actions");
-  const homeText = homeTile?.textContent ?? null;
-  const homeHref = homeTile?.getAttribute("href") ?? null;
+  // 홈(`/`)은 역할별 구역의 「지금 할 일」 목록 — 제목의 수·「모두 보기 (N건)」·줄 수가 그 수다(DECISIONS 2026-12-09, 옛 바로가기 칸을 대신한다)
+  act(() =>
+    root.render(<MemberHome role="fan" nickname="별빛" stats={[]} todo={fanTodoList(items)} progress={fanProgressList([])} banner={null} creators={null} early={null} notices={[]} />),
+  );
+  const homeBlock = host.querySelector('main section[aria-labelledby="todo-title"]');
+  const homeText = homeBlock?.querySelector("#todo-title")?.textContent ?? null;
+  const homeAll = homeBlock?.querySelector('a[href="/me/actions"]');
+  const homeHref = homeAll?.getAttribute("href") ?? null;
+  const homeAllText = homeAll?.textContent ?? null;
+  const homeRows = homeBlock ? homeBlock.querySelectorAll("li").length : null;
 
   act(() => root.render(<ActionCenterPage items={items} now={NOW} />));
   const cardsN = host.querySelectorAll("[data-action-row]").length;
@@ -164,18 +168,20 @@ async function counts(rows: readonly unknown[]) {
   const detailTasks = box ? box.querySelectorAll("[data-kind]").length : null;
   const detailFirst = host.querySelector("main [data-detail-top]")?.firstElementChild === box;
 
-  return { calls, badge, speech, homeText, homeHref, cardsN, titleCount, empty, detailTasks, detailFirst, items };
+  return { calls, badge, speech, homeText, homeHref, homeAllText, homeRows, cardsN, titleCount, empty, detailTasks, detailFirst, items };
 }
 
 describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·홈·페이지·선물 상세 칸이 같은 수", () => {
-  it("INV-J2 S2: 줄 2 → 사이드바 뱃지 2 · 홈 「지금 할 일」 칸 2건 · 줄 2 · 제목 숫자 2, 읽기는 한 번", async () => {
+  it("INV-J2 S2: 줄 2 → 사이드바 뱃지 2 · 홈 「지금 할 일 2건」(줄 2) · 지금 할 일 줄 2 · 제목 숫자 2, 읽기는 한 번", async () => {
     const r = await counts([ROWS.difference, ROWS.missing]);
     expect(r.calls.filter((c) => c === "my_action_items")).toHaveLength(1);
     expect(r.badge).toBe("2");
     // 칸 이름을 두 번 읽지 않는다 — 「지금 할 일, 2건」(시안 뱃지 aria-label="3건" 꼴)
     expect(r.speech).toBe("지금 할 일, 2건");
-    expect(r.homeText).toBe("지금 할 일2건");
+    expect(r.homeText).toBe("지금 할 일 2건");
     expect(r.homeHref).toBe("/me/actions");
+    expect(r.homeAllText).toBe("지금 할 일 모두 보기 (2건)");
+    expect(r.homeRows).toBe(2);
     expect(r.cardsN).toBe(2);
     expect(r.titleCount).toBe("2");
     expect(r.empty).toBeNull();
@@ -187,16 +193,17 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
   it("INV-J2·J13 S2: 종류가 섞인 줄 3 → 셋 다 3 · 선물 상세 칸은 그 주문 것만 2", async () => {
     const r = await counts([ROWS.difference, ROWS.revgift, ROWS.missing]);
     expect(r.badge).toBe("3");
-    expect(r.homeText).toBe("지금 할 일3건");
+    expect(r.homeText).toBe("지금 할 일 3건");
+    expect(r.homeRows).toBe(3);
     expect(r.cardsN).toBe(3);
     expect(r.titleCount).toBe("3");
     expect(r.detailTasks).toBe(2);
   });
 
-  it("INV-J2·J13 S2 (실패경로): 0건 → 뱃지 없음 · 홈 칸 「0건」 · 빈 상태 · 선물 상세 칸 없음", async () => {
+  it("INV-J2·J13 S2 (실패경로): 0건 → 뱃지 없음 · 팬 홈에 할 일 칸 없음 · 빈 상태 · 선물 상세 칸 없음", async () => {
     const r = await counts([]);
     expect(r.badge).toBeNull();
-    expect(r.homeText).toBe("지금 할 일0건");
+    expect(r.homeText).toBeNull();
     expect(r.cardsN).toBe(0);
     expect(r.empty?.querySelector("h2")?.textContent).toBe("확인할 항목이 없습니다");
     expect(r.detailTasks).toBeNull();
@@ -204,7 +211,7 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
 
   it("INV-J2: 화면이 결과를 넘기지 않으면 헤더가 같은 읽기 함수를 스스로 한 번 부른다(따로 세는 함수가 없다)", async () => {
     const { client, calls } = fakeClient([ROWS.revgift]);
-    const header = await readSiteHeader(client, viewer, "/home");
+    const header = await readSiteHeader(client, viewer, "/");
     expect(calls).toEqual(["my_action_items"]);
     expect(header.role === "fan" && header.actionCount).toBe(1);
   });
@@ -214,14 +221,14 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
     const failing = { rpc } as unknown as Parameters<typeof readActionItems>[0];
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const header = await readSiteHeader(failing, viewer, "/home");
+      const header = await readSiteHeader(failing, viewer, "/");
       expect(header.role === "fan" && header.actionCount).toBe(0);
       act(() => root.render(<SiteHeader {...header} />));
       const link = host.querySelector('a[href="/me/actions"]');
       expect(link).not.toBeNull();
       expect(link?.querySelector(".badge")).toBeNull();
       // 넘겨받은 결과가 실패(null)였어도 같다 — 다시 읽지 않는다
-      const passed = await readSiteHeader(failing, viewer, "/home", null);
+      const passed = await readSiteHeader(failing, viewer, "/", null);
       expect(passed.role === "fan" && passed.actionCount).toBe(0);
       expect(rpc.mock.calls.filter(([fn]) => fn === "my_action_items")).toHaveLength(1);
     } finally {
@@ -232,7 +239,7 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
 
   it("INV-J2: 크리에이터 헤더는 처리할 일을 읽지 않는다(크리에이터 쪽은 아직 만들지 않음)", async () => {
     const { client, calls } = fakeClient([ROWS.difference]);
-    await readSiteHeader(client, { ...viewer, role: "creator" }, "/creator");
+    await readSiteHeader(client, { ...viewer, role: "creator" }, "/");
     expect(calls).not.toContain("my_action_items");
   });
 });

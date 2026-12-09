@@ -31,7 +31,6 @@ export const STATIC_FIRST_SEGMENTS: ReadonlySet<string> = new Set([
   "gift-boxes",
   "gifts",
   "guide",
-  "home",
   "inspection",
   "login",
   "me",

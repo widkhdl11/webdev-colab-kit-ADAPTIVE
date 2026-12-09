@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { viewerHasChannel } from "@/entities/session/model/viewer";
 import { redirect } from "next/navigation";
-import { FAN_HOME } from "@/entities/session/model/home-path";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { siteOrigin } from "@/shared/config/site-origin";
 import { loadBoxList } from "@/widgets/revgift-box/api/box-list-data";
 import { BoxListPage } from "@/widgets/revgift-box/ui/box-list-page";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "팬에게 보내기" };
 // 만들기·신청 관리는 이 페이지 위 모달이다(주소는 그대로).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect("/login?next=/creator/revgift-boxes");
   const [header, data] = await Promise.all([readSiteHeader(supabase, viewer, "/creator/revgift-boxes"), loadBoxList(supabase, siteOrigin().origin)]);
   return (

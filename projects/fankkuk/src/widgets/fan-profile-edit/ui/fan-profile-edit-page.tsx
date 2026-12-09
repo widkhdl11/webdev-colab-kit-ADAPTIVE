@@ -16,6 +16,7 @@ import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
 import { HelpList } from "@/shared/ui/help-list";
 import { PhotoCropDialog, type CropFrame } from "@/shared/ui/photo-crop-dialog";
 import s from "./fan-profile-edit.module.css";
+import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 
 // 팬 프로필 수정 (design-rules 27절 「4파트 나머지 다섯 화면」, 카드 d115 · 시안 docs/design/mockups/site/pilot-2026-10-22/me-profile.html, 값은 pilot.css .me-*·.pf-*).
 // 2차 정돈 4파트(41절, 시안 part4-v4-20261101): 구간 이름을 첫 줄 글자 높이에, 얼굴·배경 칸 1px --tint-line, 선 버튼 짙은 선, 닉네임 칸 240,
@@ -375,7 +376,7 @@ export function FanProfileEditPage(p: FanProfileEditProps) {
           {notice?.text}
         </p>
         <div className={s.btns}>
-          <Link className="btn btn--line" href="/home">
+          <Link className="btn btn--line" href={SIGNED_IN_HOME}>
             취소
           </Link>
           <button className="btn" type="submit" aria-disabled={saving} aria-busy={saving}>

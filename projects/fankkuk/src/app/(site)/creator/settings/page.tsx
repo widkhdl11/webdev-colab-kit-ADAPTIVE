@@ -7,7 +7,7 @@ import { readMySignatureLink } from "@/entities/creator/api/signature-link-reads
 import { kstToday } from "@/entities/creator/model/receiving";
 import { readMyHardItems } from "@/entities/gift-item/api/hard-items-reads";
 import { readMyChannelTodo } from "@/features/creator-action-items/api/read-creator-action-items";
-import { CREATOR_SETTINGS, FAN_HOME } from "@/entities/session/model/home-path";
+import { CREATOR_SETTINGS, SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { readSealingPublicKeyPem } from "@/shared/lib/envelope/sealing-key-config";
 import { CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 import { CreatorSettingsPage } from "@/widgets/creator-settings/ui/creator-settings-page";
@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
 // 링크용 아이디(creator-link INV-E1·E4), 승인 서명 연결 여부와 연결한 때(approval-signature INV-S16).
 export default async function Page() {
   const { supabase, viewer } = await loadSession();
-  if (viewer?.role === "fan") redirect(FAN_HOME);
+  if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
   if (viewer?.role !== "creator") redirect(`/login?next=${CREATOR_SETTINGS}`);
   const [header, blockedFans, address, receiving, hardItems, signatureLink, settings, channelTodo] = await Promise.all([
     readSiteHeader(supabase, viewer, "/creator/settings"),
