@@ -1,14 +1,19 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { NO_CARD_LOOK, type CardLook } from "@/entities/creator/model/card-look";
+import type { CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
-import { CreatorCardActions, CreatorCardFoot, CreatorCardHead, CreatorCardLine, creatorCardClass } from "@/entities/creator/ui/creator-card-head";
+import { ChannelVerifiedMark } from "@/entities/creator/ui/channel-badge-icon";
+import { CreatorCardTags } from "@/entities/creator/ui/creator-card-tags";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { earlyBoardState, earlyFaces, earlySeatsLeft, type EarlyBoardData } from "../model/early-board";
-import { EarlyFoldRow } from "./early-fold-row";
+import { EarlySlideRow } from "./early-slide-row";
 import s from "./early-creator-board.module.css";
 
+// 2026-12-10 재디자인(시안 home-redesign-20261210 1안 「가로 파스텔 카드」 — 사용자 선택, design-rules 「메인 세 구역 재디자인」):
+// 판은 흰 바탕 + 가장자리 옅은 하늘 원 둘 + 작은 점 셋(사용자 참고 그림 previews/261210_new_시안/초기크리.png), 머리는 가운데 한 줄기.
+// 카드는 찾기 카드가 아니라 판 전용 가로 파스텔 카드(얼굴·이름·채널 칩이 왼쪽 아래, 「초기 크리에이터」 왼쪽 위, 팔로우 오른쪽 위)이고, 줄은 옆으로 넘긴다(EarlySlideRow).
+// 아래는 바뀌기 전 기록 —
 // 메인 초기 크리에이터 판(docs/ux/pages/home.md 요소 5 「안 A + 펼치기」, 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 「B」·안 A·펼치기).
 // 2026-12-10 사용자 「높이가 너무 높아. 캐릭터 치우고 좀 더 낮게 재배치하고 배경 재디자인」 — 고양이 없음, 옅은 복숭아·연보라 번짐 면.
 // 머리는 두 칸: 왼쪽 칩 「오픈 이벤트」 → 제목·설명, 오른쪽 얼굴 6개 겹침 + 「+n」 · 「n / 50명 참여」 · 「남은 자리」 알약 → 「내 팬꾹 만들기」(767 이하는 한 줄기).
@@ -39,12 +44,22 @@ export function EarlyCreatorBoard({
   const state = earlyBoardState(data);
   const left = earlySeatsLeft(data);
   const faces = earlyFaces(cards, data.taken);
-  const actionRow = (c: CreatorCard) => {
+  const actionBox = (c: CreatorCard) => {
     const node = action?.(c);
-    return node ? <CreatorCardActions>{node}</CreatorCardActions> : null;
+    return node ? (
+      <div className={s.ecAct} data-card-actions="">
+        {node}
+      </div>
+    ) : null;
   };
   return (
     <section className={s.board} id={EARLY_BOARD_ID} aria-labelledby="early-title" data-early={state}>
+      {/* 판 장식 — 가장자리 원 둘은 판의 ::before·::after, 머리 둘레 작은 점 셋은 여기 */}
+      <span className={s.dots} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
       <div className={s.head}>
         <span className={s.chip}>오픈 이벤트</span>
         <h2 className={s.title} id="early-title">
@@ -79,21 +94,31 @@ export function EarlyCreatorBoard({
           </Link>
         ) : null}
       </div>
-      <EarlyFoldRow id="early-row" label="초기 크리에이터" boardId={EARLY_BOARD_ID}>
-        {cards.map((c) => (
-          <li key={c.id} className={creatorCardClass}>
-            <span className={s.cardChip}>초기 크리에이터</span>
-            <CreatorCardHead
-              name={c.name}
-              href={creatorPagePath(c)}
-              look={looks[c.id] ?? NO_CARD_LOOK}
-              colors={c.colors}
-              faceTone={c.faceTone}
-              verified={c.verified}
-            />
-            <CreatorCardLine intro={c.intro} />
-            <CreatorCardFoot tags={c.tags} />
-            {actionRow(c)}
+      <EarlySlideRow id="early-row" label="초기 크리에이터">
+        {cards.map((c, i) => (
+          // 카드 면은 얼굴 색 여섯 가지(--face-1~6)를 들어온 순서대로 돌려 쓴다 — 테마 색(INV-E13)은 카드 면에 쓰지 않는다
+          <li key={c.id} className={s.ec} style={{ "--c": `var(--face-${(i % 6) + 1})` } as CSSProperties}>
+            <div className={s.ecTop}>
+              <span className={s.cardChip} data-early-chip="">
+                초기 크리에이터
+              </span>
+              {actionBox(c)}
+            </div>
+            <div className={s.ecBot}>
+              <CreatorPhoto photoUrl={looks[c.id]?.photoUrl ?? null} tone={c.faceTone} className={s.ecFace} />
+              <div className={s.ecWho}>
+                <p className={s.ecName}>
+                  {/* 카드 전체가 크리에이터 페이지 링크 — 이름 링크가 카드를 덮는다. 전체 이름은 title */}
+                  <Link href={creatorPagePath(c)} title={c.name}>
+                    {c.name}
+                  </Link>
+                  {c.verified ? <ChannelVerifiedMark className={s.ecMark} /> : null}
+                </p>
+                <div className={s.ecTags}>
+                  <CreatorCardTags tags={c.tags} />
+                </div>
+              </div>
+            </div>
           </li>
         ))}
         {state === "full" ? null : (
@@ -104,7 +129,7 @@ export function EarlyCreatorBoard({
             <p className={s.slotText}>다음 초기 크리에이터를 기다리고 있어요</p>
           </li>
         )}
-      </EarlyFoldRow>
+      </EarlySlideRow>
     </section>
   );
 }

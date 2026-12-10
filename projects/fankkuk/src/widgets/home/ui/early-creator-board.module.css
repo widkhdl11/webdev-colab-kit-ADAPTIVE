@@ -1,64 +1,64 @@
-/* 메인 초기 크리에이터 판(home.md 요소 5 「안 A + 펼치기」, 시안 home-main-carousel-20261206 mockup.css 2026-12-07 「B」·안 A·펼치기 블록).
-   판 안 글·카드 줄은 바로 위 크리에이터 줄과 같은 폭(1200 이상 1008 = 배너 넘김 칸 안쪽 96, 그 아래는 본문 기둥 880)이고,
-   판 면은 그 폭보다 양옆으로 --side 만큼 넓다 — 1200 이상 96(배너 넘김 칸과 같은 폭), 그 아래 56, 화면 끝이 더 가까우면 화면 끝까지.
-   남은 자리는 메인의 컨테이너 폭(100cqi, landing.module.css .page) − 기둥 폭(100%). 면은 --grad-event(옅은 복숭아·연보라, 12-10), 글자·칩·점선은 경고 색 단계.
-   원칙: 2-3(카드 첫 장이 기둥 선) · 2-9 · 8-10(숫자 글) · 8-12(단추 높이 --btn-h) · 9-10의 5)(남은 자리 칸 점선) · 12-1 · 12-9 */
+/* 메인 초기 크리에이터 판 — 2026-12-10 재디자인(시안 home-redesign-20261210 1안 「가로 파스텔 카드」, 사용자 선택 · design-rules 「메인 세 구역 재디자인」).
+   사용자 참고 그림(docs/design/previews/261210_new_시안/초기크리.png)의 구역 모양: 흰 바탕 + 가장자리 옅은 하늘 원 둘(왼쪽 고리 · 오른쪽 위 원) + 머리 둘레 작은 점 셋.
+   고양이 그림은 넣지 않는다(12-10 사용자 「캐릭터 치우고」). 판 폭은 바로 위 크리에이터 줄과 같고(1200 이상 1008, 그 아래 본문 기둥),
+   장식 면은 그보다 양옆으로 --side 만큼 넓다(남은 자리 = 메인 컨테이너 폭 100cqi − 기둥 폭 100%).
+   원칙: 1-2(눈에 띄는 것 하나 — 가입 버튼만 채움) · 2-3(카드 첫 장이 기둥 선) · 2-4(카드 사이 간격 하나) · 4-5(그라데이션 없음) · 8-8(카드 높이 같게)
+   · 8-10(숫자 글) · 8-12(누르는 칸 44) · 9-10의 5)(남은 자리 칸 점선) · 12-1 · 12-9 */
 .board {
   --side: min(56px, (100cqi - 100%) / 2);
   --gap: var(--space-6);
-  --n: 3;
   position: relative;
+  isolation: isolate;
+  overflow: clip;
   margin-top: var(--section-gap);
   margin-inline: calc(-1 * var(--side));
-  padding: var(--space-10) var(--side) var(--space-8);
-  border-radius: var(--r-panel);
-  background: var(--grad-event); /* 면 하나 — 1px 테두리는 뺐다(2026-12-10, 16-2) */
+  padding: var(--space-16) var(--side) var(--space-12);
+  background: var(--white);
+  container-type: inline-size;
 }
 @media (min-width: 1200px) {
-  .board { --side: 96px; --n: 4; }
-}
-@media (max-width: 1071.98px) {
-  .board { border-radius: 0; }
+  .board { --side: 96px; }
 }
 @media (max-width: 767px) {
-  .board { --gap: var(--space-4); padding-block: var(--space-8) var(--space-6); }
-}
-/* 2026-12-09 사용자 「크리에이터 상세 페이지 카드 말고는 다 그 크기로」 — 769 이상은 카드 칸을 찾기 격자 한 칸(--card-w 234, 12-10)으로, 들어가는 만큼 */
-@media (min-width: 769px) {
-  .board .row { grid-template-columns: repeat(auto-fill, min(100%, var(--card-w))); }
-}
-@media (max-width: 679.98px) {
-  .board { --n: 2; }
-}
-@media (max-width: 463.98px) {
-  .board { --n: 1; }
+  .board { --gap: var(--space-4); padding-block: var(--space-12) var(--space-8); }
 }
 
-/* 머리 — 판 폭이 860 이상이면 두 칸(왼쪽: 칩 → 제목 → 설명, 오른쪽: 참여 수 줄 → 가입 버튼, 오른쪽 끝 정렬), 그 아래는 한 줄기.
-   화면 폭이 아니라 판 폭으로 — 사이드바를 펼친 좁은 칸에서 제목이 깨지지 않게 */
-.board { container-type: inline-size; }
-.head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; margin-bottom: var(--space-8); }
-@container (min-width: 860px) {
-  .head { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: var(--space-8); }
-  .head > .chip, .head > .title, .head > .desc { grid-column: 1; }
-  .head > .count { grid-column: 2; grid-row: 1 / 3; align-self: end; justify-self: end; margin-top: 0; }
-  .head > .join { grid-column: 2; grid-row: 3; align-self: start; justify-self: end; margin-top: var(--space-3); }
+/* 가장자리 원 둘 — 넓은 옅은 하늘 면(--tint). 꾸밈이라 누름·읽기와 상관없다 */
+.board::before,
+.board::after { content: ""; position: absolute; z-index: -1; border-radius: var(--r-pill); pointer-events: none; }
+.board::before { left: -200px; top: 56px; width: 400px; height: 400px; box-shadow: inset 0 0 0 48px var(--tint); }
+.board::after { right: -160px; top: -200px; width: 440px; height: 440px; background: var(--tint); }
+/* 작은 점 셋 — 복숭아(--accent-peach, 화면 넓이 5% 이하) 둘 · 하늘(--primary) 하나 */
+.dots { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dots i { position: absolute; display: block; border-radius: var(--r-pill); }
+.dots i:nth-child(1) { left: 26%; top: 72px; width: 16px; height: 16px; background: var(--accent-peach); }
+.dots i:nth-child(2) { left: 29%; top: 120px; width: 10px; height: 10px; background: var(--primary); }
+.dots i:nth-child(3) { right: 26%; top: 144px; width: 12px; height: 12px; background: var(--accent-peach); }
+@media (max-width: 767px) {
+  .board::before { left: -160px; top: 120px; width: 240px; height: 240px; box-shadow: inset 0 0 0 32px var(--tint); }
+  .board::after { right: -120px; top: -140px; width: 260px; height: 260px; }
+  .dots i:nth-child(1) { left: 8%; top: 40px; }
+  .dots i:nth-child(2) { left: 14%; top: 76px; }
+  .dots i:nth-child(3) { right: 10%; top: 96px; }
 }
+
+/* 머리 — 가운데 한 줄기: 칩 → 제목 → 설명 → 얼굴 묶음 · 참여 수 · 남은 자리 → 가입 버튼 */
+.head { display: grid; justify-items: center; margin-bottom: var(--space-8); text-align: center; }
 .chip { /* 누르지 않는 표시 — 공용 태그 높이 */
   display: inline-flex;
   align-items: center;
   min-height: var(--tag-h);
   padding: 0 var(--space-3);
   border-radius: var(--r-tag);
-  background: var(--alert-800);
-  color: var(--white);
+  background: var(--face-1);
+  color: var(--alert-900);
   font-size: var(--fs-badge);
   font-weight: var(--fw-bold);
 }
 .title { margin: var(--space-4) 0 0; font-size: var(--fs-title); font-weight: var(--fw-title); letter-spacing: -0.01em; word-break: keep-all; }
-.desc { margin: var(--space-2) 0 0; color: var(--alert-900); word-break: keep-all; }
+.desc { margin: var(--space-2) 0 0; color: var(--gray-600); word-break: keep-all; }
 
-.count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-6); }
+.count { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-6); }
 .faces { display: flex; align-items: center; }
 .faces span { width: 40px; height: 40px; overflow: hidden; border-radius: var(--r-pill); background: var(--white); box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--white); }
 .faces span + span, .faces b { margin-left: -8px; }
@@ -78,8 +78,8 @@
   box-shadow: 0 0 0 4px var(--white);
 }
 .num { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; }
-.num b { font-family: var(--font-round); font-size: var(--fs-page); line-height: 1; font-weight: var(--fw-title); color: var(--alert-800); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.num span { font-size: var(--fs-body); font-weight: var(--fw-btn); color: var(--alert-900); }
+.num b { font-family: var(--font-round); font-size: var(--fs-page); line-height: 1; font-weight: var(--fw-title); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.num span { font-size: var(--fs-body); font-weight: var(--fw-btn); color: var(--gray-600); }
 .left { /* 누르지 않는 표시 — 공용 태그 높이 */
   display: inline-flex;
   align-items: center;
@@ -88,57 +88,96 @@
   margin: 0;
   padding: 0 var(--space-3);
   border-radius: var(--r-pill);
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--alert-200);
+  background: var(--surface);
   color: var(--alert-900);
   font-size: var(--fs-help);
 }
 .left b, .slotNum b { font-variant-numeric: tabular-nums; }
 .join { margin-top: var(--space-6); }
 
-/* 카드 줄 — 넘기지 않고 칸에 맞춰 쌓는다. 카드 폭·간격은 바로 위 크리에이터 줄과 같다 — 769 이상은 홈 카드 폭 234(--card-w)를 들어가는 만큼(12-10), 그 아래는 680~768 3 · 464~679 2 · 463 이하 1.
+/* 카드 줄 — 옆으로 넘기는 한 줄(scroll-snap). 판 폭 800 이상 3장 · 520 이상 2장 · 그 아래 1장 + 옆 장이 엿보임.
    줄 안쪽 여백 8 은 카드 그림자·초점 고리 자리 — 같은 만큼 바깥으로 내밀어 카드 첫 장이 기둥 선에 선다 */
 .row {
-  position: relative;
+  --per: 3;
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  /* stretch — 같은 줄 카드 높이를 맞춘다. 버튼 띠가 없는 카드(로그인한 크리에이터 본인)가 짧아지던 것(2026-12-09 사용자 「초기 크리에이터 카드 높이가 다른 게 있다」) */
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - var(--gap) * (var(--per) - 1)) / var(--per));
   align-items: stretch;
   gap: var(--gap);
   margin: 0 calc(-1 * var(--space-2));
   padding: var(--space-2);
   list-style: none;
-  overflow: hidden;
-  /* overscroll-behavior: contain 을 두지 않는다 — 접힌 줄(overflow hidden)은 그 위에서 굴린 휠을 페이지로 넘기지 못해 페이지가 멈췄다(2026-12-09 사용자).
-     펼친 줄도 안쪽 끝까지 내리면 페이지가 이어서 내려가는 것이 보통의 동작이다 */
-  transition: max-height 0.4s var(--ease-out);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-2);
+  scrollbar-width: none;
 }
-/* 접혔거나 펼쳤는데 아래가 더 있으면 아래 64px 이 흐려진다(「더 있다」). 맨 아래까지 내리면 흐림 없음 */
-.row[data-fold="shut"],
-.row[data-fold="open"]:not([data-end]) {
-  -webkit-mask-image: linear-gradient(to bottom, var(--white) calc(100% - 64px), transparent);
-  mask-image: linear-gradient(to bottom, var(--white) calc(100% - 64px), transparent);
+.row::-webkit-scrollbar { display: none; }
+.row > li { min-width: 0; scroll-snap-align: start; }
+@container (max-width: 799.98px) { .row { --per: 2; } }
+@container (max-width: 519.98px) { .row { --per: 1; grid-auto-columns: 86%; } }
+/* 펼침 — 격자로 펴서 화면 높이 80% 안에서 세로로 넘긴다 */
+.row[data-all] {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(var(--per), minmax(0, 1fr));
+  max-height: 80vh;
+  overflow: hidden auto;
+  scroll-snap-type: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray-300) transparent;
 }
-.row[data-fold="open"] { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gray-300) transparent; }
+@container (max-width: 519.98px) { .row[data-all] { grid-template-columns: minmax(0, 1fr); } }
 
-/* 카드 배너 위 「초기 크리에이터」 표시 — 카드 테두리 선(::before, z 3) 위. 누름은 카드 링크로 지나간다 */
-.cardChip {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  z-index: 4;
+/* 초기 크리에이터 카드 — 파스텔 면(얼굴 색 --face-1~6) + 반투명 흰 원 장식. 위: 「초기 크리에이터」 · 팔로우, 아래: 얼굴 48 · 이름 · 채널 칩 */
+.ec {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-8);
+  min-height: 176px;
+  padding: var(--space-4);
+  border-radius: var(--r-card);
+  background: var(--c, var(--face-2));
+  color: var(--ink);
+  transition: transform 0.25s var(--ease-micro), box-shadow 0.25s var(--ease-micro);
+}
+.ec::before,
+.ec::after { content: ""; position: absolute; z-index: -1; border-radius: var(--r-pill); background: var(--glass); pointer-events: none; }
+.ec::before { right: -48px; bottom: -72px; width: 200px; height: 200px; }
+.ec::after { left: 54%; top: 64px; width: 24px; height: 24px; }
+@media (hover: hover) {
+  .ec:hover { transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
+}
+.ec:active { transform: scale(0.98); transition-duration: var(--dur-press); }
+/* 이름 링크가 카드 전체를 덮어 초점 고리는 카드에 그린다 */
+.ec:has(.ecName a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ecName a:focus-visible { outline: none; }
+.ecTop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.cardChip { /* 누르지 않는 표시 — 공용 태그 높이 */
   display: inline-flex;
   align-items: center;
   min-height: var(--tag-h);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border-radius: var(--r-tag);
   background: var(--white);
   color: var(--ink);
   font-size: var(--fs-badge);
   font-weight: var(--fw-bold);
-  box-shadow: var(--shadow-float);
-  pointer-events: none;
 }
+/* 팔로우 단추 — 카드 링크(z 1) 위 */
+.ecAct { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); margin-left: auto; }
+.ecBot { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ecFace { flex: none; width: 48px; height: 48px; border-radius: var(--r-pill); object-fit: cover; background: var(--white); box-shadow: 0 0 0 2px var(--white); }
+.ecWho { display: grid; gap: var(--space-1); min-width: 0; flex: 1; }
+.ecName { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin: 0; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 24px; white-space: nowrap; }
+.ecName a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; text-decoration: none; }
+.ecName a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.ecMark { flex: none; width: 20px; height: 20px; }
+.ecMark svg { width: 14px; height: 14px; }
+.ecTags { min-width: 0; }
 
 /* 남은 자리 칸 — 빈 자리라 점선(9-10의 5). 누르는 단추는 없다(머리 「내 팬꾹 만들기」와 같은 일) */
 .slot {
@@ -146,23 +185,32 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--space-2);
-  align-self: stretch;
-  min-height: 100%;
+  min-height: 176px;
   padding: var(--space-6);
   border: 2px dashed var(--alert-200);
   border-radius: var(--r-card);
-  background: color-mix(in srgb, var(--white) 70%, transparent);
+  background: var(--white);
 }
 .slotNum { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); color: var(--alert-800); }
 .slotText { margin: 0; color: var(--gray-600); word-break: keep-all; }
 
-/* 펼치기·접기 — 줄 아래 가운데, 공용 바깥선 단추. 화살표는 펼침에서 위로 */
-.fold { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-4) auto 0; padding-inline: var(--space-6) var(--space-4); }
-.fold svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s var(--ease-out); }
-.fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* 줄 아래 가운데 — 이전 · 쪽 수 · 다음, 그 옆 「펼치기」 */
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); }
+.nav { display: flex; align-items: center; gap: var(--space-2); }
+.arrow { position: relative; display: grid; place-items: center; width: var(--btn-h); height: var(--btn-h); padding: 0; border: 0; border-radius: var(--r-pill); background: var(--white); box-shadow: inset 0 0 0 1px var(--gray-300); color: var(--gray-900); cursor: pointer; }
+.arrow::before { content: ""; position: absolute; inset: calc((var(--hit) - var(--btn-h)) / -2); } /* 누르는 칸 44 */
+.arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) {
+  .arrow:hover:not([aria-disabled="true"]) { background: var(--gray-50); box-shadow: inset 0 0 0 1px var(--gray-500); }
+}
+.arrow[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.pager { min-width: 56px; color: var(--gray-600); font-size: var(--fs-small); text-align: center; font-variant-numeric: tabular-nums; }
+.pager b { color: var(--ink); }
+.fold { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--space-2); border: 0; background: none; color: var(--text-btn-ink); font-size: var(--text-btn-fs); font-weight: var(--text-btn-fw); text-decoration: underline; text-decoration-color: var(--gray-300); text-underline-offset: 4px; cursor: pointer; }
+.fold:hover { color: var(--text-btn-ink-hover); text-decoration-color: var(--gray-900); }
 
 /* 움직임 줄이기 — 켜는 규칙과 같은 선택자로 끈다(12-9) */
 @media (prefers-reduced-motion: reduce) {
-  .row { transition: none; }
-  .fold svg { transition: none; }
+  .ec { transition: none; }
+  .ec:hover, .ec:active { transform: none; }
 }

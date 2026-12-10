@@ -47,34 +47,18 @@ export function earlyFaces<T>(cards: readonly T[], taken: number): { shown: T[];
   return { shown, more: Math.max(0, taken - shown.length) };
 }
 
-/** 접힘에서 둘째 줄이 보이는 높이(home.md 요소 5 — 둘째 줄 윗부분 56px) */
-export const FOLD_PEEK = 56;
-
-export type FoldMetrics =
-  | { fits: true }
-  | {
-      fits: false;
-      /** 둘째 줄 첫 카드의 순서 — 접힘에서 이 카드부터 탭 키가 들어가지 않는다 */
-      secondIndex: number;
-      /** 접힘 높이 — 둘째 줄 위 끝 + 56 */
-      shut: number;
-      /** 펼침 높이 — 두 줄 반(셋째 줄 윗부분이 보여 안에서 더 내릴 수 있음이 보인다), 화면 높이 80% 이하, 접힘보다 120 이상 */
-      open: number;
-    };
-
 /**
- * 카드 줄의 펼치기 높이. tops 는 카드마다 줄 안에서의 위 끝(px, 줄 안쪽 여백 포함), viewportH 는 화면 높이.
- * 한 줄에 다 들어가면 fits — 단추·흐림이 없다.
+ * 넘기는 카드 줄의 쪽 수(2026-12-10 슬라이드 — 시안 home-redesign-20261210 1안). 한 쪽 = 한 화면에 다 보이는 장수.
+ * cardWidth·gap·viewWidth 는 줄에서 잰 값(px). 잴 수 없으면(폭 0) 한 쪽으로 본다 — 넘김 단추가 없다.
+ * 끝까지 넘겼으면(남은 폭 2px 이하) 마지막 쪽. step 은 다음·이전 단추가 옮길 거리(보이는 장수 × 카드 한 칸).
  */
-export function foldMetrics(tops: readonly number[], viewportH: number): FoldMetrics {
-  const first = tops[0];
-  if (first === undefined) return { fits: true };
-  // 2px 여유 — 소수점 배치로 같은 줄 카드의 위 끝이 1px 어긋나도 같은 줄로 본다
-  const secondIndex = tops.findIndex((t) => t > first + 2);
-  if (secondIndex < 0) return { fits: true };
-  const second = tops[secondIndex] as number;
-  const shut = second + FOLD_PEEK;
-  const rowH = second - first;
-  const open = Math.max(Math.min(first + rowH * 2.4, Math.round(viewportH * 0.8)), shut + 120);
-  return { fits: false, secondIndex, shut, open };
+export function slidePages(m: { count: number; cardWidth: number; gap: number; viewWidth: number; scrollLeft: number; scrollWidth: number }): { cur: number; tot: number; step: number } {
+  const cell = m.cardWidth + m.gap;
+  if (m.count === 0 || m.cardWidth <= 0 || m.viewWidth <= 0) return { cur: 1, tot: 1, step: 0 };
+  // 2px 여유 — 소수점 폭에서 마지막 한 장이 1px 모자라 한 쪽이 더 생기지 않게
+  const per = Math.max(1, Math.floor((m.viewWidth + m.gap + 2) / cell));
+  const tot = Math.max(1, Math.ceil(m.count / per));
+  const atEnd = m.scrollLeft + m.viewWidth >= m.scrollWidth - 2;
+  const cur = atEnd ? tot : Math.min(tot, Math.floor(Math.round(m.scrollLeft / cell) / per) + 1);
+  return { cur, tot, step: per * cell };
 }

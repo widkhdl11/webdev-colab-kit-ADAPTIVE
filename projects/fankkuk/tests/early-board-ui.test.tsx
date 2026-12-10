@@ -8,12 +8,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import {
   EARLY_FACES_MAX,
-  FOLD_PEEK,
   earlyBoardCards,
   earlyBoardState,
   earlyFaces,
   earlySeatsLeft,
-  foldMetrics,
+  slidePages,
   type EarlyBoardData,
 } from "@/widgets/home/model/early-board";
 import { EarlyCreatorBoard } from "@/widgets/home/ui/early-creator-board";
@@ -80,12 +79,14 @@ describe("초기 판 계산 (home.md 요소 5 · INV-GB24)", () => {
     expect(earlyFaces([], 4)).toEqual({ shown: [], more: 0 });
   });
 
-  it("펼치기 높이: 한 줄이면 fits, 둘째 줄이 있으면 둘째 줄 위 + 56 · 두 줄 반(화면 80% 이하, 접힘 + 120 이상)", () => {
-    expect(foldMetrics([], 800)).toEqual({ fits: true });
-    expect(foldMetrics([8, 8, 9], 800)).toEqual({ fits: true }); // 1px 어긋남은 같은 줄
-    expect(foldMetrics([8, 8, 8, 308, 308], 2000)).toEqual({ fits: false, secondIndex: 3, shut: 308 + FOLD_PEEK, open: 8 + 300 * 2.4 });
-    expect(foldMetrics([8, 8, 8, 308], 700)).toEqual({ fits: false, secondIndex: 3, shut: 308 + FOLD_PEEK, open: 560 }); // 700 × 0.8
-    expect(foldMetrics([8, 108], 200)).toEqual({ fits: false, secondIndex: 1, shut: 108 + FOLD_PEEK, open: 108 + FOLD_PEEK + 120 });
+  it("넘김 쪽 수: 한 화면 장수 = (보이는 폭 + 간격) ÷ (카드 + 간격), 전체 쪽 = 장수로 나눈 올림, 끝까지 넘기면 마지막 쪽", () => {
+    const base = { count: 10, cardWidth: 300, gap: 24, viewWidth: 948, scrollWidth: 10 * 324 - 24 };
+    expect(slidePages({ ...base, scrollLeft: 0 })).toEqual({ cur: 1, tot: 4, step: 3 * 324 });
+    expect(slidePages({ ...base, scrollLeft: 3 * 324 }).cur).toBe(2);
+    expect(slidePages({ ...base, scrollLeft: base.scrollWidth - base.viewWidth }).cur).toBe(4); // 끝 — 마지막 쪽
+    expect(slidePages({ ...base, count: 3, scrollWidth: 948, scrollLeft: 0 })).toEqual({ cur: 1, tot: 1, step: 3 * 324 }); // 한 화면에 다 들어감
+    expect(slidePages({ ...base, cardWidth: 0, scrollLeft: 0 })).toEqual({ cur: 1, tot: 1, step: 0 }); // 잴 수 없으면 한 쪽
+    expect(slidePages({ ...base, count: 0, scrollLeft: 0 }).tot).toBe(1);
   });
 });
 
@@ -128,7 +129,7 @@ describe("초기 판 화면 — 상태 셋 (home.md 상태표)", () => {
     expect(join.textContent).toBe("내 팬꾹 만들기");
     expect(join.getAttribute("href")).toBe("/signup");
     expect(cardItems()).toHaveLength(9);
-    for (const li of cardItems()) expect(li.firstElementChild!.textContent).toBe("초기 크리에이터");
+    for (const li of cardItems()) expect(li.querySelector("[data-early-chip]")!.textContent).toBe("초기 크리에이터");
     const slot = items().at(-1)!;
     expect(slot.hasAttribute("data-empty")).toBe(true);
     expect(slot.textContent).toBe(`남은 자리 ${MAX - 12}다음 초기 크리에이터를 기다리고 있어요`);
@@ -172,91 +173,74 @@ describe("초기 판 화면 — 상태 셋 (home.md 상태표)", () => {
     expect(q("#early-title")!.parentElement!.querySelector("a")).toBeNull();
   });
 
-  it("넘기는 줄이 아니다 — 「캐러셀」 표시 없음, 줄 이름은 「초기 크리에이터」", () => {
+  it("줄 이름은 「초기 크리에이터」 — 「캐러셀」 묶음 표시는 달지 않는다(넘김 단추·쪽 수가 줄을 가리킨다)", () => {
     board(data(2, many(2)), many(2));
     expect(host.querySelector("[aria-roledescription]")).toBeNull();
     expect(q("#early-row")!.getAttribute("aria-label")).toBe("초기 크리에이터");
   });
 });
 
-describe("초기 판 펼치기·접기 (home.md 요소 5)", () => {
-  // 카드 위치를 흉내 낸다 — 한 줄에 PER 장, 줄 높이 300, 줄 안쪽 여백 8
-  const PER = 3;
-  const fakeLayout = () => {
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      if (this.tagName !== "LI" || !this.parentElement) return 0;
-      const i = [...this.parentElement.children].indexOf(this);
-      return 8 + Math.floor(i / PER) * 300;
+describe("초기 판 넘기기·펼치기 (2026-12-10 슬라이드)", () => {
+  // 줄 폭을 흉내 낸다 — 보이는 폭 948, 카드 300, 간격 24 → 한 화면 3장
+  const fakeLayout = (count: number) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.id === "early-row" ? 948 : 0;
     });
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.id === "early-row" ? count * 324 - 24 : 0;
+    });
+    vi.spyOn(window, "getComputedStyle").mockImplementation(() => ({ columnGap: "24px" }) as CSSStyleDeclaration);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const w = this.parentElement?.id === "early-row" ? 300 : 0;
+      return { width: w, height: 0, top: 0, left: 0, right: w, bottom: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+    Element.prototype.scrollBy ??= function () {} as typeof Element.prototype.scrollBy;
     Element.prototype.scrollTo ??= function () {} as typeof Element.prototype.scrollTo;
   };
-  const btn = () => q("section > button") as HTMLButtonElement | null;
-  const inertFlags = () => items().map((li) => li.hasAttribute("inert"));
+  const prev = () => q('[aria-label="이전 초기 크리에이터"]') as HTMLButtonElement | null;
+  const next = () => q('[aria-label="다음 초기 크리에이터"]') as HTMLButtonElement | null;
+  const fold = () => q("button[aria-expanded]") as HTMLButtonElement | null;
 
-  it("둘째 줄이 있으면 「펼치기」(aria-expanded·aria-controls) · 접힘은 둘째 줄 위 + 56 · 둘째 줄부터 탭 키가 들어가지 않는다", () => {
-    fakeLayout();
+  it("한 화면을 넘으면 이전·쪽 수·다음 + 「펼치기」 — 첫 쪽은 이전을 누를 수 없고, 다음은 한 화면(3장)씩 옮긴다", () => {
     const cards = many(7);
-    board(data(7, cards), cards); // 카드 7 + 남은 자리 칸 = 8칸, 세 줄
-    const b = btn()!;
-    expect(b.textContent).toBe("펼치기");
-    expect(b.getAttribute("aria-expanded")).toBe("false");
-    expect(b.getAttribute("aria-controls")).toBe("early-row");
-    expect(b.className).toContain("btn--line");
-    const row = q("#early-row") as HTMLElement;
-    expect(row.style.maxHeight).toBe(`${308 + FOLD_PEEK}px`);
-    expect(row.getAttribute("data-fold")).toBe("shut");
-    expect(inertFlags()).toEqual([false, false, false, true, true, true, true, true]);
-  });
-
-  it("펼치면 「접기」 · 두 줄 반(화면 80% 이하) · 모든 카드에 탭 키가 들어간다 → 다시 접으면 맨 위로 돌아가고 둘째 줄부터 다시 막힌다", () => {
-    fakeLayout();
-    const scrollTo = vi.spyOn(Element.prototype, "scrollTo").mockImplementation(() => {});
-    const cards = many(7);
+    fakeLayout(8); // 카드 7 + 남은 자리 칸
+    const by = vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
     board(data(7, cards), cards);
-    act(() => btn()!.click());
-    expect(btn()!.textContent).toBe("접기");
-    expect(btn()!.getAttribute("aria-expanded")).toBe("true");
-    const row = q("#early-row") as HTMLElement;
-    expect(row.getAttribute("data-fold")).toBe("open");
-    expect(row.style.maxHeight).toBe(`${Math.max(Math.min(8 + 300 * 2.4, Math.round(window.innerHeight * 0.8)), 308 + FOLD_PEEK + 120)}px`);
-    expect(inertFlags().every((f) => !f)).toBe(true);
-    act(() => btn()!.click());
-    expect(btn()!.textContent).toBe("펼치기");
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
-    expect(inertFlags()).toEqual([false, false, false, true, true, true, true, true]);
+    expect(q("[data-early-nav] [aria-live]")!.textContent).toBe("1 / 3");
+    expect(prev()!.getAttribute("aria-disabled")).toBe("true");
+    expect(next()!.getAttribute("aria-disabled")).toBe("false");
+    expect(next()!.getAttribute("aria-controls")).toBe("early-row");
+    act(() => prev()!.click());
+    expect(by).not.toHaveBeenCalled(); // 첫 쪽에서 이전은 아무 일도 없다
+    act(() => next()!.click());
+    expect(by).toHaveBeenCalledWith({ left: 3 * 324, behavior: "smooth" });
+    expect(fold()!.textContent).toBe("펼치기");
+    expect(fold()!.getAttribute("aria-controls")).toBe("early-row");
   });
 
-  it("접어서 단추가 화면 위로 사라질 자리면 판 머리로 돌아오고, 화면 안에 남으면 그대로 둔다", () => {
-    fakeLayout();
-    vi.spyOn(Element.prototype, "scrollTo").mockImplementation(() => {});
-    Element.prototype.scrollIntoView ??= function () {} as typeof Element.prototype.scrollIntoView;
-    const into = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+  it("펼치면 「접기」 · 격자(data-all) · 넘김 단추가 숨고 맨 앞으로, 다시 누르면 줄로 돌아온다", () => {
     const cards = many(7);
+    fakeLayout(8);
+    const to = vi.spyOn(Element.prototype, "scrollTo").mockImplementation(() => {});
     board(data(7, cards), cards);
-    act(() => btn()!.click()); // 펼침
-    // 펼친 줄 높이 700 → 접힘 364 로 336 줄어든다
-    const rect = (top: number, height: number) => ({ top, height, bottom: top + height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() {} }) as DOMRect;
-    vi.spyOn(q("#early-row") as HTMLElement, "getBoundingClientRect").mockReturnValue(rect(-500, 700));
-    const b = btn()!;
-    vi.spyOn(b, "getBoundingClientRect").mockReturnValue(rect(300, 44)); // 300 − 336 < 0
-    act(() => b.click());
-    expect(into).toHaveBeenCalledTimes(1);
-    expect(into.mock.contexts[0]).toBe(q('section[aria-labelledby="early-title"]'));
-    act(() => btn()!.click()); // 다시 펼침
-    vi.spyOn(btn()!, "getBoundingClientRect").mockReturnValue(rect(400, 44)); // 400 − 336 > 0
-    act(() => btn()!.click());
-    expect(into).toHaveBeenCalledTimes(1);
+    act(() => fold()!.click());
+    expect(fold()!.textContent).toBe("접기");
+    expect(fold()!.getAttribute("aria-expanded")).toBe("true");
+    expect(q("#early-row")!.hasAttribute("data-all")).toBe(true);
+    expect(q("[data-early-nav]")).toBeNull();
+    expect(to).toHaveBeenCalledWith({ left: 0, top: 0, behavior: "auto" });
+    act(() => fold()!.click());
+    expect(fold()!.textContent).toBe("펼치기");
+    expect(q("#early-row")!.hasAttribute("data-all")).toBe(false);
+    expect(q("[data-early-nav]")).not.toBeNull();
   });
 
-  it("한 줄에 다 들어가면 단추·흐림·막힌 카드가 없다", () => {
-    fakeLayout();
+  it("한 화면에 다 들어가면 넘김 단추·펼치기가 없다", () => {
     const cards = many(2);
-    board(data(2, cards), cards); // 카드 2 + 남은 자리 칸 = 한 줄
-    expect(btn()).toBeNull();
-    const row = q("#early-row") as HTMLElement;
-    expect(row.hasAttribute("data-fold")).toBe(false);
-    expect(row.style.maxHeight).toBe("");
-    expect(inertFlags().some((f) => f)).toBe(false);
+    fakeLayout(3); // 카드 2 + 남은 자리 칸 = 3장
+    board(data(2, cards), cards);
+    expect(q("[data-early-nav]")).toBeNull();
+    expect(fold()).toBeNull();
   });
 });
 
