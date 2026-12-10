@@ -12,14 +12,13 @@
   margin-inline: calc(-1 * var(--side));
   padding: var(--space-10) var(--side) var(--space-8);
   border-radius: var(--r-panel);
-  background: var(--grad-event);
-  box-shadow: inset 0 0 0 1px var(--gray-200);
+  background: var(--grad-event); /* 면 하나 — 1px 테두리는 뺐다(2026-12-10, 16-2) */
 }
 @media (min-width: 1200px) {
   .board { --side: 96px; --n: 4; }
 }
 @media (max-width: 1071.98px) {
-  .board { border-radius: 0; box-shadow: none; }
+  .board { border-radius: 0; }
 }
 @media (max-width: 767px) {
   .board { --gap: var(--space-4); padding-block: var(--space-8) var(--space-6); }

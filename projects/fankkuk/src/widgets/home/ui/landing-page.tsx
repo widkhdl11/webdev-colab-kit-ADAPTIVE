@@ -214,7 +214,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
           <section className={`${f.heroBand} ${s.hero} ${s.heroGifts}`} aria-labelledby="hero-title">
             <div className={`${f.col} ${s.heroIn}`}>
               <div className={s.heroCopy}>
-                <p className={s.eyebrow}>크리에이터에게 선물을 보낼 때</p>
+                {/* 윗라벨 「크리에이터에게 선물을 보낼 때」는 헤드라인과 같은 말이라 뺐다(2026-12-10 메인 다듬기, design-rules 34-1) */}
                 <h1 className="t-hero" id="hero-title">
                   선물을 보낼
                   <br /> 크리에이터 찾기
