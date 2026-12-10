@@ -18,6 +18,9 @@ import { needsReload } from "@/entities/parcel/model/office-error";
 import { KIND_LABEL, NEXT_STEP_TEXT, STATE_LABEL, TIER_LABEL } from "@/entities/parcel/model/office-labels";
 import { parcelFromLookupBody, type ParcelDetail } from "@/entities/parcel/model/office-parcel";
 import { readScan } from "@/entities/parcel/model/scan-code";
+import type { StagePage, StageRow } from "@/entities/parcel/model/stage-list";
+import { AdvanceDialog } from "@/entities/parcel/ui/advance-dialog";
+import { StageCountLine, StageListTable } from "@/entities/parcel/ui/stage-list-table";
 import { formatStamp } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
 import { ScanInput, type ScanInputHandle } from "@/shared/ui/scan-input";
@@ -50,6 +53,13 @@ const SAVED_TEXT: Record<InspectionOutcome, string> = {
   return: "반송 — 반송 대기로 넘어가요.",
   hold: "추적기 보관 — 사무실에 두고 크리에이터의 신고 선택을 기다려요.",
   confirm: "크리에이터 확인 — 크리에이터에게 받을지 물어요.",
+};
+// 스캔 없이 검수 완료 확인창의 갈 단계(검수 명세 confirm 상태 — 갈 단계 이름)
+const ADVANCE_TARGET: Record<InspectionOutcome, string> = {
+  pass: "검수 완료로 넘어가요.",
+  return: "반송 대기로 넘어가요.",
+  hold: "추적기 보관으로 넘어가요.",
+  confirm: "크리에이터 확인 대기로 넘어가요.",
 };
 const VERDICT_LABEL: Record<TrackerVerdict, string> = { tracker: "위치 추적기예요", not_tracker: "추적기가 아니에요" };
 const FINISHED: Record<Finished["state"], { title: string; text: string }> = {
@@ -113,7 +123,12 @@ const OPENED_FIRST_ID = "opened-none";
 const CLEAR_GIFT: InspectionChecks = { kind: "gift", bluetooth: "clear", rf: "clear", metal: "clear", trackerVerdict: null };
 const CLEAR_REVGIFT: InspectionChecks = { kind: "revgift", surface: "clear", prohibited: "clear" };
 
-export function InspectWorkbench({ operatorNickname }: { operatorNickname: string }) {
+type Props = { operatorNickname: string; access: "staff" | "owner"; list: StagePage | null };
+
+// 스캔 없이 넘기기 확인창(office-workflow INV-W18) — 대표만 연다. 대표인지는 DB 가 다시 본다
+type Advance = { step: "label" | "inspect"; qr: string };
+
+export function InspectWorkbench({ operatorNickname, access, list }: Props) {
   const router = useRouter();
   const scan = useRef<ScanInputHandle>(null);
   const [busy, setBusy] = useState(false);
@@ -134,6 +149,8 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
   // 개인접수 우체국 실비(payment INV-M23) — 대형 초과를 골랐을 때만 칸이 보이고 꼭 넣어야 한다
   const [costText, setCostText] = useState("");
   const [costFlagged, setCostFlagged] = useState(false);
+  const [advance, setAdvance] = useState<Advance | null>(null);
+  const isOwner = access === "owner";
 
   const allowed = allowedOutcomes(checks);
   const chosen = inspectionResultOf(checks, outcome)?.outcome ?? null;
@@ -171,34 +188,47 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
     setBusy(true);
     // 불러온 상자의 QR 을 다시 스캔하면 검수를 끝낸다 — 기록이 없으면 DB 가 거부한다(INV-W4)
     if (parcel && parcel.qr === code.value && canInspect && phase !== "finished") {
-      const done = await postInspect({ kind: "complete", qr: code.value });
+      const failed = await complete(parcel, "complete");
       setBusy(false);
       scan.current?.focus();
-      if (done.kind === "failed") {
-        const title =
-          done.reason === "no_inspection" ? "검수 기록이 먼저 있어야 해요" : done.reason === "no_measurement" ? "실측이 먼저 있어야 해요" : "반영되지 않았어요";
-        setError({ title, message: done.message });
-        if (needsReload(done)) {
-          await reload(code.value);
-          router.refresh();
-        }
-        return;
-      }
-      const state = done.body.state;
-      if (state === "inspected" || state === "return_waiting" || state === "held" || state === "tracker_held") {
-        setFinished({ state });
-        // 상자 정보 칸의 상태 표시도 끝난 상태로. nextStep 은 옛 값이지만 finished 단계에서는 「검수 단계가 아니에요」 안내가 가려져 쓰이지 않는다
-        setParcel({ ...parcel, state });
-        setPhase("finished");
-      } else {
-        setError({ title: "결과를 읽지 못했어요", message: "반영됐을 수 있어요. QR 을 다시 스캔해 상자 상태를 확인해 주세요.", unknown: true });
-      }
+      if (failed) setError(failed);
       return;
     }
-
-    const found = await postInspect({ kind: "lookup", qr: code.value });
+    await openParcel(code.value);
     setBusy(false);
     scan.current?.focus();
+  }
+
+  /**
+   * 검수 끝 — 같은 QR 을 다시 스캔(complete)했거나 대표가 확인창에서 넘겼다(complete_without_scan, INV-W18).
+   * 둘 다 같은 전환 함수를 거친다. 실패면 거부 카드에 보일 값을 돌려준다.
+   */
+  async function complete(target: ParcelDetail, kind: "complete" | "complete_without_scan"): Promise<{ title: string; message: string; unknown?: true } | null> {
+    const done = await postInspect({ kind, qr: target.qr });
+    if (done.kind === "failed") {
+      if (needsReload(done)) {
+        await reload(target.qr);
+        router.refresh();
+      }
+      const title =
+        done.reason === "no_inspection" ? "검수 기록이 먼저 있어야 해요" : done.reason === "no_measurement" ? "실측이 먼저 있어야 해요" : "반영되지 않았어요";
+      return { title, message: done.message };
+    }
+    const state = done.body.state;
+    if (state === "inspected" || state === "return_waiting" || state === "held" || state === "tracker_held") {
+      setFinished({ state });
+      // 상자 정보 칸의 상태 표시도 끝난 상태로. nextStep 은 옛 값이지만 finished 단계에서는 「검수 단계가 아니에요」 안내가 가려져 쓰이지 않는다
+      setParcel({ ...target, state });
+      setPhase("finished");
+      router.refresh();
+      return null;
+    }
+    return { title: "결과를 읽지 못했어요", message: "반영됐을 수 있어요. QR 을 다시 스캔해 상자 상태를 확인해 주세요.", unknown: true };
+  }
+
+  /** 라벨 QR(스캔) 또는 목록 줄(대표)로 상자를 불러와 검수 양식을 새로 연다 */
+  async function openParcel(qr: string) {
+    const found = await postInspect({ kind: "lookup", qr });
     if (found.kind === "failed") {
       setParcel(null);
       setError({ title: "상자를 불러오지 못했어요", message: found.message });
@@ -290,6 +320,59 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
     scan.current?.focus();
   }
 
+  /** 확인창의 「넘기기」 — 실패면 창에 보일 한 줄을 돌려준다(창은 열린 채) */
+  async function confirmAdvance(qr: string): Promise<string | null> {
+    if (!advance) return null;
+    if (advance.step === "inspect") {
+      if (!parcel || parcel.qr !== qr) return "상자를 다시 불러와 주세요.";
+      const failed = await complete(parcel, "complete_without_scan");
+      if (failed) return failed.message;
+      setAdvance(null);
+      return null;
+    }
+    const done = await postInspect({ kind: "label_without_scan", qr });
+    if (done.kind === "failed") {
+      if (needsReload(done)) router.refresh();
+      return done.message;
+    }
+    setAdvance(null);
+    router.refresh();
+    return null;
+  }
+
+  async function openFromList(qr: string) {
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    await openParcel(qr);
+    setBusy(false);
+  }
+
+  /** 목록 줄의 버튼(대표만, INV-W18). 입고 완료 = 부착 확인, 부착 확인 = 검수, 그 밖(크리에이터 확인 대기) = 열기 */
+  function rowAction(row: StageRow) {
+    const qr = row.qr;
+    if (!qr) return null;
+    if (row.state === "received") {
+      return (
+        <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={() => setAdvance({ step: "label", qr })} aria-disabled={busy} aria-label={`${row.orderNo} 부착 확인`}>
+          부착 확인
+        </button>
+      );
+    }
+    return (
+      <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={() => void openFromList(qr)} aria-disabled={busy} aria-label={`${row.orderNo} ${row.state === "labeled" ? "검수" : "열기"}`}>
+        {row.state === "labeled" ? "검수" : "열기"}
+      </button>
+    );
+  }
+
+  function backToList() {
+    setParcel(null);
+    setFinished(null);
+    setError(null);
+    setPhase("form");
+  }
+
   const stepIndex = !parcel ? 0 : phase === "form" ? 1 : phase === "saved" ? 3 : 4;
   const steps = ["QR 스캔", "검수 기록", "기록 저장", "QR 다시 스캔해 검수 완료"];
   const announce = error
@@ -311,10 +394,11 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
         id="inspect-scan"
         label="내부 라벨 QR 스캔"
         placeholder="상자에 붙인 라벨 QR 을 읽혀 주세요"
-        hint="입고하며 붙인 라벨의 QR 로만 상자를 불러와요. 기록을 저장한 뒤 같은 QR 을 한 번 더 읽히면 검수가 끝나요. 주문을 목록에서 고르는 칸은 없어요."
+        hint="입고하며 붙인 라벨의 QR 로 상자를 불러와요. 기록을 저장한 뒤 같은 QR 을 한 번 더 읽히면 검수가 끝나요."
         busy={busy}
         onScan={onScan}
       />
+      <StageCountLine items={[{ label: "검수 대기", page: list }]} />
 
       <ol className={w.steps} aria-label="검수 순서">
         {steps.map((label, i) => (
@@ -626,6 +710,13 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
             <div className={w.nextStep}>
               <h3>마지막으로</h3>
               <p>상자의 라벨 QR 을 한 번 더 스캔하면 검수가 끝나고 다음 단계로 넘어가요.</p>
+              {isOwner && (
+                <div className={a.btnRow}>
+                  <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={() => setAdvance({ step: "inspect", qr: parcel.qr })}>
+                    검수 완료
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -661,7 +752,31 @@ export function InspectWorkbench({ operatorNickname }: { operatorNickname: strin
             <p className={a.hint}>다음 상자를 스캔하세요.</p>
           </div>
         )}
+
+        {parcel && (
+          <div className={a.btnRow}>
+            <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={backToList}>
+              목록으로
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* 상자를 열어도 목록은 아래에 남는다 — 끝나면 다음 줄을 바로 고른다(일 설계 c·e) */}
+      <StageListTable stage="inspect" title="검수 대기" initial={list} empty="검수할 상자가 없어요." columns="work" action={isOwner ? rowAction : undefined} />
+
+      {isOwner && (
+        <AdvanceDialog
+          qr={advance?.qr ?? null}
+          briefUrl="/api/admin/work/inspect"
+          title={advance?.step === "inspect" ? "스캔 없이 검수 완료할까요?" : "스캔 없이 라벨 부착 확인할까요?"}
+          target={advance?.step === "inspect" ? (chosen ? ADVANCE_TARGET[chosen] : "저장한 검수 결과대로 넘어가요.") : "부착 확인으로 넘어가요. 다음은 검수예요."}
+          confirmLabel="넘기기"
+          busyLabel="넘기는 중…"
+          onConfirm={(qr) => confirmAdvance(qr)}
+          onClose={() => setAdvance(null)}
+        />
+      )}
     </div>
   );
 }

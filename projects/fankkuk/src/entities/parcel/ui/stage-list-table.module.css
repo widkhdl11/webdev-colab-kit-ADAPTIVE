@@ -1,0 +1,17 @@
+/* 작업대 단계별 목록 (office-workflow INV-W18) — 공용 표(admin.module.css 의 tbl·tblWrap) 위에 날짜 묶음 줄·건수만 더한다.
+   보낸 사람(닉네임 최대 20자)·받는 사람·물품(최대 60자)은 길 수 있어 줄을 바꿔 다 보인다. */
+.block { display: grid; gap: 10px; min-width: 0; }
+.head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.head h2 { font-size: var(--fs-lead); font-weight: 800; letter-spacing: -.3px; }
+.count { font-size: var(--fs-nav); font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tbl tbody tr.dayRow th { padding: 10px 12px 6px; background: var(--surface); font-size: var(--fs-small); font-weight: 800; }
+.tbl tbody tr.dayRow:hover th { background: var(--surface); }
+.qr { display: block; font-size: var(--fs-badge); color: var(--faint); }
+.nowrap { white-space: nowrap; }
+.text { min-width: 96px; overflow-wrap: anywhere; }
+.act { white-space: nowrap; text-align: right; }
+.more { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.anywhere { overflow-wrap: anywhere; }
+.countLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; font-size: var(--fs-small); color: var(--sub); }
+.countLine strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sep { display: inline-block; width: 1px; height: 12px; margin: 0 10px; background: var(--divider-mid); vertical-align: middle; }

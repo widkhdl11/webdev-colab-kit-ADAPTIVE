@@ -86,6 +86,8 @@ export const PII_FUNCTIONS = {
   office_print_return_label: "반송 송장 출력 → 몫 닫기, 돌려주는 것은 원 송장 봉투 번호",
   office_scan_inbound: "입고 스캔 → 몫 닫기, 돌려주는 것은 결과·QR(office-workflow INV-W1)",
   office_scan_inspect: "검수 완료 스캔 → 몫 닫기, 돌려주는 것은 다음 단계 글자",
+  // 대표의 스캔 없이 넘기기(office-workflow INV-W18) — 대표만. 위의 검수 완료·출고 확정 함수를 그대로 부르거나 부착 확인 뒤 office_sync 를 불러 같은 경로로 닿는다. 주소를 읽지 않는다
+  office_advance_without_scan: "스캔 없이 부착 확인·검수 완료·출고 확정 → 몫 닫기, 돌려주는 것은 다음 단계 글자(labeled·inspected 등·shipped)",
   // 크리에이터가 고른 블루투스 상자의 운영자 처리(office-workflow INV-W13). 같은 office_sync 경로로 닿는다 — 크리에이터 확인은 역조공 몫에 생기지 않지만 공통 정리를 부른다
   office_process_creator_check: "크리에이터 선택의 운영자 처리 → 몫 닫기, 돌려주는 것은 결과 글자(accepted·returned·no_choice·changed·processed·expired·closed·not_found)",
   // 신고 보관 상자의 경찰 인계 기록(office-workflow INV-W14). 같은 office_sync 경로로 닿는다

@@ -9,13 +9,13 @@ import { QR_PATTERN } from "@/entities/parcel/model/scan-code";
 //   · need_details = 보류로 넣어야 하는데 택배사·송장 「보내는 분」 이름·선반 번호가 없어 아무것도 바뀌지 않음
 
 export type InboundScanReply =
-  | { result: "received" | "reprinted"; qr: string; orderNo: string; parcel: ParcelDetail | null }
+  | { result: "received" | "reprinted"; qr: string; orderNo: string; parcel: ParcelDetail | null; labeled: boolean; labelFailed: boolean }
   | { result: "hold"; reason: HoldReason; nickname: string | null }
   | { result: "hold_recorded" }
   | { result: "need_details"; reason: HoldReason };
 
 const shape = z.discriminatedUnion("result", [
-  z.object({ result: z.enum(["received", "reprinted"]), qr: z.string().regex(QR_PATTERN), orderNo: z.string(), parcel: z.unknown() }),
+  z.object({ result: z.enum(["received", "reprinted"]), qr: z.string().regex(QR_PATTERN), orderNo: z.string(), parcel: z.unknown(), labeled: z.boolean().optional(), labelFailed: z.boolean().optional() }),
   z.object({ result: z.literal("hold"), reason: z.enum(HOLD_REASONS), nickname: z.string().nullable().optional() }),
   z.object({ result: z.literal("hold_recorded") }),
   z.object({ result: z.literal("need_details"), reason: z.enum(HOLD_REASONS) }),
@@ -28,5 +28,5 @@ export function inboundReplyFromBody(body: unknown): InboundScanReply | null {
   if (r.result === "hold") return { result: r.result, reason: r.reason, nickname: r.nickname ?? null };
   if (r.result === "need_details") return { result: r.result, reason: r.reason };
   if (r.result === "hold_recorded") return { result: "hold_recorded" };
-  return { result: r.result, qr: r.qr, orderNo: r.orderNo, parcel: r.parcel === null ? null : parcelDetailFromReply(r.parcel) };
+  return { result: r.result, qr: r.qr, orderNo: r.orderNo, parcel: r.parcel === null ? null : parcelDetailFromReply(r.parcel), labeled: r.labeled === true, labelFailed: r.labelFailed === true };
 }

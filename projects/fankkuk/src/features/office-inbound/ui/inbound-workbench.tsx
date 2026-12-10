@@ -1,5 +1,7 @@
 "use client";
 
+import type { StagePage } from "@/entities/parcel/model/stage-list";
+import { StageCountLine, StageListTable } from "@/entities/parcel/ui/stage-list-table";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { looksLikeAddressCode } from "@/entities/parcel/model/address-code";
@@ -30,7 +32,7 @@ import { OptionalLink } from "@/shared/ui/optional-link";
 // 아래 표는 이 화면을 연 뒤 처리한 상자만 보인다(오늘 전체 기록을 읽는 함수는 아직 없다).
 
 type Card =
-  | { kind: "received"; qr: string; orderNo: string; parcel: ParcelDetail | null; at: string; reprinted: boolean }
+  | { kind: "received"; qr: string; orderNo: string; parcel: ParcelDetail | null; at: string; reprinted: boolean; labeled: boolean; labelFailed: boolean }
   | { kind: "labeled"; orderNo: string | null } // null: 이 화면이 모르는 라벨이라 주문번호를 알 수 없음
   | { kind: "code"; barcode: string; at: string; error: string | null }
   // field: 화면이 틀렸다고 본 칸(그 칸에 오류를 잇고 초점을 옮긴다). 서버가 거부한 값은 어느 칸인지 몰라 비워 둔다
@@ -65,7 +67,7 @@ type DetailsField = "carrier" | "sender";
 
 type Recent = { at: string; orderNo: string; kindText: string; resultText: string };
 
-type Props = { initialPending: PendingLabel | null; operatorNickname: string };
+type Props = { initialPending: PendingLabel | null; operatorNickname: string; access: "staff" | "owner"; list: StagePage | null };
 
 function InfoIcon() {
   return (
@@ -91,7 +93,7 @@ function timeOnly(iso: string): string {
   return formatStamp(iso).slice(6);
 }
 
-export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
+export function InboundWorkbench({ initialPending, operatorNickname, access, list }: Props) {
   const router = useRouter();
   const scan = useRef<ScanInputHandle>(null);
   const codeInput = useRef<HTMLInputElement>(null);
@@ -106,6 +108,9 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
   const [carrier, setCarrier] = useState<Carrier | "">("");
   const [senderName, setSenderName] = useState("");
   const [shelf, setShelf] = useState("");
+  // office-workflow INV-W18 S18f: 대표만 — 입고가 성공하면 스캔 없이 라벨 부착 확인까지. 대표인지는 DB 가 다시 본다
+  const [alsoLabel, setAlsoLabel] = useState(false);
+  const withLabel = access === "owner" && alsoLabel;
 
   // 화면을 다시 읽으면(router.refresh) 서버가 준 대기 라벨로 맞춘다
   if (initialPending !== seenInitial) {
@@ -184,7 +189,8 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
   async function submitInbound(barcode: string, at: string, typedCode: string, details: { carrier: Carrier; senderName: string; shelf: string } | null) {
     if (busy) return;
     setBusy(true);
-    const outcome = await postInbound(details ? { kind: "inbound", barcode, code: typedCode, ...details } : { kind: "inbound", barcode, code: typedCode });
+    const base = details ? { kind: "inbound" as const, barcode, code: typedCode, ...details } : { kind: "inbound" as const, barcode, code: typedCode };
+    const outcome = await postInbound(withLabel ? { ...base, alsoLabel: true } : base);
     setBusy(false);
 
     if (outcome.kind === "failed") {
@@ -233,9 +239,11 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
       addRecent({ at: now, orderNo: "보류", kindText: "—", resultText: `보류 · ${savedShelf}` });
       return;
     }
-    setPending({ qr: reply.qr, orderNo: reply.orderNo });
-    setCard({ kind: "received", qr: reply.qr, orderNo: reply.orderNo, parcel: reply.parcel, at: now, reprinted: reply.result === "reprinted" });
-    addRecent({ at: now, orderNo: reply.orderNo, kindText: reply.parcel ? KIND_LABEL[reply.parcel.kind] : "—", resultText: "입고 완료" });
+    setPending(reply.labeled ? null : { qr: reply.qr, orderNo: reply.orderNo });
+    setCard({ kind: "received", qr: reply.qr, orderNo: reply.orderNo, parcel: reply.parcel, at: now, reprinted: reply.result === "reprinted", labeled: reply.labeled, labelFailed: reply.labelFailed });
+    addRecent({ at: now, orderNo: reply.orderNo, kindText: reply.parcel ? KIND_LABEL[reply.parcel.kind] : "—", resultText: reply.labeled ? "입고 · 부착 확인" : "입고 완료" });
+    // 목록(INV-W18)이 이 상자를 올 예정에서 빼도록 다시 읽는다
+    router.refresh();
   }
 
   return (
@@ -258,6 +266,13 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
         busy={busy}
         onScan={onScan}
       />
+      <StageCountLine items={[{ label: "올 예정", page: list }]} />
+      {access === "owner" && (
+        <label className={w.ownerToggle}>
+          <input type="checkbox" checked={alsoLabel} onChange={(e) => setAlsoLabel(e.target.checked)} />
+          <span>라벨 부착 확인까지 한 번에</span>
+        </label>
+      )}
 
       <p className="sr-only" role="status">
         {announceOf(card)}
@@ -424,7 +439,15 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
                 {card.qr}
               </span>
             </div>
-            <p className={w.bigNote}>라벨 1장 출력됨. 붙인 뒤 라벨 QR 을 스캔해 붙임 확인</p>
+            {card.labelFailed && (
+              <p className={a.errorLine}>
+                <span className={a.errorMark} aria-hidden="true">
+                  !
+                </span>
+                부착 확인은 하지 못했어요. 라벨을 붙인 뒤 라벨 QR 을 스캔해 주세요.
+              </p>
+            )}
+            <p className={w.bigNote}>{card.labeled ? "라벨 1장 출력됨. 라벨 부착 확인까지 했어요 — 라벨을 붙이고 다음 상자를 스캔하세요" : "라벨 1장 출력됨. 붙인 뒤 라벨 QR 을 스캔해 붙임 확인"}</p>
             <div className={w.nextStep}>
               <h3>다음 작업</h3>
               <ol className={w.steps} aria-label="입고 순서">
@@ -434,18 +457,21 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
                 <li className={w.now}>
                   <b>2</b>라벨 붙이기
                 </li>
-                <li>
-                  <b>3</b>라벨 QR 스캔
+                <li className={card.labeled ? w.done : undefined}>
+                  <b>3</b>
+                  {card.labeled ? "부착 확인함(스캔 없이)" : "라벨 QR 스캔"}
                 </li>
               </ol>
               <p className={a.hint}>
                 떼어 낸 원래 송장은 봉투 <strong className={a.mono}>{card.qr}</strong>(라벨의 QR 번호와 같아요)에 넣고, 상자와 따로 보관 선반에 두세요. 크리에이터에게 가는 상자에 섞이면 안 돼요.
               </p>
             </div>
-            <div className={a.note}>
-              <InfoIcon />
-              <p>붙임 확인 전까지 스캔 칸은 라벨 QR 만 받아요.</p>
-            </div>
+            {!card.labeled && (
+              <div className={a.note}>
+                <InfoIcon />
+                <p>붙임 확인 전까지 스캔 칸은 라벨 QR 만 받아요.</p>
+              </div>
+            )}
           </section>
         )}
 
@@ -552,6 +578,9 @@ export function InboundWorkbench({ initialPending, operatorNickname }: Props) {
           </table>
         </div>
       </section>
+
+      {/* 올 예정 상자(INV-W18) — 보기만 한다. 입고는 실물 원 송장을 대조하는 스캔 칸으로만 */}
+      <StageListTable stage="inbound" title="올 예정" initial={list} empty="올 예정인 상자가 없어요." columns="inbound" />
     </div>
   );
 }

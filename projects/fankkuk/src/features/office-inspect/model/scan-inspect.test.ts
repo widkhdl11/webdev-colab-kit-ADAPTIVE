@@ -172,3 +172,46 @@ describe("실측 기록 (payment INV-M11, admin-console INV-K1)", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("검수 — 대표의 스캔 없이 넘기기 (office-workflow INV-W18)", () => {
+  it("INV-W18 (S18c): complete_without_scan 은 스캔 없이 넘기기 함수에 inspect 단계로 보내고, 결과 상태를 그대로 돌려준다", async () => {
+    const { calls, client } = fakeClient({ office_advance_without_scan: { data: "inspected", error: null } }, { operator: true, owner: true });
+    expect(await scanInspect(client, { kind: "complete_without_scan", qr: "Q-000123" })).toEqual({ status: 200, body: { state: "inspected" } });
+    expect(calls).toEqual([{ fn: "office_advance_without_scan", args: { p_qr: "Q-000123", p_step: "inspect" } }]);
+  });
+  it("INV-W18 (S18b): 직원이면 DB 가 42501 → 403 「대표만」 문구", async () => {
+    const { client } = fakeClient({ office_advance_without_scan: { error: { code: "42501" } } });
+    const reply = await scanInspect(client, { kind: "complete_without_scan", qr: "Q-000123" });
+    expect(reply.status).toBe(403);
+    expect(reply.body).toEqual({ message: "스캔 없이 넘기기는 대표만 할 수 있어요." });
+  });
+  it("INV-W18 (S18c): 검수 기록이 없으면 스캔 때와 같은 거부(P0044 → 409 no_inspection)", async () => {
+    const { client } = fakeClient({ office_advance_without_scan: { error: { code: "P0044" } } }, { operator: true, owner: true });
+    expect(await scanInspect(client, { kind: "complete_without_scan", qr: "Q-000123" })).toMatchObject({ status: 409, body: { reason: "no_inspection" } });
+  });
+  it("INV-W18 (S18f): label_without_scan 은 label 단계로 보내고 labeled 를 돌려준다. 이미 넘어간 상자(55000)는 409", async () => {
+    const ok = fakeClient({ office_advance_without_scan: { data: "labeled", error: null } }, { operator: true, owner: true });
+    expect(await scanInspect(ok.client, { kind: "label_without_scan", qr: "Q-000123" })).toEqual({ status: 200, body: { state: "labeled" } });
+    expect(ok.calls).toEqual([{ fn: "office_advance_without_scan", args: { p_qr: "Q-000123", p_step: "label" } }]);
+    const late = fakeClient({ office_advance_without_scan: { error: { code: "55000" } } }, { operator: true, owner: true });
+    expect(await scanInspect(late.client, { kind: "label_without_scan", qr: "Q-000123" })).toMatchObject({ status: 409, body: { reason: "wrong_step" } });
+    const staff = fakeClient({ office_advance_without_scan: { error: { code: "42501" } } });
+    expect((await scanInspect(staff.client, { kind: "label_without_scan", qr: "Q-000123" })).status).toBe(403);
+  });
+  it("INV-W18: 화면이 단계나 「대표다」 표시를 보내면 strict 라 400 — DB 함수를 부르지 않는다", async () => {
+    const { calls, client } = fakeClient({}, { operator: true, owner: true });
+    expect((await scanInspect(client, { kind: "complete_without_scan", qr: "Q-000123", owner: true })).status).toBe(400);
+    expect((await scanInspect(client, { kind: "label_without_scan", qr: "Q-000123", step: "ship" })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+  it("INV-W18: brief 는 확인창 요약을 돌려주고, 없는 상자면 404", async () => {
+    const row = { qr: "Q-000123", kind: "gift", order_no: "FC-1", receiver_name: "하루", item: "앨범", state: "labeled" };
+    const found = fakeClient({ admin_work_parcel_brief: { data: [row], error: null } });
+    expect(await scanInspect(found.client, { kind: "brief", qr: "Q-000123" })).toEqual({
+      status: 200,
+      body: { brief: { qr: "Q-000123", kind: "gift", orderNo: "FC-1", receiver: "하루", item: "앨범" } },
+    });
+    const none = fakeClient({ admin_work_parcel_brief: { data: [], error: null } });
+    expect((await scanInspect(none.client, { kind: "brief", qr: "Q-000123" })).status).toBe(404);
+  });
+});

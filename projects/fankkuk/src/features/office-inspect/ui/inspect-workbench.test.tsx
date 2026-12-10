@@ -52,7 +52,7 @@ function lookupReply(tier: "small" | "medium" | "large", openTarget = false) {
 }
 
 async function loadBox(tier: "small" | "medium" | "large" = "small", openTarget = false) {
-  act(() => root.render(<InspectWorkbench operatorNickname="담당" />));
+  act(() => root.render(<InspectWorkbench operatorNickname="담당" access="staff" list={null} />));
   api.postInspect.mockResolvedValueOnce(lookupReply(tier, openTarget));
   const scan = host.querySelector<HTMLInputElement>("#inspect-scan")!;
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;

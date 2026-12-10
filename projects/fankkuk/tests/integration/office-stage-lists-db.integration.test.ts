@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { deleteTestOrders, psql, psqlError, signedInClient } from "./helpers";
-import { approve, deleteTestUnmatched, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, parcelState, receiveAndLabel, scanInbound, waybill, withOpened } from "./office-helpers";
+import { approve, codeOf, deleteTestUnmatched, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, parcelState, receiveAndLabel, scanInbound, waybill, withOpened } from "./office-helpers";
 import { deleteTestRevgifts } from "./revgift-helpers";
 import { PHONE_IN_TEXT } from "./pii-shape";
 
@@ -192,5 +192,89 @@ describe("단계별 목록 (INV-W18)", () => {
     expect(r[0].receiver_name).toBeTruthy();
     expect(r[0].item).toBeTruthy();
     expect(r[0].state).toBe("labeled");
+  });
+});
+
+describe("이력 — 시험 감사 보강 (INV-W17)", () => {
+  it("S17 (실패경로): 상자 줄이 처음부터 입고 완료로 생기면(보류 상자를 나중에 맞춘 입고 길) 앞 상태 없는 이력 한 줄, 대기로 생기면 없음", async () => {
+    const g = await paidGift(2);
+    const [b1, b2] = g.boxIds;
+    // 결제 때 대기로 생긴 줄 — 이력 없음
+    const q2 = psql(`select qr_code from public.office_parcels where box_id = '${b2}'`);
+    expect(psql(`select state from public.office_parcels where box_id = '${b2}'`)).toBe("awaiting");
+    expect(changes(q2)).toEqual([]);
+    // 처음부터 입고 완료로 생기는 줄 — 앞 상태 없는 한 줄
+    psql(`delete from public.office_parcels where box_id = '${b1}'`);
+    const q1 = psql(`insert into public.office_parcels (box_id, inbound_waybill_no, state, received_at) values ('${b1}', '${waybill()}', 'received', now()) returning qr_code`).split("\n")[0];
+    expect(changes(q1)).toEqual([{ from: "-", to: "received", who: "", method: "auto" }]);
+  });
+
+  it("S17d: 운영자가 아닌 로그인 사람의 처리로 상태가 바뀌면 방법 = 자동, 누가 = 그 사람", async () => {
+    const { qr } = await labeledBox();
+    psql(
+      `begin; select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, true) from public.profiles where login_id = 'haru_creator'; update public.office_parcels set state = 'held' where qr_code = '${qr}'; commit;`,
+    );
+    expect(changes(qr).at(-1)).toEqual({ from: "labeled", to: "held", who: "haru_creator", method: "auto" });
+  });
+
+  it("S17b: 스캔 없이 넘긴 표시는 그 처리 안에서만 — 같은 대표가 이어서 번호로 처리하면 번호 입력으로 남는다", async () => {
+    const g = await paidGift();
+    const no = waybill();
+    await fanSetsWaybill(g.boxIds[0], no);
+    const owner = await signedInClient("fankkuk_admin");
+    const scanned = await scanInbound(owner, no, { code: codeOf({ boxId: g.boxIds[0] }) });
+    expect(scanned.error).toBeNull();
+    const qr = (scanned.data as { qr: string }).qr;
+    expect((await owner.rpc("office_advance_without_scan", { p_qr: qr, p_step: "label" })).data).toBe("labeled");
+    await inspect(owner, qr, FAN_PASS);
+    expect(changes(qr).map((c) => c.method)).toEqual(["input", "manual", "input"]);
+  });
+});
+
+describe("단계별 목록 — 시험 감사 보강 (INV-W18)", () => {
+  type Row = { qr: string | null; order_no: string; total_count: number | string };
+  const STAGES = ["inbound", "inspect", "outbound_ready", "outbound_waiting"] as const;
+
+  async function where(client: Awaited<ReturnType<typeof signedInClient>>, orderNo: string): Promise<string[]> {
+    const found: string[] = [];
+    for (const stage of STAGES) {
+      const rows = (await client.rpc("admin_work_stage_list", { p_stage: stage, p_offset: 0 })).data as Row[];
+      if (rows.some((r) => r.order_no === orderNo)) found.push(stage);
+    }
+    return found;
+  }
+
+  it("S18: 상자는 단계마다 정확히 한 목록에만 있다 — 못 나가는 상자는 나갈 수 있는 목록에 없다, 출고되면 어느 목록에도 없다", async () => {
+    const g = await paidGift();
+    const staff = await signedInClient("fankkuk_staff");
+    expect(await where(staff, g.orderNo)).toEqual(["inbound"]);
+    const no = waybill();
+    await fanSetsWaybill(g.boxIds[0], no);
+    expect(await where(staff, g.orderNo)).toEqual(["inbound"]);
+    const qr = await receiveAndLabel(staff, no);
+    expect(await where(staff, g.orderNo)).toEqual(["inspect"]);
+    await inspect(staff, qr, FAN_PASS);
+    expect(await where(staff, g.orderNo)).toEqual(["outbound_waiting"]);
+    await approve(g);
+    expect(await where(staff, g.orderNo)).toEqual(["outbound_ready"]);
+    const out = waybill();
+    expect(finishPrint(qr, out)).toBeNull();
+    expect(await where(staff, g.orderNo)).toEqual(["outbound_ready"]);
+    const owner = await signedInClient("fankkuk_admin");
+    expect((await owner.rpc("office_advance_without_scan", { p_qr: qr, p_step: "ship", p_waybill: out })).data).toBe("shipped");
+    expect(await where(staff, g.orderNo)).toEqual([]);
+  });
+
+  it("S18: 그 단계에 먼저 든 상자가 위 — 전체 건수는 정확하고, 건너뛰어 읽으면 그만큼 뒤부터", async () => {
+    const first = await labeledBox();
+    const second = await labeledBox();
+    const rows = (await first.staff.rpc("admin_work_stage_list", { p_stage: "inspect", p_offset: 0 })).data as Row[];
+    const qrs = rows.map((r) => r.qr);
+    expect(qrs.indexOf(first.qr)).toBeGreaterThanOrEqual(0);
+    expect(qrs.indexOf(first.qr)).toBeLessThan(qrs.indexOf(second.qr));
+    expect(rows.length).toBeLessThan(100);
+    expect(rows.every((r) => Number(r.total_count) === rows.length)).toBe(true);
+    const skipped = (await first.staff.rpc("admin_work_stage_list", { p_stage: "inspect", p_offset: 1 })).data as Row[];
+    expect(skipped.map((r) => r.qr)).toEqual(qrs.slice(1));
   });
 });

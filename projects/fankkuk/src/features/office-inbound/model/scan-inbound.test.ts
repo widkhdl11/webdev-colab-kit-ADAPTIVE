@@ -130,7 +130,7 @@ describe("입고 스캔 — 원 송장 바코드 + 받는 주소 6자리 (office
       office_scan_inbound: { data: { result: "received", qr: "Q-000123", order_no: "FC-1", reason: null }, error: null },
       office_parcel_by_qr: { error: { code: "XX000" } },
     });
-    expect(await scanInbound(client, scan())).toEqual({ status: 200, body: { result: "received", qr: "Q-000123", orderNo: "FC-1", parcel: null } });
+    expect(await scanInbound(client, scan())).toEqual({ status: 200, body: { result: "received", qr: "Q-000123", orderNo: "FC-1", parcel: null, labeled: false, labelFailed: false } });
   });
 
   it("INV-W1 (실패경로): DB 답의 꼴이 다르면 500 — 라벨이 나간 것처럼 보이지 않는다", async () => {
@@ -265,5 +265,40 @@ describe("입고 스캔 — 물품 보관소 포장 모양·크기와 전화번�
   it("INV-C5: 저장 칸이 아직 없는 DB(manual/0023 적용 전 — 0A000)면 409 와 「칸을 비우고 다시」 안내", async () => {
     const { client } = fakeClient({ office_scan_inbound: { error: { code: "0A000" } } });
     expect(await scanInbound(client, scan({ code: "", phoneLast4: "5678" }))).toEqual({ status: 409, body: { message: MESSAGE_PHONE_LAST4_UNAVAILABLE } });
+  });
+});
+
+describe("입고 + 라벨 부착 확인까지 한 번에 (office-workflow INV-W18 S18f)", () => {
+  it("INV-W18: alsoLabel 이면 입고가 된 뒤 그 상자로 스캔 없이 부착 확인을 부르고 labeled: true", async () => {
+    const { calls, client } = fakeClient(
+      { office_scan_inbound: RECEIVED, office_advance_without_scan: { data: "labeled", error: null }, office_parcel_by_qr: { data: [DETAIL], error: null }, ...LOG_OK },
+      { operator: true, owner: true },
+    );
+    const reply = await scanInbound(client, scan({ alsoLabel: true }));
+    expect(reply.status).toBe(200);
+    expect(reply.body).toMatchObject({ result: "received", labeled: true });
+    expect(calls).toContainEqual({ fn: "office_advance_without_scan", args: { p_qr: "Q-000123", p_step: "label" } });
+    // 입고가 먼저, 부착 확인이 그다음
+    expect(calls.findIndex((c) => c.fn === "office_scan_inbound")).toBeLessThan(calls.findIndex((c) => c.fn === "office_advance_without_scan"));
+  });
+  it("INV-W18: 부착 확인이 거부되면(직원 42501 등) 입고 결과는 그대로 200, labeled: false", async () => {
+    const { client } = fakeClient({ office_scan_inbound: RECEIVED, office_advance_without_scan: { error: { code: "42501" } }, office_parcel_by_qr: { data: [DETAIL], error: null }, ...LOG_OK });
+    const reply = await scanInbound(client, scan({ alsoLabel: true }));
+    expect(reply.status).toBe(200);
+    expect(reply.body).toMatchObject({ result: "received", labeled: false, labelFailed: true });
+  });
+  it("INV-W18: 칸을 켜지 않으면 부착 확인을 부르지 않는다", async () => {
+    const { calls, client } = fakeClient({ office_scan_inbound: RECEIVED, office_parcel_by_qr: { data: [DETAIL], error: null }, ...LOG_OK }, { operator: true, owner: true });
+    const reply = await scanInbound(client, scan());
+    expect(reply.body).toMatchObject({ labeled: false, labelFailed: false });
+    expect(calls.some((c) => c.fn === "office_advance_without_scan")).toBe(false);
+  });
+  it("INV-W18: 보류로 기록된 입고에서는 부착 확인을 부르지 않는다", async () => {
+    const { calls, client } = fakeClient(
+      { office_scan_inbound: { data: { result: "hold_recorded" }, error: null }, office_advance_without_scan: { data: "labeled", error: null }, ...LOG_OK },
+      { operator: true, owner: true },
+    );
+    await scanInbound(client, scan({ alsoLabel: true }));
+    expect(calls.some((c) => c.fn === "office_advance_without_scan")).toBe(false);
   });
 });

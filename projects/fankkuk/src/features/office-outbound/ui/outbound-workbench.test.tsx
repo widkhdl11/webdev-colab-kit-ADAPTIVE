@@ -50,7 +50,7 @@ function parcel(state: string, nextStep: string) {
 }
 
 async function scanQr(reply: unknown) {
-  act(() => root.render(<OutboundWorkbench access="owner" operatorNickname="담당" />));
+  act(() => root.render(<OutboundWorkbench access="owner" operatorNickname="담당" ready={null} waiting={null} />));
   api.postOutbound.mockResolvedValueOnce(reply);
   const scan = host.querySelector<HTMLInputElement>("#outbound-scan")!;
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
@@ -103,7 +103,7 @@ describe("출고 화면 — 확정 뒤 송장 다시 출력 (address-protection 
   });
 
   it("INV-W3 (실패경로): 직원 화면에는 확정 뒤 다시 출력 단추가 없다", async () => {
-    act(() => root.render(<OutboundWorkbench access="staff" operatorNickname="담당" />));
+    act(() => root.render(<OutboundWorkbench access="staff" operatorNickname="담당" ready={null} waiting={null} />));
     api.postOutbound.mockResolvedValueOnce(closed("revgift", "returned"));
     const scan = host.querySelector<HTMLInputElement>("input")!;
     await act(async () => {
@@ -222,7 +222,7 @@ describe("출고 화면 — 수동 입력 (address-protection INV-P21 ③)", () 
   });
 
   it("INV-P21 (S21d, 실패경로): 직원 화면에는 운송장 번호 입력 칸이 없다", async () => {
-    act(() => root.render(<OutboundWorkbench access="staff" operatorNickname="담당" />));
+    act(() => root.render(<OutboundWorkbench access="staff" operatorNickname="담당" ready={null} waiting={null} />));
     api.postOutbound.mockResolvedValueOnce(parcel("label_printed", "enter_waybill"));
     const scan = host.querySelector<HTMLInputElement>("#outbound-scan")!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;

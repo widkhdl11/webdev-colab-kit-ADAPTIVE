@@ -305,3 +305,30 @@ describe("운송장 번호 입력 (address-protection INV-P21)", () => {
     expect((await scanOutbound(deps(done.client), { kind: "set_waybill", qr: "Q-000123", waybill: "640123457788" })).status).toBe(409);
   });
 });
+
+describe("출고 — 대표의 스캔 없이 출고 확정 (office-workflow INV-W18 S18d)", () => {
+  it("INV-W18: 다시 넣은 운송장 번호를 숫자만 남겨 ship 단계로 보낸다", async () => {
+    const { calls, client } = fakeClient({ office_advance_without_scan: { data: "shipped", error: null } });
+    expect(await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: " 6401-2345-7788 " })).toEqual({ status: 200, body: { ok: true } });
+    expect(calls).toEqual([{ fn: "office_advance_without_scan", args: { p_qr: "Q-000123", p_step: "ship", p_waybill: "640123457788" } }]);
+  });
+  it("INV-W18: 번호가 이 상자 것이 아니면(P0043) 400 wrong_code — 상태 그대로", async () => {
+    const { client } = fakeClient({ office_advance_without_scan: { error: { code: "P0043" } } });
+    expect(await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: "640123457788" })).toMatchObject({ status: 400, body: { reason: "wrong_code" } });
+  });
+  it("INV-W18 (S18b): 직원이면 DB 가 42501 → 403", async () => {
+    const { client } = fakeClient({ office_advance_without_scan: { error: { code: "42501" } } }, { operator: true, owner: false });
+    const reply = await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: "640123457788" });
+    expect(reply).toEqual({ status: 403, body: { message: "스캔 없이 출고 확정은 대표만 할 수 있어요." } });
+  });
+  it("INV-W18: 번호가 비었거나 꼴이 틀리면 DB 를 부르지 않고 400", async () => {
+    const { calls, client } = fakeClient({});
+    expect((await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: "" })).status).toBe(400);
+    expect((await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: "abc" })).status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+  it("INV-W18: 출고가 아닌 답이 오면 500 — 출고된 것처럼 알리지 않는다", async () => {
+    const { client } = fakeClient({ office_advance_without_scan: { data: "labeled", error: null } });
+    expect((await scanOutbound(deps(client), { kind: "ship_without_scan", qr: "Q-000123", waybill: "640123457788" })).status).toBe(500);
+  });
+});

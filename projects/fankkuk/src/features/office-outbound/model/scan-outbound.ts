@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AccessDenyReason } from "@/entities/address/model/access-log";
 import type { CreatorAddressLabel } from "@/entities/address/model/creator-address-plaintext";
 import { lookupParcelReply } from "@/entities/parcel/api/lookup-parcel";
+import { parcelBriefReply } from "@/entities/parcel/api/stage-reads";
 import { officeErrorReply } from "@/entities/parcel/model/office-error";
 import { qrCode, waybillNo } from "@/entities/parcel/model/scan-code";
 import { parseWaybillInput } from "@/entities/parcel/model/waybill-no";
@@ -25,6 +26,9 @@ import { MESSAGE_POLICE_MEMO, POLICE_MEMO_MAX } from "./police-memo";
 // - record_disposal: 처분 대상 상자 처분 기록(INV-W15) · record_police_handover: 신고 보관 상자 경찰 인계 기록(INV-W14, 메모 1~200자)
 // - set_waybill: 수동 입력(address-protection INV-P21 ③) — 대표가 택배 접수 뒤 받은 운송장 번호를 주소를 연 상자에 넣는다. 대표만, 상자마다 하나.
 //   직원이 눌러도 DB 함수까지 보낸다 — 그 함수가 「대표 아님」 거부 줄을 남기고 denied 를 돌려준다.
+// - brief: 확인창의 상자 요약(상자 번호·크리에이터·물품, INV-W18)
+// - ship_without_scan: 대표가 목록·버튼에서 송장 바코드 스캔 없이 출고 확정(INV-W18 S18d). 송장번호를 다시 넣어야 하고, 그 번호가 이 상자의
+//   송장인지는 스캔 때와 같은 출고 확정 함수가 본다(P0043). 대표인지는 DB 함수가 본다(직원이면 42501 → 403). 되돌리기는 없다.
 // 출력 송장번호는 서버가 만든다(수동 입력이면 set_waybill 로만) — 출력 요청에 화면이 보내는 송장번호·봉투 번호는 strict 라 400.
 
 export type OutboundDeps = {
@@ -78,6 +82,7 @@ const MESSAGE_SIGN_IN = "로그인을 다시 확인해 주세요.";
 
 const MESSAGE_SHAPE = "스캔한 값의 형식이 맞지 않아요. 다시 스캔해 주세요.";
 const MESSAGE_OWNER_ONLY = "송장 출력은 대표만 할 수 있어요.";
+const MESSAGE_SHIP_OWNER_ONLY = "스캔 없이 출고 확정은 대표만 할 수 있어요.";
 const MESSAGE_WAYBILL_OWNER_ONLY = "운송장 번호는 대표만 넣을 수 있어요.";
 const MESSAGE_WAYBILL_SET = "이미 운송장 번호를 넣었거나 주소를 열기 전이에요.";
 const FAILED = "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
@@ -95,6 +100,8 @@ const bodyShape = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("confirm_return"), qr: qrCode, waybill: waybillNo }).strict(),
   z.object({ kind: z.literal("record_disposal"), qr: qrCode }).strict(),
   z.object({ kind: z.literal("record_police_handover"), qr: qrCode, memo: z.string() }).strict(),
+  z.object({ kind: z.literal("brief"), qr: qrCode }).strict(),
+  z.object({ kind: z.literal("ship_without_scan"), qr: qrCode, waybill: z.string().max(40) }).strict(),
 ]);
 
 export type OutboundWrite = z.input<typeof bodyShape>;
@@ -110,6 +117,19 @@ export async function scanOutbound(deps: OutboundDeps, body: unknown): Promise<J
   switch (input.kind) {
     case "lookup":
       return lookupParcelReply(client, input.qr);
+
+    case "brief":
+      return parcelBriefReply(client, input.qr);
+
+    case "ship_without_scan": {
+      const parsed = parseWaybillInput(input.waybill);
+      if (!parsed.ok) return { status: 400, body: { message: parsed.message } };
+      const { data, error } = await client.rpc("office_advance_without_scan", { p_qr: input.qr, p_step: "ship", p_waybill: parsed.value });
+      if (error?.code === "42501") return { status: 403, body: { message: MESSAGE_SHIP_OWNER_ONLY } };
+      if (error) return officeErrorReply(error.code, MESSAGES);
+      if (data !== "shipped") return { status: 500, body: { message: FAILED } };
+      return { status: 200, body: { ok: true } };
+    }
 
     case "print_label": {
       // INV-P7: 직원의 시도도 송장 출력 함수가 판정하고 거부 줄을 남긴다(그 함수가 자기 설정의 대표 ID 로 본다 — INV-P8).

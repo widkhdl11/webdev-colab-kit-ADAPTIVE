@@ -61,6 +61,8 @@ const inboundShape = z
       .optional(),
     tier: z.enum(PARCEL_TIERS).optional(),
     phoneLast4: z.string().max(20).optional(),
+    // office-workflow INV-W18: 대표가 「라벨 부착 확인까지 한 번에」를 켰을 때 — 입고가 성공한 뒤에만 스캔 없이 부착 확인. 대표인지는 DB 가 본다
+    alsoLabel: z.boolean().optional(),
   })
   .strict();
 const labelShape = z.object({ kind: z.literal("label"), qr: qrCode }).strict();
@@ -148,7 +150,14 @@ export async function scanInbound(client: Rpc, body: unknown): Promise<JsonReply
   if (r.result === "hold_recorded") return { status: 200, body: { result: r.result } };
 
   // 결과 카드(종류·보낸 사람·구간)용. 입고는 이미 됐으니 이 조회가 실패해도 입고 결과는 그대로 알린다.
+  // INV-W18 S18f: 부착 확인까지 — 실패해도 입고는 이미 됐다. 그때는 지금처럼 라벨 QR 을 스캔해 부착 확인한다(labeled: false)
+  let labeled = false;
+  if (input.alsoLabel === true) {
+    const advanced = await client.rpc("office_advance_without_scan", { p_qr: r.qr, p_step: "label" });
+    labeled = !advanced.error && advanced.data === "labeled";
+  }
   const detail = await client.rpc("office_parcel_by_qr", { p_qr: r.qr });
   const parcel = detail.error ? null : parcelDetailFromData(detail.data);
-  return { status: 200, body: { result: r.result, qr: r.qr, orderNo: r.order_no, parcel } };
+  // labelFailed: 부착 확인까지 요청했는데 되지 않았다 — 화면이 「라벨 QR 을 스캔해 주세요」를 따로 보인다
+  return { status: 200, body: { result: r.result, qr: r.qr, orderNo: r.order_no, parcel, labeled, labelFailed: input.alsoLabel === true && !labeled } };
 }

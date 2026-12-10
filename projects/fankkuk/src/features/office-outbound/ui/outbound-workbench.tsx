@@ -2,6 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import type { StagePage, StageRow } from "@/entities/parcel/model/stage-list";
+import { AdvanceDialog } from "@/entities/parcel/ui/advance-dialog";
+import { StageCountLine, StageListTable } from "@/entities/parcel/ui/stage-list-table";
 import { needsReload } from "@/entities/parcel/model/office-error";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { KIND_LABEL, NEXT_STEP_TEXT, STATE_LABEL, TIER_LABEL } from "@/entities/parcel/model/office-labels";
@@ -107,7 +110,9 @@ function WaybillBox({ label, waybill }: { label: string; waybill: string }) {
   );
 }
 
-export function OutboundWorkbench({ access, operatorNickname }: { access: "staff" | "owner"; operatorNickname: string }) {
+type Props = { access: "staff" | "owner"; operatorNickname: string; ready: StagePage | null; waiting: StagePage | null };
+
+export function OutboundWorkbench({ access, operatorNickname, ready, waiting }: Props) {
   const router = useRouter();
   const scan = useRef<ScanInputHandle>(null);
   const [busy, setBusy] = useState(false);
@@ -115,6 +120,9 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
   const [done, setDone] = useState<Done | null>(null);
   const [opened, setOpened] = useState<OpenedLabel | null>(null);
   const [error, setError] = useState<{ title: string; message: string; unknown?: true } | null>(null); // unknown: 서버는 반영했을 수 있는데 응답을 못 읽음
+  // 스캔 없이 출고 확정 확인창(office-workflow INV-W18 S18d) — 대표만. 열린 상자의 QR
+  const [shipping, setShipping] = useState<string | null>(null);
+  const isOwner = access === "owner";
 
   /** quiet: 처리 뒤 다시 읽기 — 실패해도 거부 카드를 띄우지 않는다(앞 처리는 이미 됐다). 카드만 내린다. */
   async function lookup(qr: string, quiet = false): Promise<ParcelDetail | null> {
@@ -168,6 +176,8 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
     setOpened(null);
     setDone({ kind: shipping ? "shipped" : "returned", envelopeNo: parcel.envelopeNo, at: new Date().toISOString() });
     setParcel(await lookup(parcel.qr, true));
+    // 목록(INV-W18)에서 이 상자가 빠지게 다시 읽는다
+    router.refresh();
   }
 
   async function print(kind: "print_label" | "print_return") {
@@ -215,6 +225,59 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
     scan.current?.focus();
   }
 
+  /** 목록 줄에서 상자를 연다 — 스캔한 것과 같은 카드(INV-W18). thenShip: 열고 나서 출고 확정 확인창까지 */
+  async function openFromList(qr: string, thenShip: boolean) {
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    const next = await lookup(qr);
+    setBusy(false);
+    setParcel(next);
+    setDone(null);
+    setOpened(null);
+    if (next && thenShip && next.nextStep === "confirm_shipment") setShipping(next.qr);
+  }
+
+  /** 확인창의 「출고 확정」 — 다시 넣은 운송장 번호가 이 상자 것인지는 DB 가 본다(P0043). 실패면 창에 보일 한 줄 */
+  async function shipWithoutScan(qr: string, waybill: string): Promise<string | null> {
+    if (!parcel || parcel.qr !== qr) return "상자를 다시 불러와 주세요.";
+    const outcome = await postOutbound({ kind: "ship_without_scan", qr, waybill });
+    if (outcome.kind === "failed") {
+      if (needsReload(outcome)) {
+        setParcel(await lookup(qr, true));
+        router.refresh();
+      }
+      return outcome.message;
+    }
+    setShipping(null);
+    setOpened(null);
+    setDone({ kind: "shipped", envelopeNo: parcel.envelopeNo, at: new Date().toISOString() });
+    setParcel(await lookup(qr, true));
+    router.refresh();
+    return null;
+  }
+
+  /** 나갈 수 있는 상자 줄의 버튼(대표만). 송장 출력한 상자 = 출고 확정, 그 밖 = 출고(카드 열기) */
+  function rowAction(row: StageRow) {
+    const qr = row.qr;
+    if (!qr) return null;
+    const ship = row.nextStep === "confirm_shipment";
+    return (
+      <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={() => void openFromList(qr, ship)} aria-disabled={busy} aria-label={`${row.orderNo} ${ship ? "출고 확정" : "출고"}`}>
+        {ship ? "출고 확정" : "출고"}
+      </button>
+    );
+  }
+
+  function backToList() {
+    setParcel(null);
+    setDone(null);
+    setOpened(null);
+    setError(null);
+    // 스캔으로 처리한 상자도 목록에서 빠지게 다시 읽는다
+    router.refresh();
+  }
+
   /** 처분 기록(INV-W15) · 경찰 인계 기록(INV-W14). 끝나면 봉투 파쇄를 안내하고 상자를 다시 읽는다 */
   async function record(write: RecordWrite) {
     if (!parcel || busy) return;
@@ -233,6 +296,7 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
     setOpened(null);
     setDone({ kind: write.kind === "record_disposal" ? "disposed" : "handed", envelopeNo: parcel.envelopeNo, at: new Date().toISOString() });
     setParcel(await lookup(parcel.qr, true));
+    router.refresh();
     setBusy(false);
     scan.current?.focus();
   }
@@ -247,6 +311,12 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
         hint="QR 을 읽으면 그 상자가 지금 할 수 있는 일만 나와요. 송장을 붙인 뒤에는 출력된 송장 바코드를 여기에 읽혀요. 봉투나 주문을 고르는 칸은 없어요."
         busy={busy}
         onScan={onScan}
+      />
+      <StageCountLine
+        items={[
+          { label: "나갈 수 있는 상자", page: ready },
+          { label: "지금 못 나가는 상자", page: waiting },
+        ]}
       />
 
       <p className="sr-only" role="status">
@@ -290,10 +360,40 @@ export function OutboundWorkbench({ access, operatorNickname }: { access: "staff
             onPrint={print}
             onRecord={record}
             onSaveWaybill={saveWaybill}
+            onShip={() => setShipping(parcel.qr)}
             opened={opened?.qr === parcel.qr ? opened : null}
           />
         )}
+
+        {(parcel || done) && (
+          <div className={a.btnRow}>
+            <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={backToList}>
+              목록으로
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* 상자를 열어도 목록은 아래에 남는다 — 끝나면 다음 줄을 바로 고른다(일 설계 c·e) */}
+      <StageListTable stage="outbound_ready" title="나갈 수 있는 상자" initial={ready} empty="출고할 상자가 없어요." columns="work" action={isOwner ? rowAction : undefined} />
+      {/* 못 읽었으면(null) 표 자리에 안내가 보이게 그린다 — 0건과 구분 */}
+      {(waiting === null || waiting.total > 0) && (
+        <StageListTable stage="outbound_waiting" title="지금 못 나가는 상자" initial={waiting} empty="" columns="work" showReason />
+      )}
+
+      {isOwner && (
+        <AdvanceDialog
+          qr={shipping}
+          briefUrl="/api/admin/work/outbound"
+          title="스캔 없이 출고 확정할까요?"
+          target="출고함으로 넘어가요."
+          confirmLabel="출고 확정"
+          busyLabel="확정하는 중…"
+          withWaybill
+          onConfirm={(qr, waybill) => shipWithoutScan(qr, waybill)}
+          onClose={() => setShipping(null)}
+        />
+      )}
     </div>
   );
 }
@@ -305,6 +405,8 @@ type CardProps = {
   onPrint: (kind: "print_label" | "print_return") => void;
   onRecord: (write: RecordWrite) => void;
   onSaveWaybill: (waybill: string) => void;
+  /** 대표의 스캔 없이 출고 확정(INV-W18) — 확인창을 연다 */
+  onShip: () => void;
   opened: OpenedLabel | null;
 };
 
@@ -462,7 +564,7 @@ function PoliceHandoverCard({ parcel, busy, onRecord }: { parcel: ParcelDetail; 
   );
 }
 
-function ParcelCard({ parcel, access, busy, onPrint, onRecord, onSaveWaybill, opened }: CardProps) {
+function ParcelCard({ parcel, access, busy, onPrint, onRecord, onSaveWaybill, onShip, opened }: CardProps) {
   switch (parcel.nextStep) {
     case "print_label":
       return (
@@ -568,6 +670,13 @@ function ParcelCard({ parcel, access, busy, onPrint, onRecord, onSaveWaybill, op
             <p>
               상자에 송장을 붙인 뒤, <strong>{MANUAL ? "택배 송장의 바코드" : "출력된 송장의 바코드"}</strong>를 스캔하면 출고가 확정돼요. 위 스캔 칸을 쓰세요.
             </p>
+            {access === "owner" && (
+              <div className={a.btnRow}>
+                <button type="button" className={`${a.btn} ${a.btnLine} ${a.btnSm}`} onClick={onShip} aria-disabled={busy}>
+                  출고 확정
+                </button>
+              </div>
+            )}
             {opened ? (
               <>
                 <PrintLabel orderNo={parcel.orderNo} opened={opened} />

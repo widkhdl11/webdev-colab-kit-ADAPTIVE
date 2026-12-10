@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { lookupParcelReply } from "@/entities/parcel/api/lookup-parcel";
+import { parcelBriefReply } from "@/entities/parcel/api/stage-reads";
 import { inspectionResultShape } from "@/entities/parcel/model/inspection";
 import { officeErrorReply } from "@/entities/parcel/model/office-error";
 import { qrCode } from "@/entities/parcel/model/scan-code";
@@ -15,10 +16,14 @@ import { MEASURED_TIERS, measurementFromDb, PERSONAL_INTAKE_COST_MAX_KRW } from 
 // - measure: 상자 실측 구간 기록(payment INV-M11) — 신고보다 크면 DB 가 차액 결제 요청을 만든다. 상자마다 한 번, 팬 선물만.
 //   대형 초과는 우체국 실비(costKrw)를 같이 받아 개인접수 차액으로(INV-M23)
 // - complete: 같은 QR 을 다시 스캔 → 검수 완료·반송 대기·크리에이터 확인 대기 중 DB 가 정한 곳으로(추적기 반송도 반송 대기, 2026-10-12 D2·(2) D3 ②). 기록이 없으면 P0044
+// - brief: 확인창의 상자 요약(상자 번호·크리에이터·물품, INV-W18)
+// - label_without_scan · complete_without_scan: 대표가 목록·버튼에서 스캔 없이 부착 확인·검수 완료(INV-W18). 대표인지는 DB 함수가 본다(직원이면 42501 → 403).
+//   검수 완료는 complete 와 같은 전환 함수를 거친다 — 검수 기록·실측이 없으면 같은 거부(P0044·P0053).
 // 운영자가 아니면 404. 상태를 고르는 칸은 없다(INV-W1).
 
 const MESSAGE_SHAPE = "스캔한 값이나 검수 기록의 형식이 맞지 않아요.";
 const FAILED = "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+const MESSAGE_OWNER_ONLY = "스캔 없이 넘기기는 대표만 할 수 있어요.";
 const MESSAGES = { limit: MESSAGE_SHAPE, failed: FAILED };
 // INV-W4: 검수 기록은 상자마다 한 번 — 두 번째 기록은 DB 가 55000 으로 막는다
 const RECORD_MESSAGES = { ...MESSAGES, conflict: "이미 검수 기록이 있어요. 기록은 고칠 수 없어요." };
@@ -36,6 +41,9 @@ const bodyShape = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("record"), qr: qrCode, result: inspectionResultShape }).strict(),
   measureShape,
   z.object({ kind: z.literal("complete"), qr: qrCode }).strict(),
+  z.object({ kind: z.literal("brief"), qr: qrCode }).strict(),
+  z.object({ kind: z.literal("label_without_scan"), qr: qrCode }).strict(),
+  z.object({ kind: z.literal("complete_without_scan"), qr: qrCode }).strict(),
 ]);
 
 export type InspectWrite = z.input<typeof bodyShape>;
@@ -50,6 +58,15 @@ export async function scanInspect(client: Pick<SupabaseClient, "rpc">, body: unk
   const input = shaped.data;
 
   if (input.kind === "lookup") return lookupParcelReply(client, input.qr);
+  if (input.kind === "brief") return parcelBriefReply(client, input.qr);
+
+  if (input.kind === "label_without_scan") {
+    const { data, error } = await client.rpc("office_advance_without_scan", { p_qr: input.qr, p_step: "label" });
+    if (error?.code === "42501") return { status: 403, body: { message: MESSAGE_OWNER_ONLY } };
+    if (error) return officeErrorReply(error.code, MESSAGES);
+    if (data !== "labeled") return { status: 500, body: { message: FAILED } };
+    return { status: 200, body: { state: "labeled" } };
+  }
 
   if (input.kind === "record") {
     const { error } = await client.rpc("office_record_inspection", { p_qr: input.qr, p_result: input.result });
@@ -71,7 +88,11 @@ export async function scanInspect(client: Pick<SupabaseClient, "rpc">, body: unk
     return { status: 200, body: { measurement } };
   }
 
-  const { data, error } = await client.rpc("office_scan_inspect", { p_qr: input.qr });
+  const { data, error } =
+    input.kind === "complete_without_scan"
+      ? await client.rpc("office_advance_without_scan", { p_qr: input.qr, p_step: "inspect" })
+      : await client.rpc("office_scan_inspect", { p_qr: input.qr });
+  if (error?.code === "42501" && input.kind === "complete_without_scan") return { status: 403, body: { message: MESSAGE_OWNER_ONLY } };
   if (error) return officeErrorReply(error.code, MESSAGES);
   const state = afterInspect.safeParse(data);
   if (!state.success) return { status: 500, body: { message: FAILED } };

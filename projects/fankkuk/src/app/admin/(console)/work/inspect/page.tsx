@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { readStagePage } from "@/entities/parcel/api/stage-reads";
 import { InspectWorkbench } from "@/features/office-inspect/ui/inspect-workbench";
 import a from "@/shared/ui/admin.module.css";
 import { loadAdminSession } from "@/widgets/admin-shell/api/admin-session";
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // 검수 작업 화면 (office-workflow INV-W1·W4). 운영자가 아니면 404.
 export default async function Page() {
-  const { nickname } = await loadAdminSession();
+  const { supabase, nickname, access } = await loadAdminSession();
+  // 검수 대기 목록(INV-W18) — 운영자 세션으로 읽는다. 못 읽으면 목록 자리에 안내만 보이고 스캔 작업은 그대로
+  const list = await readStagePage(supabase, "inspect");
   return (
     <>
       <div className={a.pageHead}>
@@ -25,7 +28,7 @@ export default async function Page() {
           검수 완료 카드 인쇄
         </Link>
       </div>
-      <InspectWorkbench operatorNickname={nickname} />
+      <InspectWorkbench operatorNickname={nickname} access={access} list={list} />
     </>
   );
 }

@@ -58,3 +58,7 @@
 .formTitle { font-size: 18px; font-weight: 800; }
 .scanHint { font-size: 13px; color: var(--sub); }
 .scanNotice { font-size: 14px; font-weight: 700; }
+
+/* 대표만 보이는 선택 칸 한 줄(입고 「라벨 부착 확인까지 한 번에」) */
+.ownerToggle { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ownerToggle input { width: 18px; height: 18px; flex: none; accent-color: var(--ink); }
