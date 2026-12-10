@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팬꾹 · 메인 세 구역 재디자인 시안 (2026-12-10)</title>
+<!--
+  시안: 로그인 후 메인 맨 위 구역 / 초기 크리에이터 판 / 신규 크리에이터 카드 — 구역마다 3안.
+  사용자 지시(2026-12-10, 원문): 「크리에이터 카드, 초기 크리에이터 섹션과 그 안의 크리에이터 화면, 로그인 후 메인섹션을 재디자인 하겠다. 새로운 시안은 previews/261210_new_시안 폴더에 넣었다. 해당 시안을 보고 참고하여 재디자인 해줘
+  1. 로그인 후 메인 섹션 : 프로필사진과 배경 사진을 이용 / 2. 초기 크리 : 초기크리용 카드 재디자인, 슬라이드 추가 / 3. 신규크리 : 닉네임 옆에 팬덤 이름으로 위치 변경. 위 컨셉으로 베리에이션 3개씩 만들어」
+  값은 tokens.css(src/shared/ui/tokens.css 사본)의 토큰만. 정적 HTML — 위 조작 줄과 app.js 는 시안을 바꿔 보는 용도일 뿐 사이트 로직이 아니다.
+  바뀐 곳·가정한 값·같이 바뀌어야 하는 곳은 notes.md. 주소 뒤 ?sec=home|early|new &v=1|2|3 로 바로 열린다.
+-->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#stage">본문 바로가기</a>
+
+<div class="ctl" role="region" aria-label="비교용 조작 줄">
+  <div class="ctl-in" id="ctl"></div>
+</div>
+
+<!-- 맥락용: 로그인 뒤 상단 바. 사이드바는 그리지 않았다(시안 대상 아님 — notes 참고) -->
+<header class="app">
+  <div class="app-in">
+    <a class="logo" href="#" aria-label="팬꾹 처음 화면"><img src="assets/logo-mark.png" alt="" width="32" height="32">팬꾹</a>
+    <nav aria-label="주요 메뉴"><ul>
+      <li><a href="#">크리에이터 찾기</a></li><li><a href="#">선물 보내기</a></li><li><a href="#">팬꾹 소식</a></li><li><a href="#">고객센터</a></li>
+    </ul></nav>
+    <a class="acct" href="#"><span class="av av--init av--sm" aria-hidden="true">하</span><span class="acct-name">하루님</span></a>
+  </div>
+</header>
+
+<main id="stage" class="stage" tabindex="-1"></main>
+
+<script src="app.js"></script>
+</body>
+</html>
