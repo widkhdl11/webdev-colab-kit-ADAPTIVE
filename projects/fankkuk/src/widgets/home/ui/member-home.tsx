@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FaceAvatar } from "@/shared/ui/face-avatar";
 import { ShieldIcon } from "@/shared/ui/shield-icon";
 import { KeepTail } from "@/shared/ui/keep-tail";
 import type { HomeList } from "../model/member-home";
@@ -22,7 +23,14 @@ type Props = {
   progress: HomeList;
   /** 초기 크리에이터 혜택 한 줄의 조각(home.md `member-early` · revgift-box INV-GB25). 대상이 아니거나 못 읽으면 null — 줄 자체가 없다 */
   early?: readonly string[] | null;
+  /** 프로필 사진 주소(팬 fan_photo_path · 크리에이터 photo_path). 없으면 기본 얼굴 */
+  photoUrl?: string | null;
+  /** 배경 사진 — PC(1024 이상)·휴대폰 주소. 크리에이터는 PC 2.8:1·휴대폰 2:1 두 구역, 팬은 한 장이라 둘이 같다. 없으면 null(기본 배너 면) */
+  background?: { wide: string; narrow: string } | null;
 };
+
+/** 배경 사진이 PC 구역으로 바뀌는 폭 — 크리에이터 페이지 표지(profile-cover.tsx COVER_WIDE_MEDIA)와 같은 경계(다른 위젯이라 가져오지 않고 같은 값을 둔다) */
+const WIDE_MEDIA = "(min-width: 1024px)";
 
 function Chev() {
   return (
@@ -74,12 +82,24 @@ function ListBlock({ id, title, list, empty, failed, emptyAction }: { id: string
   );
 }
 
-export function MemberHome({ role, nickname, stats, todo, progress, early = null }: Props) {
+export function MemberHome({ role, nickname, stats, todo, progress, early = null, photoUrl = null, background = null }: Props) {
   // 팬은 할 일이 0건이면 칸째 뺀다. 못 읽었으면(null) 0건처럼 보이지 않게 칸을 남기고 「불러오지 못했습니다」를 보인다
   const showTodo = role === "creator" || todo.count !== 0;
   return (
     <section className={m.mine} aria-labelledby="hi">
+      {/* 2026-12-10 재디자인 2안(사진 위 글자형, 시안 home-redesign-20261210) — 배경 사진이 판 전체, 아래쪽 짙은 덮개 위에 얼굴·인사·수 세 칸.
+          휴대폰 폭은 사진을 2:1 그대로 위에 두고 얼굴·인사·수는 그 아래 짙은 면(사진이 글 길이에 맞춰 잘리지 않게). 배경이 없으면 기본 배너 면 + 진한 글자 */}
+      <div className={m.hero} data-bg={background ? "on" : "off"}>
+        <div className={m.bg} aria-hidden="true">
+          {background ? (
+            <picture>
+              <source media={WIDE_MEDIA} srcSet={background.wide} />
+              <img src={background.narrow} alt="" width={1280} height={640} />
+            </picture>
+          ) : null}
+        </div>
       <div className={m.mineHi}>
+        {photoUrl ? <img className={m.face} src={photoUrl} alt="" width={96} height={96} /> : <FaceAvatar className={m.face} />}
         {/* 이름이 아직 없으면(닉네임을 정하기 전) 옛 팬 홈과 같은 인사 */}
         <div className={m.hiText}>
           <h1 id="hi">{nickname ? `${nickname}님, 반가워요` : "팬꾹에 오신 걸 환영해요"}</h1>
@@ -103,6 +123,7 @@ export function MemberHome({ role, nickname, stats, todo, progress, early = null
             </li>
           ))}
         </ul>
+      </div>
       </div>
       {showTodo ? (
         <ListBlock

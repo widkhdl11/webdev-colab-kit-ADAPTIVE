@@ -192,3 +192,25 @@ describe("홈(크리에이터) — 초기 크리에이터 혜택 한 줄 (INV-GB
     expect(early()).toBeNull();
   });
 });
+
+// 2026-12-10 재디자인 2안 「사진 위 글자형」 — 맨 위 판에 배경 사진·프로필 사진(design-rules 「메인 세 구역 재디자인」)
+describe("홈 — 맨 위 사진 판 (2026-12-10 재디자인 2안)", () => {
+  const hero = () => host.querySelector("h1#hi")!.closest("[data-bg]")!;
+  it("배경 사진이 있으면 PC(1024 이상)·휴대폰 주소를 나눠 싣고, 프로필 사진은 그 판 안 얼굴 자리에", () => {
+    draw(creator({ photoUrl: "https://s.example/p.webp", background: { wide: "https://s.example/bg-1.webp", narrow: "https://s.example/bgm-1-m.webp" } }));
+    expect(hero().getAttribute("data-bg")).toBe("on");
+    const source = hero().querySelector("picture source")!;
+    expect(source.getAttribute("media")).toBe("(min-width: 1024px)");
+    expect(source.getAttribute("srcset")).toBe("https://s.example/bg-1.webp");
+    expect(hero().querySelector("picture img")!.getAttribute("src")).toBe("https://s.example/bgm-1-m.webp");
+    expect(hero().querySelector('img[src="https://s.example/p.webp"]')).not.toBeNull();
+  });
+  it("둘 다 없으면 사진 없이 기본 배너 면(data-bg off) · 기본 얼굴, 인사와 수 세 칸은 그대로", () => {
+    draw(creator());
+    expect(hero().getAttribute("data-bg")).toBe("off");
+    expect(hero().querySelector("picture")).toBeNull();
+    expect(hero().querySelector('img[src*="default-face"]')).not.toBeNull();
+    expect(hero().querySelector("h1")!.textContent).toBe("하루님, 반가워요");
+    expect(hero().querySelectorAll('ul[aria-label="내 선물 현황"] li')).toHaveLength(3);
+  });
+});

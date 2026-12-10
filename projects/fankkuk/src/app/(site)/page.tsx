@@ -7,6 +7,8 @@ import { toCardLooks, type CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
 import { newestFirst } from "@/entities/creator/model/newest-creators";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
+import { fanImageUrl } from "@/entities/fan/model/fan-profile";
+import { creatorBackgroundMobileUrl } from "@/entities/creator/model/link-images";
 import { readMyReceivedBoxes } from "@/entities/gift-reply/api/gift-reply-reads";
 import { readNotices } from "@/entities/notice/api/notice-reads";
 import { readMyGiftViews } from "@/entities/order/api/fan-gift-rows";
@@ -107,14 +109,30 @@ function creatorProgressList(progress: GiftProgress | null): HomeList {
 }
 
 type MemberViewer = Viewer & { role: "fan" | "creator" };
-type MineHome = { nickname: string; stats: readonly MemberStat[]; todo: HomeList; progress: HomeList; actions: readonly unknown[] | null };
+type MineLook = { photoUrl: string | null; background: { wide: string; narrow: string } | null };
+type MineHome = { nickname: string; stats: readonly MemberStat[]; todo: HomeList; progress: HomeList; actions: readonly unknown[] | null } & MineLook;
+
+/**
+ * 크리에이터 본인의 프로필 사진·배경 사진(홈 맨 위 사진 판 — 2026-12-10 재디자인 2안). 공개 페이지 머리와 같은 읽기(creator_by_id · 꾸밈 읽기)라 새 경로가 없다.
+ * 배경은 PC 구역(2.8:1)과 휴대폰 구역(2:1)이 따로 있다(creator-link INV-E9). 꾸밈이라 못 읽으면 기본 모양으로 그린다.
+ */
+async function readCreatorOwnLook(supabase: SupabaseClient, storageBase: string): Promise<MineLook> {
+  const id = await readOwnCreatorId(supabase);
+  if (!id) return { photoUrl: null, background: null };
+  const [cards, looks] = await Promise.all([readCreatorCards(supabase, { signedIn: true, onlyId: id, followedIds: [] }), readCreatorLooks(supabase, [id])]);
+  const card = cards[0];
+  if (!card) return { photoUrl: null, background: null };
+  const look = toCardLooks([card], looks, storageBase)[card.id];
+  const wide = look?.backgroundUrl ?? null;
+  return { photoUrl: look?.photoUrl ?? null, background: wide ? { wide, narrow: creatorBackgroundMobileUrl(wide) ?? wide } : null };
+}
 
 /**
  * 홈 역할별 구역(DECISIONS 2026-12-09) — 새 읽기 경로를 만들지 않고 옛 역할 홈(/home · /creator)과 옛 개인 카드가 부르던 읽기를 그대로 부른다.
  * 모두 그 사람의 세션으로 부르는 본인 읽기다(INV-L2 로 확인한 사람 — 남의 값은 읽기 함수 쪽 권한 규칙이 막는다).
  * 할 일 읽기 결과는 사이드바 숫자에도 같이 넘긴다(action-center INV-J2·J6 — 따로 세지 않는다).
  */
-async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer): Promise<MineHome> {
+async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer, storageBase: string): Promise<MineHome> {
   if (viewer.role === "fan") {
     const [profile, actions, gifts, received] = await Promise.all([
       readFanProfile(supabase, viewer.userId),
@@ -124,19 +142,23 @@ async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer): Pro
     ]);
     const nickname = profile?.nickname || viewerOwnName(viewer);
     const card = fanMemberCard({ nickname, actions, gifts, receivedCount: received?.length ?? null });
-    return { nickname, stats: card.stats, todo: fanTodoList(actions), progress: fanProgressList(gifts), actions };
+    // 팬 배경 사진은 한 장(3:1)이라 PC·휴대폰 칸에 같은 사진 — 휴대폰 2:1 칸에서는 가운데가 보인다
+    const bg = fanImageUrl(storageBase, profile?.bgPath ?? null);
+    const look: MineLook = { photoUrl: fanImageUrl(storageBase, profile?.photoPath ?? null), background: bg ? { wide: bg, narrow: bg } : null };
+    return { nickname, stats: card.stats, todo: fanTodoList(actions), progress: fanProgressList(gifts), actions, ...look };
   }
-  const [settings, actions, progress, boxes, gifts] = await Promise.all([
+  const [settings, actions, progress, boxes, gifts, look] = await Promise.all([
     orNull(readMyCreatorSettings(supabase), "공개 이름"),
     readCreatorActionItemsOrNull(supabase),
     orNull(readMyGiftProgress(supabase), "선물 현황"),
     orNull(readMyReceivedBoxes(supabase), "받은 선물"),
     orNull(readMyGiftViews(supabase), "보낸 선물"),
+    orNull(readCreatorOwnLook(supabase, storageBase), "프로필 사진"),
   ]);
   // 인사 이름 — 공개 이름, 없으면 본인 이름(채널을 만들기 전이면 로그인 아이디 — 본인만 보는 자리)
   const nickname = settings?.publicName || viewerOwnName(viewer);
   const card = creatorMemberCard({ nickname, actions, ongoingCount: progress ? countProgress(progress) : null, receivedCount: boxes ? boxes.length : null, sentGifts: gifts });
-  return { nickname, stats: card.stats, todo: creatorTodoList(actions), progress: creatorProgressList(progress), actions };
+  return { nickname, stats: card.stats, todo: creatorTodoList(actions), progress: creatorProgressList(progress), actions, photoUrl: look?.photoUrl ?? null, background: look?.background ?? null };
 }
 
 /**
@@ -204,7 +226,7 @@ export default async function Page() {
 /** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
 async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
   const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus] = await Promise.all([
-    readMineHome(supabase, viewer),
+    readMineHome(supabase, viewer, storageBase),
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: true, forSearch: true }),
     readCreatorSearchLooks(supabase),
@@ -230,7 +252,7 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
     <>
       <SiteHeader {...header} />
       <LandingPage
-        top={<MemberHome role={viewer.role} nickname={mine.nickname} stats={mine.stats} todo={mine.todo} progress={mine.progress} early={earlyStatus ? earlyStatusParts(earlyStatus, new Date()) : null} />}
+        top={<MemberHome role={viewer.role} nickname={mine.nickname} stats={mine.stats} todo={mine.todo} progress={mine.progress} photoUrl={mine.photoUrl} background={mine.background} early={earlyStatus ? earlyStatusParts(earlyStatus, new Date()) : null} />}
         prices={prices}
         newest={newest}
         looks={toCardLooks(newest, looks, storageBase)}
