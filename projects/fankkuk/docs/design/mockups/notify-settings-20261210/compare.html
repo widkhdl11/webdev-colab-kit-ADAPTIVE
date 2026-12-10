@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알림 설정 · 세 시안 나란히</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* 비교 화면 — 시안 도구 화면이다. 값은 shared.css 토큰만 */
+  body { margin: 0; background: var(--gray-100); color: var(--ink); font-family: var(--font); }
+  .cmpHead { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); padding: var(--space-3) var(--space-6); background: var(--gray-900); color: var(--white); font-size: var(--fs-small); }
+  .cmpHead h1 { margin: 0 var(--space-4) 0 0; font-size: var(--fs-body); font-weight: var(--fw-btn); }
+  .cmpHead .grp { display: flex; align-items: center; gap: var(--space-1); }
+  .cmpHead .grp > span { margin-right: var(--space-1); color: var(--gray-300); }
+  .cmpHead a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border-radius: var(--r-pill); color: var(--white); text-decoration: none; }
+  .cmpHead a[aria-current="true"] { background: var(--white); color: var(--gray-900); font-weight: var(--fw-btn); }
+  /* 칸은 section 이라 공용 「이웃 구역 사이 48」이 걸린다 — 비교 화면에서는 끈다 */
+  .cols { display: grid; align-items: start; grid-template-rows: auto auto; row-gap: var(--space-3); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4) var(--space-6) var(--space-16); }
+  .col { margin: 0 !important; display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: var(--space-3); min-width: 0; }
+  .colHead { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); border-radius: var(--r-btn); background: var(--white); }
+  .colHead b { font-size: var(--fs-body); }
+  .colHead p { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+  .colHead a { justify-self: start; color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+  iframe { width: 100%; min-height: 900px; border: 0; border-radius: var(--r-btn); background: var(--bg-form); }
+  @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const role = q.get("role") === "creator" ? "creator" : "fan";
+const off = q.get("off") === "1";
+const V = [
+  ["a", "A. 사용자가 말한 그대로", "받는 방법 셋 중 하나(카카오톡 / 이메일 / 받지 않기). 그 아래 기본·특수·중요 세 묶음. 기본 알림만 종류마다 끌 수 있다."],
+  ["b", "B. 받는 곳과 받을 것을 나눈다", "받는 곳은 둘 중 하나(카카오톡 / 이메일). 끌 수 있는 묶음은 종류별 스위치와 「모두 받기」, 끌 수 없는 묶음은 목록과 그 이유 한 줄."],
+  ["c", "C. 묶음마다 받는 곳을 고른다", "묶음이 줄, 받는 곳이 칸인 표. 끌 수 없는 두 묶음은 「받지 않기」를 고를 수 없다."],
+];
+const link = (o) => { const p = new URLSearchParams({ role, ...(off ? { off: "1" } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
+document.getElementById("root").innerHTML = `
+  <nav class="cmpHead" aria-label="비교 화면 바꾸기"><h1>알림 설정 · 세 시안 나란히</h1>
+    <span class="grp"><span>보는 사람</span><a href="${link({ role: "fan" })}" aria-current="${role === "fan"}">팬</a><a href="${link({ role: "creator" })}" aria-current="${role === "creator"}">크리에이터</a></span>
+    <span class="grp"><span>상태</span><a href="${link({ off: "" })}" aria-current="${!off}">기본</a><a href="${link({ off: "1" })}" aria-current="${off}">받지 않기 · 전부 끔</a></span></nav>
+  <main class="cols">${V.map(([v, t, d]) => `<section class="col"><div class="colHead"><b>${t}</b><p>${d}</p><a href="index.html?v=${v}&role=${role}${off ? "&off=1" : ""}">이 시안 크게 보기</a></div>
+    <iframe title="시안 ${v.toUpperCase()} · ${role === "fan" ? "팬" : "크리에이터"}" src="index.html?v=${v}&role=${role}${off ? "&off=1" : ""}&bare=1"></iframe></section>`).join("")}</main>`;
+// 칸 높이를 시안 길이에 맞춘다(같은 출처)
+const fit = (f) => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; } catch {} };
+document.querySelectorAll("iframe").forEach((f) => { f.addEventListener("load", () => { fit(f); new ResizeObserver(() => fit(f)).observe(f.contentDocument.body); }); });
+</script>
+</body>
+</html>
