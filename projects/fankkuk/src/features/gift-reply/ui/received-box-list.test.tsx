@@ -49,9 +49,9 @@ function render(b: ReceivedBox, now: string, deliverySource: DeliveryStatusSourc
 const foot = () => host.querySelector("[data-delivery-stage]");
 
 describe("delivery-status: 크리에이터 받은 선물의 배송 단계", () => {
-  it("INV-DS1 (경계): 출고한 날 → 팬꾹에서 보냈어요, 다음 날 → 보통 1~2일, +3일 → 도착했어요(예상) 흐리게", () => {
+  it("INV-DS1 (경계): 출고한 날부터 보통 1~2일(택배사 연결 전), +3일 → 도착했어요(예상) 흐리게", () => {
     render(box({}), seoul(1, -1));
-    expect(foot()?.textContent).toBe("11월 9일 출고 · 팬꾹에서 보냈어요");
+    expect(foot()?.textContent).toBe("11월 9일 출고 · 보통 1~2일 안에 도착해요");
     render(box({}), seoul(1));
     expect(foot()?.textContent).toBe("11월 9일 출고 · 보통 1~2일 안에 도착해요");
     render(box({}), seoul(3));

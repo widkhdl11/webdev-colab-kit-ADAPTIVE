@@ -108,9 +108,9 @@ describe("delivery-status: 팬 선물 상세의 배송 단계", () => {
     expect(stage()).toBeNull();
     expect(host.querySelector("main")!.textContent).toContain("검수 완료 · 출고 대기");
   });
-  it("INV-DS1 (경계): 출고한 날 23시 59분은 「팬꾹에서 보냈어요」, 다음 날 0시 「보통 1~2일 안에 도착해요」, +3일 0시 「도착했어요(예상)」 흐리게", () => {
+  it("INV-DS1 (경계): 출고한 날 23시 59분부터 「보통 1~2일 안에 도착해요」(택배사 연결 전), +3일 0시 「도착했어요(예상)」 흐리게", () => {
     render(SHIPPED, seoul(1, -1));
-    expect(stage()?.textContent).toBe("팬꾹에서 보냈어요");
+    expect(stage()?.textContent).toBe("보통 1~2일 안에 도착해요");
     render(SHIPPED, seoul(1));
     expect(stage()?.textContent).toBe("보통 1~2일 안에 도착해요");
     render(SHIPPED, seoul(3, -1));

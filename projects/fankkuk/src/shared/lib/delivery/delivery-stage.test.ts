@@ -16,10 +16,13 @@ describe("deliveryStage — 웹훅 연결 전 (INV-DS1)", () => {
     expect(deliveryStage({ printed: true, shippedAt: null, confirmed: false }, SHIPPED, "estimate")).toBe("sent");
   });
 
-  it("INV-DS1 (경계): 출고한 날 끝까지는 「팬꾹에서 보냈어요」, 다음 날 0시부터 「보통 1~2일 안에 도착해요」", () => {
-    expect(DELIVERY_ON_THE_WAY_AFTER_DAYS).toBe(1);
-    expect(deliveryStage(base, seoulMidnightPlus(DELIVERY_ON_THE_WAY_AFTER_DAYS, -1), "estimate")).toBe("sent");
-    expect(deliveryStage(base, seoulMidnightPlus(DELIVERY_ON_THE_WAY_AFTER_DAYS), "estimate")).toBe("on_the_way");
+  it("INV-DS1 (경계): 택배사 연결 전에는 출고 확정 순간부터 「보통 1~2일 안에 도착해요」 — 출고 전(송장만 출력)은 「팬꾹에서 보냈어요」", () => {
+    expect(DELIVERY_ON_THE_WAY_AFTER_DAYS).toBe(0);
+    expect(deliveryStage(base, SHIPPED, "estimate")).toBe("on_the_way");
+    expect(deliveryStage(base, seoulMidnightPlus(1, -1), "estimate")).toBe("on_the_way");
+    expect(deliveryStage({ ...base, shippedAt: null }, SHIPPED, "estimate")).toBe("sent");
+    // 택배사 연결 뒤(webhook)는 택배사 상태가 정한다 — 출고만으로는 「팬꾹에서 보냈어요」
+    expect(deliveryStage(base, SHIPPED, "webhook")).toBe("sent");
   });
 
   it("INV-DS1 (경계): 확인이 없으면 출고 + 3일 0시부터 「도착했어요(예상)」, 그 1분 전까지는 「보통 1~2일 안에 도착해요」", () => {
@@ -32,7 +35,7 @@ describe("deliveryStage — 웹훅 연결 전 (INV-DS1)", () => {
 
   it("INV-DS1: 서울 날짜(YYYY-MM-DD)로 받은 출고 날도 같은 경계", () => {
     const day = { ...base, shippedAt: "2026-11-09" };
-    expect(deliveryStage(day, seoulMidnightPlus(1, -1), "estimate")).toBe("sent");
+    expect(deliveryStage(day, seoulMidnightPlus(0, 1), "estimate")).toBe("on_the_way");
     expect(deliveryStage(day, seoulMidnightPlus(1), "estimate")).toBe("on_the_way");
     expect(deliveryStage(day, seoulMidnightPlus(3), "estimate")).toBe("arrived_estimated");
   });

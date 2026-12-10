@@ -7,8 +7,8 @@
 export const DELIVERY_STATUS_SOURCES = ["estimate", "webhook"] as const;
 export type DeliveryStatusSource = (typeof DELIVERY_STATUS_SOURCES)[number];
 
-/** 출고 뒤 「보통 1~2일 안에 도착해요」로 바뀌는 날 — 출고한 날(서울 날짜)의 다음 날 */
-export const DELIVERY_ON_THE_WAY_AFTER_DAYS = 1;
+/** 출고 뒤 「보통 1~2일 안에 도착해요」로 바뀌는 날(서울 날짜) — 0 = 출고 확정 순간부터. 택배사 연결 전(estimate)에만 쓴다(2026-12-10 사용자 「출고하면 배송중까지 자동으로」) */
+export const DELIVERY_ON_THE_WAY_AFTER_DAYS = 0;
 /** 받는 쪽 확인이 없을 때 「도착했어요(예상)」로 바뀌는 날 — 출고한 날 + 3일(서울 날짜) */
 export const DELIVERY_ESTIMATED_ARRIVAL_DAYS = 3;
 
