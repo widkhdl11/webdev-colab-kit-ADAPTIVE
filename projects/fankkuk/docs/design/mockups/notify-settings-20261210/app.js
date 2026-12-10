@@ -1,7 +1,7 @@
 // 알림 설정 시안 — 주소 뒤 값으로 경우를 고른다.
 //   ?v=a|b|c        시안
 //   &role=fan|creator
-//   &off=1          「알림 받지 않기」(A·C) / 선물 진행 소식 전부 끔(B) 상태로 연다
+//   &off=1          「알림 받지 않기」(A·C) / 선물·배송 알림 전부 끔(B) 상태로 연다
 //   &bare=1         상단 바·사이드바·전환 도구 없이 본문만(비교 화면 안에서 쓴다)
 //   &shot=1         전환 도구만 감춘다(스크린샷용)
 // 값은 shared.css 토큰만(notify.css). src/ 는 고치지 않았다.
@@ -13,42 +13,43 @@
   if (q.get("bare") === "1") document.documentElement.classList.add("bare");
   if (q.get("shot") === "1") document.documentElement.classList.add("shot");
 
-  const ASM = '<span class="asm">(가정)</span>';
+  // 2026-12-11 추가 지시 1: 화면에 「(가정)」 표시를 두지 않는다. 어느 것이 가정인지는 notes.md 와 완료 보고에만 적는다
   const mine = window.NOTI.items.filter((i) => i.to === role || i.to === "both");
   const byCat = (c) => mine.filter((i) => i.cat === c);
   const name = role === "creator" ? "모모" : "하늘";
   const kakaoTo = "010-****-0000";
   const mailTo = role === "creator" ? "momo@example.com" : "haneul@example.com";
 
-  // 시안마다 묶음 이름·설명. asm = 이 시안이 정한 이름·설명이라 「(가정)」
+  // 시안마다 묶음 이름·설명
   const GROUPS = {
     a: {
-      progress: { t: "기본 알림", d: "선물이 진행될 때마다 보냅니다. 종류마다 끌 수 있습니다.", tAsm: false },
-      request: { t: "특수 알림", d: "해 주셔야 할 일이 생겼을 때 보냅니다. 끌 수 없습니다.", tAsm: false },
-      trouble: { t: "중요 알림", d: "선물에 문제가 생겼을 때 보냅니다. 끌 수 없습니다.", tAsm: false },
+      progress: { t: "기본 알림", d: "선물 진행 상황을 알려 드립니다." },
+      request: { t: "특수 알림", d: "확인이나 답변이 필요할 때 보내 드립니다." },
+      trouble: { t: "중요 알림", d: "선물에 문제가 생기면 보내 드립니다." },
     },
     b: {
-      progress: { t: "선물 진행 소식", d: "", tAsm: true },
-      must: { t: "꼭 보내는 알림", d: "처리할 기한이 있거나 결과를 알려야 하는 알림이라 끌 수 없습니다.", tAsm: true },
+      progress: { t: "선물·배송 알림", d: "" },
+      must: { t: "필수 알림", d: "기한 안에 처리하거나 결과를 확인해야 하는 알림입니다." },
     },
     c: {
-      progress: { t: "선물 진행 소식", d: "선물이 진행될 때마다", tAsm: true },
-      request: { t: "해 주셔야 할 일", d: "기한 안에 답해야 할 때 · 끌 수 없음", tAsm: true },
-      trouble: { t: "문제가 생겼을 때", d: "선물에 문제가 생겼을 때 · 끌 수 없음", tAsm: true },
+      progress: { t: "선물·배송 알림", d: "선물 진행 상황" },
+      request: { t: "확인 요청 알림", d: "확인이나 답변이 필요할 때" },
+      trouble: { t: "문제 발생 알림", d: "선물에 문제가 생겼을 때" },
     },
   };
-  // 그 시안에서 이 알림을 이 묶음에 넣은 것이 사용자·지시문이 아니라 이 시안의 판단이면 「(가정)」
-  //   A: 기본 = 정리안의 「기본 알림」 목록, 특수·중요 = 사용자가 든 예 · B: 지시문의 목록 · C: 진행 소식은 B와 같은 목록, 나머지 두 줄은 A의 특수와 같은 예
-  const itemAsm = (i) =>
-    v === "a" ? (i.cat === "progress" ? !i.scopeBasic : !i.userA)
-    : v === "b" ? !i.listB
-    : i.cat === "progress" ? !i.listB : !i.userA;
-  const tAsm = (g) => (g.tAsm ? ASM : "");
+
+  // ── 끌 수 없는 알림 ──
+  // 2026-12-11 추가 지시 2: 모든 알림 줄에 켜고 끄는 스위치를 둔다. 끌 수 없게 할 알림은 사용자가 나중에 지정한다 —
+  // 그때 data.js 의 그 알림 줄에 locked: true 를 붙이면 그 줄의 스위치가 켜진 채 비활성으로 바뀐다. 지금은 하나도 없다.
+  // &lock=1(전환 띠 「비활성 예시 보기」)은 모양만 보려고 확인 요청·문제 발생 묶음을 예시로 잠근다. 정해진 것이 아니다
+  const lockDemo = q.get("lock") === "1";
+  const isLocked = (i) => !!i.locked || (lockDemo && i.cat !== "progress");
+  const anyLocked = mine.some(isLocked);
 
   // ── 상태 ──
   const state = {
     ch: startOff && v !== "b" ? "off" : "kakao", // a: kakao|mail|off · b: kakao|mail
-    sw: Object.fromEntries(byCat("progress").map((i) => [i.id, !startOff])),
+    sw: Object.fromEntries(mine.map((i) => [i.id, !(startOff && v === "b" && i.cat === "progress")])),
     batch: false, // 크리에이터 「한 번에 받기」 기본 꺼짐
     rowCh: { progress: startOff ? "off" : "kakao", request: "kakao", trouble: "kakao" }, // c
   };
@@ -57,101 +58,91 @@
   let savedNote = false;
 
   // ── 부품 ──
-  const sw = (id, title, desc, on, extra = "") =>
-    `<button class="swBtn ${extra}" type="button" role="switch" aria-checked="${on}" data-sw="${id}" aria-labelledby="l-${id}">
-      <span class="txt" id="l-${id}"><span class="k">${title}</span>${desc ? `<span class="sub">${desc}</span>` : ""}</span><span class="trk" aria-hidden="true"></span></button>`;
-  const plainRow = (i) =>
-    `<li><div class="nrow"><span class="txt"><span class="k">${i.name}${itemAsm(i) ? ASM : ""}</span><span class="sub">${i.when}</span></span></div></li>`;
-  const swRow = (i, disabled) =>
-    `<li>${sw(i.id, i.name + (itemAsm(i) ? ASM : ""), i.when, disabled ? false : state.sw[i.id], disabled ? "" : "")}</li>`;
+  // dis: 누를 수 없음(aria-disabled — 키보드로는 닿아서 왜 못 끄는지 읽을 수 있다) · tag: 스위치 옆 짧은 표시
+  const sw = (id, title, desc, on, extra = "", dis = false, tag = "") =>
+    `<button class="swBtn ${extra}" type="button" role="switch" aria-checked="${on}"${dis ? ' aria-disabled="true"' : ""} data-sw="${id}" aria-labelledby="l-${id}">
+      <span class="txt" id="l-${id}"><span class="k">${title}</span>${desc ? `<span class="sub">${desc}</span>` : ""}</span>${tag ? `<span class="lockTag">${tag}</span>` : ""}<span class="trk" aria-hidden="true"></span></button>`;
+  // chOff: 수신 방법이 「받지 않기」라 이 줄이 가지 않는다(끌 수 없는 줄은 그래도 간다)
+  const swRow = (i, chOff = false) => {
+    const lock = isLocked(i);
+    return `<li>${sw(i.id, i.name, i.when, lock ? true : chOff ? false : state.sw[i.id], "", lock || chOff, lock ? "끌 수 없음" : "")}</li>`;
+  };
+  const card = (list, chOff = false) =>
+    `<div class="ncard"><ul class="rows">${list.map((i) => swRow(i, chOff)).join("")}</ul></div>`;
   const sec = (title, desc, body, note = "", id = "") =>
     `<section class="sec"${id ? ` id="${id}"` : ""}><div class="secHead"><h2 class="secT">${title}</h2>${desc ? `<p class="secD">${desc}</p>` : ""}</div>${body}${note ? `<p class="note">${note}</p>` : ""}</section>`;
   const pick = (val, title, desc) =>
     `<label class="pick"><input type="radio" name="ch" value="${val}"${state.ch === val ? " checked" : ""}><span class="dot" aria-hidden="true"></span><b>${title}</b><span class="d">${desc}</span></label>`;
 
   const mustChannelLine = () =>
-    `끌 수 없는 알림은 카카오톡으로 보내고, 카카오톡 알림이 없는 종류는 이메일로 보냅니다.${ASM}`;
+    "끌 수 없는 알림은 카카오톡으로 보내 드리고, 카카오톡으로 보낼 수 없는 알림은 이메일로 보내 드립니다.";
 
   const batchSec = () =>
     role !== "creator"
       ? ""
-      : sec("승인 요청 모아 받기" + ASM, "", `<div class="ncard"><ul class="rows"><li>${sw("batch", "한 번에 받기", "승인 요청을 바로 보내지 않고 저녁 7시에 「승인 대기 N건」 한 통으로 모아 보냅니다", state.batch)}</li></ul></div>`);
+      : sec("승인 요청 모아 받기", "", `<div class="ncard"><ul class="rows"><li>${sw("batch", "한 번에 받기", "승인 요청을 저녁 7시에 「승인 대기 N건」으로 모아 한 번에 보내 드립니다", state.batch)}</li></ul></div>`);
 
-  const alwaysSec = () => {
-    const list = window.NOTI.always[role].map(([n, a]) => n + (a ? ASM : "")).join(" · ");
-    return sec("항상 보내는 안내", "", `<p class="note">${list}. 설정과 상관없이 보냅니다.</p>`);
-  };
+  // 수신 설정과 관계없이 가는 안내 — 묶음 제목 없이 마지막 묶음 아래 한 줄(추가 지시 1)
+  const alwaysLine = () => window.NOTI.always[role];
 
-  // ── 시안 A: 받는 방법 셋 중 하나 + 묶음 셋 ──
+  // ── 시안 A: 수신 방법 셋 중 하나 + 기본·특수·중요 세 묶음, 줄마다 스위치 ──
   function viewA() {
     const G = GROUPS.a;
     const off = state.ch === "off";
-    const picks = `<fieldset class="picks" style="--n:3"><legend class="sr-only">알림 받는 방법</legend>
-      ${pick("kakao", "카카오톡으로 받기", `${kakaoTo}로 보냅니다`)}
-      ${pick("mail", "이메일로 받기", `${mailTo}로 보냅니다`)}
-      ${pick("off", "알림 받지 않기", "기본 알림을 보내지 않습니다")}</fieldset>`;
-    const outcome = off ? `<p class="outcome"><b>기본 알림은 보내지 않습니다.</b> 특수 알림과 중요 알림은 끌 수 없어 계속 보냅니다. ${mustChannelLine()}</p>` : "";
-    const prog = byCat("progress");
-    const progCard = `<div class="ncard"><ul class="rows${off ? " off" : ""}">${prog.map((i) => (off ? plainRow(i) : swRow(i))).join("")}</ul></div>`;
-    return [
-      sec("알림 받는 방법", "", picks + outcome),
-      prog.length ? sec(G.progress.t + tAsm(G.progress), off ? "받는 방법이 「알림 받지 않기」라 보내지 않습니다." : G.progress.d + ASM, progCard) : "",
-      sec(G.request.t + tAsm(G.request), G.request.d + ASM, `<div class="ncard"><ul class="rows">${byCat("request").map(plainRow).join("")}</ul></div>`),
-      batchSec(),
-      sec(G.trouble.t + tAsm(G.trouble), G.trouble.d + ASM, `<div class="ncard"><ul class="rows">${byCat("trouble").map(plainRow).join("")}</ul></div>`),
-      alwaysSec(),
-    ].join("");
+    const picks = `<fieldset class="picks" style="--n:3"><legend class="sr-only">알림 수신 방법</legend>
+      ${pick("kakao", "카카오톡 알림", `${kakaoTo}으로 보내 드립니다`)}
+      ${pick("mail", "이메일 알림", `${mailTo}으로 보내 드립니다`)}
+      ${pick("off", "알림 받지 않기", "알림을 보내지 않습니다")}</fieldset>`;
+    const outcome = off
+      ? `<p class="outcome"><b>알림을 보내지 않습니다.</b> ${anyLocked ? `끌 수 없는 알림은 계속 발송됩니다. ${mustChannelLine()}` : "다시 받으려면 카카오톡 알림이나 이메일 알림을 선택해 주세요."}</p>`
+      : "";
+    const grp = (c, note = "") => (byCat(c).length ? sec(G[c].t, G[c].d, card(byCat(c), off), note) : "");
+    return [sec("알림 수신 방법", "", picks + outcome), grp("progress"), grp("request"), batchSec(), grp("trouble", alwaysLine())].join("");
   }
 
-  // ── 시안 B: 받는 곳 둘 중 하나 + 끌 수 있는 묶음(모두 받기 스위치) + 끌 수 없는 묶음 ──
+  // ── 시안 B: 수신 방법 둘 중 하나 + 선물·배송 알림(전체 받기) + 필수 알림, 줄마다 스위치 ──
   function viewB() {
     const G = GROUPS.b;
     const prog = byCat("progress");
-    const allOn = prog.every((i) => state.sw[i.id]);
-    const anyOn = prog.some((i) => state.sw[i.id]);
-    const picks = `<fieldset class="picks" style="--n:2"><legend class="sr-only">알림 받는 곳</legend>
-      ${pick("kakao", "카카오톡", `${kakaoTo}로 보냅니다`)}
-      ${pick("mail", "이메일", `${mailTo}로 보냅니다`)}</fieldset>`;
+    const free = prog.filter((i) => !isLocked(i));
+    const allOn = free.length > 0 && free.every((i) => state.sw[i.id]);
+    const anyOn = free.some((i) => state.sw[i.id]);
+    const picks = `<fieldset class="picks" style="--n:2"><legend class="sr-only">알림 수신 방법</legend>
+      ${pick("kakao", "카카오톡 알림", `${kakaoTo}으로 보내 드립니다`)}
+      ${pick("mail", "이메일 알림", `${mailTo}으로 보내 드립니다`)}</fieldset>`;
     const chName = state.ch === "mail" ? "이메일" : "카카오톡";
     const progCard = `<div class="ncard"><ul class="rows">
-      <li>${sw("all", "선물 진행 소식 모두 받기" + ASM, anyOn ? "" : "모두 꺼져 있습니다", allOn, "master")}</li>
+      <li>${sw("all", "전체 받기", anyOn ? "" : "모두 꺼져 있습니다", allOn, "master")}</li>
       ${prog.map((i) => swRow(i)).join("")}</ul></div>`;
-    const offLine = anyOn ? "" : `<p class="outcome"><b>선물 진행 소식을 모두 껐습니다.</b> 아래 꼭 보내는 알림은 그대로 ${chName}으로 보냅니다.${ASM}</p>`;
+    const offLine = anyOn || !free.length ? "" : `<p class="outcome"><b>선물·배송 알림을 모두 껐습니다.</b> 필수 알림은 아래 설정대로 계속 ${chName}으로 보내 드립니다.</p>`;
     const must = [...byCat("request"), ...byCat("trouble")];
-    const mustCard = `<div class="ncard"><div class="cardHead"><span>${G.must.d}${ASM}</span></div><ul class="rows">${must.map(plainRow).join("")}</ul></div>`;
     return [
-      sec("받는 곳", "", picks),
-      prog.length ? sec(G.progress.t + tAsm(G.progress), "", progCard + offLine) : "",
-      sec(G.must.t + tAsm(G.must), "", mustCard),
+      sec("알림 수신 방법", "", picks),
+      prog.length ? sec(G.progress.t, "", progCard + offLine) : "",
+      sec(G.must.t, G.must.d, card(must), alwaysLine()),
       batchSec(),
-      alwaysSec(),
     ].join("");
   }
 
-  // ── 시안 C: 묶음(줄) × 받는 곳(칸) 표 ──
+  // ── 시안 C: 알림 종류(줄) × 수신 방법(칸) 표, 종류 안의 알림마다 스위치 ──
   function viewC() {
     const G = GROUPS.c;
     const cats = ["progress", "request", "trouble"].filter((c) => byCat(c).length);
-    const opt = (cat, val, label, locked) => {
-      const dis = locked && val === "off";
-      return `<label class="cOpt"><input type="radio" name="rc-${cat}" value="${val}" data-rc="${cat}"${state.rowCh[cat] === val ? " checked" : ""}${dis ? " disabled" : ""} aria-label="${G[cat].t} — ${label}${dis ? " (고를 수 없음)" : ""}"><span class="lb">${label}</span></label>`;
-    };
+    const opt = (cat, val, label) =>
+      `<label class="cOpt"><input type="radio" name="rc-${cat}" value="${val}" data-rc="${cat}"${state.rowCh[cat] === val ? " checked" : ""} aria-label="${G[cat].t} — ${label}"><span class="lb">${label}</span></label>`;
     const groups = cats.map((cat) => {
-      const locked = cat !== "progress";
-      const items = byCat(cat).map((i) => `<li><b>${i.name}${itemAsm(i) ? ASM : ""}</b><span>${i.when}</span></li>`).join("");
+      const chOff = state.rowCh[cat] === "off";
       return `<div class="cGroup"><div class="cRow" role="radiogroup" aria-label="${G[cat].t}">
-        <div class="cName"><b>${G[cat].t}${tAsm(G[cat])}</b><span>${G[cat].d}</span></div>
-        <div class="cOpts">${opt(cat, "kakao", "카카오톡", locked)}${opt(cat, "mail", "이메일", locked)}${opt(cat, "off", "받지 않기", locked)}</div></div>
-        <ul class="cList">${items}</ul></div>`;
+        <div class="cName"><b>${G[cat].t}</b><span>${G[cat].d}</span></div>
+        <div class="cOpts">${opt(cat, "kakao", "카카오톡")}${opt(cat, "mail", "이메일")}${opt(cat, "off", "받지 않기")}</div></div>
+        <ul class="cList rows">${byCat(cat).map((i) => swRow(i, chOff)).join("")}</ul></div>`;
     }).join("");
-    const table = `<div class="ncard"><div class="cHead" aria-hidden="true"><span>묶음</span><span>카카오톡</span><span>이메일</span><span>받지 않기</span></div>${groups}</div>`;
-    const off = state.rowCh.progress === "off";
-    const outcome = off ? `<p class="outcome"><b>선물 진행 소식은 보내지 않습니다.</b> 「해 주셔야 할 일」과 「문제가 생겼을 때」는 끌 수 없어 고른 곳으로 계속 보냅니다.${ASM}</p>` : "";
-    return [
-      sec("묶음마다 받는 곳", "", table + outcome, `「받지 않기」는 선물 진행 소식에서만 고를 수 있습니다. 나머지 두 묶음은 기한 안에 답하거나 결과를 알아야 하는 알림입니다.${ASM}`),
-      batchSec(),
-      alwaysSec(),
-    ].join("");
+    const table = `<div class="ncard"><div class="cHead" aria-hidden="true"><span>알림 종류</span><span>카카오톡</span><span>이메일</span><span>받지 않기</span></div>${groups}</div>`;
+    const offCats = cats.filter((c) => state.rowCh[c] === "off");
+    const outcome = offCats.length
+      ? `<p class="outcome"><b>${offCats.map((c) => G[c].t).join(", ")}은 보내지 않습니다.</b>${offCats.some((c) => byCat(c).some(isLocked)) ? " 그중 끌 수 없는 알림은 카카오톡으로 계속 보내 드립니다." : ""}</p>`
+      : "";
+    return [sec("알림 수신 방법", "", table + outcome, alwaysLine()), batchSec()].join("");
   }
 
   // ── 그리기 ──
@@ -185,12 +176,13 @@
       <div class="gRight"><button class="gAcct" type="button"><span class="sb-avatar" aria-hidden="true">${name[0]}</span><span class="nm">${name}님</span></button></div></header>
     <aside class="sidebar" aria-label="메뉴"><nav class="sb-nav" aria-label="내 메뉴"><div class="sb-plain"><ul>${menu.map(([k, l, cur]) => `<li><a href="#"${cur ? ' aria-current="page"' : ""}>${ico(I[k])}<span class="sb-label">${l}</span></a></li>`).join("")}</ul></div></nav></aside>`;
 
-  const link = (o) => { const p = new URLSearchParams({ v, role, ...(startOff ? { off: "1" } : {}), ...o }); [...p].forEach(([k, val]) => val === "" && p.delete(k)); return "?" + p; };
+  const link = (o) => { const p = new URLSearchParams({ v, role, ...(startOff ? { off: "1" } : {}), ...(lockDemo ? { lock: "1" } : {}), ...o }); [...p].forEach(([k, val]) => val === "" && p.delete(k)); return "?" + p; };
   const tool = `<nav class="tool" aria-label="시안 전환(시안 도구)">
       <span class="grp"><span>시안</span>${["a", "b", "c"].map((x) => `<a href="${link({ v: x })}" aria-current="${v === x}">${x.toUpperCase()}</a>`).join("")}</span>
       <span class="grp"><span>보는 사람</span><a href="${link({ role: "fan" })}" aria-current="${role === "fan"}">팬</a><a href="${link({ role: "creator" })}" aria-current="${role === "creator"}">크리에이터</a></span>
       <span class="grp"><span>상태</span><a href="${link({ off: "" })}" aria-current="${!startOff}">기본</a><a href="${link({ off: "1" })}" aria-current="${startOff}">${v === "b" ? "전부 끔" : "받지 않기"}</a></span>
-      <a class="cmp" href="compare.html?role=${role}${startOff ? "&off=1" : ""}">세 시안 나란히</a></nav>`;
+      <span class="grp"><a href="${link({ lock: lockDemo ? "" : "1" })}" aria-current="${lockDemo}">비활성 예시 보기</a></span>
+      <a class="cmp" href="compare.html?role=${role}${startOff ? "&off=1" : ""}${lockDemo ? "&lock=1" : ""}">세 시안 나란히</a></nav>`;
 
   app.innerHTML = shell + `<main class="ns"><div class="nsCol"><header class="nsHead"><h1>알림 설정</h1></header><div class="nsBody" id="nsBody"></div></div></main>` + tool;
   render();
@@ -198,11 +190,11 @@
   // ── 조작 ──
   app.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sw],[data-act]");
-    if (!b) return;
+    if (!b || b.getAttribute("aria-disabled") === "true") return;
     if (b.dataset.act === "undo") { Object.assign(state, JSON.parse(saved)); savedNote = false; }
     else if (b.dataset.act === "save") { saved = JSON.stringify(state); savedNote = true; }
     else if (b.dataset.sw === "batch") state.batch = !state.batch;
-    else if (b.dataset.sw === "all") { const on = !byCat("progress").every((i) => state.sw[i.id]); byCat("progress").forEach((i) => (state.sw[i.id] = on)); }
+    else if (b.dataset.sw === "all") { const free = byCat("progress").filter((i) => !isLocked(i)); const on = !free.every((i) => state.sw[i.id]); free.forEach((i) => (state.sw[i.id] = on)); }
     else state.sw[b.dataset.sw] = !state.sw[b.dataset.sw];
     if (!b.dataset.act) savedNote = false;
     render();
