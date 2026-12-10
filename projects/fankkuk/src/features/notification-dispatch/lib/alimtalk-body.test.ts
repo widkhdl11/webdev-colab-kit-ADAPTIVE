@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isMustDeliver } from "@/entities/notification/model/delivery-policy";
 import { PHONE_CODE_VARIABLE } from "@/shared/api/phone-verifier/verifier";
-import { ALIMTALK_KINDS, buildAlimtalkVariables, buildLoginLinkAlimtalkVariables, LOGIN_LINK_TEMPLATE_KEY } from "./alimtalk-body";
+import { ALIMTALK_KINDS, buildAlimtalkVariables, buildLoginLinkAlimtalkVariables, LOGIN_LINK_TEMPLATE_KEY, REVGIFT_SHIPPED_TEMPLATE_KEY } from "./alimtalk-body";
 import { newLoginLinkToken } from "@/entities/session/model/login-link";
 import type { NotificationBodyInput } from "./notification-body";
 
@@ -84,8 +84,9 @@ const EXPECTED: Record<(typeof ALIMTALK_KINDS)[number], { body: string; button: 
   },
   status_digest: { body: `하루님,\n팬꾹에서 진행 중인 선물에 새 소식 4건이 있습니다.\n\n선물 진행 상황은 로그인 후 확인해 주세요.${FOLLOW}`, button: "https://fankkuk.com/gifts" },
   box_arrived: { body: `하루님,\n팬꾹에서 선물 보내기를 신청하신 상자 1개가 팬꾹에 도착했습니다.\n\n주문번호: FC-7K3M9\n\n상자 도착 현황은 로그인 후 확인해 주세요.${FOLLOW}`, button: GIFT },
+  // 2026-12-10 등록한 「배송 시작」 템플릿을 출고 알림에 쓴다. 상자 수는 넣지 않는다(메일만 넣는다)
   shipped: {
-    body: `하루님,\n팬꾹에서 선물 보내기를 신청하신 선물이 출고 처리되었습니다.\n택배사에 인계되면 배송이 시작됩니다.\n\n주문번호: FC-7K3M9\n\n선물 진행 상황은 로그인 후 확인해 주세요.${FOLLOW}`,
+    body: "[팬꾹] 배송 시작 안내\n\n하루님,\n보내기를 신청하신 선물이 택배사에 전달되어 배송이 시작되었습니다.\n\n주문번호: FC-7K3M9\n\n배송 현황은 로그인 후 확인해 주세요.\n\n알림 설정은 ‘계정 설정 > 알림’에서 변경할 수 있습니다.",
     button: GIFT,
   },
   in_transit: { body: `하루님,\n팬꾹에서 선물 보내기를 신청하신 선물이 배송 중입니다.\n\n주문번호: FC-7K3M9\n\n선물 진행 상황은 로그인 후 확인해 주세요.${FOLLOW}`, button: GIFT },
@@ -98,7 +99,9 @@ describe("INV-N7: 알림톡 변수를 채운 템플릿 문서의 본문 == 기�
   const docs = sections();
 
   it("INV-N7: 문서에 본문이 있고 코드 반영 전이 아닌 종류와 코드의 종류 목록이 같다", () => {
-    const kinds = [...docs].filter(([k, s]) => k !== "SOLAPI_PHONE_CODE_TEMPLATE_ID" && k !== LOGIN_LINK_TEMPLATE_KEY && !s.pending).map(([k]) => k);
+    const kinds = [...docs]
+      .filter(([k, s]) => k !== "SOLAPI_PHONE_CODE_TEMPLATE_ID" && k !== LOGIN_LINK_TEMPLATE_KEY && k !== REVGIFT_SHIPPED_TEMPLATE_KEY && !s.pending)
+      .map(([k]) => k);
     expect(kinds.sort()).toEqual([...ALIMTALK_KINDS].sort());
   });
 
@@ -184,6 +187,28 @@ describe("INV-N7: 알림톡 변수를 채운 템플릿 문서의 본문 == 기�
     expect(buildLoginLinkAlimtalkVariables(inputFor("approval_request"), "")).toBeNull();
     expect(buildLoginLinkAlimtalkVariables(inputFor("approval_request"), "x".repeat(10))).toBeNull();
     expect(buildLoginLinkAlimtalkVariables(inputFor("approval_request", { waitingCount: null }), token)).toBeNull();
+  });
+
+  it("INV-N7 · INV-NB6: 크리에이터가 보낸 선물(역조공)의 출고 — 5-1절 본문, 변수는 닉네임 하나, 버튼은 보낸 역조공 화면", () => {
+    const doc = docs.get(REVGIFT_SHIPPED_TEMPLATE_KEY)!;
+    expect(doc).toBeDefined();
+    // 역조공 출고 줄은 주문번호가 비어 있고(DB 가 보내기를 가리킨다) 받는 사람은 보낸 크리에이터
+    const vars = buildAlimtalkVariables(inputFor("shipped", { orderNo: null, recipientIsCreator: true, boxCount: 2, totalBoxCount: 2 }))!;
+    expect(vars).toEqual({ "#{닉네임}": "하루" });
+    expect(fill(doc.body, vars)).toBe(
+      "[팬꾹] 배송 시작 안내\n\n하루님,\n팬에게 보내신 선물이 택배사에 전달되어 배송이 시작되었습니다.\n\n배송 현황은 로그인 후 확인해 주세요.\n\n알림 설정은 ‘계정 설정 > 알림’에서 변경할 수 있습니다.",
+    );
+    expect(fill(doc.button!, vars)).toBe("https://fankkuk.com/creator/revgifts");
+    const used = new Set([...placeholders(doc.body), ...placeholders(doc.button!)]);
+    expect(Object.keys(vars).sort()).toEqual([...used].sort());
+  });
+
+  it("INV-N7 (실패경로): 팬 출고 변수에 상자 수가 섞이지 않고, 역조공 출고 변수에 주문번호 칸이 없다 — 이름이 비면 만들지 않는다", () => {
+    const fan = buildAlimtalkVariables(inputFor("shipped"))!;
+    expect(Object.keys(fan).sort()).toEqual(["#{닉네임}", "#{주문번호}"]);
+    const rev = buildAlimtalkVariables(inputFor("shipped", { orderNo: null, recipientIsCreator: true }))!;
+    expect(Object.keys(rev)).toEqual(["#{닉네임}"]);
+    expect(buildAlimtalkVariables(inputFor("shipped", { orderNo: null, nickname: " " }))).toBeNull();
   });
 
   it("INV-C8: 역조공 상자 도착은 보낸 역조공 화면으로", () => {

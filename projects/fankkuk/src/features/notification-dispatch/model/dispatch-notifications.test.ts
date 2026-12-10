@@ -34,6 +34,9 @@ type Row = {
   /** 추가 결제 요청만 — 추가 금액과 결제 기한(INV-N18, 2026-12-09) */
   amount_krw?: number | null;
   due_at?: string | null;
+  /** 출고만 — 이번 발송 묶음의 상자 수와 전체 상자 수(INV-NB6 ③) */
+  box_count?: number | null;
+  total_box_count?: number | null;
   /** DB 가 더 내주는 칸이 와도 본문에 섞이지 않는지 보는 데만 쓴다 */
   approval_sender?: string | null;
   approval_gift_kind?: string | null;
@@ -52,7 +55,7 @@ type Call = { fn: string; args: unknown };
 function fakeAdmin(opts: {
   rows?: Row[];
   contacts?: Record<string, string | null>;
-  templates?: { kind: string; template_code: string; login_link_template_code?: string | null }[];
+  templates?: { kind: string; template_code: string; login_link_template_code?: string | null; revgift_template_code?: string | null }[];
   /** 로그인 링크 토큰 발급 함수의 답(link-login INV-K1). 기본은 발급됨(true) */
   issue?: { data: unknown; error: { code: string } | null };
   stale?: { id: string; channel: string; provider_message_id: string | null }[];
@@ -172,6 +175,48 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     expect(email.sent.map((m) => [m.outboxId, m.templateCode])).toEqual([["e", null]]);
     // 가짜 통로로 보낸 줄은 가짜로 남는다(INV-N11)
     expect(finishes(calls)).toContainEqual({ p_id: "k", p_claimed_at: CLAIMED, p_outcome: "sent", p_provider_message_id: null, p_error_code: null, p_fake: true });
+  });
+
+  describe("출고 알림톡 — 팬과 역조공 크리에이터는 다른 템플릿 (2026-12-10)", () => {
+    // 역조공 출고 줄: 주문번호가 비고(DB 가 보내기를 가리킨다) 받는 사람은 보낸 크리에이터, 상자 수는 늘 있다(INV-NB6)
+    const REV_ROW: Row = { ...ROW, id: "rk", kind: "shipped", channel: "kakao", order_no: null, nickname: "하루", recipient_is_creator: true, box_count: 2, total_box_count: 2 };
+    const FAN_ROW: Row = { ...ROW, id: "fk", kind: "shipped", channel: "kakao", box_count: 1, total_box_count: 2 };
+
+    it("INV-N7: 팬 출고는 출고 템플릿으로, 변수는 닉네임·주문번호 둘 — 상자 수는 넘기지 않는다", async () => {
+      const kakao = channel(true);
+      const { admin } = fakeAdmin({
+        rows: [FAN_ROW],
+        contacts: { fk: KAKAO_CONTACT },
+        templates: [{ kind: "shipped", template_code: "TPL_SHIPPED_1", revgift_template_code: "TPL_SHIPPED_REV" }],
+      });
+      await dispatchNotifications(deps(admin, { email: channel(), kakao }));
+      expect(kakao.sent.map((m) => [m.outboxId, m.templateCode, m.variables])).toEqual([["fk", "TPL_SHIPPED_1", { "#{닉네임}": "별빛", "#{주문번호}": "FC-7K3M9" }]]);
+    });
+
+    it("INV-N7: 역조공 출고는 역조공 칸의 템플릿으로, 변수는 닉네임 하나", async () => {
+      const kakao = channel(true);
+      const { admin, calls } = fakeAdmin({
+        rows: [REV_ROW],
+        contacts: { rk: KAKAO_CONTACT },
+        templates: [{ kind: "shipped", template_code: "TPL_SHIPPED_1", revgift_template_code: "TPL_SHIPPED_REV" }],
+      });
+      await dispatchNotifications(deps(admin, { email: channel(), kakao }));
+      expect(kakao.sent.map((m) => [m.outboxId, m.templateCode, m.variables])).toEqual([["rk", "TPL_SHIPPED_REV", { "#{닉네임}": "하루" }]]);
+      expect(finishes(calls)).toEqual([{ p_id: "rk", p_claimed_at: CLAIMED, p_outcome: "sent", p_provider_message_id: null, p_error_code: null, p_fake: true }]);
+    });
+
+    it("INV-N7 (실패경로): 역조공 칸이 비면 팬 템플릿이 있어도 알림톡을 보내지 않고 건너뜀 — 오류가 아니라 다시 보내지도, 문자로 대신 가지도 않는다", async () => {
+      const kakao = channel(true);
+      const { admin, calls } = fakeAdmin({
+        rows: [REV_ROW],
+        contacts: { rk: KAKAO_CONTACT },
+        templates: [{ kind: "shipped", template_code: "TPL_SHIPPED_1", revgift_template_code: null }],
+      });
+      const result = await dispatchNotifications(deps(admin, { email: channel(), kakao }));
+      expect(kakao.sent).toHaveLength(0);
+      expect(finishes(calls)).toEqual([{ p_id: "rk", p_claimed_at: CLAIMED, p_outcome: "skipped", p_provider_message_id: null, p_error_code: "template_missing", p_fake: false }]);
+      expect(result.ok && result.counts.skipped).toBe(1);
+    });
   });
 
   it("INV-N7 (S7b, 실패경로): 카카오가 오류를 내도 이메일로 갈아타지 않는다 — 같은 줄을 오류로 끝내 DB 가 다시 보낼 차례를 정한다", async () => {

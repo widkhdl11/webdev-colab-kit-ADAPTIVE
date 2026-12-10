@@ -1,7 +1,7 @@
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { approvalSenderLabel } from "@/entities/notification/model/sender-label";
 import { readLoginLinkToken } from "@/entities/session/model/login-link";
-import { positiveCount, type NotificationBodyInput, type NotificationKind } from "./notification-body";
+import { isRevgiftShipped, positiveCount, type NotificationBodyInput, type NotificationKind } from "./notification-body";
 
 // 카카오 알림톡 변수 (notifications INV-N1·N7). 알림톡은 솔라피에 검수받은 템플릿 본문과 글자 하나까지 같아야 나간다 —
 // 본문은 대행사가 템플릿에 변수를 채워 만들고, 우리는 변수만 넘긴다. 템플릿 본문의 정본은 docs/copy/alimtalk-templates.md 다.
@@ -60,6 +60,12 @@ export function buildAlimtalkVariables(input: NotificationBodyInput): AlimtalkVa
     default:
       break;
   }
+  // 크리에이터가 보낸 선물(역조공)의 출고 — 템플릿 문서 5-1절(키 shipped_revgift). 가리킬 주문번호가 없어 닉네임 하나만(2026-12-10).
+  // 팬용 출고 템플릿과 다른 템플릿 ID 로 나간다(템플릿 표의 revgift_template_code) — 고르는 것은 보내는 일꾼이다
+  if (isRevgiftShipped(input)) {
+    const nickname = input.nickname.trim();
+    return nickname === "" ? null : { [v("닉네임")]: nickname };
+  }
   if (!input.orderNo) return null;
   const base = { [v("닉네임")]: input.nickname, [v("주문번호")]: input.orderNo };
   switch (input.kind) {
@@ -79,6 +85,9 @@ export function buildAlimtalkVariables(input: NotificationBodyInput): AlimtalkVa
       return null;
   }
 }
+
+/** 템플릿 문서 5-1절의 키 — 크리에이터가 보낸 선물(역조공)의 출고. 템플릿 ID 는 출고 줄의 revgift_template_code (2026-12-10) */
+export const REVGIFT_SHIPPED_TEMPLATE_KEY = "shipped_revgift";
 
 /** link-login: 템플릿 문서 10절의 키 — 승인 요청과 본문이 같고 버튼만 토큰 링크인 템플릿. 템플릿 ID 는 승인 요청 줄의 login_link_template_code */
 export const LOGIN_LINK_TEMPLATE_KEY = "approval_request_login_link";

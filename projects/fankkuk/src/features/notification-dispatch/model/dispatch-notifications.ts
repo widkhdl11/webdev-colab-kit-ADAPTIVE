@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ChannelError, type NotificationChannels } from "../api/channels";
 import { loginLinksOf } from "@/entities/session/api/login-links";
 import { buildAlimtalkVariables, buildLoginLinkAlimtalkVariables } from "../lib/alimtalk-body";
-import { buildNotificationBody, kindHasPath, NOTIFICATION_KINDS, siteOrigin, type NotificationBody, type NotificationBodyInput } from "../lib/notification-body";
+import { buildNotificationBody, isRevgiftShipped, kindHasPath, NOTIFICATION_KINDS, siteOrigin, type NotificationBody, type NotificationBodyInput } from "../lib/notification-body";
 import { decryptPhone, type PhoneKeys } from "@/shared/api/phone-crypto/phone-crypto";
 
 // 보내는 일꾼 (notifications INV-N5·N6·N7·N8·N10, notification-batching INV-NB1~NB5). 앱 서버 키로만 돈다.
@@ -102,10 +102,16 @@ type ClaimedRow = z.infer<typeof claimedRow>;
 
 const rowId = z.object({ id: z.string() });
 const claimToken = z.object({ id: z.string(), claimed_at: z.string() });
-const templateRow = z.object({ kind: z.string(), template_code: z.string(), login_link_template_code: z.string().nullable().optional() });
+const templateRow = z.object({
+  kind: z.string(),
+  template_code: z.string(),
+  login_link_template_code: z.string().nullable().optional(),
+  revgift_template_code: z.string().nullable().optional(),
+});
 
-/** 카카오 템플릿 설정 — 종류별 코드와, 승인 요청의 로그인 링크 템플릿 코드(link-login, 없으면 null) */
-type Templates = { byKind: Map<string, string>; loginLink: string | null };
+/** 카카오 템플릿 설정 — 종류별 코드와, 승인 요청의 로그인 링크 템플릿 코드(link-login, 없으면 null),
+ *  크리에이터가 보낸 선물(역조공) 출고의 템플릿 코드(출고 줄의 revgift_template_code, 없으면 null — 2026-12-10) */
+type Templates = { byKind: Map<string, string>; loginLink: string | null; revgiftShipped: string | null };
 
 type Outcome = { outcome: "sent"; providerMessageId: string | null; fake: boolean } | { outcome: "skipped" | "error"; code: string };
 
@@ -128,7 +134,11 @@ async function sendRow(deps: DispatchDeps, origin: string, channels: Notificatio
 
   const channel = row.channel === "kakao" ? channels.kakao : channels.email;
   if (!channel) return { outcome: "error", code: "channel_unavailable" };
-  let templateCode = row.channel === "kakao" ? (templates.byKind.get(row.kind) ?? null) : null;
+  // INV-N7 (2026-12-10): 역조공 출고는 팬용 출고 템플릿(버튼이 /gifts/주문번호)을 쓰지 않는다 — 역조공 칸이 비면 건너뜀.
+  // 다시 보내도 같고, 대행사에 보내지 않으니 문자로 대신 가지도 않는다. DB 도 그 칸이 없으면 이 줄을 만들지 않는다(그 사이 칸을 지운 경우만 여기 온다)
+  const revgiftShipped = row.kind === "shipped" && isRevgiftShipped({ kind: row.kind, orderNo: row.order_no });
+  if (row.channel === "kakao" && revgiftShipped && !templates.revgiftShipped) return { outcome: "skipped", code: "template_missing" };
+  let templateCode = row.channel !== "kakao" ? null : revgiftShipped ? templates.revgiftShipped : (templates.byKind.get(row.kind) ?? null);
   if (row.channel === "kakao" && !templateCode) return { outcome: "error", code: "template_missing" };
 
   const input: NotificationBodyInput = {
@@ -215,12 +225,13 @@ export async function dispatchNotifications(deps: DispatchDeps): Promise<Dispatc
     await rpc(deps.admin, "notification_enqueue_due");
     await rpc(deps.admin, "notification_requeue_stale");
 
-    const tpl = await deps.admin.from("notification_kakao_templates").select("kind, template_code, login_link_template_code");
+    const tpl = await deps.admin.from("notification_kakao_templates").select("kind, template_code, login_link_template_code, revgift_template_code");
     if (tpl.error) throw new DbFailure("templates");
     const rows = z.array(templateRow).parse(tpl.data ?? []);
     const templates: Templates = {
       byKind: new Map(rows.map((t) => [t.kind, t.template_code])),
       loginLink: rows.find((t) => t.kind === "approval_request")?.login_link_template_code ?? null,
+      revgiftShipped: rows.find((t) => t.kind === "shipped")?.revgift_template_code ?? null,
     };
 
     let channels: NotificationChannels;

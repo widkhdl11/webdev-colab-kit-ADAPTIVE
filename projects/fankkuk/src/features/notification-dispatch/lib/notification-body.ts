@@ -111,7 +111,7 @@ function isOrderless(kind: NotificationKind): boolean {
 }
 
 /** 역조공 출고 — 출고 줄인데 주문번호가 비어 있다(DB 의 역조공 출고 줄은 주문이 없고 묶음이 보내기를 가리킨다, INV-NB6) */
-function isRevgiftShipped({ kind, orderNo }: Pick<NotificationBodyInput, "kind" | "orderNo">): boolean {
+export function isRevgiftShipped({ kind, orderNo }: Pick<NotificationBodyInput, "kind" | "orderNo">): boolean {
   return kind === "shipped" && orderNo === null;
 }
 

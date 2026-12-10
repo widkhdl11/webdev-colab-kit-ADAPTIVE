@@ -478,3 +478,49 @@ describe("출고 알림 시점 (INV-N3)", () => {
     expect(psql(`select count(*) from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("0");
   });
 });
+
+// ── 출고 알림톡 템플릿 — 팬과 역조공 크리에이터는 다른 템플릿 (2026-12-10) ─────
+
+describe("출고 알림톡 템플릿 (INV-N7 · INV-NB6, 2026-12-10)", () => {
+  function setShippedTemplates(fan: string, revgift: string | null): void {
+    psql(
+      `insert into public.notification_kakao_templates (kind, template_code, revgift_template_code) values ('shipped', '${fan}', ${revgift === null ? "null" : `'${revgift}'`})`,
+    );
+  }
+
+  it("INV-N7 (S7): 팬 선물 — 출고 템플릿이 있으면 묶음이 닫힐 때 이메일·카카오 줄 둘", async () => {
+    setInstant(BYEOLBIT, true);
+    setShippedTemplates("TPL_SHIPPED", null);
+    const { g, qrs } = await readyGift(1);
+    print(qrs[0]!);
+    ageOpen(g, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`, `1|${BYEOLBIT}|kakao`]);
+  });
+
+  it("INV-N7 (실패경로): 역조공 — 팬 출고 템플릿이 있어도 역조공 칸이 비면 카카오 줄을 만들지 않는다(이메일 줄만)", async () => {
+    setInstant(HARU, true);
+    setShippedTemplates("TPL_SHIPPED", null);
+    const { send, qrs } = await readyRevgift();
+    print(qrs[0]!);
+    ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows({ sendId: send.sendId })).toEqual([`1|${HARU}|email`]);
+  });
+
+  it("INV-N7: 역조공 — 역조공 칸에 템플릿이 있으면 이메일·카카오 줄 둘", async () => {
+    setInstant(HARU, true);
+    setShippedTemplates("TPL_SHIPPED", "TPL_SHIPPED_REV");
+    const { send, qrs } = await readyRevgift();
+    print(qrs[0]!);
+    ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows({ sendId: send.sendId })).toEqual([`1|${HARU}|email`, `1|${HARU}|kakao`]);
+  });
+
+  it("INV-N7 (실패경로): 역조공 칸은 출고 줄에만, 템플릿 코드 꼴만 받는다", () => {
+    expect(() => psql(`insert into public.notification_kakao_templates (kind, template_code, revgift_template_code) values ('delivered', 'TPL_D', 'TPL_REV')`)).toThrow();
+    expect(() => psql(`insert into public.notification_kakao_templates (kind, template_code, revgift_template_code) values ('shipped', 'TPL_S', 'bad code!')`)).toThrow();
+    expect(psql(`select count(*) from public.notification_kakao_templates`)).toBe("0");
+  });
+});
