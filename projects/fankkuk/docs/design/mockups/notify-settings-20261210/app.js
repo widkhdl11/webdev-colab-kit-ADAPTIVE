@@ -1,5 +1,6 @@
 // 알림 설정 시안 — 주소 뒤 값으로 경우를 고른다.
-//   ?v=a|b|c        시안
+//   ?v=a|b|c|c2|c3  시안 (c2·c3 는 2026-12-11 추가 지시 3 — 사용자가 C 를 골라 C 를 바탕으로 둘 더)
+//   &open=1         C3 의 묶음을 모두 펼친 채로 연다
 //   &role=fan|creator
 //   &off=1          「알림 받지 않기」(A·C) / 선물·배송 알림 전부 끔(B) 상태로 연다
 //   &bare=1         상단 바·사이드바·전환 도구 없이 본문만(비교 화면 안에서 쓴다)
@@ -51,8 +52,13 @@
     ch: startOff && v !== "b" ? "off" : "kakao", // a: kakao|mail|off · b: kakao|mail
     sw: Object.fromEntries(mine.map((i) => [i.id, !(startOff && v === "b" && i.cat === "progress")])),
     batch: false, // 크리에이터 「한 번에 받기」 기본 꺼짐
-    rowCh: { progress: startOff ? "off" : "kakao", request: "kakao", trouble: "kakao" }, // c
+    rowCh: { progress: startOff ? "off" : "kakao", request: "kakao", trouble: "kakao" }, // c · c3
+    // c2: 알림마다 카카오톡(k)·이메일(m) 체크. 끌 수 없는 알림은 둘 다 체크된 채 고정
+    chk: Object.fromEntries(mine.map((i) => [i.id, isLocked(i) ? { k: true, m: true } : { k: !(startOff && i.cat === "progress"), m: !(startOff && i.cat === "progress") }])),
   };
+  // c3: 펼친 묶음(저장할 값이 아니라 화면 상태라 state 밖에 둔다)
+  const openAll = q.get("open") === "1";
+  const openState = { progress: openAll, request: openAll, trouble: openAll };
   const initial = JSON.stringify(state);
   let saved = initial;
   let savedNote = false;
@@ -145,15 +151,74 @@
     return [sec("알림 수신 방법", "", table + outcome, alwaysLine()), batchSec()].join("");
   }
 
+  // ── 시안 C2: 알림 하나하나가 줄, 카카오톡·이메일이 칸인 체크 표 (추가 지시 3) ──
+  //   묶음 제목 줄의 체크는 그 묶음 전체를 한 번에 체크·해제한다(일부만 켜져 있으면 「일부」 표시).
+  //   둘 다 해제하면 그 알림은 받지 않는다. 기본값은 둘 다 체크 — 지금 운영 기본값이 카카오톡·이메일 둘 다 켬이다
+  const CH = { k: "카카오톡 알림", m: "이메일 알림" };
+  function viewC2() {
+    const G = GROUPS.c;
+    const cats = ["progress", "request", "trouble"].filter((c) => byCat(c).length);
+    const box = (key, ch, on, dis, label, mixed = false) =>
+      `<label class="c2Box"><input type="checkbox" data-c2="${key}" data-ch="${ch}"${on ? " checked" : ""}${dis ? " disabled" : ""}${mixed ? ' data-mixed="1"' : ""} aria-label="${label}"></label>`;
+    const val = (i, ch) => state.chk[i.id][ch];
+    const groups = cats.map((cat) => {
+      const list = byCat(cat);
+      const free = list.filter((i) => !isLocked(i));
+      const head = ["k", "m"].map((ch) => {
+        const n = list.filter((i) => val(i, ch)).length;
+        return box(`g:${cat}`, ch, n === list.length, !free.length, `${G[cat].t} 전체 — ${CH[ch]}`, n > 0 && n < list.length);
+      }).join("");
+      const rows = list.map((i) => {
+        const lock = isLocked(i);
+        const none = !val(i, "k") && !val(i, "m");
+        const tag = lock ? "끌 수 없음" : none ? "받지 않음" : "";
+        return `<li class="c2Row"><div class="c2Name"><b>${i.name}${tag ? ` <span class="lockTag">${tag}</span>` : ""}</b><span>${i.when}</span></div>${["k", "m"].map((ch) => box(i.id, ch, val(i, ch), lock, `${i.name} — ${CH[ch]}`)).join("")}</li>`;
+      }).join("");
+      return `<div class="c2Group"><div class="c2Row c2Grp"><div class="c2Name"><b>${G[cat].t}</b><span>${G[cat].d}</span></div>${head}</div><ul class="c2List">${rows}</ul></div>`;
+    }).join("");
+    const table = `<div class="ncard c2"><div class="c2Head" aria-hidden="true"><span>알림</span><span>카카오톡</span><span>이메일</span></div>${groups}</div>`;
+    const offN = mine.filter((i) => !state.chk[i.id].k && !state.chk[i.id].m).length;
+    const outcome = offN
+      ? `<p class="outcome"><b>알림 ${offN}개를 받지 않습니다.</b> 카카오톡과 이메일을 모두 해제한 알림입니다.</p>`
+      : "";
+    return [sec("알림 수신 방법", "", table + outcome, alwaysLine()), batchSec()].join("");
+  }
+
+  // ── 시안 C3: 알림 종류마다 한 줄(이름·받는 알림 수·수신 방법), 펼치면 알림별 스위치 (추가 지시 3) ──
+  const chev = '<svg data-icon="line" class="ico c3Chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  function viewC3() {
+    const G = GROUPS.c;
+    const cats = ["progress", "request", "trouble"].filter((c) => byCat(c).length);
+    const groups = cats.map((cat) => {
+      const list = byCat(cat);
+      const chOff = state.rowCh[cat] === "off";
+      const onN = list.filter((i) => isLocked(i) || (!chOff && state.sw[i.id])).length;
+      const sum = onN === 0 ? "받지 않음" : `${list.length}개 중 ${onN}개 받음`;
+      const open = openState[cat];
+      const opts = [["kakao", "카카오톡"], ["mail", "이메일"], ["off", "받지 않기"]]
+        .map(([v2, l]) => `<option value="${v2}"${state.rowCh[cat] === v2 ? " selected" : ""}>${l}</option>`).join("");
+      return `<div class="c3Grp"><div class="c3Row">
+        <button class="c3Tog" type="button" data-open="${cat}" aria-expanded="${open}" aria-controls="c3-${cat}">${chev}<span class="c3Name"><b>${G[cat].t}</b><span>${sum}</span></span></button>
+        <select class="field c3Sel" data-rc="${cat}" aria-label="${G[cat].t} 수신 방법">${opts}</select></div>
+        <ul class="cList rows" id="c3-${cat}"${open ? "" : " hidden"}>${list.map((i) => swRow(i, chOff)).join("")}</ul></div>`;
+    }).join("");
+    const offCats = cats.filter((c) => state.rowCh[c] === "off");
+    const outcome = offCats.length
+      ? `<p class="outcome"><b>${offCats.map((c) => G[c].t).join(", ")}은 보내지 않습니다.</b>${offCats.some((c) => byCat(c).some(isLocked)) ? " 그중 끌 수 없는 알림은 카카오톡으로 계속 보내 드립니다." : ""}</p>`
+      : "";
+    return [sec("알림 수신 방법", "", `<div class="ncard c3">${groups}</div>` + outcome, alwaysLine()), batchSec()].join("");
+  }
+
   // ── 그리기 ──
   const app = document.getElementById("app");
-  const views = { a: viewA, b: viewB, c: viewC };
+  const views = { a: viewA, b: viewB, c: viewC, c2: viewC2, c3: viewC3 };
   function render() {
     const dirty = JSON.stringify(state) !== saved;
     const bar = dirty
       ? `<div class="bar"><button class="btn btn--text btn--sm" type="button" data-act="undo">되돌리기</button><button class="btn" type="button" data-act="save">저장</button></div>`
       : savedNote ? `<p class="saved" role="status">저장되었습니다.</p>` : "";
     document.getElementById("nsBody").innerHTML = (views[v] || viewA)() + bar;
+    document.querySelectorAll("[data-mixed]").forEach((e) => (e.indeterminate = true));
   }
 
   // 틀(상단 바·사이드바)은 로그인 뒤 틀 시안(signed-in-shell-20261209)과 같은 모양을 짧게 옮겼다
@@ -178,17 +243,19 @@
 
   const link = (o) => { const p = new URLSearchParams({ v, role, ...(startOff ? { off: "1" } : {}), ...(lockDemo ? { lock: "1" } : {}), ...o }); [...p].forEach(([k, val]) => val === "" && p.delete(k)); return "?" + p; };
   const tool = `<nav class="tool" aria-label="시안 전환(시안 도구)">
-      <span class="grp"><span>시안</span>${["a", "b", "c"].map((x) => `<a href="${link({ v: x })}" aria-current="${v === x}">${x.toUpperCase()}</a>`).join("")}</span>
+      <span class="grp"><span>시안</span>${["a", "b", "c", "c2", "c3"].map((x) => `<a href="${link({ v: x })}" aria-current="${v === x}">${x.toUpperCase()}</a>`).join("")}</span>
       <span class="grp"><span>보는 사람</span><a href="${link({ role: "fan" })}" aria-current="${role === "fan"}">팬</a><a href="${link({ role: "creator" })}" aria-current="${role === "creator"}">크리에이터</a></span>
       <span class="grp"><span>상태</span><a href="${link({ off: "" })}" aria-current="${!startOff}">기본</a><a href="${link({ off: "1" })}" aria-current="${startOff}">${v === "b" ? "전부 끔" : "받지 않기"}</a></span>
       <span class="grp"><a href="${link({ lock: lockDemo ? "" : "1" })}" aria-current="${lockDemo}">비활성 예시 보기</a></span>
-      <a class="cmp" href="compare.html?role=${role}${startOff ? "&off=1" : ""}${lockDemo ? "&lock=1" : ""}">세 시안 나란히</a></nav>`;
+      <a class="cmp" href="compare.html?role=${role}${startOff ? "&off=1" : ""}${lockDemo ? "&lock=1" : ""}">C 시안 셋 나란히</a></nav>`;
 
   app.innerHTML = shell + `<main class="ns"><div class="nsCol"><header class="nsHead"><h1>알림 설정</h1></header><div class="nsBody" id="nsBody"></div></div></main>` + tool;
   render();
 
   // ── 조작 ──
   app.addEventListener("click", (e) => {
+    const o = e.target.closest("[data-open]");
+    if (o) { openState[o.dataset.open] = !openState[o.dataset.open]; render(); document.querySelector(`[data-open="${o.dataset.open}"]`).focus(); return; }
     const b = e.target.closest("[data-sw],[data-act]");
     if (!b || b.getAttribute("aria-disabled") === "true") return;
     if (b.dataset.act === "undo") { Object.assign(state, JSON.parse(saved)); savedNote = false; }
@@ -205,9 +272,15 @@
     const t = e.target;
     if (t.name === "ch") state.ch = t.value;
     else if (t.dataset.rc) state.rowCh[t.dataset.rc] = t.value;
-    else return;
+    else if (t.dataset.c2) {
+      const ch = t.dataset.ch;
+      if (t.dataset.c2.startsWith("g:")) byCat(t.dataset.c2.slice(2)).filter((i) => !isLocked(i)).forEach((i) => (state.chk[i.id][ch] = t.checked));
+      else state.chk[t.dataset.c2][ch] = t.checked;
+    } else return;
     savedNote = false;
     render();
+    if (t.dataset.c2) { document.querySelector(`[data-c2="${t.dataset.c2}"][data-ch="${t.dataset.ch}"]`)?.focus(); return; }
+    if (t.tagName === "SELECT") { document.querySelector(`select[data-rc="${t.dataset.rc}"]`)?.focus(); return; }
     const again = document.querySelector(`input[name="${t.name}"][value="${t.value}"]`);
     if (again) again.focus();
   });

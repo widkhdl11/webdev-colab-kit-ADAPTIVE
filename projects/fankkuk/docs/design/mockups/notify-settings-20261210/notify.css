@@ -109,7 +109,43 @@ html.bare body:has(.sidebar) { padding-left: 0; }
 html.bare .ns { min-height: 0; }
 
 /* ── 좁은 본문 칸(휴대폰·비교 화면의 한 칸) ── */
+
+/* ── 시안 C2: 알림 × (카카오톡·이메일) 체크 표 (추가 지시 3) ──
+   칸 폭 64(누르는 칸 44 이상), 이름 칸이 나머지를 쓴다 — 390 폭에서도 가로로 넘치지 않는다.
+   묶음 제목 줄은 회색 면(--surface)으로 묶음 경계를 보인다(16-1의 2: 면으로 나눈다) */
+.c2Head, .c2Row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; column-gap: var(--space-2); align-items: center; }
+.c2Head { padding: var(--space-3) 0; border-bottom: 1px solid var(--line-on-white); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-btn); text-align: center; }
+.c2Head > :first-child { text-align: left; }
+.c2Group { padding: var(--space-3) 0; }
+.c2Group + .c2Group { border-top: 1px solid var(--line-on-white); }
+.c2Row { min-height: 64px; padding: var(--space-2) 0; }
+.c2Grp { padding: var(--space-2) var(--space-4); margin: 0 calc(-1 * var(--space-4)); border-radius: var(--r-btn); background: var(--surface); }
+.c2List { margin: 0; padding: 0; list-style: none; }
+.c2List > li + li { border-top: 1px solid var(--line-on-white); }
+.c2Name { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.c2Name b { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; color: var(--ink); }
+.c2Name b .lockTag { margin-left: var(--space-1); font-weight: 400; }
+.c2Name > span { color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+.c2Box { display: grid; place-items: center; min-height: 44px; border-radius: var(--r-btn); cursor: pointer; }
+.c2Box input { width: 20px; height: 20px; margin: 0; accent-color: var(--gray-900); cursor: pointer; }
+.c2Box:has(input:disabled), .c2Box input:disabled { cursor: not-allowed; }
+
+/* ── 시안 C3: 알림 종류마다 한 줄, 펼치면 알림별 스위치 (추가 지시 3) ── */
+.c3Grp + .c3Grp { border-top: 1px solid var(--line-on-white); }
+.c3Row { display: grid; grid-template-columns: minmax(0, 1fr) 140px; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-2) 0; }
+.c3Tog { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.c3Tog:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.c3Name { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.c3Name b { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
+.c3Name span { color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+.c3Chev { flex: none; width: 20px; height: 20px; color: var(--ink); transition: transform var(--dur-hover) var(--ease-out); }
+.c3Tog[aria-expanded="true"] .c3Chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .c3Chev { transition: none; } }
+.c3 .cList { margin-bottom: var(--space-4); }
+
 @container pane (width < 560px) {
+  .c2Head, .c2Row { grid-template-columns: minmax(0, 1fr) 52px 52px; column-gap: var(--space-1); }
+  .c3Row { grid-template-columns: minmax(0, 1fr) 120px; gap: var(--space-2); }
   .nsCol { gap: var(--space-8); padding: var(--space-6) var(--space-4) var(--space-24); }
   .ncard { padding: var(--space-2) var(--space-6); }
   .picks { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
