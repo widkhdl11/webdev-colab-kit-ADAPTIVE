@@ -41,6 +41,8 @@ type Props = {
   follow?: ReactNode;
   /** 카드 버튼을 라우트가 정할 때(로그인한 홈 — 자기 카드에는 버튼 없음, INV-L8). 없으면 followMode 로 그린다 */
   action?: (c: CreatorCard) => ReactNode;
+  /** 초기 크리에이터 판 카드 버튼 — 판 카드는 오른쪽 위 팔로우 하나라 「선물 보내기」가 없다(canSend=false). 없으면 로그인 전 기본 팔로우 */
+  earlyAction?: (c: CreatorCard) => ReactNode;
 };
 
 function SearchGlyph() {
@@ -169,13 +171,19 @@ function IntroBand() {
   );
 }
 
-export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, followMode = "login", canSend = true, top = null, follow = null, action }: Props) {
+export function LandingPage({ prices, newest, looks, notices, banner = null, early = null, followMode = "login", canSend = true, top = null, follow = null, action, earlyAction }: Props) {
   // 카드 버튼 — 로그인 전은 팔로우 하나, 로그인한 홈은 라우트가 넘긴 action(선물 보내기 + 팔로우). 운영자는 없음
   const followAction =
     action ??
     ((c: CreatorCard) =>
       followMode === "hidden" ? null : (
         <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
+      ));
+  const earlyFollow =
+    earlyAction ??
+    ((c: CreatorCard) =>
+      followMode === "hidden" ? null : (
+        <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />
       ));
   const signedIn = top !== null;
   return (
@@ -265,7 +273,7 @@ export function LandingPage({ prices, newest, looks, notices, banner = null, ear
       {/* 초기 크리에이터 판 — 크리에이터 줄과 같은 폭에 판 면만 양옆으로 넓다(home.md 요소 5). 「내 팬꾹 만들기」는 로그인 전에만 가입으로(요금 옆 카드와 같은 주소) */}
       {early ? (
         <div className={`${f.col} ${s.creators}`}>
-          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join={early.join} action={followAction} />
+          <EarlyCreatorBoard data={early.data} cards={early.cards} looks={early.looks} join={early.join} action={earlyFollow} />
         </div>
       ) : null}
 

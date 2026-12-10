@@ -223,7 +223,7 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     expect(host.querySelectorAll("#newest-row [data-card-actions]")).toHaveLength(0);
   });
 
-  it("초기 크리에이터 판 카드에도 같은 버튼 하나 — 「팔로우」는 빈 하트, 팔로우 중은 「선물 보내기」+「팔로우 취소」, 운영자는 없음(design-rules 17-1)", () => {
+  it("초기 크리에이터 판 카드는 오른쪽 위 팔로우 하나 — 「팔로우」는 빈 하트, 팔로우 중은 「팔로우 중」 하나(선물 보내기 없음 — 2026-12-10 재디자인 1안), 운영자는 없음", () => {
     const early = (cards: ReturnType<typeof creator>[]) => ({ data: { max: 50, taken: cards.length, ids: cards.map((c) => c.id) }, cards, looks: {}, join: null });
     const btns = () => [...host.querySelectorAll("#early-row [data-card-btn]")];
     act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} early={early([creator(1), creator(2)])} />));
@@ -232,11 +232,10 @@ describe("메인 로그인 전 — 재구성(home.md)", () => {
     act(() => root.render(<></>));
     act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="save" early={early([{ ...creator(1), following: true }, creator(2)])} />));
     expect(btns().map((b) => [b.getAttribute("aria-label"), b.hasAttribute("data-follow-cta")])).toEqual([
-      ["크리1 선물 보내기", false],
-      ["크리1 팔로우 취소", false],
+      ["크리1 팔로우 중", false],
       ["크리2 팔로우", true],
     ]);
-    expect(host.querySelector('#early-row a[href^="/gifts/new"]')).not.toBeNull();
+    expect(host.querySelector('#early-row a[href^="/gifts/new"]')).toBeNull();
     act(() => root.render(<LandingPage prices={prices} newest={[]} looks={{}} notices={[]} followMode="hidden" early={early([creator(1)])} />));
     expect(host.querySelectorAll("#early-row [data-card-actions]")).toHaveLength(0);
   });

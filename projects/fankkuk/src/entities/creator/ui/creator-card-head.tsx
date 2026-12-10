@@ -33,6 +33,8 @@ export const creatorCardClass = s.card;
 
 /** 간소화형태 카드 겉 틀 — 캐러셀(메인 「신규 크리에이터」·팬 홈 「팔로우한 크리에이터」)만 쓴다(2026-12-08).
  *  배너 위에 사진·이름·팬덤 뱃지, 흰 부분은 칩 한 줄 + 버튼. 소개(CreatorCardLine)는 넣지 않는다. */
+/** 카드 버튼 띠 — 띠가 아닌 자리(초기 크리에이터 판 카드 오른쪽 위)에서 같은 버튼 모양(팔로우 알약·하트)을 쓰려고 내보낸다. 띠 모양(면·여백)은 그 자리에서 덮는다 */
+export const creatorCardActsClass = s.acts;
 export const creatorCardCompactClass = `${s.card} ${s.compact}`;
 
 export function CreatorCardHead({

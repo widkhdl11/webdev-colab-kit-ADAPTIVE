@@ -248,6 +248,11 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
     followMode === "hidden" || c.id === ownCreatorId ? null : (
       <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={canSend} />
     );
+  // 초기 크리에이터 판 카드는 오른쪽 위 팔로우 하나 — 「선물 보내기」 없음(design-rules 메인 세 구역 재디자인)
+  const earlyFollowAction = (c: CreatorCard) =>
+    followMode === "hidden" || c.id === ownCreatorId ? null : (
+      <FollowButton creatorId={c.id} creatorName={c.name} initialFollowing={c.following} variant="card" mode={followMode} receiverVerified={c.verified} canSend={false} />
+    );
   return (
     <>
       <SiteHeader {...header} />
@@ -260,6 +265,7 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
         banner={mainBannerSlot(banners, "wide")}
         follow={followed && followed.cards.length > 0 ? <CreatorCardRow id="follow-row" label="팔로우한 크리에이터" creators={followed.cards} looks={followed.looks} scroll main action={followAction} /> : null}
         action={followAction}
+        earlyAction={earlyFollowAction}
         early={board ? { data: board, cards: earlyCards, looks: toCardLooks(earlyCards, looks, storageBase), join: null } : null}
       />
       <SiteFooter />

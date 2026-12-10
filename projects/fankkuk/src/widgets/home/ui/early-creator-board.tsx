@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { creatorCardActsClass } from "@/entities/creator/ui/creator-card-head";
 import type { CSSProperties, ReactNode } from "react";
 import type { CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
@@ -47,7 +48,7 @@ export function EarlyCreatorBoard({
   const actionBox = (c: CreatorCard) => {
     const node = action?.(c);
     return node ? (
-      <div className={s.ecAct} data-card-actions="">
+      <div className={`${creatorCardActsClass} ${s.ecAct}`} data-card-actions="">
         {node}
       </div>
     ) : null;

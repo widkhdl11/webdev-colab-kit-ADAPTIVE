@@ -2,16 +2,17 @@
    배너부터 아래는 로그인 전 메인(landing)과 같은 화면이고 이 파일은 맨 위 역할별 구역만. 줄 목록 모양은 home.module.css .rows 를 그대로 쓴다. */
 /* 역할별 구역 — 판 없이 맨 위 띠(landing .memberBand — 옅은 파스텔 + 유리 장식) 위에 바로 놓는다(2026-12-10).
    위: 인사 + 수 세 칸, 아래: 목록 전체 폭(880 안에서 두 칸으로 나누면 수 칸 이름이 두 줄로 깨진다). 수 칸은 반투명 흰 카드(바로가기 타일과 같은 --glass) */
-.mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.mine { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 /* 2026-12-10 재디자인 2안 「사진 위 글자형」(시안 home-redesign-20261210, design-rules 「메인 세 구역 재디자인」) —
    배경 사진이 판 전체(PC 높이 최소 296), 아래쪽 짙은 덮개(--overlay-dark) 위에 얼굴 96 · 인사(흰 글자) · 수 세 칸(흰 칸).
    배경이 없으면 크리에이터 카드와 같은 기본 배너 면(--cover-default + 선물 그림) 위에 덮개 없이 진한 글자. */
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 296px; padding: var(--space-8); overflow: hidden; border-radius: var(--r-panel); color: var(--white); }
 .bg { position: absolute; inset: 0; z-index: -2; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hero[data-bg="on"]::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 72%; background: linear-gradient(to top, var(--overlay-dark) 0, var(--overlay-dark) 55%, transparent 100%); }
+/* 덮개는 판 높이의 비율이 아니라 글 묶음(.mineHi) 뒤에 깐다 — 인사가 몇 줄로 늘어도 글자는 늘 짙은 덮개 위(흰 글자 4.5:1). 묶음 위 64px 만 옅어진다(12-10 ui-reviewer) */
+.hero[data-bg="on"] .mineHi::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--space-16) * -1) calc(var(--space-8) * -1) calc(var(--space-8) * -1); background: linear-gradient(to bottom, transparent 0, var(--overlay-dark) var(--space-16), var(--overlay-dark) 100%); pointer-events: none; }
 .hero[data-bg="off"] { color: var(--ink); }
-.mineHi { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); width: 100%; }
+.mineHi { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); width: 100%; }
 .face { display: block; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--white); box-shadow: 0 0 0 3px var(--white), var(--face-ring); }
 .mineHi h1 { min-width: 0; margin: 0; font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
 /* 인사 + 초기 크리에이터 한 줄(home.md member-early). 조각마다 한 덩어리(nowrap)로 두고 가운뎃점 뒤에서만 줄을 바꾼다 —
@@ -28,7 +29,8 @@
 .stats a:hover { background: var(--gray-50); }
 .stats span { color: var(--gray-600); font-size: var(--fs-caption); }
 .stats b { font-size: var(--fs-card); line-height: 1.4; font-variant-numeric: tabular-nums; }
-@media (max-width: 899.98px) {
+/* 세 칸 나눔은 화면 폭이 아니라 판 폭으로 — 사이드바(240)가 있는 900~1100 폭에서도 인사 칸이 좁아져 깨지지 않게(12-10 ui-reviewer) */
+@container (max-width: 799.98px) {
   .mineHi { grid-template-columns: 96px minmax(0, 1fr); }
   .stats { grid-column: 1 / -1; }
 }
@@ -49,11 +51,12 @@
 @media (max-width: 767.98px) {
   .hero { display: block; min-height: 0; padding: 0; background: var(--gray-900); }
   .bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 2 / 1; }
-  .hero[data-bg="on"]::after { display: none; }
+  .hero[data-bg="on"] .mineHi::before { display: none; } /* 휴대폰은 글이 사진 아래 짙은 면에 있어 덮개가 필요 없다 */
   .hero[data-bg="on"] .bg::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, var(--gray-900), transparent); }
   .hero[data-bg="off"] { background: var(--white); box-shadow: var(--hair); }
-  .mineHi { position: relative; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3) var(--space-4); margin-top: calc(var(--space-8) * -1); padding: 0 var(--space-4) var(--space-4); }
-  .face { width: 64px; height: 64px; }
+  /* 얼굴만 사진에 반쯤 걸치고 인사는 사진 아래 짙은 면에서 시작한다 — 닉네임 20자로 인사가 세 줄이 돼도 사진 위로 올라가지 않게(12-10 ui-reviewer) */
+  .mineHi { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); }
+  .face { width: 64px; height: 64px; margin-top: calc(var(--space-8) * -1 - var(--space-3)); }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats a { padding: var(--space-2) var(--space-3); }
 }
