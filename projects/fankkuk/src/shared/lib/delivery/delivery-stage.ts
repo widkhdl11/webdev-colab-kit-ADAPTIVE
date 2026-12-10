@@ -42,7 +42,8 @@ export function deliveryStage(input: DeliveryStageInput, nowIso: string, source:
     return "sent";
   }
   if (input.shippedAt === null) return "sent";
-  const days = seoulDaysUntil(nowIso, asInstant(input.shippedAt));
+  // 출고 시각이 서버 시계보다 몇 초 앞서 들어와도(서울 0시 앞뒤) 출고는 이미 끝난 일이다 — 0일로 본다
+  const days = Math.max(0, seoulDaysUntil(nowIso, asInstant(input.shippedAt)));
   if (days >= DELIVERY_ESTIMATED_ARRIVAL_DAYS) return "arrived_estimated";
   if (days >= DELIVERY_ON_THE_WAY_AFTER_DAYS) return "on_the_way";
   return "sent";

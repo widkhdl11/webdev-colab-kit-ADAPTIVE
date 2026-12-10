@@ -3,7 +3,7 @@ import { DELIVERY_ESTIMATED_ARRIVAL_DAYS, DELIVERY_ON_THE_WAY_AFTER_DAYS, DELIVE
 import { deliveryStage, isEstimatedStage } from "./delivery-stage";
 
 // delivery-status INV-DS1(단계와 시각 경계) · INV-DS2(받는 쪽 확인이 이긴다) · INV-DS4(설정값 하나로 웹훅 전환).
-// 경계는 서울 날짜로 센다 — 출고 11월 9일 오후 11시 59분(서울)이면 11월 10일 0시부터 「다음 날」이다.
+// 경계는 서울 날짜로 센다 — 택배사 연결 전에는 출고 순간부터 「보통 1~2일」(2026-12-10), 출고한 서울 날짜 + 3일 0시부터 「도착했어요(예상)」.
 
 const SHIPPED = "2026-11-09T14:59:00Z"; // 서울 11월 9일 23:59
 /** 출고한 서울 날짜에서 n일 뒤 0시(서울) + 분 */
@@ -19,7 +19,9 @@ describe("deliveryStage — 웹훅 연결 전 (INV-DS1)", () => {
   it("INV-DS1 (경계): 택배사 연결 전에는 출고 확정 순간부터 「보통 1~2일 안에 도착해요」 — 출고 전(송장만 출력)은 「팬꾹에서 보냈어요」", () => {
     expect(DELIVERY_ON_THE_WAY_AFTER_DAYS).toBe(0);
     expect(deliveryStage(base, SHIPPED, "estimate")).toBe("on_the_way");
-    expect(deliveryStage(base, seoulMidnightPlus(1, -1), "estimate")).toBe("on_the_way");
+    // 출고 시각이 지금보다 앞서(서울 날짜로 다음 날) 들어와도 배송 중 — 시계 어긋남
+    expect(deliveryStage(base, "2026-11-09T14:58:00Z", "estimate")).toBe("on_the_way");
+    expect(deliveryStage({ ...base, shippedAt: "2026-11-09T15:00:30Z" }, "2026-11-09T14:59:50Z", "estimate")).toBe("on_the_way");
     expect(deliveryStage({ ...base, shippedAt: null }, SHIPPED, "estimate")).toBe("sent");
     // 택배사 연결 뒤(webhook)는 택배사 상태가 정한다 — 출고만으로는 「팬꾹에서 보냈어요」
     expect(deliveryStage(base, SHIPPED, "webhook")).toBe("sent");

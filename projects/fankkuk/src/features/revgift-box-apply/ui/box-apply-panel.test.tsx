@@ -288,7 +288,7 @@ describe("선물함 선물의 배송 단계 — 받는 쪽은 팬 (delivery-stat
     expect(buttons()).toEqual([]);
   });
 
-  it("INV-DS1: 출고 다음 날 → 「보통 1~2일 안에 도착해요」, 출고 + 3일 → 「도착했어요(예상)」 흐리게", () => {
+  it("INV-DS1: 출고 뒤(택배사 연결 전에는 출고한 날부터) → 「보통 1~2일 안에 도착해요」, 출고 + 3일 → 「도착했어요(예상)」 흐리게", () => {
     render({ myState: "preparing", open: false, delivery: { shippedOn: "2026-11-11", received: false, canConfirm: true, carrier: null } });
     expect(stageText()).toBe("보통 1~2일 안에 도착해요");
     render({ myState: "preparing", open: false, delivery: { shippedOn: "2026-11-09", received: false, canConfirm: true, carrier: null } });
