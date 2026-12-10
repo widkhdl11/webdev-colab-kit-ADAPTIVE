@@ -35,11 +35,14 @@
    12-03 의 44 걸침(3분의 2)을 되돌린다. 이름·뱃지는 사진 오른쪽·배너 아래에서 시작해 걸침 길이와 상관없다 */
 .photo:global(.face) { position: relative; flex: none; width: 48px; height: 48px; margin-top: calc(-24px - var(--space-2)); box-shadow: 0 0 0 3px var(--white); }
 .ringed .photo:global(.face) { box-shadow: 0 0 0 3px var(--personal), 0 0 0 6px var(--white); }
-.id { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
+/* 2026-12-10 사용자 「닉네임 옆에 팬덤 이름으로 위치 변경」(시안 home-redesign-20261210 신규 1안) — 이름과 팬덤 뱃지를 한 줄에 나란히.
+   한 줄에 늘어나는 것이 둘이라(ui-layers) 순서를 정했다: 둘이 같이 들어가지 않으면 뱃지가 아래 줄로 내려가고, 이름 혼자도 넘치면 이름만 말줄임.
+   이름 칸 높이는 늘 두 줄(이름 24 + 4 + 뱃지 22)을 잡아 둔다 — 뱃지가 내려간 카드와 아닌 카드의 높이가 같다. 한 줄이면 위에(사진 아래 절반과 같은 높이), 간소형은 가운데 */
+.id { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: var(--space-1) var(--space-2); flex: 1; min-width: 0; min-height: calc(24px + var(--space-1) + 22px); }
 
 /* 이름(한 줄 말줄임 — 전체 이름은 title). 이름 칸이 뱃지와 폭을 나누지 않는다 */
 /* 2026-12-08 사용자 「그렇게 해」(frontend-design 비교안 중 이름만) — 이름 16·600 → 카드 제목 크기 20·700(--fs-card · --fw-title), 줄 28. 카드에서 이름이 가장 먼저 읽히게 */
-.name { display: flex; align-items: center; gap: var(--space-1); height: 24px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 24px; white-space: nowrap; } /* 2026-12-09 사용자 「닉네임 크기를 조금 줄여라」 — 20(--fs-card) 에서 한 단계 아래 16 */
+.name { display: flex; flex: 0 1 auto; align-items: center; gap: var(--space-1); max-width: 100%; height: 24px; margin: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 24px; white-space: nowrap; } /* 2026-12-09 사용자 「닉네임 크기를 조금 줄여라」 — 20(--fs-card) 에서 한 단계 아래 16 */
 .name > a, .name > span { color: inherit; text-decoration: none; }
 /* 이름 글자만 줄어 말줄임 — 확인 체크(.nameMark)는 줄지 않는다(INV-V22 ①, 한 줄에 늘어나는 것은 이름 하나) */
 .name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -52,8 +55,9 @@
 /* 카드 전체가 프로필 링크 — 이름 링크가 카드(position: relative)를 덮는다. z-index 1 = 칩 줄(position: relative)·사진보다 위(하단 버튼 줄 .acts 는 2) */
 .name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 
-/* 팬덤 뱃지 줄(높이 22) — 뱃지가 없어도 빈칸으로 남는다. 뱃지는 이 줄 폭 안에서만, 넘치면 잘린다(팬덤 이름은 최대 10자라 보통 다 보인다) */
-.badgeRow { display: flex; align-items: center; height: 22px; margin: 0; min-width: 0; }
+/* 팬덤 뱃지(높이 22) — 이름 옆, 안 들어가면 아래 줄. 없으면 칸을 접고 이름이 가운데(이름 칸 높이는 .id 가 지킨다). 뱃지는 이 줄 폭 안에서만, 넘치면 잘린다(팬덤 이름은 최대 10자라 보통 다 보인다) */
+.badgeRow { display: flex; flex: none; align-items: center; height: 22px; max-width: 100%; margin: 0; min-width: 0; }
+.badgeRow:empty { display: none; }
 .badgeRow > [data-fandom-badge] { min-width: 0; max-width: 100%; overflow: hidden; }
 
 /* 「소개」 최대 두 줄(14 회색, 줄 높이 21 × 2 = 42) — 넘치면 둘째 줄 끝에서 말줄임. 끊을 곳 없는 긴 글자도 줄을 바꾼다.
@@ -181,8 +185,7 @@
 /* 직접 고른 진한 테마 색 면(옅게 맞추기 끔)이면 진한 이름이 묻힌다(남색 위 약 1.6:1) — 뱃지 글자와 같은 규칙(INV-E14)의 흰 글자로. design-prompt 3-6 */
 .compact:not(:has([data-card-cover] img)) [data-ink-light] .name { color: var(--personal-ink); }
 /* 뱃지가 없으면 빈 뱃지 줄을 접어 이름이 사진 가운데 높이에 온다 */
-.compact .id { justify-content: center; }
-.compact .badgeRow:empty { display: none; }
+.compact .id { align-content: center; min-height: 0; height: 100%; }
 .compact .foot { min-height: var(--btn-h-sm); margin-top: 0; }
 /* 2026-12-08 사용자 「간소화 버전 팔로우·팔로우 취소 버튼은 우측 상단으로, 선물하기는 없애고」 — 버튼은 배너 오른쪽 위에 겹쳐 띄운다(흐름 밖).
    아래 흰 칸에는 칩 한 줄만 남는다. 저장 실패 한 줄은 버튼 바로 아래 흰 바탕 칸으로 */
