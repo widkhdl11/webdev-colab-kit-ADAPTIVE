@@ -56,7 +56,9 @@ describe("sitemap.xml", () => {
   it("고정 화면마다 실제 화면 파일이 있다", async () => {
     vi.stubEnv("APP_ORIGIN", "https://fankkuk.com");
     for (const path of await sitemapPaths()) {
-      expect(existsSync(join(SITE_DIR, path, "page.tsx")), path).toBe(true);
+      // 첫 화면은 로딩 화면을 홈에만 두려고 (home) 묶음 안에 있다 — 묶음 폴더는 주소에 나오지 않는다
+      const dir = path === "/" ? join(SITE_DIR, "(home)") : join(SITE_DIR, path);
+      expect(existsSync(join(dir, "page.tsx")), path).toBe(true);
     }
   });
 

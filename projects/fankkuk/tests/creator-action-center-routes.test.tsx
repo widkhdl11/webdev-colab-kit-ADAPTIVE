@@ -84,7 +84,7 @@ vi.mock("@/widgets/creator-gift-progress/api/read-gift-progress", async () => {
 
 import CreatorActionsRoute from "@/app/(site)/creator/actions/page";
 import CreatorProgressRoute from "@/app/(site)/creator/progress/page";
-import HomeRoute from "@/app/(site)/page";
+import HomeRoute from "@/app/(site)/(home)/page";
 import { readMyGiftProgress } from "@/widgets/creator-gift-progress/api/read-gift-progress";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

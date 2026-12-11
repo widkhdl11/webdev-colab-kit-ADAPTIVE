@@ -3,7 +3,7 @@
 export const INTRO_BANNER = {
   id: "fankkuk-introduction",
   link: "/about",
-  imageUrl: "/images/banners/launch-01-introduction-no-button.png",
+  imageUrl: "/images/banners/launch-01-introduction-no-button.webp",
   width: 2172,
   height: 724,
   alt: "팬꾹. 팬의 마음을, 크리에이터에게. 승인된 선물을 검수 후 전달합니다.",

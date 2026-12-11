@@ -116,8 +116,8 @@ type MineHome = { nickname: string; stats: readonly MemberStat[]; todo: HomeList
  * 크리에이터 본인의 프로필 사진·배경 사진(홈 맨 위 사진 판 — 2026-12-10 재디자인 2안). 공개 페이지 머리와 같은 읽기(creator_by_id · 꾸밈 읽기)라 새 경로가 없다.
  * 배경은 PC 구역(2.8:1)과 휴대폰 구역(2:1)이 따로 있다(creator-link INV-E9). 꾸밈이라 못 읽으면 기본 모양으로 그린다.
  */
-async function readCreatorOwnLook(supabase: SupabaseClient, storageBase: string): Promise<MineLook> {
-  const id = await readOwnCreatorId(supabase);
+async function readCreatorOwnLook(supabase: SupabaseClient, storageBase: string, ownId: Promise<string | null>): Promise<MineLook> {
+  const id = await ownId;
   if (!id) return { photoUrl: null, background: null };
   const [cards, looks] = await Promise.all([readCreatorCards(supabase, { signedIn: true, onlyId: id, followedIds: [] }), readCreatorLooks(supabase, [id])]);
   const card = cards[0];
@@ -132,7 +132,7 @@ async function readCreatorOwnLook(supabase: SupabaseClient, storageBase: string)
  * 모두 그 사람의 세션으로 부르는 본인 읽기다(INV-L2 로 확인한 사람 — 남의 값은 읽기 함수 쪽 권한 규칙이 막는다).
  * 할 일 읽기 결과는 사이드바 숫자에도 같이 넘긴다(action-center INV-J2·J6 — 따로 세지 않는다).
  */
-async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer, storageBase: string): Promise<MineHome> {
+async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer, storageBase: string, ownId: Promise<string | null>): Promise<MineHome> {
   if (viewer.role === "fan") {
     const [profile, actions, gifts, received] = await Promise.all([
       readFanProfile(supabase, viewer.userId),
@@ -153,7 +153,7 @@ async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer, stor
     orNull(readMyGiftProgress(supabase), "선물 현황"),
     orNull(readMyReceivedBoxes(supabase), "받은 선물"),
     orNull(readMyGiftViews(supabase), "보낸 선물"),
-    orNull(readCreatorOwnLook(supabase, storageBase), "프로필 사진"),
+    orNull(readCreatorOwnLook(supabase, storageBase, ownId), "프로필 사진"),
   ]);
   // 인사 이름 — 공개 이름, 없으면 본인 이름(채널을 만들기 전이면 로그인 아이디 — 본인만 보는 자리)
   const nickname = settings?.publicName || viewerOwnName(viewer);
@@ -225,20 +225,24 @@ export default async function Page() {
 
 /** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
 async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
-  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus] = await Promise.all([
-    readMineHome(supabase, viewer, storageBase),
+  // 응답 시간(2026-12-12): 본인 크리에이터 ID 는 한 번만 묻고 사진 판·카드 버튼이 같이 쓴다.
+  // 상단 바는 본문 할 일 읽기가 끝나기를 기다렸다 따로 묻지 않고 같이 묻는다 — 할 일 결과는 같은 것을 넘긴다(action-center INV-J2·J6)
+  const ownIdRead = viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null);
+  const mineRead = readMineHome(supabase, viewer, storageBase, ownIdRead);
+  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus, header] = await Promise.all([
+    mineRead,
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: true, forSearch: true }),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     readPublicBannersOrNull(supabase, storageBase, "main"),
-    viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null),
+    ownIdRead,
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
     orNull(readFollowRow(supabase, storageBase), "팔로우한 크리에이터"),
     // 초기 크리에이터 본인 혜택 한 줄(revgift-box INV-GB25) — 크리에이터만 읽는다. 못 읽으면 줄 없이 그린다
     viewer.role === "creator" ? orNull(readMyEarlyStatus(supabase), "초기 크리에이터 상태") : Promise.resolve(null),
+    readSiteHeader(supabase, viewer, "/", mineRead.then((m) => m.actions)),
   ]);
-  const header = await readSiteHeader(supabase, viewer, "/", mine.actions);
   const newest = newestFirst(creators, SCROLL_ROW_MAX);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
   const canSend = giftSendOpenFor(viewer);

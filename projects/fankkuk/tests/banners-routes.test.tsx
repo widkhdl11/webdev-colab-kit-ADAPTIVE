@@ -77,7 +77,7 @@ vi.mock("@/entities/creator/api/creator-link-reads", async (orig) => ({
 vi.mock("@/entities/creator/api/my-creator-settings", async (orig) => ({ ...(await orig<object>()), readMyCreatorSettings: vi.fn(async () => null) }));
 vi.mock("@/widgets/creator-gift-progress/api/read-gift-progress", () => ({ readMyGiftProgress: vi.fn(async () => null) }));
 
-import LandingRoute from "@/app/(site)/page";
+import LandingRoute from "@/app/(site)/(home)/page";
 import CreatorsRoute from "@/app/(site)/creators/page";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -145,7 +145,7 @@ describe("INV-Y7·Y8: 실제 라우트 — 공개 읽기 한 번, 칸 ②", () =
       const fit = slot.closest("[data-fit]")?.getAttribute("data-fit") ?? slot.querySelector("[data-fit]")?.getAttribute("data-fit") ?? "";
       seen.push(`${fit}|${[...slot.querySelectorAll("[data-banner-card] img")].map((i) => i.getAttribute("src")).join(",")}`);
     }
-    expect(seen[0]).toContain("launch-01-introduction-no-button.png");
+    expect(seen[0]).toContain("launch-01-introduction-no-button.webp");
     expect(seen[0]).toContain("banner-images/b-0123456789abcdef0123456789abcdef.webp");
     expect(seen[0]!.startsWith("wide|")).toBe(true);
     expect(new Set(seen).size).toBe(1);

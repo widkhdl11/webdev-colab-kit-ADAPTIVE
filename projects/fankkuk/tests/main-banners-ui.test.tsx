@@ -67,7 +67,7 @@ describe("장 목록 — 소개 그림 고정 첫 장 + 운영자 배너(INV-Y6�
   it("INV-Y8: 큰 배너는 소개 그림이 늘 첫 장, 그 뒤에 받은 순서 그대로. 못 읽었거나(null) 0장이면 소개 그림 한 장", () => {
     const slides = mainSlidesOf([dbBanner(1), dbBanner(2)]);
     expect(slides.map((x) => x.id)).toEqual(["fankkuk-introduction", dbBanner(1).id, dbBanner(2).id]);
-    expect(slides[0]!.src).toBe("/images/banners/launch-01-introduction-no-button.png");
+    expect(slides[0]!.src).toBe("/images/banners/launch-01-introduction-no-button.webp");
     expect(slides[1]!.src).toBe(dbBanner(1).imageUrl);
     for (const rows of [null, []]) expect(mainSlidesOf(rows).map((x) => x.id)).toEqual(["fankkuk-introduction"]);
     // 메인 라우트가 아직 부르는 옛 이름 — 소개 그림 한 장, 옆은 0장(임시 그림·광고 예시 장은 없다, 개발 서버도 같다)
