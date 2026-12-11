@@ -207,18 +207,24 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
    로그인 전(.site-header)·뒤(.app-bar) 같은 효과: 반투명 바탕 + 뒤 내용이 흐리게 비침, 스크롤을 내리면 아래로 옅은 그림자가 생긴다.
    흐림은 바 자신이 아니라 ::before 에 건다 — 바에 걸면 그 안의 position: fixed(휴대폰 메뉴 .mobile-menu)가 바 기준으로 잡혀 접힌다.
    흐림을 못 쓰는 브라우저는 위의 불투명 바탕 그대로. 그림자는 스크롤 위치에 묶여 있어 시간으로 움직이지 않는다(지원 안 하면 그림자 없음). */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, transparent)) {
   .site-header, .app-bar { background: transparent; }
   .site-header::before, .app-bar::before {
     content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: color-mix(in srgb, var(--background) 84%, transparent); /* 84%: 뒤가 검정이어도 메뉴 글자(--gray-600) 대비 4.7:1 */
-    -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
+    background: var(--bar-glass);
+    -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur);
   }
 }
+/* 스크롤 뒤에는 아래 경계가 그림자 하나다 — 1px 선은 같은 구간에서 사라진다(구분 수단은 하나만) */
 @supports (animation-timeline: scroll()) {
-  .site-header, .app-bar { animation: bar-lift linear both; animation-timeline: scroll(root); animation-range: 0 var(--header-h); }
+  .site-header, .app-bar { animation: bar-lift linear both; animation-timeline: scroll(root); }
+  .site-header { animation-range: 0 var(--header-h); }
+  .app-bar { animation-range: 0 var(--topbar-h); }
   @keyframes bar-lift {
-    from { box-shadow: 0 12px 24px -20px transparent; }
-    to { box-shadow: 0 12px 24px -20px color-mix(in srgb, var(--gray-900) 32%, transparent); }
+    from { box-shadow: var(--bar-lift-off); }
+    to { box-shadow: var(--bar-lift); border-bottom-color: transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header, .app-bar { animation: none; }
   }
 }
