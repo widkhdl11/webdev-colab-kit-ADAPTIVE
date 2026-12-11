@@ -6,6 +6,13 @@ basis: 68583c2a5ef2
 
 # 배포 기록 — fankkuk
 
+## 2026-12-12 — 응답 시간 4단계: 화면의 로그인 확인을 서명 확인으로 (+ 1~3단계는 앞 배포에 함께 나감)
+
+- 순서: review 96절(basis a99e49d8eb36, code-reviewer·security-reviewer) → 사용자 「푸쉬해」 → `git push origin main`(8b69d64c..9811438a, push 전 사인오프 검사 통과) → Vercel 운영(-xqne) success. DB 변경 없음.
+- 1~3단계(배너 WebP·홈 읽기 같이 묻기·홈 로딩 화면 f5b5c293)는 위 8b69d64c 까지의 push 에 다른 세션 커밋과 함께 먼저 나갔다.
+- 운영 확인(로그인 없이): fankkuk.com / 200, 배너가 introduction-no-button.webp · 로그인 안 한 /me 와 가짜 로그인 쿠키를 붙인 /me 둘 다 /login 으로 넘김(NEXT_REDIRECT). 운영 계정으로 로그인해 보는 것은 사용자 몫(에이전트는 운영 로그인 안 함).
+- 되돌릴 때: 802804f2 되돌리기(스펙 INV-L2 문장도 함께 돌아간다).
+
 ## 2026-12-12 — 기본 커버 고양이 그림 · 초기 크리에이터 카드 반투명 배지·하트 팔로우 (+ 다른 세션 커밋 함께)
 
 - 순서: review 94절(basis 68583c2a5ef2, ui-reviewer) → 사용자가 직접 push 40594ef5..8b69d64c(에이전트 push 는 권한 검사가 막음, 다른 세션 커밋 포함 19개) → Vercel 운영(-xqne np4vtyhzp) Ready.
