@@ -285,3 +285,18 @@ describe("메인에서 판의 자리", () => {
     expect(q("#early-title")).toBeNull();
   });
 });
+
+describe("초기 판 카드 면 — 배경 사진 (2026-12-11 사용자 「배경사진 적용이 안됐다」)", () => {
+  it("배경 사진을 올린 크리에이터는 카드 면이 그 사진, 안 올린 크리에이터는 파스텔 면 그대로", () => {
+    const cards = many(2);
+    const looks = {
+      [cards[0].id]: { photoUrl: null, backgroundUrl: "https://example.test/bg-0.webp", symbolUrl: null, fanName: null },
+    };
+    act(() => root.render(<EarlyCreatorBoard data={data(2, cards)} cards={cards} looks={looks} join="/signup" />));
+    const [withBg, noBg] = cardItems();
+    expect(withBg.hasAttribute("data-photo")).toBe(true);
+    expect(withBg.querySelector("img[alt='']")?.getAttribute("src")).toBe("https://example.test/bg-0.webp");
+    expect(noBg.hasAttribute("data-photo")).toBe(false);
+    expect(noBg.querySelector("img[width='1200']")).toBeNull();
+  });
+});

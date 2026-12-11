@@ -96,7 +96,16 @@ export function EarlyCreatorBoard({
       <EarlySlideRow id="early-row" label="초기 크리에이터">
         {cards.map((c, i) => (
           // 카드 면은 얼굴 색 여섯 가지(--face-1~6)를 들어온 순서대로 돌려 쓴다 — 테마 색(INV-E13)은 카드 면에 쓰지 않는다
-          <li key={c.id} className={s.ec} style={{ "--c": `var(--face-${(i % 6) + 1})` } as CSSProperties}>
+          // 배경 사진을 올린 크리에이터는 카드 면을 그 사진으로 — 없으면 파스텔 면(2026-12-11 사용자 「배경사진 적용이 안됐다」)
+          <li
+            key={c.id}
+            className={s.ec}
+            data-photo={looks[c.id]?.backgroundUrl ? "" : undefined}
+            style={{ "--c": `var(--face-${(i % 6) + 1})` } as CSSProperties}
+          >
+            {looks[c.id]?.backgroundUrl ? (
+              <img className={s.ecBg} src={looks[c.id]?.backgroundUrl ?? undefined} alt="" width={1200} height={600} loading="lazy" />
+            ) : null}
             <div className={s.ecTop}>
               <span className={s.cardChip} data-early-chip="">
                 초기 크리에이터

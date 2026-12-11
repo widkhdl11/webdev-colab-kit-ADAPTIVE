@@ -122,6 +122,11 @@
 .ec::after { content: ""; position: absolute; z-index: -1; border-radius: var(--r-pill); background: var(--glass); pointer-events: none; }
 .ec::before { right: -48px; bottom: -72px; width: 200px; height: 200px; }
 .ec::after { left: 54%; top: 64px; width: 24px; height: 24px; }
+/* 배경 사진 카드 — 사진이 카드 전체, 아래쪽 짙은 덮개(맨 위 사진 판과 같은 --overlay-dark) 위에 흰 이름. 원 장식은 쓰지 않는다 */
+.ecBg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.ec[data-photo]::before { inset: 0; width: auto; height: auto; border-radius: 0; background: linear-gradient(to top, var(--overlay-dark) 0, transparent 72%); }
+.ec[data-photo]::after { display: none; }
+.ec[data-photo] .ecName { color: var(--white); }
 @media (hover: hover) {
   .ec:hover { transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
 }
