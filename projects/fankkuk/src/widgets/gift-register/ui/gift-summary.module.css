@@ -2,7 +2,7 @@
    흰 카드(하늘 면은 단계 판 하나 — 21절 강조 하나). 본문 칸(gift-send, 위젯 main) 880 이상에서만 칸, 그보다 좁으면 3단계 아래 줄. */
 
 /* 단계 판 아래에서 입력 판과 같은 높이로 시작한다(시안 gifts-new-r2) — 위 여백은 두 단 묶음이 준다 */
-.card { position: sticky; top: calc(var(--app-top, 0px) + var(--space-8)); padding: var(--space-6); min-width: 0; border: 1px solid var(--gray-200); border-radius: var(--r-panel); background: var(--card-fx); box-shadow: var(--card-shadow); }
+.card { transition: top var(--dur-bar-in) var(--ease-bar-in); /* 상단 바가 숨으면 따라 올라간다(site-header.css --app-top) */ position: sticky; top: calc(var(--app-top, 0px) + var(--space-8)); padding: var(--space-6); min-width: 0; border: 1px solid var(--gray-200); border-radius: var(--r-panel); background: var(--card-fx); box-shadow: var(--card-shadow); }
 .h.h { font-family: var(--font); font-size: var(--fs-body); font-weight: var(--fw-bold); letter-spacing: 0; line-height: 1.6; color: var(--ink); }
 .kv { margin: var(--space-3) 0 0; font-size: var(--fs-small); }
 .kv div { display: flex; justify-content: space-between; gap: var(--space-4); }
