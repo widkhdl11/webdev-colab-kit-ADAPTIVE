@@ -202,3 +202,23 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 @media (prefers-reduced-motion: reduce) {
   :is(.menu-toggle, .icon-btn, .sb-btn):active:not(:disabled, [aria-disabled="true"]) { transform: none; }
 }
+
+/* ---------- 상단 바 유리 효과 (2026-12-12 사용자 「상단바 세련된 효과」) ----------
+   로그인 전(.site-header)·뒤(.app-bar) 같은 효과: 반투명 바탕 + 뒤 내용이 흐리게 비침, 스크롤을 내리면 아래로 옅은 그림자가 생긴다.
+   흐림은 바 자신이 아니라 ::before 에 건다 — 바에 걸면 그 안의 position: fixed(휴대폰 메뉴 .mobile-menu)가 바 기준으로 잡혀 접힌다.
+   흐림을 못 쓰는 브라우저는 위의 불투명 바탕 그대로. 그림자는 스크롤 위치에 묶여 있어 시간으로 움직이지 않는다(지원 안 하면 그림자 없음). */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header, .app-bar { background: transparent; }
+  .site-header::before, .app-bar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: color-mix(in srgb, var(--background) 84%, transparent); /* 84%: 뒤가 검정이어도 메뉴 글자(--gray-600) 대비 4.7:1 */
+    -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .site-header, .app-bar { animation: bar-lift linear both; animation-timeline: scroll(root); animation-range: 0 var(--header-h); }
+  @keyframes bar-lift {
+    from { box-shadow: 0 12px 24px -20px transparent; }
+    to { box-shadow: 0 12px 24px -20px color-mix(in srgb, var(--gray-900) 32%, transparent); }
+  }
+}
