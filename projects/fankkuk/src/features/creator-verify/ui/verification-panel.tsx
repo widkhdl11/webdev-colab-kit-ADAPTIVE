@@ -30,6 +30,7 @@ import { createAvailabilityWatcher, type AvailabilityState } from "@/shared/lib/
 import { formatDotDate } from "@/shared/lib/format/datetime";
 import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { CopyButton } from "@/shared/ui/copy-button";
+import { ShieldIcon } from "@/shared/ui/shield-icon";
 import { sendVerification } from "../api/send-verification";
 import type { VerificationAction } from "../model/run-verification-action";
 import s from "./verification-panel.module.css";
@@ -69,8 +70,10 @@ export function VerificationStageTag({ state, rows }: { state: MyVerificationSta
 
 // 인증 전에는 선물을 받을 수 없다(INV-V22) — 확인 전 상태의 머리 아래 한 줄
 const LEAD = "인증을 마쳐야 선물을 받을 수 있습니다.";
-// 2026-12-11 사용자: 채널 주소만 보내고 팬꾹 링크를 올리지 않는 요청이 많다 — 왜 올려야 하는지를 1단계 맨 위에 둔다. 「방송국(채널)」은 사용자 지시 표기
-const WHY_LINE = "사칭을 방지하기 위해 방송국(채널)에 팬꾹 링크를 등록해 주세요.";
+// 2026-12-11 사용자: 채널 주소만 보내고 팬꾹 링크를 올리지 않는 요청이 많다 — 왜 올려야 하는지를 1단계 맨 위에 둔다. 「방송국(채널)」은 사용자 지시 표기.
+// 같은 날 「사칭방지를 조금 더 강조」 — 앞머리만 굵게 + 채널 인증 보안 줄과 같은 방패 아이콘(signup INV-U23)
+const WHY_HEAD = "사칭을 방지";
+const WHY_REST = "하기 위해 방송국(채널)에 팬꾹 링크를 등록해 주세요.";
 const PLACE_LINE = "채널 소개나 프로필의 링크 칸 한 곳에 올려 주세요.";
 const REQUEST_LINE = "요청하면 운영자가 채널에서 링크를 확인해요.";
 const RECHECK_LINE = "링크를 다시 올린 뒤 요청하면 운영자가 다시 확인해요.";
@@ -377,7 +380,13 @@ function LinkStep({ ids, handle }: { ids: string; handle: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <p className={s.why}>{WHY_LINE}</p>
+      <p className={s.why}>
+        <ShieldIcon className={s.whyIcon} />
+        <span>
+          <b>{WHY_HEAD}</b>
+          {WHY_REST}
+        </span>
+      </p>
       <div className={s.mylink}>
         <span className={s.k}>내 팬꾹 링크</span>
         <span className={s.url}>{linkText(handle)}</span>
