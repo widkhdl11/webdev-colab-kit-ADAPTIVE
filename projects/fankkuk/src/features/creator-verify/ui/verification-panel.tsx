@@ -394,8 +394,12 @@ function LinkStep({ ids, handle }: { ids: string; handle: string }) {
       </div>
       <div className={s.placeRow}>
         <p className={s.place}>{PLACE_LINE}</p>
-        <button className={s.textBtn} type="button" aria-expanded={open} aria-controls={open ? `${ids}-ex` : undefined} onClick={() => setOpen((o) => !o)}>
+        {/* 2026-12-11 사용자 「예시보기 버튼이 잘 안 보인다」 — 밑줄 글자에서 테두리 작은 버튼 + 여닫음 꺾쇠로 */}
+        <button className={`btn btn--line btn--sm ${s.exBtn}`} type="button" aria-expanded={open} aria-controls={open ? `${ids}-ex` : undefined} onClick={() => setOpen((o) => !o)}>
           {open ? "예시 닫기" : "예시 보기"}
+          <svg data-icon="line" className={s.exChev} data-open={open ? "" : undefined} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
       </div>
       {open ? <LinkExample id={`${ids}-ex`} handle={handle} /> : null}
