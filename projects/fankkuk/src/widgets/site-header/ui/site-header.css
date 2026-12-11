@@ -10,7 +10,7 @@
 
 /* ---------- 로그인 전 상단 바 (높이 64, 로고~오른쪽 메뉴는 1080 선 --bar-max — 본문 880 보다 넓다, 2026-12-09) ---------- */
 .pub-inner { width: 100%; max-width: var(--pub-max); margin-inline: auto; padding-inline: var(--gutter); }
-.site-header .pub-inner { max-width: calc(var(--bar-max) + 2 * var(--gutter)); } /* 상단 바만 1080 — 본문·바닥글은 --pub-max 그대로 */
+.site-header .pub-inner { max-width: none; } /* 상단 바는 화면 폭 전체 — 로고는 왼쪽 끝, 로그인·회원가입은 오른쪽 끝(양옆 --gutter). 2026-12-12 사용자 「끝쪽으로 가게 폭 넓혀줘」, 그 전 1080(--bar-max). 본문·바닥글은 --pub-max 그대로 */
 .site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: var(--background); border-bottom: 1px solid var(--ground-line); }
 .header-inner { display: flex; align-items: stretch; justify-content: space-between; gap: var(--nav-gap); height: 100%; }
 .nav { display: flex; flex: 1; }
@@ -76,12 +76,13 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 /* 769 이상: 바 안쪽을 로그인 전 바와 같은 1080 선(--bar-max, 화면 가운데)에 맞춘다 — 검색칸이 로그인 전 로고~「선물 보내기」 자리, 안내 메뉴가 같은 x, 계정이 「회원가입」 오른쪽 끝(2026-12-09 사용자 「메뉴 위치가 안맞잖아」).
    고정 요소라 % 는 스크롤 막대를 뺀 화면 폭이다. 사이드바가 그 선을 덮는 폭에서는 사이드바 옆 16 부터 */
 @media (min-width: 769px) {
-  .app-bar { padding-left: max(var(--space-4), calc((100% - var(--bar-max)) / 2 - var(--sb-cur))); padding-right: max(var(--gutter), calc((100% - var(--bar-max)) / 2)); transition: left var(--dur-w) ease, padding-left var(--dur-w) ease; }
+  /* 2026-12-12: 로그인 전 바가 화면 폭 전체가 되어 이 바도 1080 선을 풀었다 — 계정은 오른쪽 끝(--gutter), 가운데 묶음은 그대로 화면 가운데 */
+  .app-bar { padding-left: var(--space-4); padding-right: var(--gutter); }
   .app-bar .ab-search { margin-left: 0; }
   /* 로그인 전 바처럼 가운데 묶음(검색칸 + 안내 메뉴) · 오른쪽 끝 계정. 첫 칸은 비운다 — 로고는 사이드바 맨 위에 있다 */
   /* 마지막 칸(보이지 않음): 사이드바 때문에 왼쪽 여백이 16 에 걸리면 바의 가운데가 화면 가운데보다 오른쪽이 된다 — 그만큼 오른쪽에 빈 칸을 더해
-     가운데 묶음을 화면 가운데(로그인 전 메뉴와 같은 x)에 둔다. 값 = min(1080 − 칸 폭, 사이드바 폭 + 16 − 24), 0 아래면 0 — minmax(0, …) 라 자리가 모자라면 줄어 계정을 밀어내지 않는다. 계정은 4~5 칸에 걸쳐 오른쪽 끝 */
-  .app-bar { display: grid; grid-template-columns: 1fr auto auto 1fr minmax(0, max(0px, min(calc(var(--bar-max) - 100%), calc(var(--sb-cur) + var(--space-4) - var(--gutter))))); column-gap: 0; }
+     가운데 묶음을 화면 가운데(로그인 전 메뉴와 같은 x)에 둔다. 값 = 사이드바 폭 + 16 − 24(왼쪽 여백과 오른쪽 여백의 차이), 0 아래면 0 — minmax(0, …) 라 자리가 모자라면 줄어 계정을 밀어내지 않는다. 계정은 4~5 칸에 걸쳐 오른쪽 끝 */
+  .app-bar { display: grid; grid-template-columns: 1fr auto auto 1fr minmax(0, max(0px, calc(var(--sb-cur) + var(--space-4) - var(--gutter)))); column-gap: 0; }
   .app-bar .ab-search { grid-column: 2; width: var(--bar-search); }
   .app-bar .ab-info { grid-column: 3; margin-left: var(--nav-gap); }
   .app-bar .ab-right { grid-column: 4 / 6; justify-self: end; margin-left: var(--space-4); }

@@ -8,6 +8,7 @@ import { DraftPurge } from "@/shared/lib/form-draft/use-form-draft";
 import { LogoMark } from "@/shared/ui/logo";
 import { creatorAppMenu, FAN_APP_MENU } from "../model/app-menu";
 import { useBarAutoHide } from "../model/bar-auto-hide";
+import { scrollTopIfHome } from "../model/home-top";
 import { useLastHeader, useRememberHeader } from "../model/header-memory";
 import { Icon } from "./app-icons";
 import { AppSidebar } from "./app-sidebar";
@@ -75,7 +76,7 @@ function GuestTopBar({ current }: { current?: string }) {
   return (
     <header className="site-header">
       <div className="pub-inner header-inner">
-        <Link className="logo" href="/" aria-label="팬꾹 처음 화면">
+        <Link className="logo" href="/" aria-label="팬꾹 처음 화면" onClick={() => scrollTopIfHome()}>
           <LogoMark size={32} />
           팬꾹
         </Link>

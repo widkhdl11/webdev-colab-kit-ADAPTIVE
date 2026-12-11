@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { LogoutButton } from "@/features/auth/ui/logout-button";
 import { LogoMark } from "@/shared/ui/logo";
+import { scrollTopIfHome } from "../model/home-top";
 import {
   ACCOUNT_MENU,
   BADGE_SPEECH,
@@ -182,7 +183,7 @@ export function AppSidebar({
         >
           <Icon name={narrow && open ? "x" : "menu"} />
         </button>
-        <Link className="logo ab-logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
+        <Link className="logo ab-logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈" onClick={() => scrollTopIfHome(SIGNED_IN_HOME)}>
           <LogoMark size={28} />
           팬꾹
         </Link>
@@ -272,7 +273,7 @@ export function AppSidebar({
             </span>
             <Icon name="panel-left-open" className="m-ico" />
           </button>
-          <Link className="logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈">
+          <Link className="logo" href={SIGNED_IN_HOME} aria-label="팬꾹 홈" onClick={() => scrollTopIfHome(SIGNED_IN_HOME)}>
             <LogoMark size={28} />
             팬꾹
           </Link>
@@ -316,6 +317,7 @@ export function AppSidebar({
                           aria-current={here === it ? "page" : undefined}
                           onClick={() => {
                             if (open) setOpen(false);
+                            scrollTopIfHome(it.href);
                           }}
                         >
                           <Icon name={it.icon} />
