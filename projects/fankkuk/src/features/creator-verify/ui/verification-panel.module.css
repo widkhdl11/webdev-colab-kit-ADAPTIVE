@@ -42,11 +42,9 @@
 .copy :global(.hint:empty) { display: none; }
 .placeRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-4); min-width: 0; }
 .place { flex: 1 1 240px; min-width: 0; margin: 0; color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: 1.6; }
-/* 「예시 보기」 — 테두리 작은 버튼(.btn--line.btn--sm) + 꺾쇠. 열리면 꺾쇠가 위를 본다 */
-.exBtn { flex: none; gap: var(--space-1); }
-.exChev { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
-.exChev[data-open] { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .exChev { transition: none; } }
+/* 「예시 보기」 — 글자로만 강조(12-12 사용자). 옆 안내(14·옅은 색)보다 크게(16)·굵게·본문색, 밑줄 2px. 누를 칸 44 */
+.exBtn { flex: none; min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-body); font-weight: var(--fw-bold); line-height: 1.4; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
+.exBtn:is(:hover, :focus-visible) { text-decoration-thickness: 3px; }
 
 /* 「예시」 상자 — 점선 + 「예시」 표시(16-3의 6)). 안쪽 두 칸은 상자 없이 얇은 구분선(16-4의 2)) */
 .example { position: relative; display: grid; gap: var(--space-3); margin: var(--space-2) 0 0; padding: var(--space-6) var(--space-4) var(--space-4); border: 1px dashed var(--field-line); border-radius: var(--r-card); background: var(--white); min-width: 0; }
