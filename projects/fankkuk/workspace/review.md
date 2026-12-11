@@ -1,7 +1,7 @@
 ---
 project: fankkuk
 status: passed
-basis: fb24c185f3e1
+basis: 68583c2a5ef2
 reviewers: [security-reviewer, code-reviewer, test-auditor, ux-reviewer, ui-reviewer]
 ---
 
@@ -19,7 +19,7 @@ reviewers: [security-reviewer, code-reviewer, test-auditor, ux-reviewer, ui-revi
 ## 94. 기본 커버 고양이 그림 · 초기 크리에이터 카드 기본 배너·반투명 배지·하트 팔로우 (2026-12-12, 사용자 「원래 기본 배경도 적용해야지」·「너무 쨍하지 않나」→「좋다 그렇게 해줘」·「저장하고 이걸로 변경」·「푸쉬」) — ui-reviewer
 
 - 범위: e72af6ab — 토큰 --cover-default·--cover-default-art(고양이 그림)·--cover-default-ink, 크리에이터 카드·홈 사진 판의 사진 없는 배너 위 글자색(12-11 다른 세션 차콜 작업을 같이 담음), 초기 크리에이터 카드.
-- 이 basis 는 HEAD 전체 src 해시라 원격에 없는 다른 세션 커밋(상단 바 유리·숨김 53f68452~f7b87b80, 소식·공지 389e2286, 채널 인증 4f6fcbc9, 홈 응답 시간 8ca9574a·f5b5c293)도 포함한다 — 그 커밋들의 검토는 각 커밋 메시지·세션 기록이 근거다.
+- 이 basis 는 HEAD 전체 src 해시라 원격에 없는 다른 세션 커밋(상단 바 유리·숨김 53f68452~f7b87b80·e5eeff5c(사인오프 뒤에 들어온 숨김 검토 반영), 소식·공지 389e2286, 채널 인증 4f6fcbc9, 홈 응답 시간 8ca9574a·f5b5c293)도 포함한다 — 그 커밋들의 검토는 각 커밋 메시지·세션 기록이 근거다.
 - ui-reviewer: 높음 1(밝은 사진 위 칩 글자 2.3:1 → 칩 면 overlay-dark 90%, 5.9:1) · 중간 2(하트 원 선택자 우선순위 → [data-solo] 추가 / 기본 배너 위 긴 이름이 고양이 위로 가는지 → 20자 실측, 말줄임이 카드 오른쪽 40px·아래 42px 안에서 끝나 귀 끝과 몇 px 겹침) · 낮음 2(초점 흰 띠 추가 / 밝은 사진 위 흰 하트 경계 1.5:1 — 기록만).
 - 시험: early-board-ui 17 · creator 관련 290 통과, tsc 0, copy:lint 0. 캡처 1440·390(메인 초기 판·크리에이터 찾기·공개 페이지).
 - 알려진 한계(사용자에게 알림): 그림이 가운데 기준으로 잘려 납작한 배너(찾기 카드)·아래를 카드가 덮는 화면(공개 페이지 휴대폰)에서 고양이가 귀만 보인다.
