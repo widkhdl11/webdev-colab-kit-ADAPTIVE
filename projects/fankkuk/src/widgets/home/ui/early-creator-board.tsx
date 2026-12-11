@@ -11,6 +11,9 @@ import { earlyBoardState, earlyFaces, earlySeatsLeft, type EarlyBoardData } from
 import { EarlySlideRow } from "./early-slide-row";
 import s from "./early-creator-board.module.css";
 
+// 2026-12-11 배치 다시(시안 docs/design/mockups/early-board-layout-20261211/ — ui-design-procedure 로 짠 새 배치, 사용자 「design procedure로 한걸로 다시」):
+// 가운데 머리 + 넓은 흰 판 → 왼쪽 머리(왼쪽 정렬) : 오른쪽 카드 줄(두 장 + 셋째가 잘려 보임), 넘김 단추는 줄 오른쪽 끝. 흰 판·원·점 장식은 없앴다. 좁은 폭은 한 줄기.
+// 아래는 그 전 기록 —
 // 2026-12-10 재디자인(시안 home-redesign-20261210 1안 「가로 파스텔 카드」 — 사용자 선택, design-rules 「메인 세 구역 재디자인」):
 // 판은 흰 바탕 + 가장자리 옅은 하늘 원 둘 + 작은 점 셋(사용자 참고 그림 previews/261210_new_시안/초기크리.png), 머리는 가운데 한 줄기.
 // 카드는 찾기 카드가 아니라 판 전용 가로 파스텔 카드(얼굴·이름·채널 칩이 왼쪽 아래, 「초기 크리에이터」 왼쪽 위, 팔로우 오른쪽 위)이고, 줄은 옆으로 넘긴다(EarlySlideRow).
@@ -55,12 +58,6 @@ export function EarlyCreatorBoard({
   };
   return (
     <section className={s.board} id={EARLY_BOARD_ID} aria-labelledby="early-title" data-early={state}>
-      {/* 판 장식 — 가장자리 원 둘은 판의 ::before·::after, 머리 둘레 작은 점 셋은 여기 */}
-      <span className={s.dots} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
       <div className={s.head}>
         <span className={s.chip}>오픈 이벤트</span>
         <h2 className={s.title} id="early-title">
@@ -95,6 +92,7 @@ export function EarlyCreatorBoard({
           </Link>
         ) : null}
       </div>
+      <div className={s.body}>
       <EarlySlideRow id="early-row" label="초기 크리에이터">
         {cards.map((c, i) => (
           // 카드 면은 얼굴 색 여섯 가지(--face-1~6)를 들어온 순서대로 돌려 쓴다 — 테마 색(INV-E13)은 카드 면에 쓰지 않는다
@@ -131,6 +129,7 @@ export function EarlyCreatorBoard({
           </li>
         )}
       </EarlySlideRow>
+      </div>
     </section>
   );
 }
