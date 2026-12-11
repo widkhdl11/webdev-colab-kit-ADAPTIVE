@@ -373,7 +373,7 @@
   :root { --nav-gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-w: 0s; --dur-fade: 0s; --dur-fade-out: 0s; --delay-fade: 0s; --dur-hover: 0s; --dur-press: 0s; --dur-check: 0s; }
+  :root { --dur-w: 0s; --dur-fade: 0s; --dur-fade-out: 0s; --delay-fade: 0s; --dur-hover: 0s; --dur-press: 0s; --dur-check: 0s; --dur-bar-in: 0s; --dur-bar-out: 0s; }
 }
 @media (max-width: 767px) {
   :root {

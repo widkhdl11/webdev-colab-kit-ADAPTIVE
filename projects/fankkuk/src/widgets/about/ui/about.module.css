@@ -25,7 +25,7 @@
   background: var(--background);
 }
 :global(html[data-bar-hidden]) .sectionNav { transition: top var(--dur-bar-out) var(--ease-bar-out); }
-:global(html[data-bar-hidden]) .root { --nav-top: 0px; } /* 상단 바가 숨으면 구역 메뉴가 맨 위로 따라 올라간다(2026-12-12). 아래 줄보다 뒤에 와도 되게 html 을 붙여 더 세게 */
+:global(html[data-bar-hidden]) .root { --nav-top: 0px; } /* 상단 바가 숨으면 구역 메뉴가 맨 위로 따라 올라간다(2026-12-12). 아래 줄은 숨지 않았을 때만 맞아 둘이 겹치지 않는다 */
 :global(html:not([data-bar-hidden]) body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 --topbar-h(2026-12-09) */
 
 /* 공용 「section + section 위 64」를 지운다 — 구역 사이는 각 구역의 안쪽 여백으로만 둔다 */

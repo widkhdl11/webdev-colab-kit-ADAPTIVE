@@ -242,3 +242,7 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .app-bar { transition: left var(--dur-w) ease, translate var(--dur-bar-in) var(--ease-bar-in); }
 html[data-bar-hidden] .site-header { translate: 0 calc(-100% - 16px); transition: translate var(--dur-bar-out) var(--ease-bar-out); }
 html[data-bar-hidden] .app-bar { translate: 0 calc(-100% - 16px); transition: left var(--dur-w) ease, translate var(--dur-bar-out) var(--ease-bar-out); }
+/* 로그인 뒤 화면에서 바 아래에 붙는 옆 칸(top 에 --app-top 을 더하는 칸)도 같이 올라간다 */
+html[data-bar-hidden] body:has(.sidebar) { --app-top: 0px; }
+/* 휴대폰 메뉴가 열리면 바를 곧바로 제자리에 둔다 — 돌아오는 움직임이 남아 있으면 그동안 메뉴(position: fixed)가 바 기준으로 잡혀 접힌다 */
+.site-header:has(.mobile-menu:not([hidden])) { translate: none; transition: none; }

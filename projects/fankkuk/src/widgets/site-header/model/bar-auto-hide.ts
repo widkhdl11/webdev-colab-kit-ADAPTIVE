@@ -6,7 +6,7 @@ import { useEffect } from "react";
 // 내리는 동안 바가 위로 빠지고, 멈추거나 올리면 돌아온다. 숨김 여부는 <html data-bar-hidden="1"> 하나로 알리고
 // 모양은 CSS(site-header.css)가 맡는다 — 바 아래에 붙는 줄(소개 구역 메뉴·약관 목차)도 같은 표시를 보고 따라 올라간다.
 
-export const BAR_HIDE_AFTER = 64; // 이만큼 내려가기 전에는 숨기지 않는다(바 높이)
+export const BAR_HIDE_AFTER = 64; // 이만큼 내려가기 전에는 숨기지 않는다(바 높이 — tokens.css 의 --header-h·--topbar-h 와 같은 값, 바꾸면 같이 바꾼다)
 export const BAR_MOVE_MIN = 4; // 이보다 작은 움직임은 방향으로 치지 않는다(손떨림·관성 끝)
 export const BAR_STOP_MS = 600; // 스크롤이 이만큼 멈추면 바가 돌아온다 — 빠지는 움직임(300ms)이 끝난 뒤여야 오르내림이 겹치지 않는다
 
@@ -34,6 +34,7 @@ export function useBarAutoHide(): void {
     const root = document.documentElement;
     let lastY = window.scrollY;
     let hidden = false;
+    let primed = false; // 첫 스크롤 알림은 위치만 맞춘다 — 뒤로 가기·# 주소로 들어와 위치가 복원될 때 큰 내림으로 읽지 않게
     let stop: ReturnType<typeof setTimeout> | undefined;
     const apply = (next: boolean) => {
       if (next === hidden) return;
@@ -43,9 +44,15 @@ export function useBarAutoHide(): void {
     };
     const onScroll = () => {
       const y = window.scrollY;
-      apply(nextBarHidden({ y, lastY, hidden, blocked: barBlocked() }));
-      lastY = y;
       clearTimeout(stop);
+      if (!primed) {
+        primed = true;
+        lastY = y;
+        return;
+      }
+      apply(nextBarHidden({ y, lastY, hidden, blocked: barBlocked() }));
+      // 작은 움직임은 쌓아 둔다 — 알림마다 기준을 옮기면 천천히 올리거나 내릴 때 방향이 끝내 잡히지 않는다
+      if (Math.abs(y - lastY) > BAR_MOVE_MIN || y <= BAR_HIDE_AFTER) lastY = y;
       stop = setTimeout(() => apply(false), BAR_STOP_MS);
     };
     const onFocus = (e: FocusEvent) => {
