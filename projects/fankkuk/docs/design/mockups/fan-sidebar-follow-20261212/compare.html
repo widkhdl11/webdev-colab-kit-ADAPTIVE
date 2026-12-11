@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팬 사이드바 · 검색 자동완성 · 지금과 시안 셋 나란히</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* 비교 화면 — 시안 도구 화면이다. 값은 shared.css 토큰만 */
+  body { margin: 0; background: var(--gray-100); color: var(--ink); font-family: var(--font); }
+  .cmpHead { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6); padding: var(--space-3) var(--space-6); background: var(--gray-900); color: var(--white); font-size: var(--fs-small); }
+  .cmpHead h1 { margin: 0 var(--space-4) 0 0; font-size: var(--fs-body); font-weight: var(--fw-btn); }
+  .cmpHead .grp { display: flex; align-items: center; gap: var(--space-1); }
+  .cmpHead .grp > span { margin-right: var(--space-1); color: var(--gray-300); }
+  .cmpHead a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border-radius: var(--r-pill); color: var(--white); text-decoration: none; }
+  .cmpHead a[aria-current="true"] { background: var(--white); color: var(--gray-900); font-weight: var(--fw-btn); }
+  .cmpHead a:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+  .cols { display: grid; align-items: start; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto; row-gap: var(--space-3); column-gap: var(--space-4); margin: 0; padding: var(--space-4) var(--space-6) var(--space-16); max-width: none; }
+  .col { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: var(--space-3); min-width: 0; margin: 0 !important; padding: 0 !important; }
+  .colHead { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); border-radius: var(--r-btn); background: var(--white); }
+  .colHead b { font-size: var(--fs-body); }
+  .colHead p { margin: 0; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+  .colHead a { justify-self: start; display: inline-flex; align-items: center; min-height: var(--hit); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); }
+  iframe { width: 100%; height: 760px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--background); }
+  @media (max-width: 1100px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .cols { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); } .cmpHead { padding: var(--space-3) var(--space-4); } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(q.get(k)) ? q.get(k) : d);
+const role = pick("role", ["fan", "creator"], "fan");
+const f = pick("f", ["0", "2", "many"], "many");
+const more = q.get("more") === "1";
+const col = q.get("col") === "1";
+const s = pick("s", ["idle", "results", "empty", "loading", "kbd"], "");
+const m = pick("m", ["pc", "drawer", "msearch"], "pc");
+const link = (o) => { const p = new URLSearchParams({ role, f, m, ...(more ? { more: "1" } : {}), ...(col ? { col: "1" } : {}), ...(s ? { s } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
+const V = [
+  ["now", "지금", "운영 중인 메뉴입니다. 묶음 이름 넷과 메뉴 여덟 칸이고, 「팔로우한 크리에이터」는 링크 한 줄입니다."],
+  ["a", "A. 메뉴 아래에 다섯 명", "메뉴 다섯 줄과 구분선 아래에 팔로우한 크리에이터 다섯 명. 「더보기」는 그 자리에서 펼칩니다. 설정은 아래에 고정합니다."],
+  ["b", "B. 맨 위에 여덟 명", "홈·지금 할 일 아래 바로 팔로우한 크리에이터 여덟 명. 선물과 설정은 접어 둡니다. 검색창은 입력 전에 팔로우한 크리에이터를 보여 줍니다."],
+  ["c", "C. 아이콘 한 줄과 사진 격자", "메뉴는 아이콘 한 줄로 줄이고, 아래에 팔로우한 크리에이터를 사진 격자로 여섯 명. 검색 결과는 팔로우 중과 그 밖으로 나눕니다."],
+];
+const params = (v) => {
+  const p = new URLSearchParams({ v, role, f, bare: "1", ...(more ? { more: "1" } : {}), ...(col ? { col: "1" } : {}) });
+  if (m === "pc") { p.set("pnl", "1"); if (s) p.set("s", s); }
+  if (m === "drawer") p.set("drawer", "1");
+  if (m === "msearch") { p.set("so", "1"); p.set("s", s || "results"); }
+  return p;
+};
+const gl = (title, items) => `<span class="grp"><span>${title}</span>${items.map(([l, o, cur]) => `<a href="${link(o)}" aria-current="${!!cur}">${l}</a>`).join("")}</span>`;
+document.getElementById("root").innerHTML = `
+  <nav class="cmpHead" aria-label="비교 화면 바꾸기"><h1>팬 사이드바 · 검색 자동완성</h1>
+    ${gl("보는 화면", [["PC", { m: "pc" }, m === "pc"], ["휴대폰 서랍", { m: "drawer" }, m === "drawer"], ["휴대폰 검색", { m: "msearch" }, m === "msearch"]])}
+    ${gl("보는 사람", [["팬", { role: "fan" }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
+    ${gl("팔로우", [["0명", { f: "0", more: "" }, f === "0"], ["2명", { f: "2", more: "" }, f === "2"], ["17명", { f: "many" }, f === "many"]])}
+    ${m === "drawer" || m === "pc" ? gl("더보기", [["접힘", { more: "" }, !more], ["펼침", { more: "1" }, more]]) : ""}
+    ${m === "pc" ? gl("사이드바", [["펼침 240", { col: "" }, !col], ["접힘 64", { col: "1" }, col]]) : ""}
+    ${m !== "drawer" ? gl("검색", [...(m === "pc" ? [["없음", { s: "" }, !s]] : []), ["입력 전", { s: "idle" }, s === "idle"], ["결과", { s: "results" }, s === "results"], ["결과 없음", { s: "empty" }, s === "empty"], ["불러오는 중", { s: "loading" }, s === "loading"], ["키보드", { s: "kbd" }, s === "kbd"]]) : ""}</nav>
+  <div class="cols">${V.map(([v, t, d]) => `<section class="col"><div class="colHead"><b>${t}</b><p>${d}</p><a href="index.html?${params(v).toString().replace("&bare=1", "").replace("&pnl=1", "")}">이 시안 크게 보기</a></div>
+    <iframe title="${t} · ${role === "fan" ? "팬" : "크리에이터"}" src="index.html?${params(v)}"></iframe></section>`).join("")}</div>`;
+</script>
+</body>
+</html>
