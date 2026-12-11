@@ -132,6 +132,7 @@ export const DECISION_GRADES = {
     { id: "wording",           what: "문구" },
     { id: "check-composition", what: "검사 항목을 어떻게 구성할지" },
     { id: "impl-within-deps",  what: "이미 들어와 있는 의존성 안에서의 구현 선택" },
+    { id: "apply-criterion",   what: "이미 정해진 기준을 사례에 적용하는 것" },
   ],
   escalate: [
     { id: "data-model",        what: "데이터 모델·DB 스키마 변경" },
@@ -144,6 +145,8 @@ export const DECISION_GRADES = {
     { id: "human-approval",    what: "사람 승인이 요구되는 상태 변경 — 스펙 승인·사인오프·checkpoint" },
     { id: "history-rewrite",   what: "push 된 커밋의 amend·이력 재작성·force push" },
     { id: "unreadable-rule",   what: "못 읽는 규칙이 걸린 영역" },
+    { id: "new-criterion",     what: "새 기준을 정하는 것" },
+    { id: "criterion-exception", what: "기준의 예외를 두는 것" },
   ],
 };
 
