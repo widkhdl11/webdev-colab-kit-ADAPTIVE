@@ -1,7 +1,8 @@
 ---
 page: notify-settings
 route: /me (계정 설정의 「알림」 묶음) · /creator/account (「알림 설정」)
-status: draft
+status: approved
+# 2026-12-11 승인 — 카드 fankkuk-20261211-1-d1 사용자 「승인」.
 # 2026-12-11 다시 씀 — req-fankkuk-20261211-1. 고른 시안: docs/design/mockups/notify-settings-20261210/index.html?v=c3 (사용자 「C3로 하자」).
 #   알림 종류(선물·배송 알림 · 확인 요청 알림 · 문제 발생 알림)마다 받는 방법 하나, 알림마다 스위치. 규칙은 notifications INV-N27~N30.
 #   승인 전이다 — 아래 「가정이었던 배정」 절은 승인 카드에 따로 보인다.
