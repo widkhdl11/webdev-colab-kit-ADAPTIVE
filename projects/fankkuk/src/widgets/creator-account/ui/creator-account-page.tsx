@@ -3,17 +3,16 @@
 import { currentHashId } from "@/shared/lib/navigation/hash-id";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId } from "react";
 import type { MyVerification, MyVerificationState } from "@/entities/creator/model/creator-verification";
-import { MustDeliverNotice } from "@/entities/notification/ui/must-deliver-notice";
-import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
+import type { NotificationSettings } from "@/entities/notification/model/notification-settings";
 import {
   CREATOR_ACCOUNT,
   CREATOR_SETTINGS,
   movedCreatorSectionHref,
 } from "@/entities/session/model/home-path";
-import { sendCreatorNotify } from "@/features/creator-settings-save/api/send-creator-settings";
 import { VerificationPanel, VerificationStageTag } from "@/features/creator-verify/ui/verification-panel";
+import { NotifySettingsPanel } from "@/features/notify-settings/ui/notify-settings-panel";
 import { WithdrawSelfPanel } from "@/features/account-withdraw-self/ui/withdraw-self-panel";
 import { PasswordChangePanel } from "@/features/password-change/ui/password-change-panel";
 import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel";
@@ -36,49 +35,6 @@ import s from "./creator-account.module.css";
 // - 시안의 이메일·이름 바꾸기, 알림 종류별 스위치 넷은 크리에이터에게 지금 없는 기능이라 두지 않는다 — 알림은 카카오·이메일 두 칸(my-account INV-A11),
 //   승인 요청처럼 꼭 가는 알림은 끄는 스위치 없이 「끌 수 없는 알림」으로 알린다(notifications INV-N6). 스위치는 누르는 즉시 저장하고, 실패하면 되돌린다.
 // - 회원 탈퇴는 팬 화면과 같이 펼치면 본인 탈퇴 칸(my-account INV-A17, features/account-withdraw-self).
-
-type Msg = { ok: boolean; text: string } | null;
-
-// 줄 전체가 누르는 칸(높이 64) — 이름·설명·막대가 한 스위치 버튼 안에 있다(계정 설정(팬) my-info-page 의 Switch 와 같은 모양)
-function Switch({
-  id,
-  title,
-  desc,
-  on,
-  busy,
-  describedBy,
-  onChange,
-}: {
-  id: string;
-  title: string;
-  desc: string;
-  on: boolean;
-  busy: boolean;
-  describedBy?: string;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <div className={`${s.item} ${s.swItem}`}>
-      <button
-        className={s.swBtn}
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-labelledby={`${id}-l`}
-        aria-describedby={describedBy}
-        aria-disabled={busy}
-        // 저장 중 다시 누르기는 저장 함수 맨 앞에서 한 번만 막는다 — 여기서도 막으면 두 장치가 겹쳐 어느 쪽도 시험이 붙들지 못했다
-        onClick={() => onChange(!on)}
-      >
-        <span className={s.txt} id={`${id}-l`}>
-          <span className={s.k}>{title}</span>
-          <span className={s.sub}>{desc}</span>
-        </span>
-        <span className={s.trk} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
 
 /** 보안 줄 둘 — 비밀번호 · 휴대폰 번호. 계정 설정(/creator/settings)의 「로그인·보안」 카드 안.
  *  2026-12-06 계정 설정 재배치(사용자 지시): 한 줄 = 이름 · 지금 값 · 오른쪽 「변경」(shared/ui/setting-rows, H3). 비밀번호 값은 가림 점, 휴대폰 번호는 지금처럼 가린 번호(010-****-1234).
@@ -197,14 +153,9 @@ export function CreatorLeaveBody() {
   );
 }
 
-/** 알림 설정(/creator/account) — 알림 묶음 하나(2026-11-13 리뷰: 상세 설정 안내 줄은 명세에 없어 뺐다) */
-export function CreatorAccountPage({
-  notify,
-}: {
-  notify: { kakao: boolean; email: boolean; instant: boolean };
-}) {
-  const id = useId();
-  const f = (name: string) => `${id}-${name}`;
+/** 알림 설정(/creator/account) — 「알림 수신 방법」 카드 하나(2026-12-11 req-fankkuk-20261211-1 I4, UX 명세 notify-settings · 시안 C3).
+ *  전: 스위치 셋(카카오톡 알림 · 이메일 알림 · 선물 소식 바로 받기, 누르는 즉시 저장) + 끌 수 없는 알림 안내. 이제 바꾼 뒤 「저장」으로 보낸다. */
+export function CreatorAccountPage({ notify }: { notify: NotificationSettings }) {
   const router = useRouter();
   const toLogin = () => router.push(`/login?next=${CREATOR_ACCOUNT}`);
   // 옛 링크 /creator/account#verify — 본인 채널 인증은 2026-11-13 프로필 수정 채널 탭으로 옮겼다
@@ -212,105 +163,16 @@ export function CreatorAccountPage({
     const moved = movedCreatorSectionHref(CREATOR_ACCOUNT, currentHashId());
     if (moved) window.location.replace(moved);
   }, []);
-  const [alarm, setAlarm] = useState(notify);
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-  // 스위치는 누르는 즉시 저장한다. 실패하면 화면 값을 저장된 값으로 되돌린다.
-  const toggleNotify = async (key: "kakao" | "email" | "instant", value: boolean) => {
-    if (saving) return;
-    const before = alarm;
-    const next = { ...alarm, [key]: value };
-    setAlarm(next);
-    setSaving(true);
-    setMsg(null);
-    const r = await sendCreatorNotify(next);
-    setSaving(false);
-    if (r.kind === "login") {
-      toLogin();
-      return;
-    }
-    if (r.kind === "ok") {
-      setMsg({ ok: true, text: "알림 설정이 저장되었습니다." });
-      return;
-    }
-    setAlarm(before);
-    setMsg({ ok: false, text: r.message });
-  };
 
   return (
-    // 2026-11-14 재디자인(시안 settings-account-20261113 #notify · #notify-fail): 폭 --col-form 720, 스위치 셋은 흰 카드 한 장 안 줄 80(줄 전체가 누르는 칸),
-    // 저장 결과는 그 카드 안 아래 한 줄, 끌 수 없는 알림은 카드 밖 하늘 상자 + ⓘ 아이콘. 동작·문구는 그대로
-    <div className={`${s.wrap} ${s.notifyPage}`}>
+    <div className={`${s.wrap} ${s.notifyPage}`} data-ca-group="notify">
       <header className="page-head">
         <div className="ph-row">
           <h1 className="ph-title">알림 설정</h1>
         </div>
         <p className="ph-desc">알림을 관리합니다.</p>
       </header>
-
-      <section className={s.notifyStack} aria-labelledby={f("sec2")} data-ca-group="notify">
-        <h2 className={s.secH} id={f("sec2")}>
-          알림
-        </h2>
-        <div className={s.swCard}>
-          {/* 스위치 이름은 팬 계정 설정과 같다(design-rules 12절 「계정 설정」) */}
-          <Switch
-            id={f("n1")}
-            title="카카오톡 알림"
-            desc="필수 알림 외 소식을 알림톡으로 수신"
-            on={alarm.kakao}
-            busy={saving}
-            describedBy={f("must")}
-            onChange={(v) => void toggleNotify("kakao", v)}
-          />
-          <Switch
-            id={f("n2")}
-            title="이메일 알림"
-            desc="카카오톡 알림과 같은 소식을 이메일로 수신"
-            on={alarm.email}
-            busy={saving}
-            describedBy={f("must")}
-            onChange={(v) => void toggleNotify("email", v)}
-          />
-          {/* 상태 알림 다섯은 기본이 하루 한 번 묶음(notification-batching INV-NB5, UX 명세 notify-settings) — 필수 알림과 상관없어 안내를 잇지 않는다 */}
-          <Switch
-            id={f("n3")}
-            title="선물 소식 바로 받기"
-            desc="끄면 하루 한 번 오후 7시에 모아서 보냅니다"
-            on={alarm.instant}
-            busy={saving}
-            onChange={(v) => void toggleNotify("instant", v)}
-          />
-          {/* 저장 결과 — 바뀐 스위치 가까이, 스위치 카드 안 아래 한 줄. 실패는 alert, 성공은 status 두 줄(팬 계정 설정과 같다).
-              늘 두고 글자만 바꾼다(빈 칸은 공통 .err:empty·.okmsg:empty, 둘 다 비면 줄 자체가 자리를 비운다) */}
-          <div className={s.msgs} data-ca-msg="">
-            <p className={`err ${s.msg}`} role="alert">
-              {msg && !msg.ok ? msg.text : ""}
-            </p>
-            <p className={`okmsg ${s.msg}`} role="status">
-              {msg?.ok ? msg.text : ""}
-            </p>
-          </div>
-        </div>
-        {/* 꼭 가는 알림(승인 요청·돌려보내는 선물 등)은 두 칸을 꺼도 간다(notifications INV-N6 표, 2026-10-12 문제집 D7) — 접지 않고 늘 보인다(my-account INV-A11) */}
-        <div className={s.must}>
-          <span className={s.mustIco} aria-hidden="true">
-            <svg data-icon="line" viewBox="0 0 24 24" focusable="false">
-              <circle data-duo="" cx="12" cy="12" r="10" />
-              <path d="M12 16v-4" />
-              <path d="M12 8h.01" />
-            </svg>
-          </span>
-          <MustDeliverNotice
-            audience="creator"
-            id={f("must")}
-            className={s.mustP}
-            titleClassName={s.mustT}
-            bodyClassName={s.mustL}
-            extra={`승인 요청은 ${APPROVAL_DEADLINE_DAYS}일 동안 응답하지 않으면 자동 반려됩니다.`}
-          />
-        </div>
-      </section>
+      <NotifySettingsPanel settings={notify} audience="creator" onLoginExpired={toLogin} />
     </div>
   );
 }

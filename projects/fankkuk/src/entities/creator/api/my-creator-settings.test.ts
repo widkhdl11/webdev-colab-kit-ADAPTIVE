@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { readMyCreatorSettings } from "./my-creator-settings";
 
-// 크리에이터 설정 읽기 — 알림 칸 셋(카카오·이메일은 my_account, 「바로 받기」는 my_notification_instant — notification-batching INV-NB5).
+// 크리에이터 설정 읽기 — 알림 받는 방법은 여기서 읽지 않는다(2026-12-11, entities/notification 의 readMyNotificationSettings — notification-preferences INV-NP4).
 
 const SETTINGS = { name: "하루", intro: "", searchable: true, tag_ids: [], custom_tag: null, fan_name: null, personal_color: null };
-const ACCOUNT = { notify_kakao: true, notify_email: false, phone_masked: null };
+const ACCOUNT = { notify_kakao: true, notify_email: false, phone_masked: "010-****-1234" };
 
 type Reply = { data: unknown; error: { code: string } | null };
 
-function fake(instant: Reply) {
+function fake(account: Reply) {
   const calls: { fn: string; args: unknown }[] = [];
-  const replies: Record<string, Reply> = {
-    my_creator_settings: { data: [SETTINGS], error: null },
-    my_account: { data: [ACCOUNT], error: null },
-    my_notification_instant: instant,
-  };
+  const replies: Record<string, Reply> = { my_creator_settings: { data: [SETTINGS], error: null }, my_account: account };
   const client = {
     rpc: async (fn: string, args?: unknown) => {
       calls.push({ fn, args });
@@ -24,20 +20,16 @@ function fake(instant: Reply) {
   return { calls, client };
 }
 
-describe("크리에이터 설정 읽기 — 알림 (my-account INV-A11)", () => {
-  it("INV-NB5: 「바로 받기」를 인자 없이 읽어 notify.instant 로 싣는다", async () => {
-    const f = fake({ data: true, error: null });
-    expect((await readMyCreatorSettings(f.client))?.notify).toEqual({ kakao: true, email: false, instant: true });
-    expect(f.calls.find((c) => c.fn === "my_notification_instant")?.args).toBeUndefined();
+describe("크리에이터 설정 읽기", () => {
+  it("공개 정보와 가린 휴대폰 번호만 읽는다 — 옛 알림 칸·「바로 받기」는 읽지 않는다(notification-preferences INV-NP3)", async () => {
+    const f = fake({ data: [ACCOUNT], error: null });
+    const r = await readMyCreatorSettings(f.client);
+    expect(r).toMatchObject({ publicName: "하루", phoneMasked: "010-****-1234" });
+    expect(r).not.toHaveProperty("notify");
+    expect(f.calls.map((c) => c.fn).sort()).toEqual(["my_account", "my_creator_settings"]);
   });
 
-  it("INV-NB5: 행이 없으면 DB 가 false — 꺼짐", async () => {
-    const f = fake({ data: false, error: null });
-    expect((await readMyCreatorSettings(f.client))?.notify.instant).toBe(false);
-  });
-
-  it("(실패경로) 「바로 받기」를 못 읽거나 꼴이 틀리면 던진다 — 다른 알림 칸과 같다", async () => {
+  it("(실패경로) 계정 정보를 못 읽으면 던진다", async () => {
     await expect(readMyCreatorSettings(fake({ data: null, error: { code: "42883" } }).client)).rejects.toThrow(/42883/);
-    await expect(readMyCreatorSettings(fake({ data: "yes", error: null }).client)).rejects.toThrow();
   });
 });

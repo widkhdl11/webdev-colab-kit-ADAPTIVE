@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readMyAccount } from "./read-my-account";
 
-// 내 정보 읽기 — my_account 한 줄과 「바로 받기」(my_notification_instant, notification-batching INV-NB5)를 같이 읽는다.
+// 내 정보 읽기 — my_account 한 줄(알림 받는 방법은 entities/notification 이 따로 읽는다).
 
 const ROW = {
   login_id: "byeolbit_fan",
@@ -27,19 +27,14 @@ function fake(replies: Record<string, Reply>) {
 }
 
 describe("내 정보 읽기", () => {
-  it("INV-NB5: 「바로 받기」를 인자 없이 읽어 notifyInstant 로 싣는다", async () => {
-    const f = fake({ my_account: { data: [ROW], error: null }, my_notification_instant: { data: true, error: null } });
-    expect(await readMyAccount(f.client)).toMatchObject({ nickname: "별빛", notifyInstant: true });
-    expect(f.calls.find((c) => c.fn === "my_notification_instant")?.args).toBeUndefined();
+  it("my_account 한 줄만 인자 없이 읽는다 — 옛 알림 칸·「바로 받기」는 읽지 않는다(notification-preferences INV-NP3)", async () => {
+    const f = fake({ my_account: { data: [ROW], error: null } });
+    expect(await readMyAccount(f.client)).toEqual({ loginId: "byeolbit_fan", nickname: "별빛", email: null, pendingEmail: null, phoneMasked: null });
+    expect(f.calls).toEqual([{ fn: "my_account", args: undefined }]);
   });
 
-  it("INV-NB5: 행이 없으면 DB 가 false 를 준다 — 그대로 꺼짐", async () => {
-    const f = fake({ my_account: { data: [ROW], error: null }, my_notification_instant: { data: false, error: null } });
-    expect(await readMyAccount(f.client)).toMatchObject({ notifyInstant: false });
-  });
-
-  it("(실패경로) 「바로 받기」를 못 읽으면 null — 틀린 값을 화면에 보여 저장하지 않게", async () => {
-    const f = fake({ my_account: { data: [ROW], error: null }, my_notification_instant: { data: null, error: { code: "42883" } } });
+  it("(실패경로) 못 읽으면 null", async () => {
+    const f = fake({ my_account: { data: null, error: { code: "42501" } } });
     expect(await readMyAccount(f.client)).toBeNull();
   });
 });

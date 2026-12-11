@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const postAccount = vi.fn();
 vi.mock("@/features/account-edit/api/save-account-client", () => ({ postAccount: (...args: unknown[]) => postAccount(...args) }));
+const sendNotify = vi.fn();
+vi.mock("@/features/notify-settings/api/send-notify-settings", () => ({ sendNotifySettings: (...args: unknown[]) => sendNotify(...args) }));
 
 import type { MyAccount } from "@/entities/fan/model/my-account";
 import { FAN_PROFILE_EDIT } from "@/entities/session/model/home-path";
 import { SAVED_TEXT } from "@/shared/ui/save-bar";
 import { MyInfoPanel } from "@/widgets/my-info/ui/my-info-page";
+import { notifySettings } from "./notify-settings-fixture";
 
 // 계정 설정(팬) /me — 2026-12-06 재배치(사용자 지시 20항, UX 명세 docs/ux/pages/me.md): 구역 셋 「로그인·보안」 → 「개인정보」 → 「알림」,
 // 저장 줄은 바꾼 것이 있을 때만(design-prompt 2-21의 4)·9-5의 4)), 회원 탈퇴는 맨 아래 글자 버튼. 받을 주소 묶음은 없다(address-protection INV-P17).
@@ -22,9 +25,6 @@ const account: MyAccount = {
   email: "fan@example.com",
   pendingEmail: null,
   phoneMasked: "010-****-5678",
-  notifyKakao: true,
-  notifyEmail: false,
-  notifyInstant: false,
 };
 
 let host: HTMLDivElement;
@@ -35,6 +35,7 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
   postAccount.mockReset();
+  sendNotify.mockReset();
 });
 
 afterEach(() => {
@@ -44,7 +45,7 @@ afterEach(() => {
 
 function render(props: Partial<Parameters<typeof MyInfoPanel>[0]> = {}) {
   act(() => {
-    root.render(<MyInfoPanel account={account} {...props} />);
+    root.render(<MyInfoPanel account={account} notify={notifySettings()} {...props} />);
   });
 }
 
@@ -75,18 +76,18 @@ async function submit() {
 }
 
 describe("계정 설정(팬) — 구역 셋과 맨 아래 회원 탈퇴(2026-12-06 재배치)", () => {
-  it("구역은 로그인·보안 → 개인정보 → 알림 순이다", () => {
+  it("구역은 로그인·보안 → 개인정보 → 알림 수신 방법 순이다", () => {
     render();
-    expect(sectionTitles()).toEqual(["로그인·보안", "개인정보", "알림"]);
+    expect(sectionTitles()).toEqual(["로그인·보안", "개인정보", "알림 수신 방법"]);
   });
 
-  it("저장 폼은 저장이 보내는 개인정보·알림 두 구역을 감싸고, 로그인·보안은 폼 밖이다(그 안 칸은 각자 폼이라 겹치지 않는다)", () => {
+  it("저장 폼은 개인정보 구역만 감싼다 — 알림은 폼 밖 바로 다음에 자기 저장 줄과 함께(저장 경로가 다르다, notification-preferences INV-NP1)", () => {
     render();
     const form = saveForm();
     expect(form.contains(group("personal"))).toBe(true);
-    expect(form.contains(group("notify"))).toBe(true);
+    expect(form.contains(group("notify"))).toBe(false);
     expect(form.contains(group("security"))).toBe(false);
-    expect(group("personal").nextElementSibling).toBe(group("notify"));
+    expect(form.nextElementSibling).toBe(group("notify"));
     expect(form.previousElementSibling).toBe(group("security"));
   });
 
@@ -119,10 +120,10 @@ describe("계정 설정(팬) — 구역 셋과 맨 아래 회원 탈퇴(2026-12-
     expect(tel.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("회원 탈퇴는 저장 폼 뒤 맨 아래 글자 버튼이고, 구역 안에는 없다 — 옛 「탈퇴 안내」 버튼은 없다", () => {
+  it("회원 탈퇴는 알림 구역 뒤 맨 아래 글자 버튼이고, 구역 안에는 없다 — 옛 「탈퇴 안내」 버튼은 없다", () => {
     render();
     const leave = group("leave");
-    expect(saveForm().nextElementSibling).toBe(leave);
+    expect(group("notify").nextElementSibling).toBe(leave);
     expect(leave.nextElementSibling).toBeNull();
     const btn = leave.querySelector("button")!;
     expect(btn.textContent?.trim()).toBe("회원 탈퇴");
@@ -156,17 +157,6 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
     expect(savedLine().textContent).toBe("");
   });
 
-  it("스위치를 바꾸면 저장 줄(되돌리기 · 저장)이 보이고, 다시 원래대로 돌리면 사라진다", () => {
-    render();
-    const mail = switches()[1]!;
-    act(() => mail.click());
-    expect(saveBar()).not.toBeNull();
-    expect(buttonByText("되돌리기")).toBeDefined();
-    expect(buttonByText("저장")?.getAttribute("type")).toBe("submit");
-    act(() => mail.click());
-    expect(saveBar()).toBeNull();
-  });
-
   it("이메일 칸을 바꾸면 저장 줄이 보이고, 같은 주소로 다시 치면 사라진다", () => {
     render();
     typeInto(emailLocal(), "fan2");
@@ -184,12 +174,12 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
   it("저장에 성공하면 저장 줄이 닫히고 그 자리에 「저장되었습니다.」가 다음 변경 전까지 남는다", async () => {
     postAccount.mockResolvedValue({ kind: "ok", pendingEmail: null });
     render();
-    const mail = switches()[1]!;
-    act(() => mail.click());
+    typeInto(emailLocal(), "fan2");
+    expect(buttonByText("저장")?.getAttribute("type")).toBe("submit");
     await submit();
     expect(saveBar()).toBeNull();
     expect(savedLine().textContent).toBe(SAVED_TEXT);
-    act(() => switches()[0]!.click());
+    typeInto(emailLocal(), "fan3");
     expect(saveBar()).not.toBeNull();
     expect(savedLine().textContent).toBe("");
   });
@@ -197,19 +187,18 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
   it("저장한 뒤 되돌리기는 화면을 처음 연 값이 아니라 마지막으로 저장한 값으로 돌린다", async () => {
     postAccount.mockResolvedValue({ kind: "ok", pendingEmail: null });
     render();
-    act(() => switches()[1]!.click()); // 이메일 알림 꺼짐 → 켜짐, 저장
+    typeInto(emailLocal(), "fan2"); // 저장
     await submit();
-    act(() => switches()[0]!.click()); // 카카오톡 켜짐 → 꺼짐, 저장 안 함
+    typeInto(emailLocal(), "fan3"); // 저장 안 함
     act(() => buttonByText("되돌리기")!.click());
-    expect(switches()[0]!.getAttribute("aria-checked")).toBe("true");
-    expect(switches()[1]!.getAttribute("aria-checked")).toBe("true");
+    expect(emailLocal().value).toBe("fan2");
     expect(saveBar()).toBeNull();
   });
 
   it("저장에 실패하면 변경이 남아 있으므로 저장 줄과 오류 문구가 함께 보인다", async () => {
     postAccount.mockResolvedValue({ kind: "failed", message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." });
     render();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan2");
     await submit();
     expect(saveBar()).not.toBeNull();
     expect(saveBar()!.querySelector('[role="alert"]')?.textContent).toBe("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -220,10 +209,10 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
   it("저장한 뒤 바꿨다가 「되돌리기」로 저장한 값으로 돌아와도 「저장되었습니다.」는 다시 뜨지 않는다", async () => {
     postAccount.mockResolvedValue({ kind: "ok", pendingEmail: null });
     render();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan2");
     await submit();
     expect(savedLine().textContent).toBe(SAVED_TEXT);
-    act(() => switches()[0]!.click());
+    typeInto(emailLocal(), "fan3");
     act(() => buttonByText("되돌리기")!.click());
     expect(saveBar()).toBeNull();
     expect(savedLine().textContent).toBe("");
@@ -247,10 +236,10 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
   it("저장에 실패한 뒤 손으로 원래 값으로 돌리면 오류와 저장 줄이 함께 사라진다(누를 수 없는 「저장」이 남지 않게)", async () => {
     postAccount.mockResolvedValue({ kind: "failed", message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." });
     render();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan2");
     await submit();
     expect(saveBar()).not.toBeNull();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan");
     expect(saveBar()).toBeNull();
     expect(saveForm().querySelector('[role="alert"]')).toBeNull();
   });
@@ -258,16 +247,16 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
   it("실패 문구는 다음 변경 전까지 — 값을 또 바꾸면 문구는 지워지고 바꾼 것이 남아 저장 줄은 그대로다", async () => {
     postAccount.mockResolvedValue({ kind: "failed", message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." });
     render();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan2");
     await submit();
-    act(() => switches()[0]!.click());
+    typeInto(emailLocal(), "fan3");
     expect(saveBar()).not.toBeNull();
     expect(saveForm().querySelector('[role="alert"]')).toBeNull();
   });
 
   it("저장하지 않고 「되돌리기」를 누르면 사라진 버튼 대신 결과 줄 자리로 초점이 간다(화면 맨 앞으로 떨어지지 않게)", () => {
     render();
-    act(() => switches()[1]!.click());
+    typeInto(emailLocal(), "fan2");
     const revert = buttonByText("되돌리기")!;
     act(() => revert.focus());
     act(() => revert.click());
@@ -277,6 +266,7 @@ describe("계정 설정(팬) — 저장 줄은 바꾼 것이 있을 때만(desig
 });
 
 // 저장 줄이 화면 아래에 붙어 있을 때 초점 간 칸을 덮으면 그 칸을 줄 위로 올린다(2026-12-06 실측 — 1440 에서 「이메일 알림」을 누르면 나타난 줄이 그 줄을 덮었다).
+// 2026-12-11 부터 스위치는 알림 수신 방법 카드(자기 저장 줄)의 알림 줄이다 — 같은 공용 저장 줄이라 같은 시험을 건다.
 // jsdom 은 배치를 하지 않으므로 칸과 줄의 화면 위치를 정해 준다.
 describe("계정 설정(팬) — 저장 줄이 누른 칸을 가리지 않는다", () => {
   const box = (top: number, height: number, left = 480, width = 720) =>
@@ -459,73 +449,32 @@ describe("계정 설정(팬) — 받을 주소 칸 없음 (address-protection IN
   });
 });
 
-describe("계정 설정(팬) — 알림", () => {
-  it("스위치는 줄 전체가 버튼이다 — 이름·설명이 버튼 안에 있고 role·aria 는 그대로", () => {
+describe("계정 설정(팬) — 알림 수신 방법(UX 명세 notify-settings, 시안 C3)", () => {
+  it("옛 스위치 셋(카카오톡 알림 · 이메일 알림 · 선물 소식 바로 받기)과 필수 알림 안내는 없다", () => {
     render();
-    const [kakao, mail] = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
-    const label = document.getElementById(kakao.getAttribute("aria-labelledby")!)!;
-    expect(kakao.contains(label)).toBe(true);
-    expect(label.textContent).toContain("카카오톡 알림");
-    expect(label.textContent).toContain("승인·배송 등 선물 관련 알림톡 수신");
-    expect(kakao.getAttribute("aria-checked")).toBe("true");
-    expect(mail.getAttribute("aria-checked")).toBe("false");
-    act(() => mail.click());
-    expect(mail.getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).not.toContain("선물 소식 바로 받기");
+    expect(host.textContent).not.toContain("필수 알림:");
+    expect(host.textContent).not.toContain("이메일 알림을 켠 경우에만");
   });
 
-  it("되돌리기를 누르면 스위치 둘과 이메일 칸(저장 폼 안)이 처음 값으로 돌아간다", () => {
-    render();
-    const [kakao, mail] = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
-    act(() => kakao.click());
-    act(() => mail.click());
-    typeInto(emailLocal(), "changed");
-    typeInto(emailSelect(), "gmail.com");
-    expect(savedEmail()).toBe("changed@gmail.com");
-    act(() => buttonByText("되돌리기")!.click());
-    expect(kakao.getAttribute("aria-checked")).toBe("true");
-    expect(mail.getAttribute("aria-checked")).toBe("false");
-    expect(emailLocal().value).toBe("fan");
-    expect(emailSelect().value).toBe("custom");
-    expect(emailCustom()?.value).toBe("example.com");
-    expect(savedEmail()).toBe("fan@example.com");
-  });
-
-  it("notify-settings: 셋째 스위치 「선물 소식 바로 받기」 — 설명 한 줄, 처음 값은 저장된 값, 되돌리기로 처음 값", () => {
-    render({ account: { ...account, notifyInstant: true } });
-    const instant = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')][2]!;
-    const label = document.getElementById(instant.getAttribute("aria-labelledby")!)!;
-    expect(label.firstElementChild?.textContent).toBe("선물 소식 바로 받기");
-    expect(label.lastElementChild?.textContent).toBe("끄면 하루 한 번 오후 7시에 모아서 보냅니다");
-    expect(instant.getAttribute("aria-checked")).toBe("true");
-    act(() => instant.click());
-    expect(instant.getAttribute("aria-checked")).toBe("false");
-    act(() => buttonByText("되돌리기")!.click());
-    expect(instant.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("INV-A11: 저장은 「바로 받기」 값도 같이 보낸다", async () => {
-    postAccount.mockReset();
-    postAccount.mockResolvedValue({ kind: "ok", pendingEmail: null });
-    render();
-    const instant = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')][2]!;
-    act(() => instant.click());
-    await act(async () => {
-      saveForm().requestSubmit();
-      await Promise.resolve();
-    });
-    expect(postAccount).toHaveBeenCalledWith(expect.objectContaining({ notifyKakao: true, notifyEmail: false, notifyInstant: true }));
-  });
-
-  it("필수 알림 안내는 접지 않고 알림 구역 안 스위치 카드 바로 아래에 제목과 목록으로 늘 보인다", () => {
+  it("알림 구역 안에는 묶음 세 줄과 항상 보내는 안내 한 줄, 팬이 받는 알림 줄 14개", () => {
     render();
     const notify = group("notify");
-    const must = notify.querySelector("strong")!;
-    expect(must.textContent).toContain("필수 알림:");
-    expect(must.closest("details")).toBeNull();
-    const body = must.parentElement as HTMLElement;
-    expect(body.textContent).toContain("미도착 상자 · 추가 결제 요청"); // 2026-12-11 끌 수 없는 알림(notification-preferences INV-NP2)
-    // 스위치가 든 카드 다음 형제 — 카드 안에 섞이지 않는다
-    expect(body.previousElementSibling?.querySelectorAll('[role="switch"]')).toHaveLength(3);
+    expect([...notify.querySelectorAll("[data-notify-group]")].map((g) => g.getAttribute("data-notify-group"))).toEqual(["progress", "request", "trouble"]);
+    expect(notify.querySelectorAll('[role="switch"]')).toHaveLength(14);
+    expect(notify.textContent).toContain("인증번호, 계정·보안 안내, 1:1 문의 답변은 수신 설정과 관계없이 발송됩니다.");
+  });
+
+  it("알림 저장은 계정 저장(/api/me)과 따로 — 스위치를 바꿔 저장해도 postAccount 를 부르지 않는다", async () => {
+    sendNotify.mockResolvedValue({ kind: "ok", settings: notifySettings({ off: ["shipped"] }) });
+    render();
+    act(() => switches()[1]!.click());
+    await act(async () => {
+      buttonByText("저장")!.click();
+      await Promise.resolve();
+    });
+    expect(sendNotify).toHaveBeenCalledTimes(1);
+    expect(postAccount).not.toHaveBeenCalled();
   });
 
   it("저장 결과 한 줄 자리(role=status)는 저장 폼 안에 늘 있다", () => {

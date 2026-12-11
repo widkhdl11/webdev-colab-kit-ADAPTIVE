@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import type { MyAccount } from "@/entities/fan/model/my-account";
-import { MustDeliverNotice } from "@/entities/notification/ui/must-deliver-notice";
+import type { NotificationSettings } from "@/entities/notification/model/notification-settings";
 import { FAN_PROFILE_EDIT } from "@/entities/session/model/home-path";
 import { postAccount } from "@/features/account-edit/api/save-account-client";
 import { WithdrawSelfPanel } from "@/features/account-withdraw-self/ui/withdraw-self-panel";
 import { planAccountSettingsSave } from "@/features/account-edit/model/settings-input";
+import { NotifySettingsPanel } from "@/features/notify-settings/ui/notify-settings-panel";
 import { PasswordChangePanel } from "@/features/password-change/ui/password-change-panel";
 import { PhoneChangePanel } from "@/features/phone-change/ui/phone-change-panel";
 import { splitEmail, type EmailParts } from "@/features/signup/model/signup-fields";
@@ -24,48 +25,30 @@ import s from "./my-info.module.css";
 // 팬 계정 설정(design-rules 27절 「계정 설정(팬)」, 2026-10-22 카드 d114 · 시안 docs/design/mockups/site/pilot-2026-10-22/me.html).
 // 2026-12-06 재배치(사용자 지시 20항 — 크리에이터 계정 설정 승인 뒤 같은 배치로, UX 명세 docs/ux/pages/me.md):
 //   회색 바탕 위 구역 셋 「로그인·보안」 · 「개인정보」 · 「알림」, 구역마다 흰 카드 한 장 — 한 줄 = 이름 · 지금 값 · 오른쪽 조작(공용 설정 줄 shared/ui/setting-rows).
-//   카드 배치는 크리에이터 계정 설정과 같은 공용 배치(shared/ui/settings-sections). 이메일 입력 칸과 알림 스위치는 그대로 둔다.
+//   카드 배치는 크리에이터 계정 설정과 같은 공용 배치(shared/ui/settings-sections). 이메일 입력 칸은 그대로 둔다.
 //   저장 줄은 바꾼 것이 있을 때만 보인다(design-prompt 2-21의 4)·9-5의 4), 공용 SaveBar) — 전에는 늘 보였다.
 //   회원 탈퇴는 맨 아래 구분선 밑 밑줄 글자 버튼 — 누르면 그 자리에 본인 탈퇴 칸이 열린다(전: 「회원 탈퇴」 줄 + 빨간 「탈퇴 안내」 버튼).
 // 지금 있는 기능만 옮겨 담았다:
 // - 비밀번호 변경(session-login INV-L12)·번호 변경(카카오 재인증, signup INV-U12)은 「변경」을 눌러야 그 줄 아래에 칸이 펼쳐진다. 두 칸은 저장과 따로 서버에 보낸다.
-// - 이메일·알림 둘은 아래 「저장」으로 보낸다(/api/me). 이메일은 저장하면 바로 바뀌고 예전 주소로 변경 안내가 간다(my-account INV-A7, 2026-12-03).
+// - 이메일은 아래 「저장」으로 보낸다(/api/me). 이메일은 저장하면 바로 바뀌고 예전 주소로 변경 안내가 간다(my-account INV-A7, 2026-12-03).
 //   닉네임은 프로필 수정 화면에서 고친다 — 여기서는 지금 값을 그대로 실어 보낸다(내 정보 저장이 닉네임 칸을 같이 받는다).
 // - 회원 탈퇴를 펼치면 본인 탈퇴 칸(my-account INV-A17 — 지금 비밀번호 확인 뒤 바로 처리, features/account-withdraw-self).
-// - 알림 스위치 설명은 시안의 스위치별 문구 그대로다. 시안에 없는 안내 문구는 두지 않는다(2026-10-16 사용자 — 문구 남발 금지).
+// - 시안에 없는 안내 문구는 두지 않는다(2026-10-16 사용자 — 문구 남발 금지).
 //   「아이디는 바꿀 수 없어요 …」 문장은 머리 설명·「프로필 수정」 버튼과 겹쳐 뺐다(카드 d114).
 // - 받을 주소 칸은 없다(2026-11-08 팬 주소 등록을 없앴다 — address-protection INV-P17). 주소는 선물마다 그때 입력한다.
-// 저장 폼은 저장이 보내는 두 구역(개인정보 · 알림)과 저장 줄을 감싼다. 로그인·보안과 회원 탈퇴는 폼 밖이다 — 그 안의 칸은 각자 폼이라 겹치면 안 된다.
+// 저장 폼은 이메일 구역과 저장 줄을 감싼다. 알림은 2026-12-11 부터 폼 밖 따로(features/notify-settings, 자기 저장 줄 — notification-preferences INV-NP1). 로그인·보안과 회원 탈퇴는 폼 밖이다 — 그 안의 칸은 각자 폼이라 겹치면 안 된다.
 
 type Reveal = "phone" | "password" | "leave";
 
-// 줄 전체가 누르는 칸 — 스위치 버튼 안에 이름·설명을 넣고, 이름은 지금처럼 aria-labelledby 로 붙인다
-function Switch({ id, title, desc, on, onChange }: { id: string; title: string; desc: string; on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className={s.item}>
-      <button className={s.swBtn} type="button" role="switch" aria-checked={on} aria-labelledby={`${id}-l`} onClick={() => onChange(!on)}>
-        <span className={s.txt} id={`${id}-l`}>
-          <span className={s.k}>{title}</span>
-          <span className={s.sub}>{desc}</span>
-        </span>
-        <span className={s.trk} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-export function MyInfoPanel({ account }: { account: MyAccount }) {
+export function MyInfoPanel({ account, notify }: { account: MyAccount; notify: NotificationSettings }) {
   const id = useId();
   const f = (name: string) => `${id}-${name}`;
   const router = useRouter();
   const [open, setOpen] = useState<Reveal | null>(null);
   const [parts, setParts] = useState<EmailParts>(() => splitEmail(account.email ?? ""));
-  const [kakao, setKakao] = useState(account.notifyKakao);
-  const [mail, setMail] = useState(account.notifyEmail);
-  const [instant, setInstant] = useState(account.notifyInstant);
   // 마지막으로 저장된 값 — 되돌리기가 돌아갈 곳. 저장에 성공하면 그 값으로 바뀐다
-  const [saved, setSaved] = useState(() => ({ parts: splitEmail(account.email ?? ""), kakao: account.notifyKakao, mail: account.notifyEmail, instant: account.notifyInstant }));
-  const snapshot = JSON.stringify([emailFieldValue(parts), kakao, mail, instant]);
+  const [saved, setSaved] = useState(() => ({ parts: splitEmail(account.email ?? "") }));
+  const snapshot = JSON.stringify([emailFieldValue(parts)]);
   const line = useSaveLine(snapshot);
   const { dirty, markSaved } = useSaveBaseline(snapshot);
   const toggle = (which: Reveal) => {
@@ -78,7 +61,7 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
     if (line.saving || !dirty) return;
     const form = new FormData(e.currentTarget);
     // 닉네임은 이 화면에서 고치지 않는다 — 지금 값을 그대로 싣는다(planAccountSettingsSave)
-    const plan = planAccountSettingsSave({ nickname: account.nickname, email: String(form.get("email") ?? ""), notifyKakao: kakao, notifyEmail: mail, notifyInstant: instant });
+    const plan = planAccountSettingsSave({ nickname: account.nickname, email: String(form.get("email") ?? "") });
     if (!plan.ok) return line.fail(plan.message);
     line.begin();
     const outcome = await postAccount(plan.input);
@@ -88,7 +71,7 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
     }
     if (outcome.kind === "failed") return line.fail(outcome.message);
     markSaved(snapshot);
-    setSaved({ parts, kakao, mail, instant });
+    setSaved({ parts });
     line.succeed(snapshot);
     router.refresh();
   };
@@ -96,9 +79,6 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
   const revert = () => {
     line.clearError();
     setParts(saved.parts);
-    setKakao(saved.kakao);
-    setMail(saved.mail);
-    setInstant(saved.instant);
   };
 
   return (
@@ -175,7 +155,7 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
           </div>
         </section>
 
-        {/* 저장 폼 — 저장이 보내는 이메일·알림 두 구역과 저장 줄. 저장 줄은 바꾼 것이 있을 때만 보이고 화면 아래에 붙는다(2-21의 4)).
+        {/* 저장 폼 — 이메일 구역과 저장 줄. 저장 줄은 바꾼 것이 있을 때만 보이고 화면 아래에 붙는다(2-21의 4)).
             저장 결과 한 줄(role=status)은 늘 두고 글자만 바꾼다 — 칸이 새로 생기면 화면 읽기 프로그램이 읽지 않는 경우가 있다. */}
         <form className={secs.nest} id={f("form")} onSubmit={onSubmit} aria-labelledby={f("h")} data-me-save="">
           <section className={`${secs.sec} ${secs.secRows}`} aria-labelledby={f("sec2")} data-me-group="personal">
@@ -208,22 +188,13 @@ export function MyInfoPanel({ account }: { account: MyAccount }) {
             </div>
           </section>
 
-          <section className={secs.sec} aria-labelledby={f("sec3")} data-me-group="notify">
-            <h2 className={secs.secT} id={f("sec3")}>
-              알림
-            </h2>
-            <div className={`${panel.card} ${secs.rowsCard}`}>
-              <Switch id={f("n1")} title="카카오톡 알림" desc="승인·배송 등 선물 관련 알림톡 수신" on={kakao} onChange={setKakao} />
-              <Switch id={f("n2")} title="이메일 알림" desc="선물 소식을 이메일로 함께 수신" on={mail} onChange={setMail} />
-              {/* 상태 알림 다섯은 기본이 하루 한 번 묶음(notification-batching INV-NB5, UX 명세 notify-settings) */}
-              <Switch id={f("n3")} title="선물 소식 바로 받기" desc="끄면 하루 한 번 오후 7시에 모아서 보냅니다" on={instant} onChange={setInstant} />
-            </div>
-            {/* 꼭 가는 알림은 두 칸을 꺼도 간다(notifications INV-N6 표, 2026-10-12 문제집 D7) — 접지 않고 스위치 카드 바로 아래 작은 글로 늘 보인다(my-account INV-A11) */}
-            <MustDeliverNotice audience="fan" id={f("noti-must")} className={secs.note} titleClassName={s.mustT} bodyClassName={s.mustL} />
-          </section>
-
           <SaveBar id={f("save")} show={dirty} saving={line.saving} error={line.error} saved={line.saved} onRevert={revert} />
         </form>
+
+        {/* 알림 — 저장 폼 밖 따로(저장 경로가 다르다: /api/me/notifications, notification-preferences INV-NP1). UX 명세 notify-settings, 시안 C3 */}
+        <div className={secs.nest} data-me-group="notify">
+          <NotifySettingsPanel settings={notify} audience="fan" onLoginExpired={toLogin} />
+        </div>
 
         <div className={secs.leave} data-me-group="leave">
           <button className="btn btn--text btn--sm" type="button" aria-expanded={open === "leave"} aria-controls={open === "leave" ? f("leave-panel") : undefined} onClick={() => toggle("leave")}>

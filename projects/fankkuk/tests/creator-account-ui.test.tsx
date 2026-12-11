@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const sendNotify = vi.fn();
-vi.mock("@/features/creator-settings-save/api/send-creator-settings", () => ({ sendCreatorNotify: (...args: unknown[]) => sendNotify(...args) }));
+vi.mock("@/features/notify-settings/api/send-notify-settings", () => ({ sendNotifySettings: (...args: unknown[]) => sendNotify(...args) }));
 
 import type { MyVerification, MyVerificationState } from "@/entities/creator/model/creator-verification";
 import { CREATOR_SETTINGS } from "@/entities/session/model/home-path";
 import { CreatorAccountPage, CreatorChannelOwnerRow, CreatorLeaveBody, CreatorSecurityRows } from "@/widgets/creator-account/ui/creator-account-page";
 import { SingleOpenProvider } from "@/shared/lib/single-open/single-open";
+import { notifySettings } from "./notify-settings-fixture";
 
 // 2026-11-13 재분류(UX 명세 creator-profile): /creator/account 는 「알림 설정」 — 알림 묶음만.
 // 보안(비밀번호·휴대폰)·회원 탈퇴는 계정 설정(/creator/settings, 같은 날 「계정」 탭을 없애며 옮김 — 2026-12-06부터 「로그인·보안」 카드와 맨 아래 「회원 탈퇴」), 본인 채널 인증은 프로필 수정 「채널」 탭에
@@ -53,7 +54,7 @@ afterEach(() => {
 /** 알림 설정 화면(/creator/account) */
 function render() {
   act(() => {
-    root.render(<CreatorAccountPage notify={{ kakao: true, email: false, instant: false }} />);
+    root.render(<CreatorAccountPage notify={notifySettings()} />);
   });
 }
 
@@ -86,7 +87,7 @@ describe("알림 설정(옛 계정 설정) — 알림만 남는다 (2026-11-13 �
   it("제목은 「알림 설정」, 묶음은 알림 하나 — 보안(비밀번호·휴대폰 번호)·본인 채널 인증·회원 탈퇴가 없다", () => {
     render();
     expect(host.querySelector("h1")?.textContent).toBe("알림 설정");
-    expect(sectionTitles()).toEqual(["알림"]);
+    expect(sectionTitles()).toEqual(["알림 수신 방법"]);
     const text = page().textContent ?? "";
     for (const gone of ["비밀번호", "휴대폰 번호", "본인 채널 인증", "회원 탈퇴", "탈퇴 안내"]) expect(text).not.toContain(gone);
     expect(host.querySelector("#verify")).toBeNull();
@@ -97,7 +98,7 @@ describe("알림 설정(옛 계정 설정) — 알림만 남는다 (2026-11-13 �
     const kids = [...page().children] as HTMLElement[];
     expect(kids).toHaveLength(2);
     expect(kids[0].tagName).toBe("HEADER");
-    expect(kids[1].querySelector("h2")?.textContent?.trim()).toBe("알림");
+    expect(kids[1].querySelector("h2")?.textContent?.trim()).toBe("알림 수신 방법");
     expect(host.querySelector(`a[href^="${CREATOR_SETTINGS}"]`)).toBeNull();
   });
 });
@@ -184,96 +185,29 @@ describe("계정 설정 「보안」·「회원 탈퇴」 칸 안쪽 (2026-11-13
   });
 });
 
-describe("알림 설정(크리에이터) — 알림", () => {
-  it("스위치는 줄 전체가 버튼이다 — 이름·설명·막대가 버튼 안에 있다", () => {
+describe("알림 설정(크리에이터) — 알림 수신 방법(UX 명세 notify-settings, 시안 C3)", () => {
+  it("옛 스위치 셋·필수 알림 안내·누르는 즉시 저장은 없다 — 크리에이터가 받는 알림 줄 6개(DB 목록에서), 바꿔도 저장 전에는 보내지 않는다", () => {
     render();
-    const [kakao, mail] = switches();
-    const label = document.getElementById(kakao.getAttribute("aria-labelledby")!)!;
-    expect(kakao.contains(label)).toBe(true);
-    expect(label.textContent).toContain("카카오톡 알림");
-    expect(label.textContent).toContain("필수 알림 외 소식을 알림톡으로 수신");
-    expect(kakao.querySelector('[aria-hidden="true"]')).not.toBeNull();
-    expect(mail.getAttribute("aria-checked")).toBe("false");
+    const text = page().textContent ?? "";
+    for (const gone of ["선물 소식 바로 받기", "필수 알림:", "이메일 알림을 켠 경우에만", "한 번에 받기"]) expect(text).not.toContain(gone);
+    const sw = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
+    expect(sw.map((b) => b.getAttribute("data-notify-item"))).toEqual(["shipped", "approval_request", "creator_check", "return_address", "hold", "box_no_code"]);
+    act(() => host.querySelector<HTMLButtonElement>('[data-notify-item="hold"]')!.click());
+    expect(sendNotify).not.toHaveBeenCalled();
+    expect(host.querySelector("[data-save-bar]")).not.toBeNull();
   });
 
-  it("스위치 이름 글자를 눌러도 토글되고 즉시 저장한다", async () => {
-    sendNotify.mockResolvedValue({ kind: "ok" });
+  it("승인 요청 줄 설명은 명세 문구 그대로 — 밤 시간 규칙과 다시 알림", () => {
     render();
-    const mail = switches()[1];
-    const name = document.getElementById(mail.getAttribute("aria-labelledby")!)!.firstElementChild as HTMLElement;
-    expect(name.textContent).toBe("이메일 알림");
-    act(() => name.click());
-    expect(mail.getAttribute("aria-checked")).toBe("true");
-    expect(sendNotify).toHaveBeenCalledWith({ kakao: true, email: true, instant: false });
-    await flush();
-    expect(host.querySelector('[data-ca-group="notify"] [role="status"]')?.textContent).toBe("알림 설정이 저장되었습니다.");
+    const btn = host.querySelector<HTMLButtonElement>('[data-notify-item="approval_request"]')!;
+    expect(document.getElementById(btn.getAttribute("aria-labelledby")!)!.textContent).toContain(
+      "팬이 선물을 결제하면 알려 드립니다 · 밤 10시부터 아침 8시 사이에 들어온 요청은 아침 8시에 보내 드립니다 · 3일째와 6일째에 한 번 더",
+    );
   });
 
-  it("저장에 실패하면 스위치가 저장된 값으로 되돌아가고 실패 문구가 알림 묶음 끝에 나온다", async () => {
-    sendNotify.mockResolvedValue({ kind: "failed", message: "저장하지 못했어요." });
+  it("항상 보내는 안내에 채널 인증 안내가 들어 있다", () => {
     render();
-    const kakao = switches()[0];
-    act(() => kakao.click());
-    expect(kakao.getAttribute("aria-checked")).toBe("false");
-    await flush();
-    expect(kakao.getAttribute("aria-checked")).toBe("true");
-    const notify = host.querySelectorAll("section")[0];
-    const alert = notify.querySelector('[role="alert"]')!;
-    expect(alert.textContent).toBe("저장하지 못했어요.");
-  });
-
-  it("저장하는 동안에는 다른 스위치를 눌러도 다시 보내지 않고 값도 바뀌지 않는다", async () => {
-    let finish: (v: { kind: "ok" }) => void = () => {};
-    sendNotify.mockReturnValue(new Promise((res) => { finish = res; }));
-    render();
-    const [kakao, mail] = switches();
-    act(() => kakao.click());
-    expect(sendNotify).toHaveBeenCalledTimes(1);
-    expect(mail.getAttribute("aria-disabled")).toBe("true");
-    act(() => mail.click());
-    expect(sendNotify).toHaveBeenCalledTimes(1);
-    expect(mail.getAttribute("aria-checked")).toBe("false");
-    await act(async () => { finish({ kind: "ok" }); await Promise.resolve(); });
-    expect(mail.getAttribute("aria-disabled")).toBe("false");
-  });
-
-  it("notify-settings: 셋째 스위치 「선물 소식 바로 받기」 — 누르면 즉시 셋 다 보내고, 실패하면 되돌린다", async () => {
-    sendNotify.mockResolvedValue({ kind: "ok" });
-    render();
-    expect(switches()).toHaveLength(3);
-    const instant = switches()[2]!;
-    const label = document.getElementById(instant.getAttribute("aria-labelledby")!)!;
-    expect(label.firstElementChild?.textContent).toBe("선물 소식 바로 받기");
-    expect(label.lastElementChild?.textContent).toBe("끄면 하루 한 번 오후 7시에 모아서 보냅니다");
-    expect(instant.getAttribute("aria-checked")).toBe("false");
-    act(() => instant.click());
-    expect(sendNotify).toHaveBeenCalledWith({ kakao: true, email: false, instant: true });
-    await flush();
-    expect(instant.getAttribute("aria-checked")).toBe("true");
-
-    sendNotify.mockResolvedValue({ kind: "failed", message: "저장하지 못했어요." });
-    act(() => instant.click());
-    expect(instant.getAttribute("aria-checked")).toBe("false");
-    await flush();
-    expect(instant.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("필수 알림 안내는 알림 묶음 안에 제목 줄과 목록으로 늘 보이고, 결과 안내 자리는 스위치 카드 끝에 있다(2026-11-14 재디자인 — 안내는 카드 밖 아래)", () => {
-    render();
-    const notify = host.querySelectorAll("section")[0];
-    const must = notify.querySelector("strong")!;
-    expect(must.textContent).toContain("필수 알림:");
-    expect(must.closest("details")).toBeNull();
-    // 2026-12-10 알림 채널 정리 — 꼭 가는 알림 표(notifications INV-N6)에 팬꾹 주소 없이 보낸 상자·1:1 문의 답변이 크리에이터 몫으로 들어갔다
-    expect(must.textContent).toContain("승인 요청 · 선물 수령 여부 확인 · 반송 주소 확인") // 2026-12-11 끌 수 없는 알림(notification-preferences INV-NP2);
-    const rows = notify.querySelector("h2")!.nextElementSibling as HTMLElement;
-    const last = rows.lastElementChild as HTMLElement;
-    expect(last.querySelector('[role="status"]')).not.toBeNull();
-    expect(last.querySelector('[role="alert"]')).not.toBeNull();
-    // 결과 줄 바로 앞은 마지막 스위치, 필수 알림 안내는 스위치 카드 다음(같은 알림 묶음 안)
-    expect(last.previousElementSibling?.querySelector('[role="switch"]')).not.toBeNull();
-    expect(rows.contains(must)).toBe(false);
-    expect(rows.nextElementSibling?.contains(must)).toBe(true);
+    expect(page().textContent).toContain("인증번호, 계정·보안 안내, 채널 인증 안내, 1:1 문의 답변은 수신 설정과 관계없이 발송됩니다.");
   });
 });
 

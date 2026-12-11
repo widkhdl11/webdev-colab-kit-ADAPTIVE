@@ -1,0 +1,61 @@
+/* 알림 수신 방법 카드 — 시안 docs/design/mockups/notify-settings-20261210/index.html?v=c3 (notify.css 「시안 C3」·스위치·저장 줄)의 값 그대로.
+   회색 바탕(.pane-bg-form) 위 흰 카드 한 장, 테두리 없이 바탕 차이 하나로 나눈다(design-prompt 16-2의 2), design-rules 58·59절).
+   카드 안: 묶음 세 줄(줄 높이 72, 줄 사이 1px --line-on-white) — 왼쪽 펼치기 버튼(이름 · 「N개 중 M개 받음」) · 오른쪽 받는 방법 고르기 칸.
+   펼치면 그 묶음의 알림 줄(스위치)이 옅은 면(--surface) 안에. 값은 토큰만. */
+.sec { display: grid; gap: var(--space-3); min-width: 0; }
+.secT { margin: 0; font-size: var(--fs-card); font-weight: var(--fw-title); line-height: 1.4; }
+
+.card { min-width: 0; padding: var(--space-2) var(--space-8); border-radius: var(--r-card); background: var(--white); box-shadow: var(--card-shadow); }
+.grp { min-width: 0; }
+.grp + .grp { border-top: 1px solid var(--line-on-white); }
+
+/* 묶음 줄 — 이름 칸은 늘고 고르기 칸은 고정 폭(가장 긴 「알림 받지 않기」 + 펼침 화살표가 들어가는 폭) */
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 176px; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-2) 0; }
+.tog { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-width: 0; min-height: 56px; padding: 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.tog:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.name { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.name b { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
+.name span { color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+.chev { flex: none; width: 20px; height: 20px; color: var(--ink); fill: none; stroke: currentColor; transition: transform var(--dur-hover) var(--ease-out); }
+.tog[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+/* 받지 않기 안내 — 고르기 칸 바로 아래 한 줄(명세 `none-notice`) */
+.notice { margin: 0 0 var(--space-3); color: var(--ink); font-size: var(--fs-small); line-height: 1.5; }
+
+/* 펼친 알림 줄 — 옅은 면 안, 줄 사이 1px */
+.list { margin: 0 0 var(--space-4); padding: 0 var(--space-4); border-radius: var(--r-btn); background: var(--surface); list-style: none; }
+.list > li + li { border-top: 1px solid var(--line-on-white); }
+
+/* 스위치 — 줄 전체가 누르는 칸(계정 설정 widgets/my-info 의 .swBtn/.trk 값 그대로) */
+.swBtn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-3) 0; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out); }
+.swBtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.swBtn:active:not([aria-disabled="true"]) { background: var(--gray-100); }
+.txt { display: flex; flex: 1 1 160px; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.k { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.5; }
+.sub { color: var(--sub); font-size: var(--fs-small); font-weight: 400; line-height: 1.5; }
+.trk { position: relative; flex: none; width: 52px; height: 32px; border: 1px solid var(--sub); border-radius: var(--r-pill); background: var(--gray-200); transition: background .15s; }
+.trk::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.swBtn[aria-checked="true"] .trk { background: var(--fill-on-fx); }
+.swBtn[aria-checked="true"] .trk::after { transform: translateX(20px); }
+/* 누를 수 없는 스위치 — 끌 수 없는 알림(켜진 채)과 묶음이 「알림 받지 않기」인 줄(꺼진 채). 회색 면 + 끌 수 없는 줄은 「끌 수 없음」 글자(색만으로 알리지 않는다) */
+.swBtn[aria-disabled="true"] { cursor: not-allowed; }
+.swBtn[aria-disabled="true"] .trk { border-color: var(--gray-300); background: var(--disabled); }
+.swBtn[aria-disabled="true"] .trk::after { background: var(--gray-400); }
+.lockTag { flex: none; color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .chev, .trk, .trk::after { transition: none; } }
+
+/* 카드 아래 늘 보이는 한 줄 */
+.note { margin: 0; padding-inline: var(--space-1); color: var(--sub); font-size: var(--fs-small); line-height: 1.5; }
+
+/* 저장 줄(공용 SaveBar) — 계정 설정(my-info [data-me-save])과 같은 모양: 흰 면, 화면 아래에 붙은 동안만 --float, 안쪽 좌우는 카드와 같다 */
+.sec > [data-save-bar] { margin: var(--space-3) 0 0; padding-inline: var(--space-8); background: var(--white); }
+.sec > [data-save-bar][data-stuck] { box-shadow: var(--float); }
+/* 결과 한 줄의 알림 자리는 비어 있어도 두어야 화면 낭독기가 읽는다 — 감추지 않고 여백만 없앤다 */
+.sec > [role="status"] { padding: 0; }
+
+/* 좁은 칸(본문 칸 559 이하 — 설정 줄과 같은 경계) */
+@container pane (width < 560px) {
+  .card { padding: var(--space-2) var(--space-6); }
+  .row { grid-template-columns: minmax(0, 1fr) 152px; gap: var(--space-2); }
+  .sec > [data-save-bar] { padding-inline: var(--space-4); }
+}

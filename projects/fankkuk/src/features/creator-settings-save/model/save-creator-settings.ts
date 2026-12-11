@@ -3,12 +3,12 @@ import { HANDLE_REJECT_MESSAGE } from "@/entities/creator/model/creator-handle";
 import { nicknameRejection } from "@/entities/session/model/nickname-rule";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Viewer } from "@/entities/session/model/viewer";
-import { notifyInputSchema, profileInputSchema } from "./creator-settings-input";
+import { profileInputSchema } from "./creator-settings-input";
 import { daysInputSchema, receivingInputSchema } from "./receiving-input";
 import { hardItemsInputSchema } from "./hard-items-input";
 import { handleInputSchema } from "./handle-input";
 
-// 크리에이터 설정 저장 (my-account INV-A9 공개 정보 · INV-A11 알림).
+// 크리에이터 설정 저장 (my-account INV-A9 공개 정보). 알림은 2026-12-11 부터 /api/me/notifications(features/notify-settings, notification-preferences INV-NP1).
 // 요청한 사람의 세션 클라이언트로 DB 함수를 부른다 — DB 가 로그인 토큰으로 크리에이터를 정하고 입력을 다시 검사한다.
 // 넘기는 칸은 정해진 칸뿐이다. 크리에이터가 아니면 DB 를 부르지 않고 거부한다.
 
@@ -92,17 +92,6 @@ export async function saveCreatorHandle(deps: SaveCreatorSettingsDeps, body: unk
   if (message) return { ok: false, status: 400, message };
   if (code === "42501") return { ok: false, status: 401, message: "로그인이 필요합니다." };
   throw new Error(`링크 아이디를 저장하지 못했다: ${code || "응답 꼴"}`);
-}
-
-export async function saveCreatorNotify(deps: SaveCreatorSettingsDeps, body: unknown): Promise<SaveCreatorSettingsResult> {
-  const denied = gate(deps.viewer);
-  if (denied) return denied;
-  const parsed = notifyInputSchema.safeParse(body);
-  if (!parsed.success) return { ok: false, status: 400, message: "입력한 정보를 확인해 주세요." };
-  const saved = await call(deps, "update_my_creator_notify", { p_notify_kakao: parsed.data.kakao, p_notify_email: parsed.data.email });
-  // 선물 소식 바로 받기(notification-batching INV-NB5) — 두 칸 경로(INV-A11)는 두 칸만 받으므로 본인 함수로 따로 저장한다
-  if (!saved.ok || parsed.data.instant === undefined) return saved;
-  return call(deps, "set_notification_instant", { p_instant: parsed.data.instant });
 }
 
 // creator-receiving INV-B1·B3: 받는 상태·다시 받는 날. 팬당 한도는 2026-11-14 없앴다 — 늘 null 을 넘긴다(DB 제약도 null 만 받는다). 크리에이터 ID 는 넘기지 않는다 — DB 가 로그인 토큰으로 정한다.

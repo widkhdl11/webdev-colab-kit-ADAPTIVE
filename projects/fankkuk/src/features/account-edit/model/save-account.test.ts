@@ -3,7 +3,7 @@ import type { OutgoingMail } from "@/shared/api/mail/send";
 import { saveAccount } from "./save-account";
 
 const FAN = { userId: "00000000-0000-4000-a000-000000000001", role: "fan" } as const;
-const VALID = { nickname: "별빛", email: "b@example.com", notifyKakao: true, notifyEmail: false };
+const VALID = { nickname: "별빛", email: "b@example.com" };
 
 type Reply = { data: unknown; error: { code: string } | null };
 
@@ -20,14 +20,13 @@ function fakeRpc(replies: Record<string, Reply>) {
   };
 }
 
-/** 저장 전에 읽는 예전 주소(my_account) — 기본은 old@example.com, 새 주소는 VALID 의 b@example.com */
-const BEFORE: Reply = { data: [{ email: "old@example.com", nickname: "별빛", login_id: "byeolbit", pending_email: null }], error: null };
+/** 저장 전에 읽는 예전 주소·옛 알림 두 칸(my_account) — 기본은 old@example.com, 새 주소는 VALID 의 b@example.com */
+const BEFORE: Reply = { data: [{ email: "old@example.com", nickname: "별빛", login_id: "byeolbit", pending_email: null, notify_kakao: true, notify_email: false }], error: null };
 
-function setup(o: { update?: Reply; before?: Reply; instant?: Reply; mailFails?: boolean } = {}) {
+function setup(o: { update?: Reply; before?: Reply; mailFails?: boolean } = {}) {
   const session = fakeRpc({
     my_account: o.before ?? BEFORE,
     update_my_account: o.update ?? { data: true, error: null },
-    set_notification_instant: o.instant ?? { data: true, error: null },
   });
   const sent: OutgoingMail[] = [];
   let mailerReads = 0;
@@ -79,7 +78,6 @@ describe("내 정보 저장", () => {
     ["255자 이메일", { ...VALID, email: `${"a".repeat(243)}@example.com` }],
     ["쉼표가 든 주소", { ...VALID, email: "a,b@example.com" }],
     ["꺾쇠가 든 주소", { ...VALID, email: "a<b>@example.com" }],
-    ["알림이 글자", { ...VALID, notifyKakao: "true" }],
     ["칸 빠짐", { nickname: "별빛" }],
     ["본문 없음", null],
   ])("INV-A5 S5: %s 이면 400, DB 를 부르지 않는다", async (_label, body) => {
@@ -133,16 +131,31 @@ describe("내 정보 저장", () => {
     expect(t.mailerReads()).toBe(0);
   });
 
-  it("INV-A7 (실패경로): 예전 주소가 없거나 못 읽으면 안내만 건너뛰고 저장은 된다", async () => {
+  it("INV-A7 (실패경로): 예전 주소가 없거나 꼴이 틀리면 안내만 건너뛰고 저장은 된다", async () => {
     for (const before of [
-      { data: [{ email: null, nickname: "별빛" }], error: null },
-      { data: null, error: { code: "XX000" } },
-      { data: [{ email: 1 }], error: null },
+      { data: [{ email: null, nickname: "별빛", notify_kakao: true, notify_email: false }], error: null },
+      { data: [{ email: 1, notify_kakao: true, notify_email: false }], error: null },
     ]) {
       const t = setup({ before });
       expect(await saveAccount(t.deps, VALID)).toEqual({ ok: true });
       expect(t.sent).toEqual([]);
     }
+  });
+
+  it("notification-preferences INV-NP3: 옛 알림 두 칸은 본문 값이 아니라 저장 전에 읽은 값 그대로 넘긴다 — 이 화면은 옛 칸을 바꾸지 않는다", async () => {
+    const t = setup({ before: { data: [{ email: "b@example.com", nickname: "별빛", notify_kakao: false, notify_email: true }], error: null }, update: { data: false, error: null } });
+    expect(await saveAccount(t.deps, { ...VALID, notifyKakao: true, notifyEmail: false, notifyInstant: true })).toEqual({ ok: true });
+    expect(t.session.calls).toEqual([READ, { fn: "update_my_account", args: { p_nickname: "별빛", p_email: "b@example.com", p_notify_kakao: false, p_notify_email: true } }]);
+  });
+
+  it("notification-preferences INV-NP3 (실패경로): 옛 알림 칸을 못 읽으면 저장하지 않는다 — 모르는 값으로 덮지 않는다. 로그인이 끊겼으면 401", async () => {
+    for (const before of [{ data: null, error: { code: "XX000" } }, { data: [{ email: "old@example.com", nickname: "별빛" }], error: null }]) {
+      const t = setup({ before });
+      await expect(saveAccount(t.deps, VALID)).rejects.toThrow(/내 정보를 읽지 못했다/);
+      expect(t.session.calls.map((c) => c.fn)).toEqual(["my_account"]);
+    }
+    const u = setup({ before: { data: null, error: { code: "42501" } } });
+    expect(await saveAccount(u.deps, VALID)).toMatchObject({ ok: false, status: 401 });
   });
 
   it("INV-A7 (실패경로): 변경 안내 메일이 실패해도 저장은 된 것으로 돌려준다", async () => {
@@ -160,34 +173,6 @@ describe("내 정보 저장", () => {
     const t = setup({ update: { data: null, error: { code: "FK429" } } });
     expect(await saveAccount(t.deps, VALID)).toMatchObject({ ok: false, status: 429 });
     expect(t.sent).toEqual([]);
-  });
-
-  it("INV-A11·INV-NB5: 「바로 받기」가 있으면 계정 저장 뒤 set_notification_instant 에 그 값 하나만 넘긴다", async () => {
-    const t = setup({ update: { data: false, error: null } });
-    expect(await saveAccount(t.deps, { ...VALID, notifyInstant: true, p_account_id: "x" })).toEqual({ ok: true });
-    expect(t.session.calls).toEqual([READ, UPDATE_ARGS, { fn: "set_notification_instant", args: { p_instant: true } }]);
-  });
-
-  it("INV-NB5: 「바로 받기」 칸이 없으면 부르지 않는다, 참·거짓이 아니면 400 이고 DB 를 부르지 않는다", async () => {
-    const t = setup({ update: { data: false, error: null } });
-    await saveAccount(t.deps, VALID);
-    expect(t.session.calls.map((c) => c.fn)).toEqual(["my_account", "update_my_account"]);
-    const bad = setup();
-    expect(await saveAccount(bad.deps, { ...VALID, notifyInstant: "on" })).toMatchObject({ ok: false, status: 400 });
-    expect(bad.session.calls).toEqual([]);
-  });
-
-  it("INV-NB5 (실패경로): 계정 저장이 실패하면 「바로 받기」는 부르지 않는다", async () => {
-    const t = setup({ update: { data: null, error: { code: "22023" } } });
-    await saveAccount(t.deps, { ...VALID, notifyInstant: true });
-    expect(t.session.calls.map((c) => c.fn)).toEqual(["my_account", "update_my_account"]);
-  });
-
-  it("INV-NB5 (실패경로): 「바로 받기」 저장이 로그인 없음이면 401, 알 수 없는 오류는 던진다", async () => {
-    const t = setup({ update: { data: false, error: null }, instant: { data: null, error: { code: "42501" } } });
-    expect(await saveAccount(t.deps, { ...VALID, notifyInstant: false })).toMatchObject({ ok: false, status: 401 });
-    const u = setup({ update: { data: false, error: null }, instant: { data: null, error: { code: "XX001" } } });
-    await expect(saveAccount(u.deps, { ...VALID, notifyInstant: false })).rejects.toThrow(/XX001/);
   });
 
   it("알 수 없는 DB 오류는 던진다", async () => {

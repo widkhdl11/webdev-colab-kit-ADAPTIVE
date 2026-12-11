@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { readMyAccount } from "@/entities/fan/api/read-my-account";
+import { readMyNotificationSettings } from "@/entities/notification/api/read-my-notification-settings";
 import { CREATOR_MY_HOME } from "@/entities/session/model/my-menu";
 import { MyInfoPanel } from "@/widgets/my-info/ui/my-info-page";
 import { MyShell } from "@/widgets/my-nav/ui/my-shell";
@@ -17,7 +18,8 @@ export default async function Page() {
   const { supabase, viewer } = await loadSession();
   if (viewer?.role === "creator") redirect(CREATOR_MY_HOME);
   if (viewer?.role !== "fan") redirect("/login");
-  const account = await readMyAccount(supabase);
+  // 알림 수신 설정(my_notification_settings — notification-preferences INV-NP4)도 본인 것만 읽는다
+  const [account, notify] = await Promise.all([readMyAccount(supabase), readMyNotificationSettings(supabase)]);
   if (!account) throw new Error("내 정보를 읽지 못했다");
   const header = await readSiteHeader(supabase, viewer, "/me");
   return (
@@ -25,7 +27,7 @@ export default async function Page() {
       <SiteHeader {...header} />
       {/* 2026-12-06 재배치: 크리에이터 계정 설정과 같은 틀 — 입력·설정형 720 · 회색 바탕 + 흰 카드(전: 목록형 880 · 흰 바탕) */}
       <MyShell width="form" backdrop="form">
-        <MyInfoPanel account={account} />
+        <MyInfoPanel account={account} notify={notify} />
       </MyShell>
       <SiteFooter />
     </>

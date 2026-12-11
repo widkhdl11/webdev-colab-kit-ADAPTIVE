@@ -3,13 +3,13 @@ import { NICKNAME_ELSEWHERE, planAccountSettingsSave } from "./settings-input";
 
 // 계정 설정 화면이 내 정보 저장으로 보낼 묶음 (docs/specs/my-account.md INV-A5). 실제 저장·DB 재검사는 save-account 시험과 통합 시험이 본다.
 
-const draft = { nickname: "별빛", email: " byeol@example.com ", notifyKakao: true, notifyEmail: false, notifyInstant: true };
+const draft = { nickname: "별빛", email: " byeol@example.com " };
 
 describe("INV-A5: 계정 설정 저장 묶음", () => {
-  it("INV-A5·INV-A11: 지금 닉네임을 그대로 싣고 이메일 앞뒤 공백을 뺀 다섯 칸(알림 셋)을 만든다", () => {
+  it("INV-A5: 지금 닉네임을 그대로 싣고 이메일 앞뒤 공백을 뺀 두 칸을 만든다(알림은 따로 — notification-preferences INV-NP1)", () => {
     expect(planAccountSettingsSave(draft)).toEqual({
       ok: true,
-      input: { nickname: "별빛", email: "byeol@example.com", notifyKakao: true, notifyEmail: false, notifyInstant: true },
+      input: { nickname: "별빛", email: "byeol@example.com" },
     });
   });
 

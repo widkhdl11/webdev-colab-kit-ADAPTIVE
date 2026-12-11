@@ -1,6 +1,6 @@
 import type { CreatorColors } from "./creator-color";
 
-// 크리에이터 「주소와 설정」 화면의 프로필·알림 값 (my-account INV-A9~A11). 로그인한 크리에이터 자신의 것만 읽는다.
+// 크리에이터 「주소와 설정」 화면의 프로필 값 (my-account INV-A9·A10 — 알림은 2026-12-11 부터 entities/notification). 로그인한 크리에이터 자신의 것만 읽는다.
 // 활동 채널·본인 확인 여부는 이 모양에 없다 — 본인 확인 읽기(my_creator_verification_state)의 값을 쓴다(INV-V7: 승인으로만 바뀐다).
 
 export type CreatorSettingsView = {
@@ -15,9 +15,6 @@ export type CreatorSettingsView = {
   fanName: string;
   /** 테마 색(creator-link INV-E13) — 없으면 null(기본 모양). */
   colors: CreatorColors;
-  /** 알림 칸 셋 — 팬과 같다. 승인 요청은 카카오·이메일이 꺼져도 간다(notifications INV-N6).
-   *  instant = 선물 소식 바로 받기(꺼짐이면 하루 한 번 묶음, notification-batching INV-NB5). */
-  notify: { kakao: boolean; email: boolean; instant: boolean };
   /** 가운데를 가린 휴대폰 번호(010-****-5678) — 팬 내 정보와 같은 값. 번호 바꾸기 칸 옆에 보인다. */
   phoneMasked: string | null;
 };
