@@ -10,6 +10,8 @@ vi.mock("@/features/difference-pay/api/post-difference-client", () => ({ postDif
 vi.mock("@/features/box-waybill/api/post-waybill-client", async (orig) => ({ ...(await orig<object>()), postFind: api.find }));
 // 헤더 읽기 모듈이 서버 전용 세션 모듈을 함께 가져온다 — 이 시험은 그 경로를 부르지 않는다
 vi.mock("@/shared/api/supabase/server", () => ({ createRequestSupabase: vi.fn() }));
+// 상단 바 읽기가 공개 저장소 주소를 서버 전용 모듈에서 읽는다(b6eb492a 프로필 사진). 이 시험(dom)은 그 모듈을 불러올 수 없어(server-only 는 Next 내장) 주소만 빈 값으로 둔다
+vi.mock("@/shared/api/supabase/detached", () => ({ readPublicStorageBase: () => "" }));
 
 import { readActionItems } from "@/entities/action-item/api/read-action-items";
 import { actionItemsOfOrder, parseActionItems, type ActionItem } from "@/entities/action-item/model/action-items";
@@ -212,7 +214,8 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
   it("INV-J2: 화면이 결과를 넘기지 않으면 헤더가 같은 읽기 함수를 스스로 한 번 부른다(따로 세는 함수가 없다)", async () => {
     const { client, calls } = fakeClient([ROWS.revgift]);
     const header = await readSiteHeader(client, viewer, "/");
-    expect(calls).toEqual(["my_action_items"]);
+    // 할 일에 관한 읽기는 그 함수 한 번뿐이다. 상단 바가 같이 하는 프로필 사진 읽기(fan_profile, b6eb492a)는 세지 않는다
+    expect(calls.filter((fn) => fn.includes("action"))).toEqual(["my_action_items"]);
     expect(header.role === "fan" && header.actionCount).toBe(1);
   });
 
