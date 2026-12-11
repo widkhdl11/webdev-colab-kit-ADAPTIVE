@@ -5,13 +5,13 @@
 .mine { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 /* 2026-12-10 재디자인 2안 「사진 위 글자형」(시안 home-redesign-20261210, design-rules 「메인 세 구역 재디자인」) —
    배경 사진이 판 전체(PC 높이 최소 296), 아래쪽 짙은 덮개(--overlay-dark) 위에 얼굴 96 · 인사(흰 글자) · 수 세 칸(흰 칸).
-   배경이 없으면 크리에이터 카드와 같은 기본 배너 면(--cover-default + 선물 그림) 위에 덮개 없이 진한 글자. */
+   배경이 없으면 크리에이터 카드와 같은 기본 배너(회색 고양이 그림) 위에 덮개 없이 밝은 글자. */
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 296px; padding: var(--space-8); overflow: hidden; border-radius: var(--r-panel); color: var(--white); }
 .bg { position: absolute; inset: 0; z-index: -2; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* 덮개는 판 높이의 비율이 아니라 글 묶음(.mineHi) 뒤에 깐다 — 인사가 몇 줄로 늘어도 글자는 늘 짙은 덮개 위(흰 글자 4.5:1). 묶음 위 64px 만 옅어진다(12-10 ui-reviewer) */
 .hero[data-bg="on"] .mineHi::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--space-16) * -1) calc(var(--space-8) * -1) calc(var(--space-8) * -1); background: linear-gradient(to bottom, transparent 0, var(--overlay-dark) var(--space-16), var(--overlay-dark) 100%); pointer-events: none; }
-.hero[data-bg="off"] { color: var(--ink); }
+.hero[data-bg="off"] { color: var(--cover-default-ink); }
 .mineHi { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); width: 100%; }
 .face { display: block; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--white); box-shadow: 0 0 0 3px var(--white), var(--face-ring); }
 .mineHi h1 { min-width: 0; margin: 0; font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
@@ -20,8 +20,8 @@
 .hiText { display: grid; gap: var(--space-1); min-width: 0; }
 .early { margin: 0; font-size: var(--fs-small); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .early b { font-weight: var(--fw-btn); }
-.hero[data-bg="off"] .early { color: var(--gray-600); }
-.hero[data-bg="off"] .early b { color: var(--brand-ink); }
+.hero[data-bg="off"] .early { color: inherit; }
+.hero[data-bg="off"] .early b { color: inherit; }
 .early span { white-space: nowrap; }
 .early span:not(:last-child)::after { content: "\00a0· " / ""; white-space: normal; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(104px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -53,7 +53,9 @@
   .bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 2 / 1; }
   .hero[data-bg="on"] .mineHi::before { display: none; } /* 휴대폰은 글이 사진 아래 짙은 면에 있어 덮개가 필요 없다 */
   .hero[data-bg="on"] .bg::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, var(--gray-900), transparent); }
-  .hero[data-bg="off"] { background: var(--white); box-shadow: var(--hair); }
+  .hero[data-bg="off"] { background: var(--white); box-shadow: var(--hair); color: var(--ink); }
+  .hero[data-bg="off"] .early { color: var(--gray-600); }
+  .hero[data-bg="off"] .early b { color: var(--brand-ink); }
   /* 얼굴만 사진에 반쯤 걸치고 인사는 사진 아래 짙은 면에서 시작한다 — 닉네임 20자로 인사가 세 줄이 돼도 사진 위로 올라가지 않게(12-10 ui-reviewer) */
   .mineHi { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); }
   .face { width: 64px; height: 64px; margin-top: calc(var(--space-8) * -1 - var(--space-3)); }

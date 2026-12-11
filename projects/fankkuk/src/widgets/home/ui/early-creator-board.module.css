@@ -103,7 +103,7 @@
 }
 @container (max-width: 519.98px) { .row[data-all] { grid-auto-columns: 100%; } }
 
-/* 초기 크리에이터 카드 — 파스텔 면(얼굴 색 --face-1~6) + 반투명 흰 원 장식. 위: 「초기 크리에이터」 · 팔로우, 아래: 얼굴 48 · 이름 · 채널 칩 */
+/* 초기 크리에이터 카드 — 면은 크리에이터가 올린 배경 사진, 없으면 크리에이터 카드와 같은 기본 배너(--cover-default-art, 2026-12-11 사용자 「원래 기본 배경도 적용해야지」 — 그 전 파스텔 면·흰 원 장식은 없앴다). 위: 「초기 크리에이터」 · 팔로우, 아래: 얼굴 48 · 이름 · 채널 칩 */
 .ec {
   position: relative;
   isolation: isolate;
@@ -114,18 +114,13 @@
   min-height: 176px;
   padding: var(--space-4);
   border-radius: var(--r-card);
-  background: var(--c, var(--face-2));
-  color: var(--ink);
+  background: var(--cover-default) var(--cover-default-art) center / cover no-repeat;
+  color: var(--cover-default-ink);
   transition: transform 0.25s var(--ease-micro), box-shadow 0.25s var(--ease-micro);
 }
-.ec::before,
-.ec::after { content: ""; position: absolute; z-index: -1; border-radius: var(--r-pill); background: var(--glass); pointer-events: none; }
-.ec::before { right: -48px; bottom: -72px; width: 200px; height: 200px; }
-.ec::after { left: 54%; top: 64px; width: 24px; height: 24px; }
-/* 배경 사진 카드 — 사진이 카드 전체, 아래쪽 짙은 덮개(맨 위 사진 판과 같은 --overlay-dark) 위에 흰 이름. 원 장식은 쓰지 않는다 */
+/* 배경 사진 카드 — 사진이 카드 전체, 아래쪽 짙은 덮개(맨 위 사진 판과 같은 --overlay-dark) 위에 흰 이름 */
 .ecBg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.ec[data-photo]::before { inset: 0; width: auto; height: auto; border-radius: 0; background: linear-gradient(to top, var(--overlay-dark) 0, transparent 72%); }
-.ec[data-photo]::after { display: none; }
+.ec[data-photo]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--overlay-dark) 0, transparent 72%); pointer-events: none; }
 .ec[data-photo] .ecName { color: var(--white); }
 @media (hover: hover) {
   .ec:hover { transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
@@ -141,16 +136,25 @@
   min-height: var(--tag-h);
   padding: 0 var(--space-3);
   border-radius: var(--r-tag);
-  background: var(--white);
-  color: var(--ink);
+  background: var(--chip-on-cover);
+  color: var(--white);
   font-size: var(--fs-badge);
   font-weight: var(--fw-bold);
+  box-shadow: inset 0 0 0 1px var(--chip-on-cover-line);
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
 }
 /* 팔로우 단추 — 카드 링크(z 1) 위. 버튼 모양은 공용 카드 띠(creatorCardActsClass — A안 흰 알약·하트·마우스 올림)를 그대로 쓰고, 띠의 면·여백·높이만 걷는다.
    이 판은 「선물 보내기」 없이 팔로우 하나라(canSend=false → data-solo) 띠 폭 네모 대신 원래 작은 알약으로 되돌린다(12-10 ui-reviewer) */
 .ecAct.ecAct { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); min-height: 0; margin: 0 0 0 auto; padding: 0; background: transparent; }
 .ecAct.ecAct.ecAct > [data-card-btn][data-solo] { flex: none; height: var(--follow-h); min-height: var(--follow-h); border-radius: var(--r-pill); }
 .ecAct.ecAct.ecAct > [data-card-btn][data-solo]::before { inset: calc((var(--hit) - var(--follow-h)) / -2) 0; }
+/* 2026-12-11 사용자 「배지가 덕지덕지」→「팔로우만 그렇게」 — 팔로우는 하트 원 하나(글자는 화면 낭독기만, 버튼 이름 「○○ 팔로우」·「○○ 팔로우 중」은 그대로). 누르는 칸은 --hit 사방 */
+.ecAct.ecAct.ecAct > [data-card-btn][data-solo] { width: var(--follow-h); min-width: var(--follow-h); padding: 0; } /* [data-solo] — 팔로우 중 알약 규칙(.acts.acts > [data-following])보다 확실히 앞서 원이 타원이 되지 않게(12-12 ui-reviewer) */
+/* 사진·기본 배너 위 초점 — 찾기 카드와 같이 흰 띠를 둘러 밝은·짙은 면 어디서나 보이게 */
+.ecAct.ecAct.ecAct > [data-card-btn]:focus-visible { outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--gray-500), 0 0 0 6px var(--white); }
+.ecAct.ecAct.ecAct > [data-card-btn]::before { inset: calc((var(--hit) - var(--follow-h)) / -2); }
+.ecAct [data-card-btn] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ecBot { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ecFace { flex: none; width: 48px; height: 48px; border-radius: var(--r-pill); object-fit: cover; background: var(--white); box-shadow: 0 0 0 2px var(--white); }
 .ecWho { display: grid; gap: var(--space-1); min-width: 0; flex: 1; }
@@ -160,6 +164,21 @@
 .ecMark { flex: none; width: 20px; height: 20px; }
 .ecMark svg { width: 14px; height: 14px; }
 .ecTags { min-width: 0; }
+/* 카드 면(사진·차콜) 위의 배지 — 흰 알약은 사진 위에서 가장 밝은 면이 돼 쨍하다(2026-12-11 사용자 「태그뱃지랑 초기크리에이터 뱃지 … 너무 쨍하지 않나」).
+   짙은 반투명 + 뒤 흐림 + 흰 글자(ui-design-procedure M-20·M-24), 흰 원은 누르는 팔로우에만 남겨 배지와 버튼 모양을 가른다(C-42). 값은 기존 토큰을 섞는다 */
+.ec {
+  --chip-on-cover: color-mix(in srgb, var(--overlay-dark) 90%, transparent); /* 흰 사진 위에서도 흰 12px 글자 5.9:1(12-12 ui-reviewer 높음 — 50%는 2.3:1) */
+  --chip-on-cover-line: color-mix(in srgb, var(--white) 18%, transparent);
+}
+.ec .ecTags :global(.ctag) {
+  border-color: transparent;
+  background: var(--chip-on-cover);
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--chip-on-cover-line);
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
+}
+.ec .ecTags :global(.ctag):hover { background: var(--chip-on-cover); }
 
 /* 남은 자리 칸 — 빈 자리라 점선(9-10의 5). 누르는 단추는 없다(머리 「내 팬꾹 만들기」와 같은 일) */
 .slot {
