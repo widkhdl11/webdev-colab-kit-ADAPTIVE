@@ -6,6 +6,11 @@ basis: 68583c2a5ef2
 
 # 배포 기록 — fankkuk
 
+## 2026-12-12 — 상단 바 폭 화면 전체 · 양옆 여백 · 홈에서 로고 누르면 맨 위로
+
+- 순서: review 97절(basis 54a2aeda1848, ui-reviewer) → 사용자 「푸쉬해줘」 → `git push origin main`(9811438a..53660e48, push 전 사인오프 검사 통과) → Vercel `-xqne` success.
+- 확인: fankkuk.com `/`·`/terms`·`/creators` 200. 운영 화면을 직접 열어 폭·여백을 보지는 않았다(사용자 확인 대기). DB 변경 없음.
+
 ## 2026-12-12 — 응답 시간 4단계: 화면의 로그인 확인을 서명 확인으로 (+ 1~3단계는 앞 배포에 함께 나감)
 
 - 순서: review 96절(basis a99e49d8eb36, code-reviewer·security-reviewer) → 사용자 「푸쉬해」 → `git push origin main`(8b69d64c..9811438a, push 전 사인오프 검사 통과) → Vercel 운영(-xqne) success. DB 변경 없음.
