@@ -1076,3 +1076,7 @@ input[type="checkbox"]:not([role="switch"]):where(:not(.admin-area *)):disabled:
   :is(a.card, .ccard):where(:not(.admin-area *)):active { transform: none; }
   .btn:where(:not(.admin-area *)):active:not(:disabled, [aria-disabled="true"]) { transform: none; }
 }
+
+/* 상단 바가 숨으면(site-header.css data-bar-hidden) 바 아래에 붙어 있던 옆 칸도 그만큼 올라간다 */
+.my-side { transition: top var(--dur-w) var(--ease-out); }
+html[data-bar-hidden] .my-side { top: 24px; }
