@@ -5,6 +5,7 @@
 
 /* 목차 줄이 붙는 높이 — 로그인 전 상단 바 64, 로그인 후는 모든 폭에서 상단 바 56 */
 .page { --doc-top: var(--header-h); --bar-h: 44px; padding: var(--space-10) 0 96px; }
+:global(html[data-bar-hidden]) :is(.bar, .sideIn) { transition: top var(--dur-bar-out) var(--ease-bar-out); }
 :global(html[data-bar-hidden]) .page { --doc-top: 0px; } /* 상단 바가 숨으면 목차 줄·옆 목차가 따라 올라간다(2026-12-12) */
 :global(html:not([data-bar-hidden]) body:has(.sidebar)) .page { --doc-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 --topbar-h(2026-12-09) */
 
@@ -104,7 +105,7 @@ a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* 위에 붙는 목차 줄 — 첫 화면에서는 제자리, 스크롤하면 상단 바 아래에 붙는다. 붙는 범위는 조가 든 칸(.flow) 안 */
 .flow { position: relative; }
-.bar { transition: top var(--dur-w) var(--ease-out); position: sticky; top: var(--doc-top); z-index: 30; margin-bottom: var(--space-8); border-bottom: 1px solid var(--gray-200); background: var(--background); }
+.bar { transition: top var(--dur-bar-in) var(--ease-bar-in); position: sticky; top: var(--doc-top); z-index: 30; margin-bottom: var(--space-8); border-bottom: 1px solid var(--gray-200); background: var(--background); }
 .barRow { display: flex; align-items: center; gap: var(--space-3); min-height: var(--bar-h); }
 /* 긴 조 제목은 말줄임 — 전체는 펼친 목록에서(그리고 title) */
 .barNow { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--gray-900); font-size: var(--fs-small); font-weight: var(--fw-btn); text-overflow: ellipsis; white-space: nowrap; }
@@ -133,7 +134,7 @@ a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
    로그인 후는 본문+목차 묶음을 사이드바 오른쪽 영역 가운데에 두고 1400 이상. 보일 때는 위에 붙는 목차 줄을 숨긴다(그보다 좁으면 반대) */
 .withSide { --toc-w: 200px; --toc-gap: var(--space-8); }
 .side { display: none; }
-.sideIn { transition: top var(--dur-w) var(--ease-out); position: sticky; top: calc(var(--doc-top) + var(--space-6)); display: flex; flex-direction: column; gap: 2px; max-height: calc(100dvh - var(--doc-top) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; }
+.sideIn { transition: top var(--dur-bar-in) var(--ease-bar-in); position: sticky; top: calc(var(--doc-top) + var(--space-6)); display: flex; flex-direction: column; gap: 2px; max-height: calc(100dvh - var(--doc-top) - var(--space-12)); overflow-y: auto; overscroll-behavior: contain; }
 .sideH { margin: 0 0 var(--space-2); padding: 0 var(--space-3); color: var(--gray-600); font-size: var(--fs-small); font-weight: var(--fw-btn); }
 @media (min-width: 1376px) {
   :global(body:not(:has(.sidebar))) .withSide .side { display: block; position: absolute; top: 0; bottom: 0; left: calc(100% + var(--toc-gap)); width: var(--toc-w); }

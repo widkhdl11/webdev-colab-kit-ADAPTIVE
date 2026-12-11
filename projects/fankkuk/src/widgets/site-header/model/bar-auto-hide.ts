@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
 export const BAR_HIDE_AFTER = 64; // 이만큼 내려가기 전에는 숨기지 않는다(바 높이)
 export const BAR_MOVE_MIN = 4; // 이보다 작은 움직임은 방향으로 치지 않는다(손떨림·관성 끝)
-export const BAR_STOP_MS = 320; // 스크롤이 이만큼 멈추면 바가 돌아온다
+export const BAR_STOP_MS = 600; // 스크롤이 이만큼 멈추면 바가 돌아온다 — 빠지는 움직임(300ms)이 끝난 뒤여야 오르내림이 겹치지 않는다
 
 /** 다음 숨김 상태. blocked = 메뉴가 열려 있거나 바 안에 초점이 있어 숨기면 안 되는 때 */
 export function nextBarHidden(input: { y: number; lastY: number; hidden: boolean; blocked: boolean }): boolean {

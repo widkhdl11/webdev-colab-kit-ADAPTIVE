@@ -24,6 +24,7 @@
   word-break: keep-all;
   background: var(--background);
 }
+:global(html[data-bar-hidden]) .sectionNav { transition: top var(--dur-bar-out) var(--ease-bar-out); }
 :global(html[data-bar-hidden]) .root { --nav-top: 0px; } /* 상단 바가 숨으면 구역 메뉴가 맨 위로 따라 올라간다(2026-12-12). 아래 줄보다 뒤에 와도 되게 html 을 붙여 더 세게 */
 :global(html:not([data-bar-hidden]) body:has(.sidebar)) .root { --nav-top: var(--topbar-h); } /* 로그인 뒤는 모든 폭에서 상단 바 --topbar-h(2026-12-09) */
 
@@ -51,7 +52,7 @@
 .heroArt figcaption { margin-top: var(--space-3); text-align: center; }
 
 /* 구역 바로가기 — 스크롤 중에도 상단 바 아래에 붙는다 */
-.sectionNav { transition: top var(--dur-w) var(--ease-out); position: sticky; top: var(--nav-top); z-index: 5; background: var(--background); border-block: 1px solid var(--ground-line); }
+.sectionNav { transition: top var(--dur-bar-in) var(--ease-bar-in); position: sticky; top: var(--nav-top); z-index: 5; background: var(--background); border-block: 1px solid var(--ground-line); }
 .sectionNav .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
 .sectionNav a { display: flex; align-items: center; min-height: var(--snav-h); white-space: nowrap; color: var(--gray-600); font-size: var(--fs-body); text-decoration: none; border-bottom: 3px solid transparent; }
 .sectionNav a:hover { color: var(--ink); border-bottom-color: var(--primary); font-weight: var(--fw-bold); }

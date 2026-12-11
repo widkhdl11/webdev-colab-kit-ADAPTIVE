@@ -232,7 +232,9 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 /* ---------- 상단 바 숨김 (2026-12-12 사용자 「스크롤할 때는 올라갔다가 멈추거나 올리면 다시 내려오는」) ----------
    model/bar-auto-hide.ts 가 <html data-bar-hidden="1"> 을 달고 뗀다. 그림자(아래로 16)까지 화면 밖으로 보낸다.
    보일 때는 translate 를 아예 두지 않는다 — 값이 있으면 휴대폰 메뉴(position: fixed)가 바 기준으로 잡힌다.
-   시간은 --dur-w(「움직임 줄이기」에서는 스크립트가 숨기지 않는다). 왼쪽 사이드바는 그대로 있다. */
-.site-header { transition: translate var(--dur-w) var(--ease-out); }
-.app-bar { transition: left var(--dur-w) ease, translate var(--dur-w) var(--ease-out); }
-html[data-bar-hidden] :is(.site-header, .app-bar) { translate: 0 calc(-100% - 16px); }
+   시간·곡선은 Material Design 3 값(2026-12-12 사용자 「더 천천히 스르르, 업계에서 주로 쓰는 값으로」): 돌아올 때 400ms 끝에서 멎는 곡선, 빠질 때 300ms.
+   보이는 상태의 규칙이 돌아오는 움직임을, 숨은 상태의 규칙이 빠지는 움직임을 정한다(「움직임 줄이기」에서는 스크립트가 숨기지 않는다). 왼쪽 사이드바는 그대로 있다. */
+.site-header { transition: translate var(--dur-bar-in) var(--ease-bar-in); }
+.app-bar { transition: left var(--dur-w) ease, translate var(--dur-bar-in) var(--ease-bar-in); }
+html[data-bar-hidden] .site-header { translate: 0 calc(-100% - 16px); transition: translate var(--dur-bar-out) var(--ease-bar-out); }
+html[data-bar-hidden] .app-bar { translate: 0 calc(-100% - 16px); transition: left var(--dur-w) ease, translate var(--dur-bar-out) var(--ease-bar-out); }

@@ -244,6 +244,8 @@ status: approved
 | `--bg-sidebar-end` | #f4f9fe | 왼쪽 메뉴 바탕의 아래쪽 끝. 위는 `--tint`(#f0f8ff) — 더 짙게 하면 메뉴 묶음 이름(`--gray-500`)이 4.5:1 아래로 떨어진다 |
 | `--ground-line` | `var(--notice-sky-line)` #cfe2ee | 바탕끼리 나누는 1px 선(위 메뉴·왼쪽 메뉴·맨 아래·색 띠 위아래) |
 | `--bar-glass` · `--bar-blur` | 바탕색 84% · `saturate(1.6) blur(16px)` | 상단 바(로그인 전·뒤) 반투명 바탕과 뒤 내용 흐림(2026-12-12). 84%는 뒤가 검정이어도 메뉴 글자 4.7:1 |
+| `--dur-bar-in` · `--ease-bar-in` | 400ms · `cubic-bezier(0.05, 0.7, 0.1, 1)` | 숨었던 상단 바(와 그 아래 붙는 줄)가 돌아올 때 — Material Design 3 움직임 값(medium4 · emphasized decelerate) |
+| `--dur-bar-out` · `--ease-bar-out` | 300ms · `cubic-bezier(0.2, 0, 0, 1)` | 상단 바가 위로 빠질 때 — 나갈 때는 더 짧게(M3 medium2 · standard) |
 | `--bar-lift` · `--bar-lift-off` | `0 12px 24px -20px` `--gray-900` 32% · 같은 모양 투명 | 스크롤 뒤 상단 바 아래 그림자(이때 아래 선은 사라진다) · 맨 위 |
 | `--top-glow` | 하늘빛 두 덩이(`--sky-glow` · `--sky-glow-soft`) + 종이결(`--grain`, 세기 0.05) | 맨 위 구역 뒤 배경 — 로그인 후 홈 맨 위 띠 · 회원가입. 아래 200 에서 바탕으로 사라진다. 움직임 없음. 그 밖의 구역에는 쓰지 않는다 |
 | `--border` | #dbe6ee | 카드·구분 경계(그 전 `--gray-200` #e5e7eb) — 푸른 바탕 위에서 중립 회색이 탁해 보여 바꿈. 운영자 화면은 `--gray-200` 그대로 |
