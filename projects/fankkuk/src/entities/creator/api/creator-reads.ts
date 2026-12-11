@@ -211,13 +211,21 @@ function looksOf(data: unknown): Record<string, CreatorLookPaths> {
  * 사이드바 「설정」 묶음의 「내 팬꾹」 칸(옛 「내 페이지」)(DECISIONS 2026-11-17 카드 d6)이 쓴다. 크리에이터 줄이 없거나 읽기가 실패하면 null — 메뉴 칸 하나 때문에 화면이 실패하지 않게.
  */
 export async function readMyPublicPageHref(client: Pick<SupabaseClient, "rpc">): Promise<string | null> {
+  return (await readMyCreatorBar(client)).pageHref;
+}
+
+/**
+ * 상단 바에 쓰는 본인 값 둘 — 「내 팬꾹」 주소(위 readMyPublicPageHref 와 같은 조건)와 프로필 사진 저장 경로.
+ * 같은 본인 카드 한 번 읽기에서 둘 다 꺼낸다. 못 읽으면 둘 다 null(주소 칸 없음 · 기본 얼굴).
+ */
+export async function readMyCreatorBar(client: Pick<SupabaseClient, "rpc">): Promise<{ pageHref: string | null; photoPath: string | null }> {
   try {
     const ownId = await readOwnCreatorId(client);
-    if (!ownId) return null;
+    if (!ownId) return { pageHref: null, photoPath: null };
     const card = (await readCreatorCards(client, { signedIn: false, onlyId: ownId }))[0];
-    return card ? creatorPagePath(card) : null;
+    return card ? { pageHref: creatorPagePath(card), photoPath: card.photoPath } : { pageHref: null, photoPath: null };
   } catch (e) {
     console.error(e instanceof Error ? e.message : "내 페이지 주소를 읽지 못했다");
-    return null;
+    return { pageHref: null, photoPath: null };
   }
 }

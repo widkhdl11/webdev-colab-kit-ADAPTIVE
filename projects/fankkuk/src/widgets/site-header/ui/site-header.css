@@ -119,6 +119,7 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .ab-acct > summary::-webkit-details-marker { display: none; }
 .ab-acct > summary:hover, .ab-acct[open] > summary { background: var(--gray-100); }
 .ab-acct .sb-avatar { width: 32px; height: 32px; }
+img.sb-avatar { object-fit: cover; } /* 프로필 사진·기본 얼굴 — 동그란 칸을 채운다 */
 /* 닉네임은 최대 12자라 자르지 않는다(1101~1440 에서 「님」 포함 한 줄) */
 .ab-name { white-space: nowrap; }
 .ab-chev { flex: none; width: 16px; height: 16px; color: var(--gray-600); }

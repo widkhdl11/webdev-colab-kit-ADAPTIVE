@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
-import { readMyPublicPageHref } from "@/entities/creator/api/creator-reads";
+import { readMyCreatorBar } from "@/entities/creator/api/creator-reads";
+import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
+import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
+import { fanImageUrl } from "@/entities/fan/model/fan-profile";
+import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { homePathOf } from "@/entities/session/model/home-path";
 import { readPageViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
@@ -23,17 +27,33 @@ export async function readSiteHeader(
   current?: string,
   actions?: readonly unknown[] | null | PromiseLike<readonly unknown[] | null>,
 ): Promise<SiteHeaderProps> {
+  // 계정 칸의 동그란 사진 — 본인 프로필 사진, 없거나 못 읽으면 null(기본 얼굴을 그린다)
   if (viewer?.role === "fan") {
-    const actionItems = actions === undefined ? await readActionItemsOrNull(client) : await actions;
-    return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId };
+    const [actionItems, profile] = await Promise.all([
+      actions === undefined ? readActionItemsOrNull(client) : actions,
+      readFanProfile(client, viewer.userId).catch(() => null),
+    ]);
+    const photoUrl = photoUrlOf(profile?.photoPath ?? null, fanImageUrl);
+    return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl };
   }
   if (viewer?.role === "creator") {
-    const [items, myPageHref] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : actions, readMyPublicPageHref(client)]);
+    const [items, bar] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : actions, readMyCreatorBar(client)]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
     // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
-    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref };
+    const photoUrl = photoUrlOf(bar.photoPath, creatorPhotoUrl);
+    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl };
   }
   return { role: "guest", current };
+}
+
+/** 저장 경로 → 공개 주소. 경로가 없거나 주소를 못 만들면 null — 사진 하나 때문에 상단 바가 실패하지 않게. */
+function photoUrlOf(path: string | null, toUrl: (storageBase: string, path: string | null) => string | null): string | null {
+  if (!path) return null;
+  try {
+    return toUrl(readPublicStorageBase(), path);
+  } catch {
+    return null;
+  }
 }
 
 /** 로그인한 사람의 첫 화면. 손님·운영자(아직 화면 없음)는 null. */
