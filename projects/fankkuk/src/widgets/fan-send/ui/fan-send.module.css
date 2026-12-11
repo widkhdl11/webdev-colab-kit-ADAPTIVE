@@ -11,7 +11,7 @@
   --parcel-h: 196px;
   line-height: 1.7;
   word-break: keep-all;
-  background: var(--white);
+  background: var(--background);
   color: var(--ink);
 }
 /* 제목 행간은 base.css(h1·h2 1.3, design-rules 12-05)를 따른다. 음수 자간은 h1·h2 만 — h3 는 0(design-rules 13) */

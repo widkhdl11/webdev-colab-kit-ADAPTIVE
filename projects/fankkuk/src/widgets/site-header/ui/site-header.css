@@ -11,7 +11,7 @@
 /* ---------- 로그인 전 상단 바 (높이 64, 로고~오른쪽 메뉴는 1080 선 --bar-max — 본문 880 보다 넓다, 2026-12-09) ---------- */
 .pub-inner { width: 100%; max-width: var(--pub-max); margin-inline: auto; padding-inline: var(--gutter); }
 .site-header .pub-inner { max-width: calc(var(--bar-max) + 2 * var(--gutter)); } /* 상단 바만 1080 — 본문·바닥글은 --pub-max 그대로 */
-.site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: var(--white); border-bottom: 1px solid var(--gray-200); }
+.site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: var(--background); border-bottom: 1px solid var(--ground-line); }
 .header-inner { display: flex; align-items: stretch; justify-content: space-between; gap: var(--nav-gap); height: 100%; }
 .nav { display: flex; flex: 1; }
 .nav ul { display: flex; gap: var(--nav-gap); }
@@ -61,7 +61,7 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
   /* 펼침(기본) 값. 접힘이면 아래에서 덮는다. 접어도 어떤 칸도 display 를 끄지 않는다 — 글자는 투명도·폭으로만 숨겨 세로 위치가 같다 */
   --w: var(--sidebar-w); --lbl-op: 1; --lbl-grow: 1; --col-op: 0; --col-vis: hidden; --exp-vis: visible; --tr-delay: var(--delay-fade); --tr-dur: var(--dur-fade); --vis-delay: 0s; --mark-vis-delay: calc(var(--delay-fade) + var(--dur-fade));
   position: fixed; top: 0; left: 0; bottom: 0; z-index: 45; width: var(--w); display: flex; flex-direction: column;
-  background: var(--tint); border-right: 1px solid var(--gray-200); transition: width var(--dur-w) ease;
+  background: linear-gradient(180deg, var(--tint) 0, var(--bg-sidebar-end) 100%); border-right: 1px solid var(--ground-line); transition: width var(--dur-w) ease;
 }
 @media (min-width: 769px) {
   html[data-collapsed="1"] body:has(.sidebar) { --sb-cur: var(--rail-w); }
@@ -69,7 +69,7 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 }
 /* 로그인 뒤 상단 바(64 — 로그인 전 바와 같은 높이, 모든 폭) — ☰ · 로고 · 크리에이터 검색 · 안내 세 메뉴 · 계정(2026-12-09 DECISIONS 로그인 뒤 화면 틀, 시안 signed-in-shell-20261209).
    화면에 고정하고 body 위 여백으로 본문을 민다 — 사이드바가 body 왼쪽 여백을 쓰므로 흐름 안에 두면 상단 바도 그만큼 밀린다 */
-.app-bar { position: fixed; top: 0; left: var(--sb-cur); right: 0; z-index: 46; transition: left var(--dur-w) ease; display: flex; align-items: center; gap: var(--space-4); height: var(--topbar-h); padding: 0 var(--space-4) 0 var(--space-2); background: var(--white); border-bottom: 1px solid var(--gray-200); }
+.app-bar { position: fixed; top: 0; left: var(--sb-cur); right: 0; z-index: 46; transition: left var(--dur-w) ease; display: flex; align-items: center; gap: var(--space-4); height: var(--topbar-h); padding: 0 var(--space-4) 0 var(--space-2); background: var(--background); border-bottom: 1px solid var(--ground-line); }
 .app-bar .logo { flex: none; }
 /* 769 이상은 ☰ · 로고가 사이드바 맨 위(.sb-top)에 있다 — 상단 바에서는 768 이하 서랍용으로만 */
 @media (min-width: 769px) { .ab-menu, .ab-logo { display: none; } }

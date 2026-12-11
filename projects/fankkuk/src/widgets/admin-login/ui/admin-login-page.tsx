@@ -48,7 +48,7 @@ export function AdminLoginPage({ next }: { next?: string }) {
   };
 
   return (
-    <main id="main">
+    <main id="main" className="admin-plain">
       <section className="auth-page" aria-labelledby={f("title")}>
         <div className={`container auth ${s.box}`}>
           <div className="head">

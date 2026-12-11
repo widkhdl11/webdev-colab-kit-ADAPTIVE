@@ -128,9 +128,9 @@
 /* 위 변 — 그림 위쪽이 하늘색으로 바로 시작해 흰 검색 구역과 선처럼 나뉘었다. 맨 위 120 을 흰색에서 투명으로 덮어 이어지게 한다(2026-12-10 사용자) */
 .hero.heroGifts {
   background:
-    linear-gradient(180deg, var(--white) 0, transparent 120px) top / 100% 100% no-repeat,
+    linear-gradient(180deg, var(--background) 0, var(--ground-fade) 120px, var(--ground-fade) calc(100% - 144px), var(--background) calc(100% - 24px)) top / 100% 100% no-repeat, /* 아래 변: 그림이 흰색으로 끝나 푸른 바탕과 띠처럼 나뉘어, 아래 144 를 바탕색으로 덮는다(2026-12-11) */
     url("/images/home/hero-gifts.svg") center bottom / auto 100% no-repeat,
-    var(--white);
+    var(--background);
 }
 /* 로그인 뒤 맨 위 띠(2026-12-10 사용자 「은은하게 미니멀하고 부드러운 파스텔 그라데이션 배경, 유리처럼 투명한 3D 오브젝트, 여백 활용」).
    바탕: 하늘·연보라·복숭아 빛이 아주 옅게 번지고 아래 변은 흰색으로 사라진다. 오브젝트: CSS 만으로 그린 유리 구슬 둘 + 기울어진 고리 하나,
@@ -140,9 +140,9 @@
   isolation: isolate;
   overflow: clip;
   padding-block: var(--space-16) var(--space-12);
-  background: var(--grad-pastel);
+  background: var(--top-glow), var(--background); /* 2026-12-11: 보라·복숭아 빛(--grad-pastel)을 빼고 하늘빛만 */
 }
-.hero.memberBand::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 96px; background: linear-gradient(180deg, transparent, var(--white)); }
+.hero.memberBand::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 96px; background: linear-gradient(180deg, var(--ground-fade), var(--background)); }
 .memberIn { position: relative; }
 .glass { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.32; } /* 티가 날 듯 안 날 듯(사용자 12-10 — 0.5 에서 「더 은은하게」 한 번 더) */
 .glass i { position: absolute; display: block; }
@@ -218,7 +218,7 @@
 .sideFan { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--tint-line); }
 
 /* ③ 소개 띠 — 주요 구역이라 낮은 농도 그라데이션. 위아래 하늘 선은 뺐다 — 면 차이로 이미 나뉜다(2026-12-10, 16-2의 2) */
-.band { margin-top: var(--section-gap); padding-block: var(--section-gap); background: linear-gradient(180deg, var(--primary-50), var(--tint)); }
+.band { margin-top: var(--section-gap); padding-block: var(--section-gap); background: var(--tint); box-shadow: inset 0 1px 0 var(--ground-line), inset 0 -1px 0 var(--ground-line); } /* 2026-12-11: 그라디언트를 걷고 옅은 하늘 면 하나 + 위아래 선 */
 .bandTitle { margin: 0; font-size: var(--fs-title); word-break: keep-all; overflow-wrap: break-word; }
 /* 「주소 공개 없이 전하는 선물」 — 「선물」 두 글자만 고운바탕 Bold, 1.08배(home.md 열린 결정 「구역 제목 낱말 강조」 A, 지시문 8번).
    색은 제목과 같다. 밑줄 띠·동그라미 같은 장식은 없다(그라데이션 글자·형광펜 밑줄·글자를 가리는 장식 금지).
@@ -276,7 +276,7 @@
   .page { --hero-art: 128px; --art-w: 96px; --art-h: 84px; }
   .hero { padding-bottom: var(--space-10); }
   /* 좁은 폭은 고양이가 위·글이 아래라 아이콘을 오른쪽 위에만 둔 판을 쓴다 */
-  .hero.heroGifts { background-image: linear-gradient(180deg, var(--white) 0, transparent 72px), url("/images/home/hero-gifts-mobile.svg"); background-position: top, right bottom; }
+  .hero.heroGifts { background-image: linear-gradient(180deg, var(--background) 0, var(--ground-fade) 72px, var(--ground-fade) calc(100% - 120px), var(--background) calc(100% - 16px)), url("/images/home/hero-gifts-mobile.svg"); background-position: top, right bottom; }
   .hero.memberBand { padding-block: var(--space-10); }
   /* 좁은 폭은 여백이 없어 큰 구슬만 오른쪽 위 모서리에 작게 걸친다 */
   .orbBig { top: -56px; right: -48px; width: 140px; height: 140px; }
@@ -335,4 +335,4 @@
 }
 
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
-.page { background: var(--white); }
+.page { background: var(--background); }

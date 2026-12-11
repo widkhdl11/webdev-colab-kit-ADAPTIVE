@@ -14,6 +14,8 @@ body {
   font-size: var(--fs-body); font-weight: 400; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
 }
 body.no-scroll { overflow: hidden; }
+/* 운영자 화면은 2026-12-11 바탕 변경에서 뺐다(사용자 「운영자화면은 일단은 제외」) — 바탕 흰색·선 중립 회색 그대로 */
+body:has(.admin-area, .admin-plain) { --background: var(--white); --border: var(--gray-200); --hair: inset 0 0 0 1px var(--gray-200); } /* --hair 는 :root 에서 --border 를 이미 계산해 물려받으므로 따로 되돌린다 */
 h1, h2, h3, h4, p, ol, ul, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 a { color: inherit; }

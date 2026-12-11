@@ -2,6 +2,8 @@
    design-prompt 2-2: 줄 안 간격 --inner(32) / 줄 사이 --row(64), 한 열(칸 879 이하) 24/48. 로그인 후는 사이드바 껍데기 안이라 화면 폭이 아니라
    칸 폭(컨테이너 쿼리)으로 나눈다 — main 이 page 컨테이너(배경·추천 줄 바깥 화살표), .col 이 본문 기둥 컨테이너(1080 이 최대 폭). */
 .pub, .app { --inner: var(--space-8); --row: var(--space-16); container: page / inline-size; width: 100%; min-width: 0; padding-bottom: var(--section-gap); }
+/* 2026-12-11: 사진 카드 둘레로 하늘빛이 옅게 번진다(시안 skill-compare-20261211/s9-procedure-sgbg). 움직임 없음 */
+.pub, .app { background: radial-gradient(70% 420px at 50% 300px, var(--sky-glow), transparent 72%) no-repeat; }
 .col { container-type: inline-size; min-width: 0; max-width: calc(var(--col-profile) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
 /* 이 화면에서만 로그인 전 상단 바·바닥글 폭도 본문 기둥(1080 + 양옆 여백)에 맞춘다 — 전역 --pub-max 값은 그대로. 지역 클래스(.pub)를 넣어야 CSS 모듈이 받는다 */
 :global(body):has(main[data-wide-pub].pub) { --pub-max: calc(var(--col-profile) + 2 * var(--gutter)); }

@@ -32,7 +32,7 @@
 
 /* ⑥ 요금 한 장 — 세 칸, 칸 사이 세로 1px 선. 2026-12-10 면 + 테두리 + 그림자 → 옅은 회색 면 하나(16-2·16-4). 칸 이름 꼬리표는 면 위에서 보이게 흰 바탕,
    상자 그림은 흰 바탕 그림이라 multiply 로 면에 섞는다 */
-.priceJoined { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.priceJoined { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r-card); background: var(--white); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; } /* 2026-12-11: 회색 면이 푸른 바탕에서 구분되지 않아 흰 면 + 선 */
 .priceJoined :global(.tag) { background: var(--white); }
 .priceJoined .priceBox { mix-blend-mode: multiply; }
 .priceJoined .inc svg { color: var(--success); }
@@ -299,7 +299,7 @@
 }
 
 /* 50절 아일랜드 걷어냄(2026-11-26) — 구역 판은 면·그림자·모서리 없이 아래 1px 선만, 색 띠·바탕은 흰색. 되돌리려면 이 블록을 지운다 */
-.landing { background: var(--white); }
+.landing { background: var(--background); }
 
 /* 메인(`/`) 크리에이터 줄(home.md 요소 4 · 시안 home-main-carousel-20261206 mockup.css 2026-12-07 블록 ①② · 2차 A). CardRowScroller main 일 때만.
    - 카드는 본문 기둥 안에 딱 맞게 --n 장: 1200 이상 3 · 680~1199 2 · 679 이하 1(2026-12-08 간소화형태 — 옛 4·3·2·1)

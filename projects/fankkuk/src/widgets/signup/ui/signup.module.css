@@ -7,7 +7,7 @@
   --su-col: 480px; /* 37절 — 1~4단계 카드 폭 하나 */
   --su-line: var(--gray-500); /* 짙은 선 #6B7280 — 흰 바탕 4.83:1(누르는 칸 경계 3:1) */
 }
-.page { padding: var(--space-24) 0 var(--section-gap); } /* 위 96(간격 단계, 2026-10-18 재진단 — 88 이던 것) */
+.page { padding: var(--space-24) 0 var(--section-gap); background: var(--top-glow), var(--background); } /* 위 96(간격 단계, 2026-10-18 재진단 — 88 이던 것) */
 :global(.auth).box { max-width: calc(var(--su-col) + 2 * var(--gutter)); }
 /* 카드: 사이트 흰 카드와 같은 경계 선(--hair) + --card-shadow, 바탕 흰색(37절) */
 .box :global(.card) { background: var(--white); box-shadow: var(--hair), var(--card-shadow); }
