@@ -54,7 +54,7 @@ describe("약관·개인정보처리방침 글", () => {
       const line = JSON.stringify(doc).match(/다만 ([^"]+?) 등 회원의 조치가 필요하거나 결제 및 상자 처리에 관한 필수 알림은 수신 설정과 관계없이 발송합니다/);
       expect(line, doc.title).not.toBeNull();
       const examples = line![1]!.split("·");
-      expect(examples).toContain("추가 결제 취소");
+      expect(examples).toContain("반송 주소 확인");
       for (const name of examples) expect([doc.title, name, names.has(name)]).toEqual([doc.title, name, true]);
     }
   });
