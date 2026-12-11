@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { readAdminOrders } from "@/entities/order/api/read-admin-orders";
-import { orderOfMember, orderViewOf, type AdminOrderRow } from "@/entities/order/model/admin-order";
+import { readAdminOrderDeliveries, readAdminOrders } from "@/entities/order/api/read-admin-orders";
+import { orderOfMember, orderViewOf, type AdminOrderDelivery, type AdminOrderRow, type OrderDelivery } from "@/entities/order/model/admin-order";
 import { memberParamOf, rowsForMember } from "@/entities/member/model/admin-member";
 import { loadAdminSession } from "@/widgets/admin-shell/api/admin-session";
 import { OrdersPanel } from "@/widgets/admin-orders/ui/orders-panel";
@@ -27,8 +27,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     console.error("주문 목록을 읽지 못했다", e instanceof Error ? e.message : typeof e);
     rows = null;
   }
+  // 배송 칸(delivery-status INV-DS15)은 목록에 나온 출고 주문만 읽는다. 못 읽어도 목록은 보인다 — 출고된 주문이 「출고」로 보일 뿐이다
+  const shippedNos = (rows ?? []).filter((r) => r.stage === "shipped").map((r) => r.orderNo);
+  const read = await readAdminOrderDeliveries(supabase, shippedNos).catch((e: unknown) => {
+    console.error("주문 배송 칸을 읽지 못했다", e instanceof Error ? e.message : typeof e);
+    return new Map<string, AdminOrderDelivery>();
+  });
+  const deliveries = new Map<string, OrderDelivery>([...read].map(([no, d]) => [no, d.delivery]));
   const memberId = member.kind === "member" ? member.id : null;
   const shown = rows === null ? null : [...rowsForMember(member, rows, (r) => orderOfMember(r, memberId ?? ""))];
   const memberName = memberId === null ? null : (rows?.find((r) => r.fanId === memberId)?.fanNickname ?? rows?.find((r) => r.creatorProfileId === memberId)?.creatorName ?? null);
-  return <OrdersPanel rows={shown} view={view} member={member.kind === "none" ? null : { id: memberId ?? "", name: memberName }} />;
+  return <OrdersPanel rows={shown} view={view} member={member.kind === "none" ? null : { id: memberId ?? "", name: memberName }} deliveries={deliveries} />;
 }

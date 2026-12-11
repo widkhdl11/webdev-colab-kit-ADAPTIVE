@@ -73,3 +73,19 @@ describe("INV-K22: 주문 목록", () => {
     expect([...host.querySelectorAll("nav a")].map((x) => x.getAttribute("href"))).toContain(`/admin/orders?view=waiting&member=${FAN}`);
   });
 });
+
+describe("INV-DS15: 출고된 주문의 진행 단계", () => {
+  it("INV-DS15 (S15): 배송 칸이 있으면 배송 중·배송 완료, 못 읽었으면 출고 — 출고 전 주문은 배송 칸과 무관하다", () => {
+    const rows = [row("FC-AAA01", { stage: "shipped" }), row("FC-AAA02", { stage: "shipped" }), row("FC-AAA03", { stage: "shipped" }), row("FC-AAA04", { stage: "inspected" })];
+    const deliveries = new Map([
+      ["FC-AAA01", "in_transit" as const],
+      ["FC-AAA02", "delivered" as const],
+      ["FC-AAA04", "delivered" as const],
+    ]);
+    render(<OrdersPanel rows={rows} view="all" member={null} deliveries={deliveries} />);
+    const stages = [...host.querySelectorAll("tbody tr")].map((tr) => tr.lastElementChild?.textContent);
+    expect(stages).toEqual(["배송 중", "배송 완료", "출고", "검수 완료"]);
+    render(<OrdersPanel rows={rows} view="all" member={null} />);
+    expect([...host.querySelectorAll("tbody tr")].map((tr) => tr.lastElementChild?.textContent)).toEqual(["출고", "출고", "출고", "검수 완료"]);
+  });
+});

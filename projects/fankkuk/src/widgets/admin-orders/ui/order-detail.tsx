@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { canOperatorCancel, type AdminOrderApproval, type AdminOrderDetail, type AdminOrderSummary } from "@/entities/order/model/admin-order";
+import { canOperatorCancel, shownBoxDelivery, type AdminOrderApproval, type AdminOrderDelivery, type AdminOrderDetail, type AdminOrderSummary } from "@/entities/order/model/admin-order";
 import { approvalCell, formatStamp, type ApprovalTone } from "@/entities/payment/model/approval-cell";
 import type { PaymentRow } from "@/entities/payment/model/payment-rows";
 import { CreatorCancelForm } from "@/features/admin-order-cancel/ui/creator-cancel-form";
+import { OrderDeliveryButton } from "@/features/admin-order-delivery/ui/order-delivery-button";
 import { ReceivedCancelForm } from "@/features/admin-order-cancel/ui/received-cancel-form";
 import { canMarkManual, canRefund } from "@/features/admin-refund/model/refund-access";
 import { ManualRefundButton } from "@/features/admin-refund/ui/manual-refund-button";
 import { RefundButton } from "@/features/admin-refund/ui/refund-button";
+import type { DeliveryStatusSource } from "@/shared/config/delivery-status";
 import { ITEM_CATEGORIES, ITEM_CATEGORY_LABEL, type ItemCategory } from "@/shared/config/item-category";
 import { splitPgError } from "@/shared/lib/format/pg-error-text";
 import a from "@/shared/ui/admin.module.css";
@@ -21,7 +23,7 @@ import {
   PHASE_LABEL,
   REFUND_STATUS_LABEL,
   signatureLabel,
-  STAGE_LABEL,
+  stageLabelOf,
   TIER_LABEL,
 } from "../model/order-labels";
 
@@ -29,6 +31,8 @@ import {
 // 주소·실명·전화번호·서명 값은 DB 가 내보내지 않아 여기에도 없다(INV-K8). 직원과 대표가 보는 값은 같고,
 // 환불 버튼과 입고 뒤 취소·크리에이터 쪽 취소 양식만 대표에게 보인다 — 직원에게는 버튼 자체가 없다(INV-K7, 실행 판정은 서버·DB 가 다시 한다).
 // 환불 버튼은 결제·환불 화면과 같은 버튼이고, 환불할 금액·대상은 그 화면과 같은 결제 내역 줄(refundRows)에서 온다.
+// 배송 칸(delivery-status INV-DS15): 출고된 주문은 진행 단계가 배송 중·배송 완료로 보이고, 택배사 연결 전(estimate)에는 대표에게만
+// 「배송 완료로 바꾸기」·「배송 중으로 되돌리기」 버튼이 있다. 배송 칸이나 설정값을 못 읽었으면(deliverySource null) 「출고」로 보이고 버튼이 없다.
 
 const won = new Intl.NumberFormat("ko-KR");
 const APPROVAL_TAG: Record<ApprovalTone, string> = { brand: `${a.tag} ${a.tagBrand}`, warn: `${a.tag} ${a.tagWarn}`, ink: `${a.tag} ${a.tagInk}`, plain: a.tag };
@@ -36,7 +40,16 @@ const stamp = (iso: string | null) => (iso ? formatStamp(iso) : "—");
 const dash = <span className={a.faint}>—</span>;
 
 type Props =
-  | { state: "found"; detail: AdminOrderDetail; access: "staff" | "owner"; refundRows: readonly PaymentRow[] }
+  | {
+      state: "found";
+      detail: AdminOrderDetail;
+      access: "staff" | "owner";
+      refundRows: readonly PaymentRow[];
+      /** 주문의 배송 칸 — 출고 전이거나 비었으면 null */
+      delivery?: AdminOrderDelivery | null;
+      /** 배송 단계 설정값. 읽지 못했으면 null */
+      deliverySource?: DeliveryStatusSource | null;
+    }
   | { state: "not_found" }
   | { state: "error" };
 
@@ -50,12 +63,12 @@ function BackLink() {
 
 const isCategory = (v: string | null): v is ItemCategory => v !== null && (ITEM_CATEGORIES as readonly string[]).includes(v);
 
-function Summary({ s, approval }: { s: AdminOrderSummary; approval: AdminOrderApproval | null }) {
+function Summary({ s, approval, delivery }: { s: AdminOrderSummary; approval: AdminOrderApproval | null; delivery: AdminOrderDelivery | null }) {
   const cell = approval ? approvalCell({ state: approval.state, at: approval.approvedAt, dueAt: approval.dueAt }) : null;
   return (
     <dl className={a.kv}>
       <dt>진행 단계</dt>
-      <dd>{STAGE_LABEL[s.stage]}</dd>
+      <dd>{stageLabelOf(s.stage, delivery?.delivery ?? null)}</dd>
       <dt>크리에이터 승인</dt>
       <dd>{cell ? <span className={APPROVAL_TAG[cell.tone]}>{cell.label}</span> : dash}</dd>
       <dt>보낸 팬</dt>
@@ -97,6 +110,8 @@ export function OrderDetail(props: Props) {
   }
 
   const { detail, access, refundRows } = props;
+  const delivery = props.delivery ?? null;
+  const deliverySource = props.deliverySource ?? null;
   const s = detail.summary;
   const head = (
     <div className={a.pageHead}>
@@ -118,7 +133,7 @@ export function OrderDetail(props: Props) {
             <div className={a.sectionH}>
               <h2 id="order-summary">요약</h2>
             </div>
-            <Summary s={s} approval={null} />
+            <Summary s={s} approval={null} delivery={null} />
           </section>
           <p className={a.empty}>결제를 마치지 않은 주문이에요.</p>
         </div>
@@ -140,7 +155,7 @@ export function OrderDetail(props: Props) {
           <div className={a.sectionH}>
             <h2 id="order-summary">요약</h2>
           </div>
-          <Summary s={s} approval={approval} />
+          <Summary s={s} approval={approval} delivery={delivery} />
         </section>
 
         <section className={a.card} aria-labelledby="order-approval">
@@ -245,7 +260,9 @@ export function OrderDetail(props: Props) {
                 </tr>
               </thead>
               <tbody>
-                {boxes.map((b) => (
+                {boxes.map((b) => {
+                  const shown = shownBoxDelivery(b, delivery, deliverySource);
+                  return (
                   <tr key={b.seq}>
                     <td className={`${a.mono} ${a.nowrap}`}>
                       {boxes.length > 1 ? `${s.orderNo}-${b.seq}` : s.orderNo}
@@ -268,11 +285,12 @@ export function OrderDetail(props: Props) {
                       {b.courier && <span className={a.sub} style={{ display: "block" }}>{CARRIER_LABEL[b.courier]}</span>}
                     </td>
                     <td className={a.nowrap}>
-                      {b.delivery ? DELIVERY_LABEL[b.delivery] : "—"}
-                      {b.deliveredAt && <span className={`${a.sub} ${a.mono}`} style={{ display: "block" }}>{formatStamp(b.deliveredAt)}</span>}
+                      {shown.delivery ? DELIVERY_LABEL[shown.delivery] : "—"}
+                      {shown.deliveredAt && <span className={`${a.sub} ${a.mono}`} style={{ display: "block" }}>{formatStamp(shown.deliveredAt)}</span>}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -359,6 +377,17 @@ export function OrderDetail(props: Props) {
                   returnFocusId="order-title"
                 />
               ))}
+            </div>
+          </section>
+        )}
+        {/* 배송 상태 바꾸기는 대표에게, 택배사 연결 전 · 출고된 주문에서만 — 판정은 DB 가 다시 한다(INV-DS15) */}
+        {access === "owner" && deliverySource === "estimate" && s.stage === "shipped" && delivery && (
+          <section className={a.card} aria-labelledby="order-delivery">
+            <div className={a.sectionH}>
+              <h2 id="order-delivery">배송 상태</h2>
+            </div>
+            <div className={a.btnRow}>
+              <OrderDeliveryButton orderNo={s.orderNo} delivered={delivery?.delivery === "delivered"} />
             </div>
           </section>
         )}

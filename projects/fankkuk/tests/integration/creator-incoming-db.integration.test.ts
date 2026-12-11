@@ -104,7 +104,8 @@ describe("INV-W9: 크리에이터는 자기에게 온 주문의 진행 단계만
     expect(rb?.shipped_at).toBeNull();
     expect(rb?.inspection_result).toBe("passed");
 
-    expect(rc?.stage).toBe("shipped");
+    // 택배사 연결 전(estimate)에는 출고 순간 배송 칸이 배송 중이 된다(delivery-status INV-DS1, 2026-12-11)
+    expect(rc?.stage).toBe("in_transit");
     expect(rc?.shipped_at).not.toBeNull();
     expect(rc?.inspection_result).toBe("passed");
 

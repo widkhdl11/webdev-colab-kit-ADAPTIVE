@@ -32,6 +32,8 @@ export type ReceivedBox = {
   replyState: ReplyState;
   /** 택배사 단계(delivery-status INV-DS4) — 웹훅이 준 집하·배송 중·배달 완료. 송장번호·이력은 없다 */
   carrier: CarrierDeliveryState | null;
+  /** 주문의 배송 칸 — 택배사 연결 전에는 출고 순간 배송 중, 대표가 바꾸면 배송 완료(delivery-status INV-DS1·DS15). 송장번호·이력은 없다 */
+  delivery: "in_transit" | "delivered" | null;
   reply: { phrase: ReplyPhrase; line: string | null; repliedOn: string } | null;
 };
 
@@ -51,6 +53,8 @@ const receivedRow = z
     line: z.string().nullable(),
     replied_on: day.nullable(),
     carrier: z.enum(CARRIER_DELIVERY_STATES).nullable(),
+    // 2026-12-11 에 더한 칸 — 그 마이그레이션 전 DB 는 이 칸을 주지 않는다(없으면 없음으로 본다)
+    delivery: z.enum(["in_transit", "delivered"]).nullable().optional(),
   })
   .strict();
 
@@ -70,6 +74,7 @@ export function parseReceivedBoxes(rows: unknown): ReceivedBox[] {
       receivedOn: r.received_on,
       replyState: r.reply_state,
       carrier: r.carrier,
+      delivery: r.delivery ?? null,
       reply: r.reply_state === "replied" && r.phrase && r.replied_on ? { phrase: r.phrase, line: r.line, repliedOn: r.replied_on } : null,
     }));
 }

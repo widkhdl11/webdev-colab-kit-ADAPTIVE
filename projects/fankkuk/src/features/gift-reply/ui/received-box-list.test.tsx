@@ -38,6 +38,7 @@ const box = (over: Partial<ReceivedBox>): ReceivedBox => ({
   replyState: "none",
   reply: null,
   carrier: null,
+  delivery: null,
   ...over,
 });
 /** 서울 11월 (9 + days)일 0시 + 분 */
@@ -80,6 +81,14 @@ describe("delivery-status: 크리에이터 받은 선물의 배송 단계", () =
     render(box({ carrier: "delivered" }), seoul(0, 1), "webhook");
     expect(foot()?.getAttribute("data-delivery-stage")).toBe("arrived");
     expect(foot()!.className).not.toMatch(/estimated/);
+  });
+
+  it("INV-DS15: 대표가 주문을 배송 완료로 바꾸면 받았어요 전이어도 「도착했어요」(흐리지 않음) — 배송 중이면 날짜대로", () => {
+    render(box({ delivery: "delivered" }), seoul(0, 1), "estimate");
+    expect(foot()?.getAttribute("data-delivery-stage")).toBe("arrived");
+    expect(foot()!.className).not.toMatch(/estimated/);
+    render(box({ delivery: "in_transit" }), seoul(10), "estimate");
+    expect(foot()?.getAttribute("data-delivery-stage")).toBe("arrived_estimated");
   });
 
   it("INV-DS4 (실패경로): estimate 에서는 택배사 단계가 와도 쓰지 않는다", () => {

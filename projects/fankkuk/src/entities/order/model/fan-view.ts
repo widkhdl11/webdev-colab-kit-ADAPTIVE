@@ -132,9 +132,10 @@ export function withApprovalDeadline(view: FanGiftView, now: string): FanGiftVie
 
 /**
  * 배송 단계(delivery-status INV-DS1·DS2)를 단계 막대에 얹는다 — 상세 화면만 쓴다. 단계는 shared/lib/delivery 의 deliveryStage 가 정하고(받는 쪽 확인은
- * 상자별 받았어요 읽기에서 온다), 여기서는 막대의 「배송 중」·「수령」 칸만 바꾼다:
+ * 상자별 받았어요 읽기에서 온다 — 대표가 주문을 배송 완료로 바꾼 것도 받은 것으로 온다, INV-DS15), 여기서는 막대의 「배송 중」·「수령」 칸만 바꾼다:
  * 보통 1~2일 → 배송 중 끝 · 수령이 다음 / 도착했어요(확정) → 수령까지 끝 / 도착했어요(예상) → 수령은 아직 다음 단계이고 흐리게(estimated).
- * 목록·헤더 아이콘·탈퇴 기준은 이 값을 쓰지 않는다 — 웹훅 연결 전에는 출고 기준 그대로(결정 ⑧).
+ * 목록의 막대는 주문 배송 칸(택배사 연결 전에는 출고 순간 배송 중, 대표가 바꾸면 배송 완료 — INV-DS1·DS15)으로 칠하고 이 값을 쓰지 않는다.
+ * 헤더 아이콘·탈퇴 기준은 웹훅 연결 전에는 출고 기준 그대로다(결정 ⑧, INV-DS5).
  */
 export function withDeliveryStage(view: FanGiftView, stage: DeliveryStage | null): FanGiftView {
   if (view.outcome !== "in_progress" || stage === null || stage === "sent") return view;

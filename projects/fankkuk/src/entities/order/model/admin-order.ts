@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { APPROVAL_STATES, type ApprovalState, type CreatorApproval as PaymentApproval } from "@/shared/config/creator-approval";
+import type { DeliveryStatusSource } from "@/shared/config/delivery-status";
 import { isOrderNo } from "./order-no";
 
 // 운영자 주문 목록·주문 상세 (admin-console INV-K22·K23). DB 읽기 함수 admin_order_rows · admin_order_detail 의 정해진 칸만 받는다 —
@@ -56,6 +57,36 @@ export function adminOrderRowsFrom(data: unknown): AdminOrderRow[] | null {
     stage: r.stage,
     approval: { state: r.approval_state, at: r.approval_at, dueAt: r.approval_due_at },
   }));
+}
+
+// ── 주문의 배송 칸 (delivery-status INV-DS15) ────────────────────
+// 출고된 주문의 배송 칸(배송 중·배송 완료)과 받은 날짜 — DB 읽기 admin_order_deliveries 의 정해진 칸만 받는다.
+// 택배사 연결 전에는 출고 순간 배송 중이 되고(INV-DS1) 대표만 배송 완료로 바꾸거나 되돌린다.
+
+export const ORDER_DELIVERIES = ["in_transit", "delivered"] as const;
+export type OrderDelivery = (typeof ORDER_DELIVERIES)[number];
+export type AdminOrderDelivery = { delivery: OrderDelivery; deliveredAt: string | null };
+
+const deliveryRowShape = z.object({ order_no: z.string().min(1), delivery: z.enum(ORDER_DELIVERIES), delivered_at: iso.nullable() }).strict();
+
+/** 주문번호 → 배송 칸. 형식이 다르면 null */
+export function adminOrderDeliveriesFrom(data: unknown): Map<string, AdminOrderDelivery> | null {
+  const parsed = z.array(deliveryRowShape).safeParse(data);
+  if (!parsed.success) return null;
+  return new Map(parsed.data.map((r) => [r.order_no, { delivery: r.delivery, deliveredAt: r.delivered_at }]));
+}
+
+/**
+ * 상자 표의 배송 칸. 상자의 배송 칸은 택배사 상태(웹훅)에서 온다 — 택배사 연결 전(estimate)에는 비어 있으므로,
+ * 출고된 상자는 주문의 배송 칸(출고 순간 배송 중 · 대표가 바꾼 배송 완료)으로 보인다. 택배사 상태가 있으면 그것이 먼저다.
+ */
+export function shownBoxDelivery(
+  box: Pick<AdminOrderBox, "shippedAt" | "delivery" | "deliveredAt">,
+  order: AdminOrderDelivery | null,
+  source: DeliveryStatusSource | null,
+): { delivery: AdminOrderBox["delivery"]; deliveredAt: string | null } {
+  if (box.delivery !== null || source !== "estimate" || box.shippedAt === null || order === null) return { delivery: box.delivery, deliveredAt: box.deliveredAt };
+  return { delivery: order.delivery, deliveredAt: order.deliveredAt };
 }
 
 // ── 거르기 (INV-K22) ────────────────────

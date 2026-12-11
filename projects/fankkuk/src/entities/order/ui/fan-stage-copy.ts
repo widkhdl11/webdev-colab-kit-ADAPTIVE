@@ -85,7 +85,8 @@ export function fanHeadline(view: FanGiftView, stage: DeliveryStage | null = nul
     case "delivered":
       return "크리에이터에게 배송 중입니다";
     default:
-      // 웹훅 연결 전에는 배달 완료를 모른다 — 「배송 완료」라고 쓰지 않는다(결정 ④)
+      // 배송 칸까지 다 끝났다 — 택배사의 배달 완료(웹훅 뒤)나 대표가 바꾼 배송 완료(웹훅 전, INV-DS15). 배송 단계를 넘겨받는 상세는
+      // 그 단계 문구(도착했어요)가 먼저라 여기 오지 않는다. 이 줄은 출고 기준의 「발송 완료」 문구로 둔다(결정 ④, INV-DS5)
       return "발송이 완료되었습니다";
   }
 }

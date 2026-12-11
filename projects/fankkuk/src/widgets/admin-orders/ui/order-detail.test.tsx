@@ -163,3 +163,39 @@ describe("INV-K23: 주문 상세", () => {
     expect(host.querySelector('a[href="/admin/orders"]')).not.toBeNull();
   });
 });
+
+describe("INV-DS15: 출고된 주문의 배송 상태 (대표만 바꾼다)", () => {
+  const shippedBox = { seq: 1, declaredTier: "small" as const, measuredTier: null, receivedAt: "2026-12-09T03:00:00Z", inspection: "pass" as const, inspectedAt: "2026-12-09T04:00:00Z", shippedAt: "2026-12-10T01:00:00Z", waybillNo: "123456789012", courier: null, delivery: null, deliveredAt: null, missingAt: null };
+  const shipped = found({ summary: { ...summary, stage: "shipped" }, boxes: [shippedBox] });
+  const stageText = () => [...host.querySelectorAll("dt")].find((d) => d.textContent === "진행 단계")?.nextElementSibling?.textContent;
+  const boxDelivery = () => host.querySelector('section[aria-labelledby="order-boxes"] tbody tr')?.lastElementChild?.textContent;
+
+  it("INV-DS15 (S15): 대표 · estimate · 출고된 주문 — 배송 중이면 「배송 완료로 바꾸기」, 배송 완료면 「배송 중으로 되돌리기」", () => {
+    render(<OrderDetail state="found" detail={shipped} access="owner" refundRows={[]} delivery={{ delivery: "in_transit", deliveredAt: null }} deliverySource="estimate" />);
+    expect(buttons()).toContain("배송 완료로 바꾸기");
+    expect(buttons()).not.toContain("배송 중으로 되돌리기");
+    expect(stageText()).toBe("배송 중");
+    expect(boxDelivery()).toBe("배송 중");
+
+    render(<OrderDetail state="found" detail={shipped} access="owner" refundRows={[]} delivery={{ delivery: "delivered", deliveredAt: "2026-12-11T01:00:00Z" }} deliverySource="estimate" />);
+    expect(buttons()).toContain("배송 중으로 되돌리기");
+    expect(buttons()).not.toContain("배송 완료로 바꾸기");
+    expect(stageText()).toBe("배송 완료");
+    expect(boxDelivery()).toContain("배송 완료");
+  });
+
+  it("INV-DS15 ①② (실패경로): 직원 · webhook · 설정값을 못 읽음 · 출고 전 주문에는 버튼이 없다", () => {
+    const d = { delivery: "in_transit" as const, deliveredAt: null };
+    render(<OrderDetail state="found" detail={shipped} access="staff" refundRows={[]} delivery={d} deliverySource="estimate" />);
+    expect(buttons().some((b) => b.includes("배송"))).toBe(false);
+    expect(stageText()).toBe("배송 중");
+    render(<OrderDetail state="found" detail={shipped} access="owner" refundRows={[]} delivery={d} deliverySource="webhook" />);
+    expect(buttons().some((b) => b.includes("배송"))).toBe(false);
+    expect(boxDelivery()).toBe("—"); // webhook 이면 상자 칸은 택배사 상태만
+    render(<OrderDetail state="found" detail={shipped} access="owner" refundRows={[]} delivery={null} deliverySource={null} />);
+    expect(buttons().some((b) => b.includes("배송"))).toBe(false);
+    expect(stageText()).toBe("출고");
+    render(<OrderDetail state="found" detail={found({ summary: { ...summary, stage: "label_printed" } })} access="owner" refundRows={[]} delivery={null} deliverySource="estimate" />);
+    expect(buttons().some((b) => b.includes("배송"))).toBe(false);
+  });
+});

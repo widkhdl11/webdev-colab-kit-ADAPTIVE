@@ -1,4 +1,4 @@
-import type { ActorKind, AdminOrderBox, AdminOrderCancellation, AdminOrderPayment, AdminOrderRefund, OrderStage, OrderView, SignatureMethod } from "@/entities/order/model/admin-order";
+import type { ActorKind, AdminOrderBox, AdminOrderCancellation, AdminOrderPayment, AdminOrderRefund, OrderDelivery, OrderStage, OrderView, SignatureMethod } from "@/entities/order/model/admin-order";
 import { CARRIER_LABEL } from "@/entities/parcel/model/carrier";
 import { TIER_LABEL } from "@/entities/parcel/model/office-labels";
 
@@ -21,6 +21,13 @@ export const STAGE_LABEL: Record<OrderStage, string> = {
   canceled: "주문 취소",
 };
 
+/** 출고된 주문은 배송 칸이 있으면 그 단계로 — 배송 중 · 배송 완료(delivery-status INV-DS1·DS15). 배송 칸을 못 읽었으면 「출고」 */
+export const ORDER_DELIVERY_LABEL: Record<OrderDelivery, string> = { in_transit: "배송 중", delivered: "배송 완료" };
+
+export function stageLabelOf(stage: OrderStage, delivery: OrderDelivery | null): string {
+  return stage === "shipped" && delivery ? ORDER_DELIVERY_LABEL[delivery] : STAGE_LABEL[stage];
+}
+
 export const ORDER_TABS: readonly { key: OrderView; label: string }[] = [
   { key: "all", label: "전체" },
   { key: "recent", label: "최근 24시간" },
@@ -42,7 +49,8 @@ export const PHASE_LABEL = { before_inbound: "입고 전", after_inbound: "입�
 /** 검수 결과 — 사무실 검수 화면 표기 그대로 */
 export const INSPECTION_LABEL: Record<NonNullable<AdminOrderBox["inspection"]>, string> = { pass: "통과", return: "반송", hold: "추적기 보관", confirm: "크리에이터 확인" };
 
-export const DELIVERY_LABEL: Record<NonNullable<AdminOrderBox["delivery"]>, string> = { picked_up: "배송 중", in_transit: "배송 중", delivered: "도착" };
+/** 상자 배송 칸 — 택배사의 집하도 배송 중으로 보이고, 나머지는 주문 배송 칸과 같은 글이다 */
+export const DELIVERY_LABEL: Record<NonNullable<AdminOrderBox["delivery"]>, string> = { ...ORDER_DELIVERY_LABEL, picked_up: ORDER_DELIVERY_LABEL.in_transit };
 
 export const PAYMENT_KIND_LABEL: Record<AdminOrderPayment["kind"], string> = { initial: "첫 결제", difference: "차액 결제" };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminOrderDetailFrom, adminOrderHrefOf, adminOrderRowsFrom, inOrderView, isOpenOrder, orderNoOfBox, orderOfMember, orderViewOf, type AdminOrderRow } from "./admin-order";
+import { adminOrderDeliveriesFrom, adminOrderDetailFrom, adminOrderHrefOf, adminOrderRowsFrom, inOrderView, isOpenOrder, orderNoOfBox, orderOfMember, orderViewOf, shownBoxDelivery, type AdminOrderRow } from "./admin-order";
 
 // 운영자 주문 목록·상세 (admin-console INV-K22·K23). DB 가 준 칸만 받고, 거르기는 받은 값으로 한다.
 
@@ -174,5 +174,24 @@ describe("주문번호 링크 (I2)", () => {
     expect(adminOrderHrefOf("FC-ABC12-2")).toBe("/admin/orders/FC-ABC12-2"); // 번호 그대로 — 상세가 없으면 -N 을 떼어 찾는다
     expect(adminOrderHrefOf("FC-ABC12")).toBe("/admin/orders/FC-ABC12");
     expect(adminOrderHrefOf("RG-ABC12")).toBeNull();
+  });
+});
+
+describe("INV-DS15: 주문 배송 칸 읽기", () => {
+  it("INV-DS15: 정해진 세 칸만 받는다 — 칸이 더 오거나 모르는 값이면 받지 않는다", () => {
+    const ok = adminOrderDeliveriesFrom([{ order_no: "FC-AAA01", delivery: "delivered", delivered_at: "2026-12-11T01:00:00Z" }]);
+    expect(ok?.get("FC-AAA01")).toEqual({ delivery: "delivered", deliveredAt: "2026-12-11T01:00:00Z" });
+    expect(adminOrderDeliveriesFrom([{ order_no: "FC-AAA01", delivery: "delivered", delivered_at: null, actor: "x" }])).toBeNull();
+    expect(adminOrderDeliveriesFrom([{ order_no: "FC-AAA01", delivery: "arrived", delivered_at: null }])).toBeNull();
+  });
+
+  it("INV-DS15: 상자 배송 칸 — estimate 에서 출고된 상자는 주문 칸으로, 택배사 상태가 있거나 webhook·출고 전이면 상자 칸 그대로", () => {
+    const order = { delivery: "delivered" as const, deliveredAt: "2026-12-11T01:00:00Z" };
+    const shippedBox = { shippedAt: "2026-12-10T01:00:00Z", delivery: null, deliveredAt: null };
+    expect(shownBoxDelivery(shippedBox, order, "estimate")).toEqual({ delivery: "delivered", deliveredAt: "2026-12-11T01:00:00Z" });
+    expect(shownBoxDelivery(shippedBox, order, "webhook")).toEqual({ delivery: null, deliveredAt: null });
+    expect(shownBoxDelivery(shippedBox, order, null)).toEqual({ delivery: null, deliveredAt: null });
+    expect(shownBoxDelivery({ ...shippedBox, shippedAt: null }, order, "estimate")).toEqual({ delivery: null, deliveredAt: null });
+    expect(shownBoxDelivery({ ...shippedBox, delivery: "in_transit" }, order, "estimate")).toEqual({ delivery: "in_transit", deliveredAt: null });
   });
 });

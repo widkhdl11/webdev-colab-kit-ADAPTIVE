@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { adminOrderHref, inOrderView, type AdminOrderRow, type OrderView } from "@/entities/order/model/admin-order";
+import { adminOrderHref, inOrderView, type AdminOrderRow, type OrderDelivery, type OrderView } from "@/entities/order/model/admin-order";
 import a from "@/shared/ui/admin.module.css";
 import { approvalCell, formatStamp, type ApprovalTone } from "@/entities/payment/model/approval-cell";
-import { ORDER_TABS, STAGE_LABEL } from "../model/order-labels";
+import { ORDER_TABS, stageLabelOf } from "../model/order-labels";
 
 // 운영자 주문 목록 (admin-console INV-K22, 화면 명세 admin-orders). 주문 한 건이 한 줄이고, 주문번호를 누르면 상세로 간다.
 // 탭은 주소(?view=)로 걸어 대시보드 칸이 그 주소로 보낸다. 검색은 화면 안에서만 — 주문번호·보낸 팬·크리에이터 이름.
 // 읽기 실패는 빈 결과와 다른 문구로 보인다(0건으로 읽히지 않게).
+// 출고된 주문의 진행 단계는 배송 칸이 있으면 배송 중·배송 완료로 보인다(delivery-status INV-DS15). 배송 칸을 못 읽었으면 「출고」.
 
 const APPROVAL_TAG: Record<ApprovalTone, string> = { brand: `${a.tag} ${a.tagBrand}`, warn: `${a.tag} ${a.tagWarn}`, ink: `${a.tag} ${a.tagInk}`, plain: a.tag };
 
@@ -28,6 +29,8 @@ type Props = {
   view: OrderView;
   /** ?member= 로 들어왔을 때 — 그 회원의 닉네임(없으면 ID 만 안다) */
   member: { id: string; name: string | null } | null;
+  /** 주문번호 → 배송 칸(출고된 주문만). 못 읽었으면 비어 있다 */
+  deliveries?: ReadonlyMap<string, OrderDelivery>;
 };
 
 function viewHref(view: OrderView, memberId: string | null): string {
@@ -38,7 +41,7 @@ function viewHref(view: OrderView, memberId: string | null): string {
   return s ? `/admin/orders?${s}` : "/admin/orders";
 }
 
-export function OrdersPanel({ rows, view, member }: Props) {
+export function OrdersPanel({ rows, view, member, deliveries }: Props) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = (rows ?? []).filter(
@@ -139,7 +142,7 @@ export function OrdersPanel({ rows, view, member }: Props) {
                           </>
                         )}
                       </td>
-                      <td className={a.nowrap}>{STAGE_LABEL[r.stage]}</td>
+                      <td className={a.nowrap}>{stageLabelOf(r.stage, deliveries?.get(r.orderNo) ?? null)}</td>
                     </tr>
                   );
                 })

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminOrderDetailFrom, adminOrderRowsFrom, orderNoOfBox, type AdminOrderDetail, type AdminOrderRow } from "../model/admin-order";
+import { adminOrderDeliveriesFrom, adminOrderDetailFrom, adminOrderRowsFrom, orderNoOfBox, type AdminOrderDelivery, type AdminOrderDetail, type AdminOrderRow } from "../model/admin-order";
 import { isOrderNo } from "../model/order-no";
 
 // 운영자 주문 목록·상세 읽기 (admin-console INV-K22·K23). 로그인한 운영자의 세션 클라이언트로 부른다 —
@@ -32,4 +32,21 @@ async function readExact(client: Pick<SupabaseClient, "rpc">, orderNo: string): 
   const detail = adminOrderDetailFrom(data);
   if (detail === undefined) throw new Error("주문 상세의 형식이 다르다");
   return detail;
+}
+
+/** DB 가 한 번에 받는 주문번호 수 — 주문 목록의 한도(최근 결제 500건)와 같다 */
+export const ADMIN_ORDER_DELIVERIES_MAX = 500;
+
+/**
+ * 넘긴 주문 가운데 출고된 주문의 배송 칸(delivery-status INV-DS15). 목록은 화면에 나온 주문번호, 상세는 한 개를 넘긴다 — 전부 읽는 길은 없다.
+ * 운영자가 아니면 DB 가 빈 결과를 준다. 빈 목록이면 DB 를 부르지 않는다. 읽기·형식 실패는 던진다 — 부르는 쪽이 배송 칸 없이(출고로) 그릴지 정한다.
+ */
+export async function readAdminOrderDeliveries(client: Pick<SupabaseClient, "rpc">, orderNos: readonly string[]): Promise<Map<string, AdminOrderDelivery>> {
+  if (orderNos.length === 0) return new Map<string, AdminOrderDelivery>();
+  if (orderNos.length > ADMIN_ORDER_DELIVERIES_MAX) throw new Error(`주문 배송 칸은 ${ADMIN_ORDER_DELIVERIES_MAX}개까지 읽는다`);
+  const { data, error } = await client.rpc("admin_order_deliveries", { p_order_nos: orderNos });
+  if (error) throw new Error(`주문 배송 칸을 읽지 못했다: ${error.code}`);
+  const rows = adminOrderDeliveriesFrom(data);
+  if (!rows) throw new Error("주문 배송 칸의 형식이 다르다");
+  return rows;
 }

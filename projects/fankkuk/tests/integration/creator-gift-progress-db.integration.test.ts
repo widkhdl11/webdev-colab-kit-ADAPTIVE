@@ -153,7 +153,8 @@ describe("INV-J9: 선물 현황은 원천에서 계산한 진행 중인 것만 �
     expect([by.get(waitingGift.orderNo)!.stage, by.get(waitingGift.orderNo)!.approval_waiting]).toEqual(["paid", true]);
     expect([by.get(coming.orderNo)!.stage, by.get(coming.orderNo)!.approval_waiting]).toEqual(["paid", false]);
     expect(by.get(checking.orderNo)!.stage).toBe("received");
-    expect(by.get(shipped.orderNo)!.stage).toBe("shipped");
+    // 택배사 연결 전(estimate)에는 출고 순간 배송 칸이 배송 중이 된다(delivery-status INV-DS1, 2026-12-11)
+    expect(by.get(shipped.orderNo)!.stage).toBe("in_transit");
     expect(by.get(coming.orderNo)!.approved_at).not.toBeNull();
     expect(by.get(waitingGift.orderNo)!.approved_at).toBeNull();
 

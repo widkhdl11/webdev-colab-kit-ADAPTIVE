@@ -147,10 +147,11 @@ function ReplyForm({ box, mode, onDone }: { box: ReceivedBox; mode: FormMode; on
   );
 }
 
-/** 배송 단계(delivery-status INV-DS1·DS2) — 받는 쪽은 이 크리에이터다. 받았어요(답장 포함)를 남겼으면 「도착했어요」. 날짜 경계는 화면을 그린 서버 시각으로 */
+/** 배송 단계(delivery-status INV-DS1·DS2) — 받는 쪽은 이 크리에이터다. 받았어요(답장 포함)를 남겼거나 대표가 주문을 배송 완료로 바꿨으면(INV-DS15)
+ *  「도착했어요」. 날짜 경계는 화면을 그린 서버 시각으로 */
 function stageOf(box: ReceivedBox, now: string, source: DeliveryStatusSource): DeliveryStage | null {
   return deliveryStage(
-    { printed: true, shippedAt: box.shippedOn, confirmed: box.replyState !== "none" || box.receivedOn !== null, carrier: box.carrier },
+    { printed: true, shippedAt: box.shippedOn, confirmed: box.replyState !== "none" || box.receivedOn !== null || box.delivery === "delivered", carrier: box.carrier },
     now,
     source,
   );

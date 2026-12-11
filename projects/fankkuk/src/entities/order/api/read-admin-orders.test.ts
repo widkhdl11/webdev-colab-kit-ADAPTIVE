@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAdminOrderDetail } from "./read-admin-orders";
+import { ADMIN_ORDER_DELIVERIES_MAX, readAdminOrderDeliveries, readAdminOrderDetail } from "./read-admin-orders";
 
 // 운영자 주문 상세 읽기 (admin-console INV-K23). DB 호출만 가짜로 두고 어떤 번호로 몇 번 찾는지 본다.
 
@@ -47,5 +47,34 @@ describe("INV-K23: 주문 상세 읽기", () => {
     expect(db.asked).toEqual([]);
     expect(await readAdminOrderDetail(db.client, "FC-ZZZZZ-3")).toBeNull();
     expect(db.asked).toEqual(["FC-ZZZZZ-3", "FC-ZZZZZ"]);
+  });
+});
+
+describe("INV-DS15: 주문 배송 칸 읽기 — 넘긴 주문번호만", () => {
+  function fakeRpc(data: unknown) {
+    const calls: { fn: string; args: unknown }[] = [];
+    const client = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args });
+        return { data, error: null };
+      },
+    } as never;
+    return { calls, client };
+  }
+
+  it("INV-DS15: 주문번호 배열을 그대로 넘기고 주문번호 → 배송 칸으로 돌려받는다", async () => {
+    const { calls, client } = fakeRpc([{ order_no: "FC-AAA01", delivery: "in_transit", delivered_at: null }]);
+    const got = await readAdminOrderDeliveries(client, ["FC-AAA01", "FC-AAA02"]);
+    expect(calls).toEqual([{ fn: "admin_order_deliveries", args: { p_order_nos: ["FC-AAA01", "FC-AAA02"] } }]);
+    expect(got.get("FC-AAA01")).toEqual({ delivery: "in_transit", deliveredAt: null });
+    expect(got.has("FC-AAA02")).toBe(false);
+  });
+
+  it("INV-DS15 (실패경로): 빈 목록이면 DB 를 부르지 않고, 한도를 넘기면 부르지 않고 던진다", async () => {
+    const { calls, client } = fakeRpc([]);
+    expect((await readAdminOrderDeliveries(client, [])).size).toBe(0);
+    const many = Array.from({ length: ADMIN_ORDER_DELIVERIES_MAX + 1 }, (_, i) => `FC-A${String(i).padStart(4, "0")}`);
+    await expect(readAdminOrderDeliveries(client, many)).rejects.toThrow();
+    expect(calls).toEqual([]);
   });
 });
