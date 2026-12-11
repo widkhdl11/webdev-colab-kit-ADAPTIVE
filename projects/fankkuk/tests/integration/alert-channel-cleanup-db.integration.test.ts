@@ -12,10 +12,8 @@ import { shipParcelNow } from "./ship-batch-helpers";
 // 알림 채널 정리 1차 (2026-12-09 결정 — docs/specs/notifications.md 2026-12-10 이력 줄).
 // 끄는 알림(INV-N3·N14 · notification-batching INV-NB5) · 새 알림 넷(INV-N23~N26) · 추가 결제 금액·기한(INV-N18) · 템플릿 없는 꼭 가는 알림의 메일(INV-N6).
 // 반송 주소 재알림 묶기(INV-N22)는 return-address-db 의 기한 시험이 본다.
-// 「(manual/0045 뒤)」가 붙은 시험은 연락처 함수(개인정보 구역을 읽는다 — 사람이 적용)가 바뀌어야 통과한다. 적용 전에는 빨간불이 맞다.
 // 승인함 시험(INV-N24 — 승인 줄이 생기는 쪽)은 승인 함수(settle_approval_sign — 개인정보 구역을 읽는다)에 알림 줄을 더하는
 // supabase/manual/0046_approval_sign_gift_approved.sql 이 적용돼야 통과한다. 사람이 적용한다 — 적용 전에는 빨간불이 맞다(승인해도 gift_approved 줄이 없다).
-// S6g 의 승인함 줄을 쓰는 시험도 0045·0046 둘 다 뒤에 통과한다.
 
 /** 그 주문의 첫 상자에 사무실 상자 줄 — 없으면 입고된 것으로 만든다. 출고 줄은 발송 묶음에 상자를 넣고 닫아야 생긴다(notification-batching INV-NB6) */
 function parcelOf(orderId: string): string {
@@ -171,7 +169,7 @@ describe("결제 완료 알림 (INV-N23)", () => {
 // ── 승인함 (INV-N24) ────────────────────────────────────────────────
 
 describe("승인함 알림 (INV-N24)", () => {
-  it("INV-N24 (S24): 하루가 승인하면 별빛에게 승인함 줄 하나 — 꺼낼 때 하루의 공개 이름이 들어가고 꼭 가는 알림이다. 메일 본문에 이름이 들어간다", async () => {
+  it("INV-N24 (S24): 하루가 승인하면 별빛에게 승인함 줄 하나 — 꺼낼 때 하루의 공개 이름이 들어가고 끌 수 있는 알림이다(2026-12-11). 메일 본문에 이름이 들어간다", async () => {
     const g = await paidGift();
     expect(rows(g.orderId, ["gift_approved"])).toEqual([]);
     await approve(g);
@@ -179,7 +177,7 @@ describe("승인함 알림 (INV-N24)", () => {
     const id = psql(`select id from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'gift_approved'`);
     const haruName = psql(`select coalesce(c.name, p.nickname) from public.creators c join public.profiles p on p.id = c.profile_id where c.id = '${SEED.haruCreatorId}'`);
     const c = claimOneRow(id);
-    expect([c.sender_name, c.order_no, c.must_deliver]).toEqual([haruName, g.orderNo, true]);
+    expect([c.sender_name, c.order_no, c.must_deliver]).toEqual([haruName, g.orderNo, false]); // 2026-12-11 부터 끌 수 있다(notification-preferences INV-NP2)
     psql(`update ${OUTBOX} set status = 'pending', claimed_at = null where id = '${id}'`);
     const email = capture();
     expect((await dispatchNotifications(depsWith(email))).ok).toBe(true);
@@ -254,7 +252,7 @@ describe("채널 인증 안내 메일 (INV-N26)", () => {
     if (r.error) throw new Error(`notification_enqueue_due 실패: ${r.error.message}`);
   };
 
-  it("INV-N26 (S26): 채널을 만들고 24시간이 지났고 인증 요청이 없으면 차례 1 메일 줄 하나(두 번 돌려도 하나), 7일째에 차례 2 — 카카오 줄은 없고 꼭 가는 알림이 아니다", async () => {
+  it("INV-N26 (S26): 채널을 만들고 24시간이 지났고 인증 요청이 없으면 차례 1 메일 줄 하나(두 번 돌려도 하나), 7일째에 차례 2 — 카카오 줄은 없고 항상 가는 알림이다(2026-12-11)", async () => {
     created("23 hours 59 minutes");
     await runDue();
     expect(verifyRows()).toBe("");
@@ -271,7 +269,7 @@ describe("채널 인증 안내 메일 (INV-N26)", () => {
     expect(verifyRows()).toBe("1|email,2|email");
     const id = psql(`select id from ${OUTBOX} where kind = 'channel_verify' and account_id = '${ggul.id}' and round = 1`);
     const c = claimOneRow(id);
-    expect([c.kind, c.order_no, c.must_deliver, c.nickname]).toEqual(["channel_verify", null, false, ggul.name]);
+    expect([c.kind, c.order_no, c.must_deliver, c.nickname]).toEqual(["channel_verify", null, true, ggul.name]); // 항상 가는 알림(2026-12-11, INV-NP2 ③)
   });
 
   it("INV-N26 (S26, 실패경로): 인증을 요청한 크리에이터 — 줄을 만들지 않고, 이미 만든 줄은 꺼낼 때 건너뜀. 8일이 지난 채널·채널 만든 시각이 없는 계정에는 만들지 않는다", async () => {
@@ -367,45 +365,5 @@ describe("추가 결제 요청 — 금액과 기한 (INV-N18)", () => {
   });
 });
 
-// ── 템플릿 없는 꼭 가는 알림의 메일 (INV-N6) ───────────────────────
-
-describe("꼭 가는 알림 메일 — 알림톡 템플릿이 없으면 이메일을 끈 사람에게도 (INV-N6, manual/0045 뒤)", () => {
-  const notifyEmail = (on: boolean) => psql(`update pii.account_contacts set notify_email = ${on} where account_id = '${SEED.fanId}'`);
-  afterEach(() => notifyEmail(true));
-
-  it("INV-N6 (S6g): 이메일을 끈 별빛 — 템플릿이 없는 꼭 가는 알림(결제 완료)은 메일이 가고, 템플릿이 있으면 건너뛴다. 꼭 가는 알림이 아닌 종류는 템플릿이 없어도 건너뛴다", async () => {
-    notifyEmail(false);
-    const o = await registerTestOrder(1);
-    await payTestOrder(o);
-    const email = capture();
-    await dispatchNotifications(depsWith(email));
-    const paid = psql(`select id from ${OUTBOX} where order_id = '${o.orderId}' and kind = 'payment_done' and channel = 'email'`);
-    expect(psql(`select status from ${OUTBOX} where id = '${paid}'`)).toBe("sent");
-    expect(email.sent.filter((m) => m.outboxId === paid)).toHaveLength(1);
-
-    // 템플릿이 있는 종류 — 메일은 이메일 칸을 따른다(2026-12-03)
-    psql(`insert into ${TEMPLATES} (kind, template_code) values ('gift_approved', 'KA01TP_TEST')`);
-    const g = await paidGift();
-    await approve(g);
-    await dispatchNotifications(depsWith(email));
-    expect(psql(`select status || '|' || coalesce(error_code, '') from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'gift_approved' and channel = 'email'`)).toBe("skipped|no_contact");
-
-    // 꼭 가는 알림이 아닌 종류(출고) — 템플릿이 없어도 이메일 칸을 따른다
-    psql(`insert into public.notification_preferences (account_id, instant) values ('${SEED.fanId}', true) on conflict (account_id) do update set instant = true`);
-    shipParcelNow(g.orderId, parcelOf(g.orderId));
-    await dispatchNotifications(depsWith(email));
-    expect(psql(`select status || '|' || coalesce(error_code, '') from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'shipped' and channel = 'email'`)).toBe("skipped|no_contact");
-  });
-
-  it("INV-N6 (S6g 반대편): 템플릿이 있는 꼭 가는 알림(승인함)도 이메일 칸을 켠 사람에게는 메일이 간다", async () => {
-    notifyEmail(true);
-    psql(`insert into ${TEMPLATES} (kind, template_code) values ('gift_approved', 'KA01TP_TEST')`);
-    const g = await paidGift();
-    await approve(g);
-    const email = capture();
-    await dispatchNotifications(depsWith(email));
-    const id = psql(`select id from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'gift_approved' and channel = 'email'`);
-    expect(psql(`select status from ${OUTBOX} where id = '${id}'`)).toBe("sent");
-    expect(email.sent.filter((m) => m.outboxId === id)).toHaveLength(1);
-  });
-});
+// 템플릿 없는 꼭 가는 알림의 메일(S6g, manual/0045)은 2026-12-11 보내는 순간의 판정이 대신한다 — 템플릿이 없으면 메일 줄을 고른다
+// (notification-preferences INV-NP2, tests/integration/notification-preferences-db 의 S2c·S2d·S2f).

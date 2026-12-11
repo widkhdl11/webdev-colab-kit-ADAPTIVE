@@ -8,7 +8,7 @@ import { decryptPhone, type PhoneKeys } from "@/shared/api/phone-crypto/phone-cr
 
 // 보내는 일꾼 (notifications INV-N5·N6·N7·N8·N10, notification-batching INV-NB1~NB5). 앱 서버 키로만 돈다.
 // 줄의 상태(대기 → 보내는 중 → 끝)와 「둘이 같은 줄을 꺼내지 않음」, 재시도 간격·실패 한도, 끝난 승인 요청 건너뛰기는 DB 함수가 지킨다.
-// 일꾼이 하는 일: 꺼낸 줄마다 ① 연락처 읽기(꺼진 칸·확인 안 된 이메일은 빈 값 → 건너뜀, INV-N6) ② 꺼낸 값으로만 본문 만들기(INV-N1)
+// 일꾼이 하는 일: 꺼낸 줄마다 ⓪ DB 판정(notification_send_decision — 받는 방법·스위치·통로, notification-preferences INV-NP2) ① 연락처 읽기(보낼 곳이 없으면 빈 값 → 건너뜀) ② 꺼낸 값으로만 본문 만들기(INV-N1)
 // ③ 줄의 통로로 보내기 — 실패해도 다른 통로로 갈아타지 않는다(INV-N7) ④ 결과를 끝내기로 남기기.
 // 연락처·본문·오류 문장은 어디에도 남기지 않는다(INV-N10) — 끝내기에는 정해진 오류 코드만 넘기고, 로그를 찍지 않는다.
 // link-login INV-K1: 카카오 승인 요청은 로그인 링크 템플릿 코드가 있을 때만, 보내기 직전에 그 줄에 묶은 1회용 토큰을 발급해 그 템플릿으로 보낸다.
@@ -126,6 +126,14 @@ async function rpc(admin: DispatchDeps["admin"], fn: string, args?: Record<strin
 async function sendRow(deps: DispatchDeps, origin: string, channels: NotificationChannels, templates: Templates, row: ClaimedRow): Promise<Outcome> {
   // 받는 사람별 경로가 없는 종류는 몇 번을 다시 해도 같다 — 다시 보내지 않고 건너뜀(운영자 목록에 남는다)
   if (!kindHasPath(row.kind)) return { outcome: "skipped", code: "kind_not_ready" };
+
+  // notification-preferences INV-NP2: 보낼지·어느 통로인지는 DB 가 보내는 순간 정한다 — 「send」가 아니면 그 코드로 건너뛴다.
+  // 일꾼은 이 답 말고 다른 판단을 하지 않는다. 판정을 못 읽은 것(오류)은 다시 보낼 차례로
+  const decision = await deps.admin.rpc("notification_send_decision", { p_outbox_id: row.id });
+  if (decision.error) return { outcome: "error", code: "decision_failed" };
+  if (decision.data !== "send") {
+    return { outcome: "skipped", code: typeof decision.data === "string" && /^[a-z][a-z0-9_]{0,39}$/.test(decision.data) ? decision.data : "decision_unreadable" };
+  }
 
   const contact = await deps.admin.rpc("notification_contact", { p_outbox_id: row.id });
   // 연락처를 못 읽은 것(오류)과 보낼 곳이 없는 것(빈 값)은 다르다 — 오류는 다시 보낼 차례로

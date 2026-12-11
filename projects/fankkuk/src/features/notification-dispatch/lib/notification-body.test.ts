@@ -279,10 +279,11 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.");
   });
 
-  it("INV-N1 · INV-N18: 추가 금액·기한 칸은 다른 종류의 본문에 섞이지 않는다", () => {
+  it("INV-N1 · INV-N18 · INV-N23: 추가 금액 칸은 추가 결제 요청에만, 기한 칸은 추가 결제 요청·결제 완료(상자 보낼 기한)에만 들어간다", () => {
     for (const kind of SENDABLE.filter((k) => k !== "difference_due")) {
       const b = buildNotificationBody({ ...inputFor(kind), amountKrw: 34567, dueAt: "2026-03-03T03:00:00Z" });
-      expect([kind, /34,?567|3월 3일/.test([b.subject, b.text].join("\n"))]).toEqual([kind, false]);
+      const all = [b.subject, b.text].join("\n");
+      expect([kind, /34,?567/.test(all), /3월 3일/.test(all)]).toEqual([kind, false, kind === "payment_done"]);
     }
   });
 
@@ -294,7 +295,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("카드사에 따라 환불까지 며칠이 걸릴 수 있습니다.");
     expect(b.text).toContain("선물을 보내려면 다시 등록해 주세요.");
     expect(b.text).not.toMatch(/\d[\d,]*원/);
-    expect(isMustDeliver("payment_canceled")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
+    expect(isMustDeliver("payment_canceled")).toBe(false); // 2026-12-11 부터 끌 수 있다(notification-preferences INV-NP2)
   });
 
   it("INV-N19 (S19): 차액 결제 전액 취소 안내 — 선물 상세 링크, 추가 결제를 다시 해 달라는 말", () => {
@@ -304,7 +305,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("추가 결제를 다시 진행해 주세요.");
     expect(b.text).not.toContain("다시 등록");
     expect(b.text).not.toMatch(/\d[\d,]*원/);
-    expect(isMustDeliver("difference_canceled")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
+    expect(isMustDeliver("difference_canceled")).toBe(false); // 2026-12-11 부터 끌 수 있다(notification-preferences INV-NP2)
   });
 
   it("INV-N17 (S17): 아직 안 온 상자 안내 — 선물 상세 링크, 택배비 뺀 금액을 먼저 돌려준다·늦게 오면 반송·7일 안에 안 오면 택배비도라는 말뿐이고 거절 종류·6자리는 없다", () => {
@@ -610,15 +611,25 @@ describe("반송 주소 알림 (INV-N22)", () => {
 });
 
 describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
-  it("INV-N23 (S23): 결제 완료 — 주문번호와 선물 상세 링크([상자 보내는 방법 보기])뿐, 금액·크리에이터 이름은 없고 꼭 가는 알림", () => {
-    const b = buildNotificationBody(inputFor("payment_done"));
-    expect(b.subject).toBe("[팬꾹] 결제 완료 안내");
+  it("INV-N23 (S23): 결제 완료 — 상자 보내는 방법 안내: 상자 보낼 기한(DB 값)·주문번호·선물 상세 링크([받는 주소 확인하기]), 금액·크리에이터 이름은 없고 끌 수 없는 알림", () => {
+    const b = buildNotificationBody({ ...inputFor("payment_done"), dueAt: "2026-12-11T03:00:00Z" });
+    expect(b.subject).toBe("[팬꾹] 결제 완료 및 상자 보내는 방법 안내");
     expect(b.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "선물 보내기 결제가 완료되었습니다"]);
+    expect(b.text).toContain("이제 선물 상자를 팬꾹 사무실로 보내 주세요.");
+    expect(b.text).toContain("상자 보낼 기한: 12월 11일");
+    expect(b.text).toContain("상자 보낼 기한까지 팬꾹에 도착하지 않은 상자는 접수가 종료되고, 그 상자의 결제 금액은 환불됩니다.");
     expect(b.text).toContain("주문번호: FC-7K3M9");
-    expect(b.buttonLabel).toBe("상자 보내는 방법 보기");
+    expect(b.buttonLabel).toBe("받는 주소 확인하기");
     expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
     expect(b.text).not.toMatch(/\d[\d,]*원/);
     expect(isMustDeliver("payment_done")).toBe(true);
+  });
+
+  it("INV-N23 · inbound-address-code INV-C2 (실패경로): 결제 완료 본문에 받는 주소·6자리가 들어갈 칸이 없다 — 기한이 없는 옛 줄은 「결제 후 30일」로 쓴다", () => {
+    const b = buildNotificationBody(inputFor("payment_done"));
+    expect(b.text).not.toContain("상자 보낼 기한:");
+    expect(b.text).toContain("결제 후 30일이 지나도 팬꾹에 도착하지 않은 상자는 접수가 종료되고");
+    expect(b.text).not.toMatch(/\b[A-Z0-9]{6}\b(?!-)/);
   });
 
   it("INV-N24 (S24): 승인함 — 승인한 크리에이터의 공개 이름이 큰 제목에 들어가고, 주문번호·선물 보기 링크, 꼭 가는 알림", () => {
@@ -630,7 +641,7 @@ describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
     expect(new URL(b.link).pathname).toBe("/gifts/FC-7K3M9");
     // 미리보기 한 줄에는 사람 이름을 넣지 않는다
     expect(b.html).not.toMatch(/display:none[^>]*>[^<]*모모/);
-    expect(isMustDeliver("gift_approved")).toBe(true);
+    expect(isMustDeliver("gift_approved")).toBe(false); // 2026-12-11 부터 끌 수 있다(notification-preferences INV-NP2)
   });
 
   it("INV-N24 (실패경로): 승인한 크리에이터 이름이 비면 만들지 않는다 — 누가 승인했는지가 이 알림의 내용이다", () => {
@@ -663,7 +674,7 @@ describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
     expect(b.buttonLabel).toBe("채널 인증하기");
     expect(b.link).toBe(`${ORIGIN}/creator/profile?tab=channel#verify`);
     expect(b.text.split("\n").slice(-4)[0]).toBe(`${ORIGIN}/creator/account`);
-    expect(isMustDeliver("channel_verify")).toBe(false);
+    expect(isMustDeliver("channel_verify")).toBe(true); // 항상 가는 알림(2026-12-11, INV-NP2 ③)
   });
 
   it("INV-N26 (실패경로): 주문번호를 넘겨도 채널 인증 안내·문의 답변에는 들어가지 않는다", () => {

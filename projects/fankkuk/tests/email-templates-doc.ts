@@ -35,7 +35,7 @@ function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBo
     senderCount: approval ? 1 : null,
     disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
     amountKrw: kind === "difference_due" ? 12000 : null,
-    dueAt: kind === "difference_due" ? "2026-11-20T03:00:00Z" : null,
+    dueAt: kind === "difference_due" || kind === "payment_done" ? "2026-11-20T03:00:00Z" : null,
     mustDeliver: isMustDeliver(kind),
     ...over,
   };
@@ -133,5 +133,5 @@ export function renderEmailTemplatesDoc(): string {
   const samples = emailSamples();
   const of = (group: EmailSample["group"]) => samples.filter((m) => m.group === group).map((m) => block(m.title, m));
   const [account, operator, notifications] = [of("account"), of("operator"), of("notification")];
-  return `${HEAD}${account.join("\n")}\n## 운영자 메일\n\n${operator.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 그 종류의 알림톡이 아직 없으면 이메일을 끈 사람에게도 메일로 간다(같은 INV, 2026-12-09). 메일 문구는 같다.\n\n${notifications.join("\n")}`;
+  return `${HEAD}${account.join("\n")}\n## 운영자 메일\n\n${operator.join("\n")}\n## 알림 메일\n\n「꼭 가는 알림」은 회원이 알림 설정으로 막을 수 없는 종류다 — 끌 수 없는 알림과 항상 가는 알림(notification-preferences INV-NP2, 2026-12-11). 받는 방법이 이메일 알림이거나, 그 종류의 알림톡 템플릿이 아직 없으면 메일로 간다. 메일 문구는 같다.\n\n${notifications.join("\n")}`;
 }

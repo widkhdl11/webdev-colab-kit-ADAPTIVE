@@ -81,9 +81,13 @@ from (values
            '카카오톡 서명 요청 한도 1시간·하루 10번'),
   ('0043', exists (select 1 from body where name = 'public.start_creator_address_sign' and position('v_day_start) >= 20 then' in def) > 0),
            '카카오톡 서명 요청 한도 1시간·하루 20번'),
-  ('0045', exists (select 1 from body where name = 'public.notification_contact' and position('notification_kakao_templates' in def) > 0),
+  -- 0047 이 같은 함수를 덮는다(그 규칙은 판정 함수가 대신한다) — 0047 이 적용됐으면 0045 도 적용된 것으로 본다
+  ('0045', exists (select 1 from body where name = 'public.notification_contact'
+                   and (position('notification_kakao_templates' in def) > 0 or position('notify_email' in def) = 0)),
            '템플릿 없는 꼭 가는 알림은 이메일을 끈 사람에게도 메일'),
   ('0046', exists (select 1 from body where name = 'public.settle_approval_sign' and position('gift_approved' in def) > 0),
-           '승인하면 보낸 팬에게 선물 승인 알림 줄')
+           '승인하면 보낸 팬에게 선물 승인 알림 줄'),
+  ('0047', exists (select 1 from body where name = 'public.notification_contact' and position('notify_email' in def) = 0),
+           '알림 수신 설정 옮기기 · 연락처 함수는 연락처만')
 ) as v(file, applied, marker)
 order by file;

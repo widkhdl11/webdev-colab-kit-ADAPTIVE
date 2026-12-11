@@ -323,36 +323,36 @@ describe("INV-A11: 크리에이터 알림은 카카오·이메일 두 칸 (manua
 
   // 2026-10-12 문제집 D7(notifications INV-N6 표): 추적기 반송(hold)은 끌 수 없는 알림이 됐다.
   // 크리에이터가 끌 수 있는 알림(배송중·수령)은 택배사 연결 전이라 흐름에서 생기지 않아, 수령 줄을 직접 넣어 건너뛰는 쪽을 본다.
-  it("INV-A11 S11 (manual/0012·0016 뒤): 두 칸을 다 끈 크리에이터 — 수령 알림은 건너뛰고 승인 요청·추적기 반송은 간다", async () => {
+  it("INV-A11 S11 · INV-NP2: 세 묶음을 모두 「알림 받지 않기」로 둔 크리에이터 — 수령 알림·추적 장치 발견(2026-12-11 부터 끌 수 있음)은 건너뛰고 승인 요청은 간다", async () => {
     verify(ME.creatorId, "cvt-haru");
     const phone = phoneColumnsSql(ME.id, "01077770003");
     psql(`insert into pii.account_contacts (account_id, email, ${phone.columns}) values ('${ME.id}', 'cvt.haru@example.com', ${phone.values})`);
     const me = await signedInClient(ME.login);
-    expect((await me.rpc("update_my_creator_notify", { p_notify_kakao: false, p_notify_email: false })).error).toBeNull();
+    expect((await me.rpc("save_my_notification_settings", { p_channels: { progress: "none", request: "none", trouble: "none" }, p_items: {} })).error).toBeNull();
 
     const o = await registerTestOrder(1, { creatorId: ME.creatorId });
     await payTestOrder(o);
 
     const outbox = (kind: string) =>
       psql(`select id from public.notification_outbox where order_id = '${o.orderId}' and kind = '${kind}' and account_id = '${ME.id}' and channel = 'email' and round = 1`);
-    /** 그 줄 하나만 꺼내 받는 연락처를 본다 — 다른 대기 줄은 뒤로 미룬다 */
-    const claimOnly = async (id: string, expected: string | null) => {
+    /** 그 줄 하나만 꺼내 보내는 순간의 판정을 본다 — 다른 대기 줄은 뒤로 미룬다 */
+    const claimOnly = async (id: string, expected: string) => {
       psql(
         `update public.notification_outbox set next_attempt_at = case when id = '${id}' then now() - interval '1 minute' else now() + interval '1 day' end where status = 'pending'`,
       );
       const claimed = await adminClient().rpc("notification_claim", { p_limit: 1 });
       expect(claimed.error).toBeNull();
       expect((claimed.data as { id: string }[]).map((x) => x.id)).toEqual([id]);
-      const contact = await adminClient().rpc("notification_contact", { p_outbox_id: id });
-      expect(contact.error).toBeNull();
-      expect(contact.data).toBe(expected);
+      const decision = await adminClient().rpc("notification_send_decision", { p_outbox_id: id });
+      expect(decision.error).toBeNull();
+      expect(decision.data).toBe(expected);
     };
     try {
       // 승인 요청은 아직 승인 대기일 때 꺼낸다 — 보내는 순간 대기가 0건이면 보내지 않는다(notification-batching INV-NB1).
       // 아래에서 추적 장치 발견으로 보류하면 그 주문은 더 승인 대기가 아니라서, 그 뒤에 꺼내면 건너뛴다(2026-10-30 이 순서로 고침).
       const approvalRow = outbox("approval_request");
       expect(approvalRow).not.toBe("");
-      await claimOnly(approvalRow, "cvt.haru@example.com");
+      await claimOnly(approvalRow, "send");
 
       const boxId = psql(`select id from public.boxes where order_id = '${o.orderId}'`);
       const no = waybill();
@@ -368,10 +368,11 @@ describe("INV-A11: 크리에이터 알림은 카카오·이메일 두 칸 (manua
          values ('${o.orderId}', '${ME.id}', 'delivered', 'email', 1, 'pending', now() + interval '1 day', now()) returning id`,
       ).split("\n")[0]; // psql 이 id 뒤에 「INSERT 0 1」을 붙인다
       expect(deliveredRow).not.toBe("");
-      await claimOnly(holdRow, "cvt.haru@example.com");
-      await claimOnly(deliveredRow, null);
+      await claimOnly(holdRow, "pref_off");
+      await claimOnly(deliveredRow, "pref_off");
     } finally {
       psql(`delete from public.notification_outbox where order_id = '${o.orderId}'`);
+      psql(`delete from public.notification_channel_prefs where account_id = '${ME.id}'`);
     }
   });
 });

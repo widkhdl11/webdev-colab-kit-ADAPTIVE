@@ -1037,7 +1037,7 @@ describe("INV-N21 (카드 d96 ③): 받는 주소 없이 보낸 상자 알림 �
     const id = psql(`select id from public.notification_outbox where kind = 'box_no_code' and unmatched_id = '${held}' and channel = 'email'`);
     psql(`update public.notification_outbox set next_attempt_at = case when id = '${id}' then now() - interval '1 minute' else now() + interval '1 day' end where status = 'pending'`);
     const rows = (await adminClient().rpc("notification_claim", { p_limit: 1 })).data as Record<string, unknown>[];
-    expect(rows[0]).toMatchObject({ kind: "box_no_code", order_no: s.orderNos[0], must_deliver: true });
+    expect(rows[0]).toMatchObject({ kind: "box_no_code", order_no: s.orderNos[0], must_deliver: false }); // 2026-12-11 부터 끌 수 있다(notification-preferences INV-NP2)
   });
 
   it("INV-N21 S21b: 하루에게 팬 선물 주문(모모에게 보낸 결제 끝·입고 전)도 있으면 팬 선물 쪽 하나만", async () => {

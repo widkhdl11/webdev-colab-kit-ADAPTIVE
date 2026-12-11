@@ -19,6 +19,7 @@ afterEach(() => {
   deleteTestUnmatched();
   psql(`delete from ${OUTBOX}`);
   psql(`delete from ${TEMPLATES}`);
+  psql(`delete from public.notification_channel_prefs where account_id in (select id from public.profiles where login_id in ('byeolbit_fan', 'haru_creator'))`);
 });
 
 type Capture = NotificationChannel & { sent: ChannelMessage[] };
@@ -39,6 +40,12 @@ function capture(fake: boolean, delayMs = 0): Capture {
 
 function depsWith(email: Capture, kakao: Capture | null = null): DispatchDeps {
   return { admin: adminClient(), phoneKeys: testPhoneKeys, appOrigin: "http://127.0.0.1:3311", chooseChannels: () => ({ email, kakao }) };
+}
+
+/** 묶음의 받는 방법(notification-preferences INV-NP2) — 시험 뒤 afterEach 가 지운다 */
+function setChannel(login: string, category: "progress" | "request" | "trouble", channel: "kakao" | "email" | "none"): void {
+  psql(`insert into public.notification_channel_prefs (account_id, category, channel) select id, '${category}', '${channel}' from public.profiles where login_id = '${login}'
+        on conflict (account_id, category) do update set channel = excluded.channel`);
 }
 
 /** 별빛 몫 출고 줄(끌 수 있는 알림)을 통로마다 넣는다 — 2026-12-09 입고 알림을 꺼서, 끌 수 있는 팬 몫 줄이 필요한 시험이 쓴다 */
@@ -142,7 +149,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(last.text).toContain("별빛님이 선물을 보내기 위해 승인을 요청했습니다.");
   });
 
-  it("INV-N7 · INV-NB1: 템플릿 코드가 있으면 승인 요청은 카카오 줄도 보낸다 — 변수는 받는 사람·보낸 팬·승인 대기 건수. 이메일 줄도 간다", async () => {
+  it("INV-N7 · INV-NB1 · INV-NP2: 템플릿 코드가 있으면 승인 요청은 카카오 줄로 보낸다 — 변수는 받는 사람·보낸 팬·승인 대기 건수. 메일 줄은 가지 않는다(한 통로)", async () => {
     psql(`insert into ${TEMPLATES} (kind, template_code) values ('approval_request', 'TPL_APPROVAL_1')`);
     const g = await paidGift();
     const email = capture(false);
@@ -153,26 +160,17 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect([k.variables?.["#{수신자명}"], k.variables?.["#{보내는사람}"]]).toEqual(["하루", "별빛님"]);
     expect(k.variables?.["#{건수}"]).toMatch(/^\d+$/);
     expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
-    expect(statusOf(g.orderId, "approval_request", "email")).toBe("sent");
+    expect(psql(`select status || '|' || error_code from ${OUTBOX} where id = '${idOf(g.orderId, "approval_request", "email")}'`)).toMatch(/^skipped\|other_channel(_sent)?$/);
   });
 
-  it("INV-N6 (S6c): 두 칸을 다 끈 크리에이터에게도 승인 요청은 간다 — 꼭 가는 알림", async () => {
+  it("INV-N6 · INV-NP2 (S6c·S2d): 확인 요청 알림을 「알림 받지 않기」로 둔 크리에이터에게도 승인 요청은 간다 — 끌 수 없는 알림, 템플릿이 있으니 카카오 줄로", async () => {
     psql(`insert into ${TEMPLATES} (kind, template_code) values ('approval_request', 'TPL_APPROVAL_1')`);
-    const haru = `(select id from public.profiles where login_id = 'haru_creator')`;
-    const saved = psql(`select notify_kakao || '|' || notify_email from pii.account_contacts where account_id = ${haru}`);
-    psql(`update pii.account_contacts set notify_kakao = false, notify_email = false where account_id = ${haru}`);
-    try {
-      const g = await paidGift();
-      await dispatchDue(depsWith(capture(false), capture(true)));
-      expect(statusOf(g.orderId, "approval_request", "email")).toBe("sent");
-      // 카카오 줄도 간다(설정을 꺼도 꼭 가는 알림)
-      expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
-    } finally {
-      const [k, m] = saved.split("|");
-      psql(`update pii.account_contacts set notify_kakao = ${k === "true"}, notify_email = ${m === "true"} where account_id = ${haru}`);
-    }
+    setChannel("haru_creator", "request", "none");
+    const g = await paidGift();
+    await dispatchDue(depsWith(capture(false), capture(true)));
+    expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
+    expect(statusOf(g.orderId, "approval_request", "email")).toBe("skipped");
   });
-
   it("INV-N18 (S18, 2026-12-09): 차액이 생기면 일꾼이 별빛의 확인된 이메일로 추가 결제 알림을 한 번 보낸다 — 선물 상세 링크와 추가 금액", async () => {
     const g = await paidOrder(["small"]);
     expect((await measure(await labeled(g.boxIds[0]!), "medium")).data).toEqual({ result: "difference", amount_krw: 2000 });
@@ -204,11 +202,8 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     }
   });
 
-  it("INV-N17 ② · INV-N6 (S2·S6e, manual/0016 뒤): 상자가 하나도 안 온 주문을 거절하면 알림을 모두 끈 별빛에게도 거절 알림이 한 번 간다 — 본문은 거절 문구이고 차단 여부는 없다", async () => {
-    const fan = `(select id from public.profiles where login_id = 'byeolbit_fan')`;
-    const saved = psql(`select notify_kakao || '|' || notify_email from pii.account_contacts where account_id = ${fan}`);
-    psql(`update pii.account_contacts set notify_kakao = false, notify_email = false where account_id = ${fan}`);
-    try {
+  it("INV-N17 ② (S2): 상자가 하나도 안 온 주문을 거절하면 별빛에게 거절 알림이 한 번 간다 — 본문은 거절 문구이고 차단 여부는 없다", async () => {
+    {
       const g = await paidGift();
       expect((await (await signedInClient("haru_creator")).rpc("decline_gift", { p_request_id: g.requestId, p_block: false })).error).toBeNull();
       const email = capture(false);
@@ -222,51 +217,34 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       expect(mine[0]!.text).toContain(`http://127.0.0.1:3311/gifts/${g.orderNo}`);
       for (const word of ["차단", "반려", "하루"]) expect(mine[0]!.text).not.toContain(word);
       expect(statusOf(g.orderId, "gift_undelivered")).toBe("sent");
-    } finally {
-      const [k, m] = saved.split("|");
-      psql(`update pii.account_contacts set notify_kakao = ${k === "true"}, notify_email = ${m === "true"} where account_id = ${fan}`);
     }
   });
 
-  it("INV-N6 (S6b, 실패경로): 알림을 모두 끈 별빛에게 출고 알림(끌 수 있는 알림)은 가지 않는다", async () => {
-    const fan = `(select id from public.profiles where login_id = 'byeolbit_fan')`;
-    const saved = psql(`select notify_kakao || '|' || notify_email from pii.account_contacts where account_id = ${fan}`);
-    psql(`update pii.account_contacts set notify_kakao = false, notify_email = false where account_id = ${fan}`);
-    try {
-      const g = await paidGift();
-      fanShippedRows(g.orderId, ["email"]);
-      const email = capture(false);
-      await dispatchDue(depsWith(email));
-      expect(statusOf(g.orderId, "shipped")).toBe("skipped");
-      expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "shipped"))).toBe(false);
-    } finally {
-      const [k, m] = saved.split("|");
-      psql(`update pii.account_contacts set notify_kakao = ${k === "true"}, notify_email = ${m === "true"} where account_id = ${fan}`);
-    }
+  it("INV-N6 · INV-NP2 (S6b, 실패경로): 선물·배송 알림을 「알림 받지 않기」로 둔 별빛에게 출고 알림(끌 수 있는 알림)은 가지 않는다", async () => {
+    setChannel("byeolbit_fan", "progress", "none");
+    const g = await paidGift();
+    fanShippedRows(g.orderId, ["email"]);
+    const email = capture(false);
+    await dispatchDue(depsWith(email));
+    expect(psql(`select status || '|' || error_code from ${OUTBOX} where id = '${idOf(g.orderId, "shipped")}'`)).toBe("skipped|pref_off");
+    expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "shipped"))).toBe(false);
   });
-
-  it("INV-N6 (S6): 카카오 칸을 끈 팬의 출고 카카오 줄은 건너뛰고 이메일 줄은 보낸다", async () => {
+  it("INV-N6 · INV-NP2 (S6·S2): 선물·배송 알림을 이메일로 고른 팬의 출고 — 카카오 줄은 건너뛰고 이메일 줄은 보낸다", async () => {
     psql(`insert into ${TEMPLATES} (kind, template_code) values ('shipped', 'TPL_SHIPPED_1')`);
-    const fan = `(select id from public.profiles where login_id = 'byeolbit_fan')`;
-    const saved = psql(`select notify_kakao from pii.account_contacts where account_id = ${fan}`);
-    psql(`update pii.account_contacts set notify_kakao = false where account_id = ${fan}`);
-    try {
-      const g = await paidGift();
-      fanShippedRows(g.orderId, ["email", "kakao"]);
-      const kakao = capture(true);
-      await dispatchDue(depsWith(capture(false), kakao));
-      const k = idOf(g.orderId, "shipped", "kakao");
-      expect(statusOf(g.orderId, "shipped", "kakao")).toBe("skipped");
-      expect(psql(`select error_code from ${OUTBOX} where id = '${k}'`)).toBe("no_contact");
-      expect(kakao.sent.some((m) => m.outboxId === k)).toBe(false);
-      expect(statusOf(g.orderId, "shipped", "email")).toBe("sent");
-    } finally {
-      psql(`update pii.account_contacts set notify_kakao = ${saved === "t"} where account_id = ${fan}`);
-    }
+    setChannel("byeolbit_fan", "progress", "email");
+    const g = await paidGift();
+    fanShippedRows(g.orderId, ["email", "kakao"]);
+    const kakao = capture(true);
+    await dispatchDue(depsWith(capture(false), kakao));
+    const k = idOf(g.orderId, "shipped", "kakao");
+    expect(psql(`select status || '|' || error_code from ${OUTBOX} where id = '${k}'`)).toMatch(/^skipped\|other_channel(_sent)?$/);
+    expect(kakao.sent.some((m) => m.outboxId === k)).toBe(false);
+    expect(statusOf(g.orderId, "shipped", "email")).toBe("sent");
   });
-
   it("INV-N10 (S10): 일꾼이 끝낸 줄에는 휴대폰·이메일 꼴의 값과 본문 문장이 없다", async () => {
     psql(`insert into ${TEMPLATES} (kind, template_code) values ('approval_request', 'TPL_APPROVAL_1')`);
+    // 메일 줄이 고른 통로가 되게 — 확인 요청 알림을 이메일로(notification-preferences INV-NP2)
+    setChannel("haru_creator", "request", "email");
     const g = await paidGift();
     const failing: Capture = { ...capture(false), send: async () => Promise.reject(new Error("550 haru@example.com 01012345678")) };
     // 번호·주소를 되풀이하는 오류는 메일 통로가 던진다

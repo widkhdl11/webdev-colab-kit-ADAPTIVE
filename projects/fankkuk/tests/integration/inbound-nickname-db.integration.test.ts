@@ -253,11 +253,11 @@ describe("INV-N21 코드 없이 온 상자 알림 — 닉네임 일치 계정에
     expect(Number(psql(`select count(*) from public.notification_outbox where kind = 'box_no_code'`))).toBe(before);
   });
 
-  it("INV-N21: 꼭 가는 알림이고, 꺼낸 줄에 송장번호·택배사가 없다", async () => {
+  it("INV-N21: 끌 수 있는 알림이고(2026-12-11 notification-preferences), 꺼낸 줄에 송장번호·택배사가 없다", async () => {
     await paidGift();
     const barcode = waybill();
     await holdNoCode(barcode, "별빛");
-    expect(psql(`select public.notification_kind_must_deliver('box_no_code')`)).toBe("t");
+    expect(psql(`select public.notification_kind_must_deliver('box_no_code')`)).toBe("f");
     const row = psql(`select row_to_json(n)::text from public.notification_outbox n where kind = 'box_no_code' and unmatched_id = '${heldId(barcode)}' and channel = 'email'`);
     expect(row).not.toContain(barcode);
     expect(row).not.toMatch(/"cj"/);

@@ -112,7 +112,7 @@ https://fankkuk.com/admin/inquiries
 
 ## 알림 메일
 
-「꼭 가는 알림」은 받는 사람이 알림을 꺼도 가는 종류다 — 다만 이메일을 끈 사람에게는 메일로 가지 않는다(notifications INV-N6, 2026-12-03). 그 종류의 알림톡이 아직 없으면 이메일을 끈 사람에게도 메일로 간다(같은 INV, 2026-12-09). 메일 문구는 같다.
+「꼭 가는 알림」은 회원이 알림 설정으로 막을 수 없는 종류다 — 끌 수 없는 알림과 항상 가는 알림(notification-preferences INV-NP2, 2026-12-11). 받는 방법이 이메일 알림이거나, 그 종류의 알림톡 템플릿이 아직 없으면 메일로 간다. 메일 문구는 같다.
 
 ### 승인 요청 `approval_request` (꼭 가는 알림)
 
@@ -302,7 +302,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 추적기 보관 `hold` (꼭 가는 알림)
+### 추적기 보관 `hold`
 
 - 제목: [팬꾹] 추적 장치 발견 및 신고 여부 확인
 
@@ -329,7 +329,7 @@ https://fankkuk.com/creator/account
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 돌려보낼 상자 `hold_fan` (꼭 가는 알림)
+### 돌려보낼 상자 `hold_fan`
 
 - 제목: [팬꾹] 검수 미통과 상자 반송 안내
 
@@ -384,7 +384,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 거절 뒤 남은 상자 `gift_pending_box` (꼭 가는 알림)
+### 거절 뒤 남은 상자 `gift_pending_box`
 
 - 제목: [팬꾹] 미도착 상자의 환불·반송 안내
 
@@ -412,7 +412,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 선물이 전해지지 못함 `gift_undelivered` (꼭 가는 알림)
+### 선물이 전해지지 못함 `gift_undelivered`
 
 - 제목: [팬꾹] 선물 수령 거절 안내
 
@@ -439,7 +439,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 선물이 전해지지 못함 `gift_undelivered` — 7일 반려 (꼭 가는 알림)
+### 선물이 전해지지 못함 `gift_undelivered` — 7일 반려
 
 - 제목: [팬꾹] 선물 승인 기한 만료 안내
 
@@ -496,7 +496,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 결제 취소 `payment_canceled` (꼭 가는 알림)
+### 결제 취소 `payment_canceled`
 
 - 제목: [팬꾹] 결제 취소 및 선물 재등록 안내
 
@@ -523,7 +523,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 추가 결제 취소 `difference_canceled` (꼭 가는 알림)
+### 추가 결제 취소 `difference_canceled`
 
 - 제목: [팬꾹] 추가 결제 취소 및 재결제 안내
 
@@ -602,7 +602,7 @@ https://fankkuk.com/creator/account
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 6자리 없는 상자 `box_no_code` (꼭 가는 알림)
+### 6자리 없는 상자 `box_no_code`
 
 - 제목: [팬꾹] 배송 지연 안내 (주소 내 6자리 코드 누락)
 
@@ -703,7 +703,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 하루 묶음 `status_digest`
+### 하루 묶음 `status_digest` (꼭 가는 알림)
 
 - 제목: [팬꾹] 오늘의 승인 대기 안내
 
@@ -732,18 +732,21 @@ https://fankkuk.com/support#inquiry-title
 
 ### 결제 완료 `payment_done` (꼭 가는 알림)
 
-- 제목: [팬꾹] 결제 완료 안내
+- 제목: [팬꾹] 결제 완료 및 상자 보내는 방법 안내
 
 ```
 안녕하세요, 하루님.
 
 선물 보내기 결제가 완료되었습니다
 
-상자 보내는 방법과 진행 상황은 아래 버튼에서 확인해 주세요.
+이제 선물 상자를 팬꾹 사무실로 보내 주세요.
+받는 주소와 상자마다 다른 6자리 코드는 아래 버튼을 눌러 선물 상세에서 확인할 수 있습니다.
+상자 보낼 기한까지 팬꾹에 도착하지 않은 상자는 접수가 종료되고, 그 상자의 결제 금액은 환불됩니다.
 
+상자 보낼 기한: 11월 20일
 주문번호: FC-7K3M9
 
-상자 보내는 방법 보기
+받는 주소 확인하기
 https://fankkuk.com/gifts/FC-7K3M9
 
 선물의 자세한 내용은 메일에 포함하지 않습니다.
@@ -756,7 +759,7 @@ https://fankkuk.com/me
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 크리에이터가 승인함 `gift_approved` (꼭 가는 알림)
+### 크리에이터가 승인함 `gift_approved`
 
 - 제목: [팬꾹] 선물 승인 안내
 
@@ -824,7 +827,7 @@ https://fankkuk.com/creator/account
 https://fankkuk.com/support#inquiry-title
 ```
 
-### 채널 인증 안내 `channel_verify`
+### 채널 인증 안내 `channel_verify` (꼭 가는 알림)
 
 - 제목: [팬꾹] 채널 인증 안내
 

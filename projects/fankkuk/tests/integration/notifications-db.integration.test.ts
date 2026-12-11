@@ -460,15 +460,18 @@ describe("꼭 가는 알림 판정 — DB 와 앱 목록이 같다 (INV-N6)", ()
     expect(psql(`select public.notification_kind_must_deliver('approval_request')`)).toBe("t");
   });
 
-  it("INV-N6 (S6f): 꺼낸 줄의 꼭 가는 알림 표시도 같은 판정이다 — 거절 알림은 참, 출고는 거짓", async () => {
+  it("INV-N6 (S6f): 꺼낸 줄의 꼭 가는 알림 표시도 같은 판정이다 — 결제 완료(끌 수 없음)는 참, 거절 알림·출고(2026-12-11 부터 끌 수 있음)는 거짓", async () => {
     const declined = await paidGift();
+    const paid = await claimOne(rowId(declined.orderId, "payment_done", "byeolbit_fan"));
+    expect(paid).toMatchObject({ kind: "payment_done", must_deliver: true, nickname: "별빛", order_no: declined.orderNo });
     expect((await (await signedInClient("haru_creator")).rpc("decline_gift", { p_request_id: declined.requestId, p_block: false })).error).toBeNull();
     const c = await claimOne(rowId(declined.orderId, "gift_undelivered", "byeolbit_fan"));
-    expect(c).toMatchObject({ kind: "gift_undelivered", must_deliver: true, nickname: "별빛", order_no: declined.orderNo });
+    expect(c).toMatchObject({ kind: "gift_undelivered", must_deliver: false, nickname: "별빛", order_no: declined.orderNo });
     const g = await paidGift();
     fanShippedRow(g.orderId);
     expect((await claimOne(rowId(g.orderId, "shipped", "byeolbit_fan"))).must_deliver).toBe(false);
   });
+
 });
 
 // ── 보관(추적 장치) 알림 ───────────────────────────────────
@@ -980,142 +983,15 @@ describe("연락처는 보내는 순간 앱 서버 키 전용 함수로 (INV-N3�
     });
   });
 
-  it("INV-N6 (S6, manual/0011 뒤): 카카오 칸 꺼짐·이메일 칸 켜짐 → 카카오 줄은 빈 값(건너뜀), 이메일 줄은 확인된 이메일", async () => {
-    // 2026-12-09 입고 알림을 꺼서 끌 수 있는 팬 몫 줄은 출고로 본다
-    setTemplate("shipped", "TPL_SHIPPED_1");
-    await withContact("byeolbit_fan", { notify_kakao: false, notify_email: true }, async () => {
-      const g = await paidGift();
-      fanShippedRow(g.orderId);
-      const k = rowId(g.orderId, "shipped", "byeolbit_fan", "kakao");
-      const e = rowId(g.orderId, "shipped", "byeolbit_fan", "email");
-      await claimOne(k);
-      await claimOne(e);
-      expect((await contactValue(k))).toBeNull();
-      expect((await contactValue(e))).toBe("byeolbit.fan@example.com");
-    });
-  });
-
-  it("INV-N6 (S6 반대편, manual/0011 뒤): 카카오 칸이 켜져 있으면 카카오 줄에 휴대폰 번호", async () => {
+  // 옛 카카오·이메일 칸으로 연락처를 비우던 시험(S6·S6b~S6e)은 2026-12-11 없앴다 — 보낼지·어느 통로인지는 보내는 순간의 판정이 정하고
+  // (notification-preferences INV-NP2, tests/integration/notification-preferences-db), 연락처 함수는 연락처만 내준다(manual/0047).
+  it("INV-N6 · INV-NP2 (S6 반대편, manual/0011 뒤): 카카오 줄에는 그 계정의 휴대폰 번호", async () => {
     setTemplate("shipped", "TPL_SHIPPED_1");
     const g = await paidGift();
     fanShippedRow(g.orderId);
     const k = rowId(g.orderId, "shipped", "byeolbit_fan", "kakao");
     await claimOne(k);
     expect(await kakaoPhone(k)).toBe("01012345678");
-  });
-
-  it("INV-N6 (S6b, manual/0011 뒤): 두 칸 모두 꺼진 팬의 출고 줄 → 어느 통로도 빈 값", async () => {
-    setTemplate("shipped", "TPL_SHIPPED_1");
-    await withContact("byeolbit_fan", { notify_kakao: false, notify_email: false }, async () => {
-      const g = await paidGift();
-      fanShippedRow(g.orderId);
-      for (const ch of ["kakao", "email"]) {
-        const id = rowId(g.orderId, "shipped", "byeolbit_fan", ch);
-        await claimOne(id);
-        expect((await contactValue(id))).toBeNull();
-      }
-    });
-  });
-
-  it("INV-N6 (S6c, manual/0011 뒤): 두 칸 모두 꺼진 하루에게도 승인 요청은 간다(꼭 가는 알림)", async () => {
-    setTemplate("approval_request", "TPL_APPROVAL_1");
-    await withContact("haru_creator", { notify_kakao: false, notify_email: false }, async () => {
-      const g = await paidGift();
-      const e = rowId(g.orderId, "approval_request", "haru_creator", "email");
-      const k = rowId(g.orderId, "approval_request", "haru_creator", "kakao");
-      await claimOne(e);
-      await claimOne(k);
-      expect((await contactValue(e))).toBe("haru.creator@example.com");
-      expect(await kakaoPhone(k)).toBe("01088889999");
-    });
-  });
-
-  it("INV-N6 (S6d, manual/0016 뒤): 두 칸 모두 꺼진 하루에게도 추적기 반송(돌려보내는 선물)은 간다 — 팬으로 받는 출고는 빈 값 — 꼭 가는 알림(2026-10-12)", async () => {
-    await withContact("haru_creator", { notify_kakao: false, notify_email: false }, async () => {
-      const { g, staff, qrs } = await arrivedGift();
-      await inspect(staff, qrs[0]!, { bluetooth: "found", rf: "clear", metal: "clear", tracker_verdict: "tracker", outcome: "hold" });
-      const id = rowId(g.orderId, "hold", "haru_creator");
-      await claimOne(id);
-      expect((await contactValue(id))).toBe("haru.creator@example.com");
-      // 같은 하루가 팬으로 받는 출고 알림(끌 수 있는 알림)은 빈 값 — 연락처는 받는 계정과 종류로만 정해진다
-      const shipped = psql(
-        `insert into ${OUTBOX} (kind, order_id, round, account_id, channel, event_at) select 'shipped', '${g.orderId}', 1, id, 'email', now() from public.profiles where login_id = 'haru_creator' returning id`,
-      ).split(/\r?\n/)[0]!;
-      await claimOne(shipped);
-      expect((await contactValue(shipped))).toBeNull();
-    });
-  });
-
-  it("INV-N6 (S6d·S6e, manual/0016 뒤): 두 칸 모두 꺼진 별빛 — DB 의 종류마다 줄을 넣고 꺼내면 연락처는 판정 함수가 참일 때만 나온다", async () => {
-    await withContact("byeolbit_fan", { notify_kakao: false, notify_email: false }, async () => {
-      const { g } = await arrivedGift();
-      const requestId = psql(`select id from public.approval_requests where order_id = '${g.orderId}' and status = 'waiting'`);
-      const parcelId = psql(`select p.id from public.office_parcels p join public.boxes b on b.id = p.box_id where b.order_id = '${g.orderId}' limit 1`);
-      const parcelKinds = psql(`select pg_get_constraintdef(oid) from pg_constraint where conrelid = '${OUTBOX}'::regclass and conname = 'notification_outbox_parcel_kind'`);
-      const kindDef = psql(`select pg_get_constraintdef(oid) from pg_constraint where conrelid = '${OUTBOX}'::regclass and conname = 'notification_outbox_kind_check'`);
-      const kinds = [...kindDef.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]!);
-      expect(kinds.length).toBe(NOTIFICATION_KINDS.length);
-      // 코드 없이 온 상자 알림(INV-N21)은 보류 상자 줄을 가리킨다 — 시험용 보류 줄 하나(선반 T- 로 정리된다)
-      const heldId = psql(
-        `insert into public.office_unmatched (waybill_no, shelf, recorded_by, carrier, reason) select '9' || lpad((floor(random() * 1e11))::bigint::text, 11, '0'), 'T-NX', id, 'cj', 'no_code' from public.profiles where login_id = 'fankkuk_staff' returning id`,
-      ).split(/\r?\n/)[0]!;
-      // 역조공 받기 알림(INV-N20)은 몫을 가리킨다 — 시험용 몫 하나(보내기 정리로 지운다)
-      const shareId = (await paidShare()).shareId;
-      // 문의 답변 알림(INV-N25)은 문의를 가리킨다 — 시험용 문의 하나(아래에서 지운다)
-      const inquiryId = psql(
-        `insert into public.inquiries (author_id, title, body, kind) values ('${SEED.fanId}', '시험-알림종류-문의', '시험', 'etc') returning id`,
-      ).split(/\r?\n/)[0]!;
-      const seen: [string, boolean, unknown][] = [];
-      for (const kind of kinds) {
-        // 채널 인증 안내(INV-N26)는 인증 전 크리에이터에게만 — 팬(별빛) 줄은 꺼낼 때 건너뛴다. 끌 수 있는 알림이고 메일만이다(alert-channel-cleanup 시험이 본다)
-        if (kind === "channel_verify") continue;
-        // 반송 주소 재알림(INV-N22)은 꺼낼 때 상자가 반송 대기·확인 전이어야 보낸다 — 그 줄 앞에서 상자를 반송 대기로 둔다
-        if (kind === "return_address_reminder") psql(`update public.office_parcels set state = 'return_waiting' where id = '${parcelId}'`);
-        const share = kind === "revgift_offer" ? `'${shareId}'` : "null";
-        const request = kind === "approval_request" || kind === "approval_reminder" ? `'${requestId}'` : "null";
-        const parcel = parcelKinds.includes(`'${kind}'`) ? `'${parcelId}'` : "null";
-        const held = kind === "box_no_code" ? `'${heldId}'` : "null";
-        const inquiry = kind === "inquiry_reply" ? `'${inquiryId}'` : "null";
-        // 하루 묶음(notification-batching INV-NB5)은 주문 없이 계정 + 날짜 + 건수
-        const digest = kind === "status_digest";
-        psql(
-          `insert into ${OUTBOX} (kind, order_id, approval_request_id, parcel_id, unmatched_id, share_id, inquiry_id, round, account_id, channel, event_at, digest_date, item_count) select '${kind}', ${digest ? "null" : `'${g.orderId}'`}, ${request}, ${parcel}, ${held}, ${share}, ${inquiry}, 1, id, 'email', now(), ${digest ? "current_date, 1" : "null, null"} from public.profiles where login_id = 'byeolbit_fan' on conflict do nothing`,
-        );
-        const id = digest
-          ? psql(`select id from ${OUTBOX} where kind = 'status_digest' and account_id = '${SEED.fanId}' and channel = 'email'`)
-          : rowId(g.orderId, kind, "byeolbit_fan");
-        if (kind === "approval_request" || kind === "approval_reminder" || digest) {
-          // 승인 요청·재알림·하루 묶음(승인 대기 N건, 2026-12-11)은 받는 크리에이터의 대기가 없으면 꺼낼 때 건너뛴다(INV-NB1·NB2·NB5) —
-          // 별빛 몫 줄은 꺼낼 수 없어 「보내는 중」으로 바로 둔다(연락처 판정만 본다)
-          forceRow(id, "status = 'sending', claimed_at = now()");
-        } else {
-          await claimOne(id);
-        }
-        const must = psql(`select public.notification_kind_must_deliver('${kind}')`) === "t";
-        seen.push([kind, must, await contactValue(id)]);
-      }
-      expect(seen.filter(([, must]) => must)).toHaveLength(18); // 역조공 받기(INV-N20)·반송 주소 확인과 재알림(INV-N22)·승인 재알림(INV-NB2)·결제 완료·승인함·문의 답변(INV-N23~N25)까지 열여덟
-      psql(`delete from public.office_unmatched where id = '${heldId}'`);
-      psql(`delete from public.inquiries where id = '${inquiryId}'`);
-      expect(seen).toEqual(seen.map(([kind, must]) => [kind, must, must ? "byeolbit.fan@example.com" : null]));
-    });
-    // 종류(30여 개)마다 DB 명령을 여러 번 보내 혼자 돌려도 30초 남짓 걸린다. 기본 제한(30초)에 끊기면 설정을 되돌리는 코드가
-    // 다음 시험이 시작된 뒤에 돌아 뒤 시험들이 꺼진 설정을 보고 실패한다(2026-10-31 전체 실행 — 새 실패 4건이 모두 이것)
-  }, 120_000);
-
-  it("INV-N6 (S6e, manual/0016 뒤): 두 칸 모두 꺼진 별빛 — 거절 알림은 확인된 이메일로 가고, 같은 별빛의 출고 줄은 빈 값", async () => {
-    await withContact("byeolbit_fan", { notify_kakao: false, notify_email: false }, async () => {
-      const declined = await paidGift();
-      expect((await (await signedInClient("haru_creator")).rpc("decline_gift", { p_request_id: declined.requestId, p_block: false })).error).toBeNull();
-      const must = rowId(declined.orderId, "gift_undelivered", "byeolbit_fan");
-      await claimOne(must);
-      expect((await contactValue(must))).toBe("byeolbit.fan@example.com");
-      const g = await paidGift();
-      fanShippedRow(g.orderId);
-      const optional = rowId(g.orderId, "shipped", "byeolbit_fan");
-      await claimOne(optional);
-      expect((await contactValue(optional))).toBeNull();
-    });
   });
 
   it("INV-N3 (manual/0011 뒤, 실패경로): 꺼내지 않은(대기) 줄의 연락처는 돌려주지 않는다", async () => {

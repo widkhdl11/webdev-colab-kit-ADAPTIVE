@@ -619,7 +619,7 @@ describe("상태 알림은 바로, 하루 묶음은 승인 대기만 (INV-NB5)",
     expect(await digestNow()).toBe(1);
     expect(digestRows()).toBe(`email|2|${seoulToday()}`);
     const [c] = await claimOnly(digestIdOf());
-    expect(c).toMatchObject({ kind: "status_digest", order_no: null, item_count: 2, nickname: "모모", recipient_is_creator: true, must_deliver: false, waiting_count: null });
+    expect(c).toMatchObject({ kind: "status_digest", order_no: null, item_count: 2, nickname: "모모", recipient_is_creator: true, must_deliver: true, waiting_count: null });
   });
 
   it("INV-NB5 ② (실패경로): 하루 묶음 줄이 생긴 뒤 보내기 전에 대기를 모두 처리하면 건너뜀, 건수는 보내는 순간에 센다", async () => {
@@ -685,10 +685,8 @@ describe("상태 알림은 바로, 하루 묶음은 승인 대기만 (INV-NB5)",
     expect(openItems()).toBe(0);
   });
 
-  it("INV-NB5 ② (manual/0011 뒤): 이메일 칸 꺼짐·카카오 칸 켜짐 — 묶음 줄은 두 통로 다 생기지만 연락처는 카카오만, 이메일은 빈 값(건너뜀)", async () => {
+  it("INV-NB5 ② · INV-NP2: 묶음 줄은 두 통로 다 생기지만(템플릿 있음) 보내는 순간의 판정은 카카오 줄 하나만 — 확인 요청 알림이 이메일이면 메일 줄만", async () => {
     psql(`insert into public.notification_kakao_templates (kind, template_code) values ('status_digest', 'TPL_DIGEST')`);
-    const saved = psql(`select notify_email::text || '|' || notify_kakao::text from pii.account_contacts where account_id = '${MOMO.accountId}'`); // 'true|true' 꼴
-    psql(`update pii.account_contacts set notify_email = false, notify_kakao = true where account_id = '${MOMO.accountId}'`);
     try {
       setMomoBatch(true);
       await paidToMomo();
@@ -696,17 +694,14 @@ describe("상태 알림은 바로, 하루 묶음은 승인 대기만 (INV-NB5)",
       expect(digestRows()).toBe(`email|1|${seoulToday()},kakao|1|${seoulToday()}`);
       const ids = { email: digestIdOf("email"), kakao: digestIdOf("kakao") };
       for (const ch of ["email", "kakao"] as const) expect((await claimOnly(ids[ch])).map((c) => c.id)).toEqual([ids[ch]]);
-      const email = await adminClient().rpc("notification_contact", { p_outbox_id: ids.email });
-      const kakao = await adminClient().rpc("notification_contact", { p_outbox_id: ids.kakao });
-      expect([email.error, kakao.error]).toEqual([null, null]);
-      expect(email.data).toBeNull();
-      expect(typeof kakao.data === "string" && kakao.data.length > 0).toBe(true);
+      const decide = (id: string) => psql(`select public.notification_send_decision('${id}')`);
+      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["other_channel", "send"]);
+      psql(`insert into public.notification_channel_prefs (account_id, category, channel) values ('${MOMO.accountId}', 'request', 'email')`);
+      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["send", "other_channel"]);
     } finally {
-      const [mail, kakao] = saved.split("|");
-      psql(`update pii.account_contacts set notify_email = ${mail === "true"}, notify_kakao = ${kakao === "true"} where account_id = '${MOMO.accountId}'`);
+      psql(`delete from public.notification_channel_prefs where account_id = '${MOMO.accountId}'`);
     }
   });
-
   it("INV-NB5 ⑤: 옛 「바로 받기」 본인 함수는 남아 있되 본인 줄만 — 익명은 거부, 표는 화면 쪽 키로 직접 닿지 않는다(「한 번에 받기」 칸도)", async () => {
     const fan = await signedInClient("byeolbit_fan");
     expect((await fan.rpc("my_notification_instant")).data).toBe(false);

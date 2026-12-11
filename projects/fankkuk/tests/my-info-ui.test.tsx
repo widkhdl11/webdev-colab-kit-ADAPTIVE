@@ -523,7 +523,7 @@ describe("계정 설정(팬) — 알림", () => {
     expect(must.textContent).toContain("필수 알림:");
     expect(must.closest("details")).toBeNull();
     const body = must.parentElement as HTMLElement;
-    expect(body.textContent).toContain("반송할 상자 · 미도착 상자");
+    expect(body.textContent).toContain("미도착 상자 · 추가 결제 요청"); // 2026-12-11 끌 수 없는 알림(notification-preferences INV-NP2)
     // 스위치가 든 카드 다음 형제 — 카드 안에 섞이지 않는다
     expect(body.previousElementSibling?.querySelectorAll('[role="switch"]')).toHaveLength(3);
   });

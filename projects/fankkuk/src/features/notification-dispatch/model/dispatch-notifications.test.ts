@@ -60,6 +60,8 @@ function fakeAdmin(opts: {
   issue?: { data: unknown; error: { code: string } | null };
   stale?: { id: string; channel: string; provider_message_id: string | null }[];
   fail?: Partial<Record<string, { code: string }>>;
+  /** 보내는 순간의 판정(notification-preferences INV-NP2) — 줄 ID 별 답. 없으면 send */
+  decisions?: Record<string, unknown>;
 }) {
   const calls: Call[] = [];
   let claimed = false;
@@ -78,6 +80,10 @@ function fakeAdmin(opts: {
           const data = claimed ? [] : (opts.rows ?? []);
           claimed = true;
           return { data, error: null };
+        }
+        case "notification_send_decision": {
+          const id = (args as { p_outbox_id: string }).p_outbox_id;
+          return { data: opts.decisions && id in opts.decisions ? opts.decisions[id] : "send", error: null };
         }
         case "notification_contact":
           return { data: opts.contacts?.[(args as { p_outbox_id: string }).p_outbox_id] ?? null, error: null };
@@ -137,6 +143,7 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
       "from:notification_kakao_templates",
       "notification_stale_lookups",
       "notification_claim",
+      "notification_send_decision",
       "notification_contact",
       "notification_finish",
       "notification_claim",
@@ -601,6 +608,29 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     expect(await dispatchNotifications(deps(admin, { email, kakao: null }))).toMatchObject({ ok: false, reason: "db" });
     expect(email.sent).toHaveLength(0);
     expect(calls.some((c) => c.fn === "notification_contact")).toBe(false);
+  });
+
+  it("INV-NP2: 판정이 send 가 아니면 연락처를 읽지 않고 그 코드로 건너뛴다 — 판정 말고 다른 판단을 하지 않는다", async () => {
+    const email = channel();
+    const rows = [
+      { ...ROW, id: "off", kind: "shipped" as const },
+      { ...ROW, id: "other", kind: "shipped" as const },
+      { ...ROW, id: "odd", kind: "shipped" as const },
+    ];
+    const { admin, calls } = fakeAdmin({ rows, contacts: { off: "a@example.com", other: "a@example.com", odd: "a@example.com" }, decisions: { off: "pref_off", other: "other_channel", odd: "Not A Code!" } });
+    await dispatchNotifications(deps(admin, { email, kakao: null }));
+    expect(email.sent).toHaveLength(0);
+    expect(finishes(calls).map((a) => (a as { p_error_code: string }).p_error_code)).toEqual(["pref_off", "other_channel", "decision_unreadable"]);
+    expect(calls.some((c) => c.fn === "notification_contact")).toBe(false);
+  });
+
+  it("INV-NP2 (실패경로): 판정 함수가 실패하면 보내지 않고 오류로 끝낸다 — 다시 보낼 차례로", async () => {
+    const email = channel();
+    const { admin, calls } = fakeAdmin({ rows: [{ ...ROW, kind: "shipped" }], contacts: { "row-1": "a@example.com" }, fail: { notification_send_decision: { code: "57014" } } });
+    const result = await dispatchNotifications(deps(admin, { email, kakao: null }));
+    expect(email.sent).toHaveLength(0);
+    expect(finishes(calls).map((a) => (a as { p_error_code: string }).p_error_code)).toEqual(["decision_failed"]);
+    expect(result.ok && result.counts.retrying).toBe(1);
   });
 
   it("INV-N6·N5 (실패경로): 연락처 함수가 실패하면 건너뛰지 않고 오류로 끝낸다 — 빈 값(보낼 곳 없음)과 구분해 다시 보낼 차례로", async () => {
