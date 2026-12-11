@@ -174,3 +174,14 @@ html.pnl .sb-fold, html.pnl .sb-close { display: none; }
   html.sopen[data-v="c"]:not(.pnl) .gs .ac { top: calc(100% + var(--space-1)); left: var(--space-4); right: var(--space-4); max-height: calc(100vh - 2 * var(--topbar-h)); overflow-y: auto; }
   html.sopen[data-v="c"]:not(.pnl) .gs-back { display: none; }
 }
+
+/* 팔로우 구역 여닫기(12-12 사용자 「닫을 수도 있게」) — 제목 줄 오른쪽 꺾쇠. 누를 칸 44(줄 높이 밖으로 넓힘), 접힌 사이드바(64)에서는 숨김 */
+.sb-group.fz-head { justify-content: space-between; }
+.sb-group.fz-head::after { display: none; }
+.fz-tog { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-right: -8px; padding: 0; border: 0; border-radius: var(--r-nav); background: none; color: var(--gray-600); cursor: pointer; opacity: var(--lbl-op); }
+.fz-tog::before { content: ""; position: absolute; inset: -6px; }
+.fz-tog:hover { background: var(--gray-100); color: var(--gray-900); }
+.fz-tog:focus-visible { outline: 2px solid var(--focus, var(--gray-900)); outline-offset: 2px; }
+.fz-tog svg { width: 16px; height: 16px; }
+html[data-collapsed="1"] .fz-tog { display: none; }
+html:not([data-collapsed="1"]) .fz-closed { display: none !important; }

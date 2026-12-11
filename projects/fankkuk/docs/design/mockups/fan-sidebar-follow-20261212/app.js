@@ -25,7 +25,7 @@
   if (P.get("col") === "1") root.dataset.collapsed = "1";
   if (P.get("drawer") === "1") root.dataset.open = "1";
 
-  const state = { more: P.get("more") === "1", all: false, acc: new Set((P.get("acc") || "").split(",").filter(Boolean)), q: "", loading: false, lockLoading: false, active: -1, open: false };
+  const state = { more: P.get("more") === "1", zoneClosed: P.get("zone") === "0", all: false, acc: new Set((P.get("acc") || "").split(",").filter(Boolean)), q: "", loading: false, lockLoading: false, active: -1, open: false };
   const byId = Object.fromEntries(CREATORS.map((c) => [c.id, c]));
   const FOLLOW = (fSel === "0" ? [] : fSel === "2" ? FOLLOWING.slice(0, 2) : FOLLOWING).map((id) => byId[id]);
   const followed = new Set(FOLLOW.map((c) => c.id));
@@ -74,14 +74,16 @@
   /* ── 팔로우한 크리에이터 구역 ── */
   const SHOW = { a: 5, b: 8, c: 6 }[V];
   function zone() {
-    const head = `<div class="sb-group"><span class="sb-group-t"><a class="fz-t" href="#">팔로우한 크리에이터</a></span></div>`;
-    if (!FOLLOW.length) return head + `<ul><li><a href="#" data-tip="크리에이터 찾기">${ico("search")}<span class="sb-label">크리에이터 찾기</span></a></li></ul>`;
+    // 사용자 12-12 「a. 그런데 닫을 수도 있게」 — 구역 제목 줄 오른쪽 꺾쇠로 구역 전체를 접고 편다. 제목 글자는 목록 화면 링크 그대로
+    const tog = `<button class="fz-tog" type="button" data-act="zone" aria-expanded="${!state.zoneClosed}" aria-controls="fzList" aria-label="팔로우한 크리에이터 ${state.zoneClosed ? "펼치기" : "접기"}">${ico(state.zoneClosed ? "down" : "up")}</button>`;
+    const head = `<div class="sb-group fz-head"><span class="sb-group-t"><a class="fz-t" href="#">팔로우한 크리에이터</a></span>${tog}</div>`;
+    if (!FOLLOW.length) return head + `<ul id="fzList"${state.zoneClosed ? ' class="fz-closed"' : ""}><li><a href="#" data-tip="크리에이터 찾기">${ico("search")}<span class="sb-label">크리에이터 찾기</span></a></li></ul>`;
     const shown = state.more ? FOLLOW : FOLLOW.slice(0, SHOW);
     const grid = V === "c";
     const items = shown.map((c) => `<li><a class="fz-row" href="#" data-tip="${esc(c.name)}" title="${esc(c.name)}"><span class="av t${c.t}${grid ? " xl" : ""}" aria-hidden="true">${esc(Array.from(c.name)[0])}</span><span class="sb-label">${esc(c.name)}</span></a></li>`).join("");
     const more = FOLLOW.length > SHOW
       ? `<li class="fz-more"><button class="more" type="button" data-act="more" aria-expanded="${state.more}" data-tip="${state.more ? "접기" : "더보기"}">${ico(state.more ? "up" : "down")}<span class="sb-label">${state.more ? "접기" : "더보기"}</span></button></li>` : "";
-    return head + (grid ? `<ul class="fz-grid">${items}</ul><ul>${more}</ul>` : `<ul>${items}${more}</ul>`);
+    return head + (grid ? `<div id="fzList"${state.zoneClosed ? ' class="fz-closed"' : ""}><ul class="fz-grid">${items}</ul><ul>${more}</ul></div>` : `<ul id="fzList"${state.zoneClosed ? ' class="fz-closed"' : ""}>${items}${more}</ul>`);
   }
   const acc = (key, label, icon, ks) => { const o = state.acc.has(key); return `<div class="acc"><button class="acc-h" type="button" data-act="acc" data-key="${key}" aria-expanded="${o}" aria-controls="acc-${key}" data-tip="${label}">${ico(icon)}<span class="sb-label">${label}</span>${ico(o ? "up" : "down", "chev")}</button><ul id="acc-${key}"${o ? "" : " hidden"}>${ks.map(row).join("")}</ul></div>`; };
   const iconRow = (ks) => `<ul class="ir">${ks.map((k) => { const it = M[k]; return `<li><a href="#" aria-label="${it.l}${it.b ? ` ${it.b}건` : ""}" title="${it.l}" data-tip="${it.l}"${it.cur ? ' aria-current="page"' : ""}>${ico(it.i)}${it.b ? `<span class="badge" aria-hidden="true">${it.b}</span>` : ""}</a></li>`; }).join("")}</ul>`;
@@ -240,7 +242,8 @@
     const b = e.target.closest("[data-act]");
     if (!b) return;
     const a = b.dataset.act;
-    if (a === "more") { state.more = !state.more; reSidebar('[data-act="more"]'); }
+    if (a === "zone") { state.zoneClosed = !state.zoneClosed; reSidebar('[data-act="zone"]'); }
+    else if (a === "more") { state.more = !state.more; reSidebar('[data-act="more"]'); }
     else if (a === "all") { state.all = !state.all; reSidebar('[data-act="all"]'); }
     else if (a === "acc") { const k = b.dataset.key; state.acc.has(k) ? state.acc.delete(k) : state.acc.add(k); reSidebar(`[data-key="${k}"]`); }
     else if (a === "scrim") { delete root.dataset.open; syncMenuBtn(); }
@@ -255,13 +258,14 @@
   syncMenuBtn();
 
   /* ── 시안 도구 띠 ── */
-  const link = (o) => { const p = new URLSearchParams({ v: V, role, f: fSel, ...(state.more ? { more: "1" } : {}), ...(root.dataset.collapsed === "1" ? { col: "1" } : {}), ...(sPre ? { s: sPre } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
+  const link = (o) => { const p = new URLSearchParams({ v: V, role, f: fSel, ...(state.more ? { more: "1" } : {}), ...(state.zoneClosed ? { zone: "0" } : {}), ...(root.dataset.collapsed === "1" ? { col: "1" } : {}), ...(sPre ? { s: sPre } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
   const grpL = (title, items) => `<span class="grp"><span>${title}</span>${items.map(([l, o, cur]) => `<a href="${link(o)}" aria-current="${!!cur}">${l}</a>`).join("")}</span>`;
   const colOn = root.dataset.collapsed === "1";
   app.insertAdjacentHTML("beforeend", `<nav class="tool" aria-label="시안 전환(시안 도구)">
     ${grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
     ${grpL("보는 사람", [["팬", { role: "fan" }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
     ${grpL("팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], ["17명", { f: "many" }, fSel === "many"]])}
+    ${grpL("팔로우 구역", [["열림", { zone: "" }, !state.zoneClosed], ["닫힘", { zone: "0" }, state.zoneClosed]])}
     ${grpL("더보기", [["접힘", { more: "" }, !state.more], ["펼침", { more: "1" }, state.more]])}
     ${grpL("사이드바", [["펼침 240", { col: "" }, !colOn], ["접힘 64", { col: "1" }, colOn]])}
     ${grpL("검색", [["없음", { s: "" }, !sPre], ["입력 전", { s: "idle" }, sPre === "idle"], ["결과", { s: "results" }, sPre === "results"], ["결과 없음", { s: "empty" }, sPre === "empty"], ["불러오는 중", { s: "loading" }, sPre === "loading"], ["키보드", { s: "kbd" }, sPre === "kbd"]])}
