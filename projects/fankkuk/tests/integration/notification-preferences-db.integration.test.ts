@@ -268,7 +268,8 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     expect([decide(replyEmail), decide(replyKakao)]).toEqual(["pref_off", "pref_off"]);
     const shipEmail = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
     const shipKakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
-    expect([decide(shipEmail), decide(shipKakao)]).toEqual(["other_channel", "send"]);
+    // 메일 줄을 먼저 판정하면 카카오 줄이 아직 끝나지 않아 기다린다(INV-NP5 ④ — 2026-12-12 전에는 other_channel)
+    expect([decide(shipEmail), decide(shipKakao)]).toEqual(["wait", "send"]);
   });
 
   it("INV-NP2 (실패경로): 끌 수 있는 알림 — 묶음이 「알림 받지 않기」면 어느 줄도 보내지 않는다", async () => {
@@ -295,7 +296,8 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     template("difference_due");
     const email = insertRow("difference_due", FAN, "email", { order_id: `'${o.orderId}'`, parcel_id: `'${parcel}'` });
     const kakao = insertRow("difference_due", FAN, "kakao", { order_id: `'${o.orderId}'`, parcel_id: `'${parcel}'` });
-    expect([decide(email), decide(kakao)]).toEqual(["other_channel", "send"]);
+    expect([decide(email), decide(kakao)]).toEqual(["wait", "send"]); // INV-NP5 ④
+
   });
 
   it("INV-NP2 (S2e): 하루의 확인 요청 알림 = email — 승인 요청(템플릿 있음)은 메일 줄만 보낸다", async () => {
@@ -342,7 +344,7 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     claim(kakao);
     // 꺼낸 뒤 kakao 로 바꿈 — 꺼낼 때(email)가 아니라 지금 값(kakao)
     setChannel(FAN, "progress", "kakao");
-    expect([decision(email), decision(kakao)]).toEqual(["other_channel", "send"]);
+    expect([decision(email), decision(kakao)]).toEqual(["wait", "send"]); // INV-NP5 ④ — 카카오 줄이 보내는 중이라 메일 줄은 기다림
     // 카카오 줄이 보냄으로 끝난 뒤 다시 email 로 바꿔도 메일 줄은 가지 않는다
     psql(`update ${OUTBOX} set status = 'sent', claimed_at = null, finished_at = now() where id = '${kakao}'`);
     setChannel(FAN, "progress", "email");
@@ -372,7 +374,7 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     const kakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
     claim(email);
     claim(kakao);
-    expect(decision(email)).toBe("other_channel");
+    expect(decision(email)).toBe("wait"); // INV-NP5 ④ — 카카오 줄이 보내는 중
     setChannel(FAN, "progress", "none");
     expect(decision(kakao)).toBe("pref_off");
   });
@@ -395,7 +397,7 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     const rowOf = (channel: string) => psql(`select id from ${OUTBOX} where inquiry_id = '${r.data as string}' and channel = '${channel}'`);
     const [email, kakao] = [rowOf("email"), rowOf("kakao")];
     expect(kakao).not.toBe("");
-    expect([decide(email), decide(kakao)]).toEqual(["other_channel", "send"]);
+    expect([decide(email), decide(kakao)]).toEqual(["wait", "send"]); // INV-NP5 ④
   });
 
   it("INV-NP2 (실패경로): 「보내는 중」이 아닌 줄은 판정하지 않는다", async () => {
@@ -432,6 +434,186 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     } finally {
       psql(`update pii.account_contacts set notify_email = ${before === "t"} where account_id = '${FAN}'`);
     }
+  });
+});
+
+// ── INV-NP5 — 알림톡이 솔라피 접수 전에 멈추면 같은 사건을 메일로 ───────────────────
+
+/** 카카오 줄을 끝난 상태로 만든다(일꾼이 끝낸 것처럼) */
+function finishKakao(id: string, status: "sent" | "skipped" | "failed", code: string | null): void {
+  psql(`update ${OUTBOX} set status = '${status}', error_code = ${code ? `'${code}'` : "null"}, claimed_at = null, finished_at = now() where id = '${id}'`);
+}
+const stateOf = (id: string): string => psql(`select status || '|' || coalesce(error_code, '') from ${OUTBOX} where id = '${id}'`);
+
+/** 일꾼을 두 번 돌린다 — 메일 줄이 먼저 꺼내져 기다림이 됐으면 두 번째에 다시 판정한다(2분 기다림을 앞당김) */
+async function dispatchTwice(mail: Capture, talk: Capture): Promise<void> {
+  const deps: DispatchDeps = { admin: adminClient(), phoneKeys: testPhoneKeys, appOrigin: "http://127.0.0.1:3311", chooseChannels: () => ({ email: mail, kakao: talk }) };
+  await dispatchNotifications(deps);
+  psql(`update ${OUTBOX} set next_attempt_at = now() where status = 'pending'`);
+  await dispatchNotifications(deps);
+}
+
+/** 별빛의 연락처 칸을 잠시 바꾼다 — 끝나면 되돌린다. 번호 칸 넷(암호문·해시·앞자리·끝 4자리)은 함께 비워야 한다(표 제약) */
+const NO_PHONE = "phone_sealed = null, phone_hash = null, phone_prefix = null, phone_last4 = null";
+async function withFanContact(change: string, run: () => Promise<void>): Promise<void> {
+  const cols = ["email", "phone_sealed", "phone_hash", "phone_prefix", "phone_last4"];
+  const before = psql(`select ${cols.map((c) => `coalesce(${c}, '')`).join(" || '|' || ")} from pii.account_contacts where account_id = '${FAN}'`).split("|");
+  psql(`update pii.account_contacts set ${change} where account_id = '${FAN}'`);
+  try {
+    await run();
+  } finally {
+    const sets = cols.map((c, i) => `${c} = ${before[i] ? `'${before[i]}'` : "null"}`).join(", ");
+    psql(`update pii.account_contacts set ${sets} where account_id = '${FAN}'`);
+  }
+}
+
+describe("접수 전에 멈춘 알림톡은 메일로 (INV-NP5)", () => {
+  it("INV-NP5 ④ (S5c, 실패경로): 카카오 줄이 대기·보내는 중이면 메일 줄은 wait — 카카오 줄이 보냄으로 끝나면 메일 줄은 건너뜀(한 통)", async () => {
+    template("payment_done");
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    expect(decide(email)).toBe("wait"); // 카카오 줄은 대기
+    claim(kakao);
+    expect(decision(kakao)).toBe("send");
+    expect(decision(email)).toBe("wait"); // 카카오 줄은 보내는 중
+    finishKakao(kakao, "sent", null);
+    expect(decision(email)).toBe("other_channel_sent");
+  });
+
+  it("INV-NP5 ② (S5·S5b·S5d): 카카오 줄이 접수 전에 멈춘 이유마다 메일 줄은 fallback — 건너뜀 넷과 다시 시도 끝 실패. 닫힌 사건·끈 알림으로 건너뛴 카카오 줄이면 메일도 보내지 않는다", async () => {
+    template("payment_done");
+    const o = await order();
+    const cases: [string, "skipped" | "failed", string, string][] = [
+      ["번호 없음", "skipped", "no_contact", "fallback"],
+      ["알림톡 변수를 못 만듦", "skipped", "alimtalk_unavailable", "fallback"],
+      ["본문을 못 만듦", "skipped", "body_unavailable", "fallback"],
+      ["템플릿이 없어짐", "skipped", "template_missing", "fallback"],
+      ["접수 거절 — 다시 시도 끝", "failed", "alimtalk_send_failed", "fallback"],
+      ["번호를 못 풂 — 다시 시도 끝", "failed", "phone_unreadable", "fallback"],
+      ["보내기 전에 닫힌 사건", "skipped", "request_not_waiting", "other_channel"],
+      ["판정이 끈 알림이었음", "skipped", "pref_off", "other_channel"],
+    ];
+    const got: string[][] = [];
+    for (const [label, status, code] of cases) {
+      psql(`delete from ${OUTBOX}`);
+      const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+      const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+      expect(decide(kakao)).toBe("send"); // 사건이 카카오로 정해진다
+      finishKakao(kakao, status, code);
+      got.push([label, decide(email)]);
+    }
+    expect(got).toEqual(cases.map(([label, , , want]) => [label, want]));
+  });
+
+  it("INV-NP5 ⑤ (S5e, 실패경로): 메일로 돌릴 때도 판정 순간의 설정 — 카카오가 멈춘 뒤 끈 출고는 메일도 건너뜀, 끌 수 없는 결제 완료는 「알림 받지 않기」여도 메일로", async () => {
+    template("shipped");
+    template("payment_done");
+    const o = await order();
+    const shipEmail = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
+    const shipKakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    expect(decide(shipKakao)).toBe("send");
+    finishKakao(shipKakao, "skipped", "no_contact");
+    setItem(FAN, "shipped", false);
+    expect(decide(shipEmail)).toBe("pref_off");
+
+    setChannel(FAN, "request", "none");
+    const payEmail = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    const payKakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    expect(decide(payKakao)).toBe("send");
+    finishKakao(payKakao, "skipped", "alimtalk_unavailable");
+    expect(decide(payEmail)).toBe("fallback");
+  });
+
+  it("INV-NP5 (S5, 일꾼): 결제 완료에 템플릿만 있고 알림톡 변수 코드가 없음 — 카카오 줄은 alimtalk_unavailable 로 끝나고 메일 한 통이 간다", async () => {
+    template("payment_done");
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    const mail = capture();
+    const talk = capture();
+    await dispatchTwice(mail, talk);
+    expect([stateOf(kakao), stateOf(email)]).toEqual(["skipped|alimtalk_unavailable", "sent|"]);
+    expect(mail.sent.map((m) => m.outboxId)).toEqual([email]);
+    expect(talk.sent).toEqual([]);
+  });
+
+  it("INV-NP5 (S5b, 일꾼): 휴대전화 번호가 없는 별빛의 배송 시작 — 카카오 줄은 no_contact, 메일 한 통이 간다", async () => {
+    template("shipped");
+    const o = await order();
+    await withFanContact(NO_PHONE, async () => {
+      const email = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
+      const kakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
+      const mail = capture();
+      const talk = capture();
+      await dispatchTwice(mail, talk);
+      expect([stateOf(kakao), stateOf(email)]).toEqual(["skipped|no_contact", "sent|"]);
+      expect(mail.sent.map((m) => m.outboxId)).toEqual([email]);
+      expect(talk.sent).toEqual([]);
+    });
+  });
+
+  it("INV-NP5 ④ (일꾼, 실패경로): 알림톡이 정상으로 접수된 사건에는 메일이 같이 가지 않는다", async () => {
+    template("shipped");
+    const o = await order();
+    const email = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    const mail = capture();
+    const talk = capture();
+    await dispatchTwice(mail, talk);
+    expect(stateOf(kakao)).toBe("sent|");
+    expect(stateOf(email)).toMatch(/^skipped\|other_channel_sent$/);
+    expect(talk.sent.map((m) => m.outboxId)).toEqual([kakao]);
+    expect(mail.sent).toEqual([]);
+  });
+
+  it("INV-NP5 ⑥ (S5f, 일꾼): 번호도 메일 주소도 없으면 메일 줄은 건너뜀이 아니라 실패(no_contact_fallback)로 끝나 운영자 목록에 남는다", async () => {
+    template("payment_done");
+    const o = await order();
+    await withFanContact(`${NO_PHONE}, email = null`, async () => {
+      const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+      const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+      const mail = capture();
+      const talk = capture();
+      await dispatchTwice(mail, talk);
+      expect([stateOf(kakao), stateOf(email)]).toEqual(["skipped|no_contact", "failed|no_contact_fallback"]);
+      expect(mail.sent).toEqual([]);
+    });
+  });
+
+  it("INV-NP5 (실패경로): 기다림은 보낸 것이 아니라 시도 횟수를 늘리지 않고, 2분 뒤 다시 꺼낼 차례가 된다", async () => {
+    template("payment_done");
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    claim(email);
+    const claimedAt = psql(`select claimed_at from ${OUTBOX} where id = '${email}'`);
+    expect(psql(`select public.notification_finish('${email}', '${claimedAt}', 'wait')`)).toBe("pending");
+    expect(
+      psql(
+        `select status || '|' || attempts || '|' || error_code || '|' || (claimed_at is null) || '|' || (next_attempt_at > now() + interval '1 minute') || '|' || (next_attempt_at <= now() + interval '3 minutes') from ${OUTBOX} where id = '${email}'`,
+      ),
+    ).toBe("pending|0|waiting_kakao|true|true|true");
+  });
+
+  it("INV-NP5 ⑥ (실패경로): 끝내기의 바로 실패는 이유 코드가 없으면 거부하고, 있으면 다시 시도 없이 끝난 시각과 함께 실패로 끝낸다", async () => {
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    claim(email);
+    const claimedAt = psql(`select claimed_at from ${OUTBOX} where id = '${email}'`);
+    expect(psqlError(`select public.notification_finish('${email}', '${claimedAt}', 'failed')`)).toMatch(/실패 이유 코드가 없다/);
+    expect(psql(`select public.notification_finish('${email}', '${claimedAt}', 'failed', null, 'no_contact_fallback')`)).toBe("failed");
+    expect(psql(`select status || '|' || attempts || '|' || error_code || '|' || (finished_at is not null) from ${OUTBOX} where id = '${email}'`)).toBe("failed|0|no_contact_fallback|true");
+  });
+
+  it("INV-NP5 (실패경로): 사건이 카카오로 정해진 뒤 카카오 줄이 사라졌으면 메일 줄을 보낸다 — 아무 데도 안 가지 않는다", async () => {
+    template("payment_done");
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    expect(decide(email)).toBe("wait"); // 이 판정이 사건의 통로를 카카오로 적는다
+    psql(`delete from ${OUTBOX} where id = '${kakao}'`);
+    expect(decision(email)).toBe("fallback");
   });
 });
 

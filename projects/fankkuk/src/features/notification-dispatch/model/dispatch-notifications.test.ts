@@ -624,6 +624,41 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     expect(calls.some((c) => c.fn === "notification_contact")).toBe(false);
   });
 
+  it("INV-NP5 (S5c): 판정이 wait 면 연락처를 읽지 않고 보내지도 않고 「기다림」으로 끝낸다 — 오류 코드 없이", async () => {
+    const email = channel();
+    const { admin, calls } = fakeAdmin({ rows: [{ ...ROW, kind: "payment_done", must_deliver: true }], contacts: { "row-1": "a@example.com" }, decisions: { "row-1": "wait" } });
+    await dispatchNotifications(deps(admin, { email, kakao: null }));
+    expect(email.sent).toHaveLength(0);
+    expect(calls.some((c) => c.fn === "notification_contact")).toBe(false);
+    expect(finishes(calls)).toEqual([{ p_id: "row-1", p_claimed_at: CLAIMED, p_outcome: "wait", p_provider_message_id: null, p_error_code: null, p_fake: false }]);
+  });
+
+  it("INV-NP5 (S5·S5b): 판정이 fallback 이면 메일 줄을 보통 줄처럼 보낸다", async () => {
+    const email = channel();
+    const { admin, calls } = fakeAdmin({ rows: [{ ...ROW, kind: "shipped", box_count: 1, total_box_count: 1 }], contacts: { "row-1": "a@example.com" }, decisions: { "row-1": "fallback" } });
+    const result = await dispatchNotifications(deps(admin, { email, kakao: null }));
+    expect(email.sent).toHaveLength(1);
+    expect(email.sent[0]?.to).toBe("a@example.com");
+    expect(finishes(calls).map((a) => (a as { p_outcome: string }).p_outcome)).toEqual(["sent"]);
+    expect(result.ok && result.counts.sent).toBe(1);
+  });
+
+  it("INV-NP5 ⑥ (S5f, 실패경로): fallback 인데 메일 주소도 없으면 건너뜀이 아니라 실패로 끝낸다. 보통 줄의 빈 연락처는 지금처럼 건너뜀", async () => {
+    const email = channel();
+    const rows = [
+      { ...ROW, id: "fb", kind: "payment_done", must_deliver: true },
+      { ...ROW, id: "plain", kind: "shipped", box_count: 1, total_box_count: 1 },
+    ];
+    const { admin, calls } = fakeAdmin({ rows, contacts: { fb: null, plain: null }, decisions: { fb: "fallback", plain: "send" } });
+    const result = await dispatchNotifications(deps(admin, { email, kakao: null }));
+    expect(email.sent).toHaveLength(0);
+    expect(finishes(calls).map((a) => [(a as { p_outcome: string }).p_outcome, (a as { p_error_code: string }).p_error_code])).toEqual([
+      ["failed", "no_contact_fallback"],
+      ["skipped", "no_contact"],
+    ]);
+    expect(result.ok && result.counts.failed).toBe(1);
+  });
+
   it("INV-NP2 (실패경로): 판정 함수가 실패하면 보내지 않고 오류로 끝낸다 — 다시 보낼 차례로", async () => {
     const email = channel();
     const { admin, calls } = fakeAdmin({ rows: [{ ...ROW, kind: "shipped" }], contacts: { "row-1": "a@example.com" }, fail: { notification_send_decision: { code: "57014" } } });

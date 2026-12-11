@@ -160,7 +160,9 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect([k.variables?.["#{수신자명}"], k.variables?.["#{보내는사람}"]]).toEqual(["하루", "별빛님"]);
     expect(k.variables?.["#{건수}"]).toMatch(/^\d+$/);
     expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
-    expect(psql(`select status || '|' || error_code from ${OUTBOX} where id = '${idOf(g.orderId, "approval_request", "email")}'`)).toMatch(/^skipped\|other_channel(_sent)?$/);
+    // 메일 줄을 먼저 꺼냈으면 카카오 줄이 끝날 때까지 기다린다(notification-preferences INV-NP5 ④) — 어느 쪽이든 메일은 가지 않는다
+    expect(psql(`select status || '|' || error_code from ${OUTBOX} where id = '${idOf(g.orderId, "approval_request", "email")}'`)).toMatch(/^(skipped\|other_channel(_sent)?|pending\|waiting_kakao)$/);
+    expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "approval_request", "email"))).toBe(false);
   });
 
   it("INV-N6 · INV-NP2 (S6c·S2d): 확인 요청 알림을 「알림 받지 않기」로 둔 크리에이터에게도 승인 요청은 간다 — 끌 수 없는 알림, 템플릿이 있으니 카카오 줄로", async () => {

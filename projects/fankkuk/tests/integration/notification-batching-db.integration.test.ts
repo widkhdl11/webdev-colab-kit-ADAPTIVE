@@ -695,9 +695,11 @@ describe("상태 알림은 바로, 하루 묶음은 승인 대기만 (INV-NB5)",
       const ids = { email: digestIdOf("email"), kakao: digestIdOf("kakao") };
       for (const ch of ["email", "kakao"] as const) expect((await claimOnly(ids[ch])).map((c) => c.id)).toEqual([ids[ch]]);
       const decide = (id: string) => psql(`select public.notification_send_decision('${id}')`);
-      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["other_channel", "send"]);
+      // 메일 줄은 카카오 줄이 끝날 때까지 기다린다(notification-preferences INV-NP5 ④)
+      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["wait", "send"]);
+      // 사건의 통로는 처음 판정이 정한 카카오를 따른다(INV-NP2 S2g, 2026-12-11) — 뒤에 받는 방법을 이메일로 바꿔도 한 통로
       psql(`insert into public.notification_channel_prefs (account_id, category, channel) values ('${MOMO.accountId}', 'request', 'email')`);
-      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["send", "other_channel"]);
+      expect([decide(ids.email), decide(ids.kakao)]).toEqual(["wait", "send"]);
     } finally {
       psql(`delete from public.notification_channel_prefs where account_id = '${MOMO.accountId}'`);
     }

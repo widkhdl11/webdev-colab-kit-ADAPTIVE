@@ -97,6 +97,8 @@ export function kindLabel(kind: string, round = 1): string {
 /** 일꾼과 DB 가 남기는 오류 코드 → 운영자가 읽는 말. 모르는 코드는 코드 그대로 보인다. */
 const ERROR_LABEL: Record<string, string> = {
   no_contact: "알림을 꺼 두었거나 이메일·휴대폰 번호가 없어요",
+  // notification-preferences INV-NP5 ⑥ (2026-12-12): 알림톡이 접수 전에 멈춰 메일로 대신 보내려 했는데 메일 주소도 없음
+  no_contact_fallback: "알림톡도 이메일도 보낼 곳이 없어요",
   request_not_waiting: "보내기 전에 승인·거절·반려돼서 보내지 않았어요",
   no_waiting_requests: "보내기 전에 승인 대기가 모두 처리돼서 보내지 않았어요",
   // 2026-12-11 전에 건너뛴 옛 재알림 줄의 코드 — 지금은 생기지 않는다(notification-batching INV-NB2)

@@ -113,7 +113,12 @@ const templateRow = z.object({
  *  크리에이터가 보낸 선물(역조공) 출고의 템플릿 코드(출고 줄의 revgift_template_code, 없으면 null — 2026-12-10) */
 type Templates = { byKind: Map<string, string>; loginLink: string | null; revgiftShipped: string | null };
 
-type Outcome = { outcome: "sent"; providerMessageId: string | null; fake: boolean } | { outcome: "skipped" | "error"; code: string };
+// wait: 같은 사건의 카카오 줄이 아직 끝나지 않아 이 메일 줄을 나중에 다시 판정한다(notification-preferences INV-NP5 ④).
+// failed: 다시 시도해도 같아서 바로 실패로 끝낸다(INV-NP5 ⑥ — 알림톡 대신 보낼 메일 주소도 없음)
+type Outcome =
+  | { outcome: "sent"; providerMessageId: string | null; fake: boolean }
+  | { outcome: "skipped" | "error" | "failed"; code: string }
+  | { outcome: "wait" };
 
 class DbFailure extends Error {}
 
@@ -129,16 +134,22 @@ async function sendRow(deps: DispatchDeps, origin: string, channels: Notificatio
 
   // notification-preferences INV-NP2: 보낼지·어느 통로인지는 DB 가 보내는 순간 정한다 — 「send」가 아니면 그 코드로 건너뛴다.
   // 일꾼은 이 답 말고 다른 판단을 하지 않는다. 판정을 못 읽은 것(오류)은 다시 보낼 차례로
+  // INV-NP5: 「wait」 — 같은 사건의 카카오 줄이 아직 끝나지 않았다(나중에 다시 판정). 「fallback」 — 카카오 줄이 솔라피 접수 전에 멈춰 이 메일 줄을 대신 보낸다
   const decision = await deps.admin.rpc("notification_send_decision", { p_outbox_id: row.id });
   if (decision.error) return { outcome: "error", code: "decision_failed" };
-  if (decision.data !== "send") {
+  if (decision.data === "wait") return { outcome: "wait" };
+  const fallback = decision.data === "fallback";
+  if (decision.data !== "send" && !fallback) {
     return { outcome: "skipped", code: typeof decision.data === "string" && /^[a-z][a-z0-9_]{0,39}$/.test(decision.data) ? decision.data : "decision_unreadable" };
   }
 
   const contact = await deps.admin.rpc("notification_contact", { p_outbox_id: row.id });
   // 연락처를 못 읽은 것(오류)과 보낼 곳이 없는 것(빈 값)은 다르다 — 오류는 다시 보낼 차례로
   if (contact.error) return { outcome: "error", code: "contact_failed" };
-  if (typeof contact.data !== "string" || contact.data === "") return { outcome: "skipped", code: "no_contact" };
+  if (typeof contact.data !== "string" || contact.data === "") {
+    // INV-NP5 ⑥: 알림톡도 못 보냈고 대신 보낼 메일 주소도 없다 — 아무 데로도 안 간 알림이라 실패로 남겨 운영자 목록에 보이게
+    return fallback ? { outcome: "failed", code: "no_contact_fallback" } : { outcome: "skipped", code: "no_contact" };
+  }
 
   const channel = row.channel === "kakao" ? channels.kakao : channels.email;
   if (!channel) return { outcome: "error", code: "channel_unavailable" };
@@ -288,7 +299,7 @@ export async function dispatchNotifications(deps: DispatchDeps): Promise<Dispatc
           p_claimed_at: id.data.claimed_at,
           p_outcome: o.outcome,
           p_provider_message_id: o.outcome === "sent" ? o.providerMessageId : null,
-          p_error_code: o.outcome === "sent" ? null : o.code,
+          p_error_code: o.outcome === "sent" || o.outcome === "wait" ? null : o.code,
           p_fake: o.outcome === "sent" ? o.fake : false,
         });
         if (fin.error) counts.unfinished += 1;
