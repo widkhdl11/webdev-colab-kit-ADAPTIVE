@@ -225,7 +225,7 @@ export default async function Page() {
 
 /** 로그인한 팬·크리에이터의 홈 — 상단 바 + 사이드바 틀(사이드바 「홈」이 켜진다) */
 async function SignedInHome({ supabase, viewer, storageBase }: { supabase: SupabaseClient; viewer: MemberViewer; storageBase: string }) {
-  // 응답 시간(2026-12-12): 본인 크리에이터 ID 는 한 번만 묻고 사진 판·카드 버튼이 같이 쓴다.
+  // 응답 시간(2026-12-12): 본문의 본인 크리에이터 ID 는 한 번만 묻고 사진 판·카드 버튼이 같이 쓴다(상단 바의 「내 팬꾹」 주소 읽기는 따로 묻는다).
   // 상단 바는 본문 할 일 읽기가 끝나기를 기다렸다 따로 묻지 않고 같이 묻는다 — 할 일 결과는 같은 것을 넘긴다(action-center INV-J2·J6)
   const ownIdRead = viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null);
   const mineRead = readMineHome(supabase, viewer, storageBase, ownIdRead);
