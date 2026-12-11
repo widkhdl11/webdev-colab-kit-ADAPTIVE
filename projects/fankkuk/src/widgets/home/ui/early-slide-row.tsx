@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { slidePages } from "../model/early-board";
+import { foldCell, foldColumns, slidePages } from "../model/early-board";
 import s from "./early-creator-board.module.css";
 
 // 초기 크리에이터 판의 카드 줄 — 옆으로 넘기는 한 줄(2026-12-10 사용자 「초기크리용 카드 재디자인, 슬라이드 추가」, 시안 home-redesign-20261210 1안).
 // · 이전·다음 단추는 한 화면(보이는 장수)씩 옮기고, 가운데 「현재 / 전체」 쪽 수. 끝에 닿은 쪽 단추는 누를 수 없음(aria-disabled)
-// · 「펼치기」는 지금 화면에 있던 기능 — 누르면 격자로 펴지고 화면 높이 80% 안에서 세로로 넘어간다. 펴면 넘김 단추는 숨는다
+// · 「펼치기」를 누르면 한 쪽에 4줄인 격자로 펴지고, 같은 이전·다음 단추로 쪽을 넘긴다(2026-12-11 사용자 「펼치기할땐 4행, 화살표로 페이지 넘기는 식 — 50명이 한 쪽에 다 나오면 너무 길다」)
 // · 한 화면에 다 들어가면 넘김 단추·펼치기 없음
 // 카드(li)는 서버가 그린 그대로 받는다.
 
@@ -30,18 +30,29 @@ export function EarlySlideRow({ id, label, children }: { id: string; label: stri
   const measure = useCallback(() => {
     const el = row.current;
     if (!el) return;
-    const first = el.children[0] as HTMLElement | undefined;
-    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const items = Array.from(el.children) as HTMLElement[];
+    const cs = getComputedStyle(el);
+    // 펼친 격자의 한 줄 칸 수는 CSS(--per)가 정한다 — 읽지 못하면 2
+    const per = Math.max(1, parseInt(cs.getPropertyValue?.("--per") ?? "", 10) || 2);
+    items.forEach((li, i) => {
+      const cell = all ? foldCell(i, per) : null;
+      li.style.gridRow = cell ? String(cell.row) : "";
+      li.style.gridColumn = cell ? String(cell.col) : "";
+    });
+    const first = items[0];
+    const gap = parseFloat(cs.columnGap) || 0;
+    const view = el.clientWidth;
     const next = slidePages({
-      count: el.children.length,
-      cardWidth: first ? first.getBoundingClientRect().width : 0,
+      count: all ? foldColumns(items.length, per) : items.length,
+      // 펼친 격자의 칸 폭은 잰 값이 아니라 한 줄 칸 수에서 구한다 — 한 쪽이 정확히 per 칸이다
+      cardWidth: all ? (view - gap * (per - 1)) / per : first ? first.getBoundingClientRect().width : 0,
       gap,
-      viewWidth: el.clientWidth,
+      viewWidth: view,
       scrollLeft: el.scrollLeft,
       scrollWidth: el.scrollWidth,
     });
     setPage((prev) => (prev.cur === next.cur && prev.tot === next.tot && prev.step === next.step ? prev : next));
-  }, []);
+  }, [all]);
 
   useEffect(() => {
     const el = row.current;
@@ -77,7 +88,7 @@ export function EarlySlideRow({ id, label, children }: { id: string; label: stri
       </ul>
       {many || all ? (
         <div className={s.foot}>
-          {all ? null : (
+          {many ? (
             <div className={s.nav} data-early-nav="">
               <button type="button" className={s.arrow} aria-label="이전 초기 크리에이터" aria-controls={id} aria-disabled={page.cur <= 1} onClick={() => go(-1)}>
                 <Chevron dir="prev" />
@@ -89,7 +100,7 @@ export function EarlySlideRow({ id, label, children }: { id: string; label: stri
                 <Chevron dir="next" />
               </button>
             </div>
-          )}
+          ) : null}
           <button type="button" className={s.fold} aria-controls={id} aria-expanded={all} onClick={toggle}>
             {all ? "접기" : "펼치기"}
           </button>

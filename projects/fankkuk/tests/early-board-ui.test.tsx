@@ -13,6 +13,8 @@ import {
   earlyFaces,
   earlySeatsLeft,
   slidePages,
+  foldCell,
+  foldColumns,
   type EarlyBoardData,
 } from "@/widgets/home/model/early-board";
 import { EarlyCreatorBoard } from "@/widgets/home/ui/early-creator-board";
@@ -218,7 +220,7 @@ describe("초기 판 넘기기·펼치기 (2026-12-10 슬라이드)", () => {
     expect(fold()!.getAttribute("aria-controls")).toBe("early-row");
   });
 
-  it("펼치면 「접기」 · 격자(data-all) · 넘김 단추가 숨고 맨 앞으로, 다시 누르면 줄로 돌아온다", () => {
+  it("펼치면 「접기」 · 한 쪽 4줄 격자(data-all) · 넘김 단추는 남고 맨 앞으로, 다시 누르면 줄로 돌아온다", () => {
     const cards = many(7);
     fakeLayout(8);
     const to = vi.spyOn(Element.prototype, "scrollTo").mockImplementation(() => {});
@@ -227,12 +229,30 @@ describe("초기 판 넘기기·펼치기 (2026-12-10 슬라이드)", () => {
     expect(fold()!.textContent).toBe("접기");
     expect(fold()!.getAttribute("aria-expanded")).toBe("true");
     expect(q("#early-row")!.hasAttribute("data-all")).toBe(true);
+    // 칸 8개 · 한 줄 2칸 × 4줄 = 한 쪽 → 넘길 쪽이 없어 단추가 없다. 자리는 왼쪽→오른쪽, 위→아래
     expect(q("[data-early-nav]")).toBeNull();
+    const cells = Array.from(q("#early-row")!.children).map((li) => `${(li as HTMLElement).style.gridRow}/${(li as HTMLElement).style.gridColumn}`);
+    expect(cells).toEqual(["1/1", "1/2", "2/1", "2/2", "3/1", "3/2", "4/1", "4/2"]);
     expect(to).toHaveBeenCalledWith({ left: 0, top: 0, behavior: "auto" });
     act(() => fold()!.click());
     expect(fold()!.textContent).toBe("펼치기");
     expect(q("#early-row")!.hasAttribute("data-all")).toBe(false);
     expect(q("[data-early-nav]")).not.toBeNull();
+    expect((q("#early-row")!.children[0] as HTMLElement).style.gridRow).toBe("");
+  });
+
+  it("펼친 격자가 한 쪽(2칸 × 4줄)을 넘으면 같은 단추로 쪽을 넘긴다", () => {
+    const cards = many(20);
+    fakeLayout(21);
+    board(data(20, cards), cards);
+    act(() => fold()!.click());
+    // 칸 21개 → 8개씩 3쪽. 아홉째 칸은 둘째 쪽 첫 자리(1줄 3칸)
+    expect(q("[data-early-nav] [aria-live]")!.textContent).toBe("1 / 3");
+    const ninth = q("#early-row")!.children[8] as HTMLElement;
+    expect(`${ninth.style.gridRow}/${ninth.style.gridColumn}`).toBe("1/3");
+    expect(foldCell(8, 1)).toEqual({ row: 1, col: 3 }); // 한 줄 1칸(휴대폰) — 4장이 한 쪽
+    expect(foldColumns(50, 2)).toBe(14); // 50장 · 2칸 → 7쪽
+    expect(foldColumns(50, 1)).toBe(13); // 50장 · 1칸 → 13쪽
   });
 
   it("한 화면에 다 들어가면 넘김 단추·펼치기가 없다", () => {

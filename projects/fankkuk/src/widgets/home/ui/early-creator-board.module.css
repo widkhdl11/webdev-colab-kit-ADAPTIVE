@@ -96,18 +96,12 @@
 .row::-webkit-scrollbar { display: none; }
 .row > li { min-width: 0; scroll-snap-align: start; }
 @container (max-width: 519.98px) { .row { --per: 1; grid-auto-columns: 86%; } }
-/* 펼침 — 격자로 펴서 화면 높이 80% 안에서 세로로 넘긴다 */
+/* 펼침 — 한 쪽에 4줄인 격자. 쪽은 옆으로 이어 붙고 같은 이전·다음 단추로 넘긴다. 카드 자리(줄·칸)는 EarlySlideRow 가 매긴다 */
 .row[data-all] {
-  grid-auto-flow: row;
-  grid-auto-columns: auto;
-  grid-template-columns: repeat(var(--per), minmax(0, 1fr));
-  max-height: 80vh;
-  overflow: hidden auto;
-  scroll-snap-type: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gray-300) transparent;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-columns: calc((100% - var(--gap) * (var(--per) - 1)) / var(--per));
 }
-@container (max-width: 519.98px) { .row[data-all] { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 519.98px) { .row[data-all] { grid-auto-columns: 100%; } }
 
 /* 초기 크리에이터 카드 — 파스텔 면(얼굴 색 --face-1~6) + 반투명 흰 원 장식. 위: 「초기 크리에이터」 · 팔로우, 아래: 얼굴 48 · 이름 · 채널 칩 */
 .ec {

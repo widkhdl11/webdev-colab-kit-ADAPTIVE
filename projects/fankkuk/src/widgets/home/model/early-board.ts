@@ -62,3 +62,23 @@ export function slidePages(m: { count: number; cardWidth: number; gap: number; v
   const cur = atEnd ? tot : Math.min(tot, Math.floor(Math.round(m.scrollLeft / cell) / per) + 1);
   return { cur, tot, step: per * cell };
 }
+
+/** 펼친 격자의 줄 수 — 한 쪽에 4줄(2026-12-11 사용자 「펼치기할땐 4행, 화살표로 페이지 넘기는 식」). */
+export const FOLD_ROWS = 4;
+
+/**
+ * 펼친 격자에서 index 번째 카드의 자리(1부터). 한 쪽은 per 칸 × rows 줄이고, 쪽 안에서는 왼쪽에서 오른쪽, 위에서 아래로 읽는다.
+ * 쪽은 옆으로 이어 붙는다 — 둘째 쪽의 첫 카드는 per + 1 번째 칸의 첫 줄.
+ */
+export function foldCell(index: number, per: number, rows: number = FOLD_ROWS): { row: number; col: number } {
+  const p = Math.max(1, Math.floor(per));
+  const size = p * rows;
+  const within = index % size;
+  return { row: Math.floor(within / p) + 1, col: Math.floor(index / size) * p + (within % p) + 1 };
+}
+
+/** 펼친 격자의 칸 수(쪽 수 × per) — 쪽 수 계산(slidePages)에 장수 대신 넣는다. */
+export function foldColumns(count: number, per: number, rows: number = FOLD_ROWS): number {
+  const p = Math.max(1, Math.floor(per));
+  return Math.ceil(count / (p * rows)) * p;
+}
