@@ -245,6 +245,7 @@ status: approved
 | `--bg-footer` | #f3f8fc | 맨 아래 영역 바탕 + 위 1px 선 |
 | `--bg-sidebar-end` | #f4f9fe | 왼쪽 메뉴 바탕의 아래쪽 끝. 위는 `--tint`(#f0f8ff) — 더 짙게 하면 메뉴 묶음 이름(`--gray-500`)이 4.5:1 아래로 떨어진다 |
 | `--ground-line` | `var(--notice-sky-line)` #cfe2ee | 바탕끼리 나누는 1px 선(위 메뉴·왼쪽 메뉴·맨 아래·색 띠 위아래) |
+| `--bar-inset` | `clamp(--gutter, 3.3334vw, --space-16)` · 767 이하 `--gutter` | 상단 바(로그인 전·뒤) 양옆 여백 — 768 에서 25.6, 1440 에서 48, 1920 부터 64(2026-12-12). `--bar-max`(1080 선)는 이제 쓰는 곳이 없다 |
 | `--bar-glass` · `--bar-blur` | 바탕색 84% · `saturate(1.6) blur(16px)` | 상단 바(로그인 전·뒤) 반투명 바탕과 뒤 내용 흐림(2026-12-12). 84%는 뒤가 검정이어도 메뉴 글자 4.7:1 |
 | `--dur-bar-in` · `--ease-bar-in` | 400ms · `cubic-bezier(0.05, 0.7, 0.1, 1)` | 숨었던 상단 바(와 그 아래 붙는 줄)가 돌아올 때 — Material Design 3 움직임 값(medium4 · emphasized decelerate) |
 | `--dur-bar-out` · `--ease-bar-out` | 300ms · `cubic-bezier(0.2, 0, 0, 1)` | 상단 바가 위로 빠질 때 — 나갈 때는 더 짧게(M3 medium2 · standard) |

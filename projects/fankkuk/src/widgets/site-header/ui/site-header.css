@@ -8,12 +8,9 @@
 .logo svg { flex-shrink: 0; }
 .menu-action { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 
-/* ---------- 로그인 전 상단 바 (높이 64, 로고~오른쪽 메뉴는 1080 선 --bar-max — 본문 880 보다 넓다, 2026-12-09) ---------- */
+/* ---------- 로그인 전 상단 바 (높이 64, 2026-12-12 부터 화면 폭 전체 · 양옆 여백 --bar-inset — 그 전 1080 선) ---------- */
 .pub-inner { width: 100%; max-width: var(--pub-max); margin-inline: auto; padding-inline: var(--gutter); }
-/* 바 양옆 여백 — 화면이 넓을수록 조금씩 넓어진다: 768 에서 25, 1440 에서 48, 1920 부터 64(사용자 「너무 양 끝에 있다, 조금만 마진을」). 767 이하는 --gutter(16) */
-:root { --bar-inset: var(--gutter); }
-@media (min-width: 768px) { :root { --bar-inset: clamp(var(--gutter), 3.3vw, var(--space-16)); } }
-.site-header .pub-inner { max-width: none; padding-inline: var(--bar-inset); } /* 상단 바는 화면 폭 전체 — 로고는 왼쪽 끝, 로그인·회원가입은 오른쪽 끝(양옆 --gutter). 2026-12-12 사용자 「끝쪽으로 가게 폭 넓혀줘」, 그 전 1080(--bar-max). 본문·바닥글은 --pub-max 그대로 */
+.site-header .pub-inner { max-width: none; padding-inline: var(--bar-inset); } /* 상단 바는 화면 폭 전체 — 로고는 왼쪽 끝, 로그인·회원가입은 오른쪽 끝(양옆 --bar-inset). 2026-12-12 사용자 「끝쪽으로 가게 폭 넓혀줘」, 그 전 1080(--bar-max). 본문·바닥글은 --pub-max 그대로 */
 .site-header { position: sticky; top: 0; z-index: 40; height: var(--header-h); background: var(--background); border-bottom: 1px solid var(--ground-line); }
 .header-inner { display: flex; align-items: stretch; justify-content: space-between; gap: var(--nav-gap); height: 100%; }
 .nav { display: flex; flex: 1; }
@@ -76,10 +73,10 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .app-bar .logo { flex: none; }
 /* 769 이상은 ☰ · 로고가 사이드바 맨 위(.sb-top)에 있다 — 상단 바에서는 768 이하 서랍용으로만 */
 @media (min-width: 769px) { .ab-menu, .ab-logo { display: none; } }
-/* 769 이상: 바 안쪽을 로그인 전 바와 같은 1080 선(--bar-max, 화면 가운데)에 맞춘다 — 검색칸이 로그인 전 로고~「선물 보내기」 자리, 안내 메뉴가 같은 x, 계정이 「회원가입」 오른쪽 끝(2026-12-09 사용자 「메뉴 위치가 안맞잖아」).
+/* 769 이상: 바 안쪽을 로그인 전 바와 같은 자리에 맞춘다(2026-12-12 부터 1080 선이 아니라 화면 폭 전체) — 검색칸이 로그인 전 로고~「선물 보내기」 자리, 안내 메뉴가 같은 x, 계정이 「회원가입」 오른쪽 끝(2026-12-09 사용자 「메뉴 위치가 안맞잖아」).
    고정 요소라 % 는 스크롤 막대를 뺀 화면 폭이다. 사이드바가 그 선을 덮는 폭에서는 사이드바 옆 16 부터 */
 @media (min-width: 769px) {
-  /* 2026-12-12: 로그인 전 바가 화면 폭 전체가 되어 이 바도 1080 선을 풀었다 — 계정은 오른쪽 끝(--gutter), 가운데 묶음은 그대로 화면 가운데 */
+  /* 2026-12-12: 로그인 전 바가 화면 폭 전체가 되어 이 바도 1080 선을 풀었다 — 계정은 오른쪽 끝(--bar-inset), 가운데 묶음은 그대로 화면 가운데 */
   .app-bar { padding-left: var(--space-4); padding-right: var(--bar-inset); }
   .app-bar .ab-search { margin-left: 0; }
   /* 로그인 전 바처럼 가운데 묶음(검색칸 + 안내 메뉴) · 오른쪽 끝 계정. 첫 칸은 비운다 — 로고는 사이드바 맨 위에 있다 */
