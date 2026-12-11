@@ -202,24 +202,31 @@
 .notes { display: grid; gap: var(--space-2); margin-top: var(--space-6); padding-left: var(--space-4); color: var(--gray-600); list-style: disc; } /* 흉내 점(「· 」) 대신 목록 점(2026-12-10) */
 
 /* ⑦ 「팬꾹 소식 & 공지사항」(2026-12-09 참고 그림 docs/design/previews 「홈 (크리에이터가 보는 화면)」) — 왼쪽 큰 칸(고정 공지) + 오른쪽 줄 목록.
-   큰 칸은 흰 바탕 + 하늘(--brand) 테두리 2 · 채운 「공지」 꼬리표 · 확성기 원(--brand-soft) · 화살표 원(사용자 「하얀색과 메인색으로」).
-   하늘 면 위 글자는 --on-brand(8.8:1). 767 이하는 큰 칸 위 · 목록 아래로 쌓는다 */
+   2026-12-11 사용자 「procedure로 재배치한 모양으로」(시안 docs/design/mockups/skill-compare-20261211/s0-procedure/layout):
+   보조 구역이라 제목 한 단계 아래(24) · 위 간격 한 단계 좁게(64) · 머리 아래 24. 큰 칸은 하늘 2px 선 대신 옅은 하늘 면 하나(--brand-soft, 선 없음).
+   시안은 흰 바탕 위 --tint 면이었는데 지금 바탕(--background)에서는 --tint 가 안 보여 한 단계 진한 면을 썼다. 그 면 위의 원 둘은 흰색.
+   채운 「공지」 꼬리표 글자는 --on-brand(8.8:1). 767 이하는 큰 칸 위 · 목록 아래로 쌓는다 */
+.slot:has(> .noticeBoard) .slotHead h2 { font-size: var(--fs-page); }
+.landing .slot:has(> .noticeBoard) .slotHead { margin-bottom: var(--space-6); }
+@media (min-width: 768px) {
+  .landing .col > .slot:has(> .noticeBoard) { margin-top: var(--space-16); }
+}
 .noticeBoard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .noticeBoard[data-single] { grid-template-columns: minmax(0, 1fr); }
 .noticeLead {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: var(--space-4); row-gap: var(--space-8);
-  min-height: 200px; padding: var(--space-6); border-radius: var(--r-panel); background: var(--white); color: var(--gray-900); text-decoration: none;
-  box-shadow: inset 0 0 0 2px var(--brand); /* 바깥 그림자는 올렸을 때만(2026-12-10, 16-2의 5) */
+  min-height: 200px; padding: var(--space-6); border-radius: var(--r-panel); background: var(--brand-soft); color: var(--gray-900); text-decoration: none;
+  /* 선 없음 — 면 하나로만 가른다. 바깥 그림자는 올렸을 때만(2026-12-10, 16-2의 5) */
   transition: box-shadow 0.2s var(--ease-micro), translate 0.2s var(--ease-micro);
 }
 .noticeLead .noticeTag { align-self: start; justify-self: start; background: var(--brand); color: var(--on-brand); }
-.noticeIco { display: grid; place-items: center; width: var(--btn-h); height: var(--btn-h); border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); }
+.noticeIco { display: grid; place-items: center; width: var(--btn-h); height: var(--btn-h); border-radius: var(--r-pill); background: var(--white); color: var(--brand-ink); }
 .noticeIco svg { width: var(--icon-xs); height: var(--icon-xs); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .noticeIco svg [data-duo] { fill: var(--icon-duo); fill-opacity: var(--icon-duo-opacity); }
 .noticeLeadText { display: grid; gap: var(--space-2); align-self: end; }
 .noticeLeadText b { font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
 .noticeLeadText span { color: var(--gray-600); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-.noticeGo { display: grid; place-items: center; align-self: end; width: var(--btn-h); height: var(--btn-h); border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); transition: background-color 0.2s var(--ease-micro), translate 0.2s var(--ease-micro); }
+.noticeGo { display: grid; place-items: center; align-self: end; width: var(--btn-h); height: var(--btn-h); border-radius: var(--r-pill); background: var(--white); color: var(--brand-ink); transition: background-color 0.2s var(--ease-micro), translate 0.2s var(--ease-micro); }
 .noticeGo svg { width: var(--icon-xs); height: var(--icon-xs); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .noticeTag { display: inline-flex; flex: none; align-items: center; min-height: var(--tag-h); padding: 0 var(--space-2); border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--fs-caption); font-weight: var(--fw-bold); }
 .noticeRows { margin: 0; padding: 0; list-style: none; }
@@ -228,7 +235,7 @@
 .noticeRows b { flex: 1; min-width: 0; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
 .noticeRows :global(.t-meta) { flex: none; font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
-  .noticeLead:hover { box-shadow: inset 0 0 0 2px var(--brand), var(--card-shadow-hover); translate: 0 -2px; }
+  .noticeLead:hover { box-shadow: var(--card-shadow-hover); translate: 0 -2px; }
   .noticeLead:hover .noticeGo { background: var(--brand); translate: 2px 0; }
   .noticeRows a:hover b { text-decoration: underline; text-underline-offset: 4px; }
 }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팬꾹 소식 &amp; 공지사항 — 고치기 전후 (2026-12-11)</title>
+<style>
+  /* 값은 src/shared/ui/tokens.css 에서 옮겨 적었다(미리보기 서버가 시안 폴더만 연다) */
+  :root { --background: #f6fafd; --gray-900: #1f2937; --gray-600: #4b5563; --border: #dbe6ee; --fs-page: 24px; --fs-card: 20px; --r-btn: 12px; --hair: inset 0 0 0 1px var(--border); --font: "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--background); color: var(--gray-900); font-family: var(--font); line-height: 1.6; }
+  main { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: var(--fs-page); margin: 0 0 8px; }
+  h2 { font-size: var(--fs-card); margin: 48px 0 16px; }
+  p, li { color: var(--gray-600); }
+  figure { margin: 0 0 24px; }
+  figcaption { margin-bottom: 8px; font-weight: 600; }
+  img { display: block; max-width: 100%; height: auto; border-radius: var(--r-btn); box-shadow: var(--hair); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 390px)); gap: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>팬꾹 소식 &amp; 공지사항 — 고치기 전후</h1>
+  <p>기준: 스킬 비교 시안의 ui-design-procedure 새 배치 판(skill-compare-20261211/s0-procedure/layout). 실제 화면(로컬 개발 서버 <code>/</code>) 캡처입니다.</p>
+  <ul>
+    <li>구역 제목 32 → 24 (보조 구역은 한 단계 아래), 제목 아래 32 → 24, 구역 위 96 → 64 (PC)</li>
+    <li>큰 칸: 흰 면 + 하늘 2px 선 → 선 없는 옅은 하늘 면 하나. 그 위 원 둘은 흰색</li>
+    <li>시안은 흰 바탕 위 아주 옅은 면이었는데, 지금 페이지 바탕에서는 그 색이 안 보여 한 단계 진한 하늘 면을 썼습니다</li>
+    <li>문구·순서·누르면 가는 곳·좁은 폭에서 쌓이는 방식은 그대로</li>
+  </ul>
+  <h2>PC 1440</h2>
+  <figure><figcaption>전</figcaption><img src="before-1440.png" alt="고치기 전 1440: 흰 큰 칸에 하늘 테두리, 제목 32"></figure>
+  <figure><figcaption>후</figcaption><img src="after-1440.png" alt="고친 뒤 1440: 옅은 하늘 면 큰 칸, 제목 24"></figure>
+  <h2>휴대폰 390</h2>
+  <div class="pair">
+    <figure><figcaption>전</figcaption><img src="before-390.png" alt="고치기 전 390"></figure>
+    <figure><figcaption>후</figcaption><img src="after-390.png" alt="고친 뒤 390"></figure>
+  </div>
+</main>
+</body>
+</html>
