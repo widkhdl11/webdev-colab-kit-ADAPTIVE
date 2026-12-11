@@ -7,6 +7,7 @@ import { DRAFT_MAX_AGE_MS } from "@/entities/session/model/session-lifetime";
 import { DraftPurge } from "@/shared/lib/form-draft/use-form-draft";
 import { LogoMark } from "@/shared/ui/logo";
 import { creatorAppMenu, FAN_APP_MENU } from "../model/app-menu";
+import { useBarAutoHide } from "../model/bar-auto-hide";
 import { useLastHeader, useRememberHeader } from "../model/header-memory";
 import { Icon } from "./app-icons";
 import { AppSidebar } from "./app-sidebar";
@@ -163,6 +164,7 @@ function viewerIdOf(props: SiteHeaderProps): string | undefined {
 /** 각 페이지가 그리는 상단 바. 그린 값을 기억해 두어 페이지를 옮기는 동안 로딩 화면(RememberedSiteHeader)이 같은 바를 보여 준다. */
 export function SiteHeader(props: SiteHeaderProps) {
   useRememberHeader(props);
+  useBarAutoHide(); // 내리는 동안 상단 바를 숨기고, 멈추거나 올리면 돌려놓는다(로그인 전·뒤 공통)
   const viewerId = viewerIdOf(props);
   return (
     <>
