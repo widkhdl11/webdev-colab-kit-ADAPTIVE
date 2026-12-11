@@ -37,9 +37,32 @@ export function viewerOwnName(viewer: Pick<Viewer, "role" | "nickname" | "loginI
   return viewer.role === "creator" ? (viewer.loginId ?? "") : "";
 }
 
-/** INV-L2 로 사람을 확인한 뒤, 그 사람의 계정 칸을 읽는다. 둘 중 하나라도 안 되면 로그인하지 않은 것으로 본다. */
+/**
+ * 화면용 사람 확인(INV-L2 화면용 · S2b): Auth 에 묻지 않고 Auth 서명 키(공개 키)로 서명과 만료를 확인한 결과의 사용자 ID.
+ * 같은 요청의 앞 단계(proxy)가 Auth 로 이미 확인했고, 실패했으면 로그인 쿠키를 빼고 넘긴다(S2c). 쓰기·API 라우트는 쓰지 않는다.
+ */
+export async function readClaimedUserId(auth: Pick<SupabaseClient["auth"], "getClaims">): Promise<string | null> {
+  try {
+    const { data, error } = await auth.getClaims();
+    if (error || !data) return null;
+    const sub: unknown = data.claims.sub;
+    return typeof sub === "string" && sub !== "" ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/** INV-L2 로 사람을 확인한 뒤(Auth 확인), 그 사람의 계정 칸을 읽는다. 둘 중 하나라도 안 되면 로그인하지 않은 것으로 본다. 쓰기·API 라우트용 */
 export async function readViewer(client: Pick<SupabaseClient, "auth" | "rpc">): Promise<Viewer | null> {
-  const userId = await readVerifiedUserId(client.auth);
+  return viewerOf(client, await readVerifiedUserId(client.auth));
+}
+
+/** 화면(페이지·레이아웃)용 — 사람 확인만 서명 확인(readClaimedUserId)이고 계정 칸 읽기는 같다 */
+export async function readPageViewer(client: Pick<SupabaseClient, "auth" | "rpc">): Promise<Viewer | null> {
+  return viewerOf(client, await readClaimedUserId(client.auth));
+}
+
+async function viewerOf(client: Pick<SupabaseClient, "rpc">, userId: string | null): Promise<Viewer | null> {
   if (!userId) return null;
   const { data, error } = await client.rpc("my_profile");
   const row = Array.isArray(data) ? (data[0] as { role?: unknown; nickname?: unknown; login_id?: unknown } | undefined) : undefined;

@@ -3,7 +3,7 @@ import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-it
 import { readMyPublicPageHref } from "@/entities/creator/api/creator-reads";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { homePathOf } from "@/entities/session/model/home-path";
-import { readViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
+import { readPageViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
 import type { SiteHeaderProps } from "../ui/site-header";
 
@@ -41,8 +41,8 @@ export function signedInHome(viewer: Viewer | null): string | null {
   return homePathOf(viewer?.role);
 }
 
-/** 라우트가 쓰는 한 줄: 요청한 사람의 세션 클라이언트와 확인된 사용자(INV-L2). */
+/** 화면(페이지·레이아웃)이 쓰는 한 줄: 요청한 사람의 세션 클라이언트와 확인된 사용자(INV-L2 화면용 — 서명 확인. API 라우트는 readViewer). */
 export async function loadSession(): Promise<{ supabase: SupabaseClient; viewer: Viewer | null }> {
   const supabase = await createRequestSupabase();
-  return { supabase, viewer: await readViewer(supabase) };
+  return { supabase, viewer: await readPageViewer(supabase) };
 }

@@ -49,8 +49,9 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 /**
  * passwordOk false: 비밀번호 로그인(grant_type=password)만 Auth 처럼 400 invalid_credentials 로 답한다. 토큰 갱신은 그대로 성공.
  * passwordDelayMs: 비밀번호 로그인 답을 그만큼 늦게 준다 — 시작 때 건 토큰 갱신의 쿠키 쓰기가 응답 전에 끝나는 경우를 만든다.
+ * user: 현재 사용자 확인(/user)의 답. 「session_not_found」는 Auth 가 끝난 세션에 주는 403, 「server_error」는 Auth 가 응답하지 못한 500(session-login S2c).
  */
-export function fakeAuthFetch(opts: { passwordOk?: boolean; passwordDelayMs?: number } = {}) {
+export function fakeAuthFetch(opts: { passwordOk?: boolean; passwordDelayMs?: number; user?: "ok" | "session_not_found" | "server_error" } = {}) {
   const passwordOk = opts.passwordOk !== false;
   const passwordDelayMs = opts.passwordDelayMs ?? 0;
   const calls: string[] = [];
@@ -65,6 +66,13 @@ export function fakeAuthFetch(opts: { passwordOk?: boolean; passwordDelayMs?: nu
       });
     }
     if (url.includes("/auth/v1/token")) return json(unitSession(3600, "unit-refresh-2"));
+    if (url.includes("/auth/v1/user") && opts.user === "session_not_found") {
+      return new Response(JSON.stringify({ code: 403, error_code: "session_not_found", msg: "Session from session_id claim in JWT does not exist" }), {
+        status: 403,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    if (url.includes("/auth/v1/user") && opts.user === "server_error") return new Response("{}", { status: 500, headers: { "content-type": "application/json" } });
     if (url.includes("/auth/v1/user")) return json(UNIT_USER);
     if (url.includes("/auth/v1/logout")) return new Response(null, { status: 204 });
     return new Response("{}", { status: 404, headers: { "content-type": "application/json" } });

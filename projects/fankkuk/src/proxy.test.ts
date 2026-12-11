@@ -111,3 +111,40 @@ describe("INV-K13: 로그인하지 않은 사람이 관리자 화면 주소로 �
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+// 화면은 서명만 확인하므로(INV-L2 화면용), 앞 단계가 Auth 확인에 실패한 요청은 로그인 쿠키 없이 화면으로 넘어가야 한다.
+/** 화면으로 넘어가는 요청의 쿠키 중 로그인 쿠키(값이 있는 것)가 있는지 */
+function forwardsAuthCookie(res: Response): boolean {
+  const forwarded = res.headers.get("x-middleware-request-cookie") ?? "";
+  return forwarded.split(/;\s*/).some((pair) => pair.startsWith(`${UNIT_AUTH_COOKIE}`) && pair.split("=").slice(1).join("=") !== "");
+}
+
+describe("INV-L2: 앞 단계의 Auth 확인에 실패한 요청은 로그인 쿠키 없이 화면으로", () => {
+  it("INV-L2 (S2c, 실패경로): 다른 곳에서 끝난 세션(Auth 403 session_not_found) — 화면으로 넘어가는 요청에 로그인 쿠키가 없다", async () => {
+    fake = fakeAuthFetch({ user: "session_not_found" });
+    vi.stubGlobal("fetch", fake.fetch);
+    const res = await proxy(requestWith({ [UNIT_AUTH_COOKIE]: unitSessionCookieValue(3600) }));
+    expect(fake.calls.some((u) => u.includes("/auth/v1/user"))).toBe(true);
+    expect(forwardsAuthCookie(res)).toBe(false);
+  });
+
+  it("INV-L2 (S2c, 실패경로): Auth 가 응답하지 못함(500) — 서명이 맞아도 화면으로 넘어가는 요청에 로그인 쿠키가 없다", async () => {
+    fake = fakeAuthFetch({ user: "server_error" });
+    vi.stubGlobal("fetch", fake.fetch);
+    const res = await proxy(requestWith({ [UNIT_AUTH_COOKIE]: unitSessionCookieValue(3600) }));
+    expect(fake.calls.some((u) => u.includes("/auth/v1/user"))).toBe(true);
+    expect(forwardsAuthCookie(res)).toBe(false);
+  });
+
+  it("INV-L2 (S2c): API 요청은 쿠키를 빼지 않는다 — 라우트가 스스로 Auth 에 다시 묻고, 로그아웃은 요청의 쿠키 이름으로 지울 쿠키를 고른다", async () => {
+    fake = fakeAuthFetch({ user: "server_error" });
+    vi.stubGlobal("fetch", fake.fetch);
+    const res = await proxy(new NextRequest("http://127.0.0.1:3000/api/auth/logout", { method: "POST", headers: { cookie: `${UNIT_AUTH_COOKIE}=${unitSessionCookieValue(3600)}` } }));
+    expect(forwardsAuthCookie(res)).toBe(true);
+  });
+
+  it("INV-L2 (S2c): Auth 확인이 성공하면 로그인 쿠키는 그대로 화면으로 넘어간다", async () => {
+    const res = await proxy(requestWith({ [UNIT_AUTH_COOKIE]: unitSessionCookieValue(3600) }));
+    expect(forwardsAuthCookie(res)).toBe(true);
+  });
+});

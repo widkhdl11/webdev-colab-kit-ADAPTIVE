@@ -140,6 +140,12 @@ async function refreshSession(request: NextRequest): Promise<NextResponse> {
 
   // 다음 단계(화면)가 갱신된 값을 보도록 요청 쿠키도 바꾼 뒤 응답을 만든다.
   for (const { name, value } of writes) request.cookies.set(name, value);
+  // session-login INV-L2(S2c): 화면은 Auth 에 다시 묻지 않고 서명만 확인한다. 그래서 여기서 Auth 확인에 실패한 화면 요청은
+  // 로그인 쿠키를 빼고 넘긴다 — 끝난 세션·Auth 응답 실패가 화면에서 로그인으로 보이지 않게. 브라우저 쿠키는 지우지 않는다(Auth 가 돌아오면 그대로 쓴다).
+  // API 는 빼지 않는다 — 라우트가 스스로 Auth 에 다시 묻고(readViewer), 로그아웃은 요청의 쿠키 이름으로 지울 쿠키를 고른다
+  if (!userId && !request.nextUrl.pathname.startsWith("/api/")) {
+    for (const c of request.cookies.getAll()) if (isAuthCookieName(c.name)) request.cookies.delete(c.name);
+  }
   if (guard?.kind === "unknown") {
     // INV-L16: 판정 재료를 못 읽음 — 서버 오류 기록(토큰·ID 원문 없이 원인만). 운영자 주소는 로그인 안 함으로(요청에서 로그인 쿠키를 뺀다 — 세션은 끝내지 않는다),
     // 그 밖은 통과시킨다. 쿠키에는 오래 가는 만료를 붙이지 않는다(위 decide 가 유효기간 없이 썼다)
@@ -176,7 +182,9 @@ function endedResponse(request: NextRequest, writes: Write[], headers: Record<st
   let response: NextResponse;
   if (path.startsWith("/api/") || NO_REDIRECT.has(path)) {
     // 그 요청은 로그인 안 된 요청으로 넘긴다 — 라우트·화면이 끝난 세션의 쿠키를 보지 않게 요청 쿠키에서도 뺀다
+    // 로그아웃이 쓴 지우기가 쿠키 조각을 다 덮지 않아도 남지 않게 로그인 쿠키 이름으로도 뺀다(S2c 갈래와 같은 판정, 2026-12-12 보안 검토 낮음)
     for (const { name } of writes) request.cookies.delete(name);
+    for (const c of request.cookies.getAll()) if (isAuthCookieName(c.name)) request.cookies.delete(c.name);
     request.cookies.delete(marker.name);
     response = NextResponse.next({ request });
   } else {
