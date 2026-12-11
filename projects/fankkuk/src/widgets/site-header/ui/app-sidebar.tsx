@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { LogoutButton } from "@/features/auth/ui/logout-button";
+import { FaceAvatar } from "@/shared/ui/face-avatar";
 import { LogoMark } from "@/shared/ui/logo";
 import { scrollTopIfHome } from "../model/home-top";
 import {
@@ -34,6 +35,8 @@ export type AppSidebarProps = {
   groups: readonly AppMenuGroup[];
   current?: string;
   nickname: string;
+  /** 계정 칸 동그란 사진 — 없으면 기본 얼굴(고양이 실루엣) */
+  photoUrl?: string | null;
   /** 메뉴 칸 옆 숫자 — 0 이면 붙이지 않는다 */
   counts: Partial<Record<AppBadge, number>>;
 };
@@ -50,6 +53,7 @@ export function AppSidebar({
   groups,
   current,
   nickname,
+  photoUrl = null,
   counts,
 }: AppSidebarProps) {
   const [collapsed, setCollapsedState] = useState(false);
@@ -224,9 +228,11 @@ export function AppSidebar({
           </Link>
           <details className="ab-acct" ref={accountRef}>
             <summary aria-label={`${nickname}님 계정 메뉴`}>
-              <span className="sb-avatar" aria-hidden="true">
-                {Array.from(nickname)[0] ?? roleLabel[0]}
-              </span>
+              {photoUrl ? (
+                <img className="sb-avatar" src={photoUrl} alt="" aria-hidden="true" width={32} height={32} />
+              ) : (
+                <FaceAvatar className="sb-avatar" />
+              )}
               <span className="ab-name">{nickname}님</span>
               <Icon name="chevrons-up-down" className="ab-chev" />
             </summary>

@@ -34,6 +34,7 @@ export type SiteHeaderProps =
       nickname: string;
       actionCount: number;
       viewerId?: string;
+      /** 계정 칸 동그란 사진 — 프로필 사진 공개 주소, 없으면 기본 얼굴 */ photoUrl?: string | null;
     }
   | {
       role: "creator";
@@ -41,6 +42,7 @@ export type SiteHeaderProps =
       nickname: string;
       actionCount: number;
       viewerId?: string;
+      /** 계정 칸 동그란 사진 — 프로필 사진 공개 주소, 없으면 기본 얼굴 */ photoUrl?: string | null;
       /** 「내 팬꾹」 칸(옛 「내 페이지」) 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?:
         string | null;
     };
@@ -195,6 +197,7 @@ function SiteHeaderView(props: SiteHeaderProps) {
         groups={FAN_APP_MENU}
         current={props.current}
         nickname={props.nickname}
+        photoUrl={props.photoUrl ?? null}
         counts={{ actions: props.actionCount }}
       />
     );
@@ -205,6 +208,7 @@ function SiteHeaderView(props: SiteHeaderProps) {
       groups={creatorAppMenu(props.myPageHref ?? null)}
       current={props.current}
       nickname={props.nickname}
+        photoUrl={props.photoUrl ?? null}
       counts={{ actions: props.actionCount }}
     />
   );
