@@ -73,7 +73,9 @@ export const ALWAYS_LINE: Record<NotificationAudience, string> = {
   creator: "인증번호, 계정·보안 안내, 채널 인증 안내, 1:1 문의 답변은 수신 설정과 관계없이 발송됩니다.",
 };
 
-export const NO_TEMPLATE_TEXT = "카카오톡 준비 중이라 이메일로 발송됩니다";
+/** 이메일로 가는 알림 안내 — 묶음의 알림 전부가 카카오 템플릿이 없을 때와 일부만 없을 때 */
+export const NO_TEMPLATE_TEXT = "카카오톡 준비 중이라 이메일로 발송됩니다.";
+export const NO_TEMPLATE_SOME_TEXT = "일부 알림은 카카오톡 준비 중이라 이메일로 발송됩니다.";
 
 export const SAVE_FAILED_TEXT = "저장하지 못했습니다. 다시 시도해 주세요.";
 
@@ -112,9 +114,21 @@ export function noneNotice(category: NotificationCategory, list: readonly Notifi
   return `${CATEGORY_NAME[category]} 중 끌 수 없는 알림은 그대로 발송됩니다.`;
 }
 
-/** 이메일로 가는 알림 안내(`no-template-notice`) — 묶음이 카카오톡 알림인데 그 알림에 카카오 템플릿이 없을 때 */
+/** 그 알림이 카카오톡 알림 묶음인데 카카오 템플릿이 없어 메일로 가는가 */
 export function showsNoTemplate(item: NotificationSettingItem, d: NotifyDraft): boolean {
   return d.channels[item.category] === "kakao" && !item.kakaoTemplate;
+}
+
+/** 이메일로 가는 알림 안내(`no-template-notice`) — 묶음당 한 번, 카카오톡 알림을 고른 묶음에 템플릿이 없는 알림이 하나라도 있을 때 */
+export function noTemplateNotice(list: readonly NotificationSettingItem[], d: NotifyDraft): string | null {
+  const missing = list.filter((i) => showsNoTemplate(i, d)).length;
+  if (missing === 0) return null;
+  return missing === list.length ? NO_TEMPLATE_TEXT : NO_TEMPLATE_SOME_TEXT;
+}
+
+/** 그 줄의 스위치를 누를 수 없는가 — 끌 수 없는 알림(켜진 채), 또는 묶음이 「알림 받지 않기」인 끌 수 있는 알림(꺼진 채, 저장한 스위치 값은 그대로 둔다) */
+export function rowBlocked(item: NotificationSettingItem, d: NotifyDraft): boolean {
+  return !item.offable || d.channels[item.category] === "none";
 }
 
 /** 저장 요청 본문 — 세 묶음의 받는 방법 전부와 이 역할이 보는 끌 수 있는 알림 스위치 전부 */

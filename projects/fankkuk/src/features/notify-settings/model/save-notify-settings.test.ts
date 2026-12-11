@@ -45,6 +45,16 @@ describe("알림 설정 저장 (INV-NP1)", () => {
     }
   });
 
+  it("INV-NP1 (실패경로): 스위치 키가 32개를 넘으면 400, DB 를 부르지 않는다 — 32개까지는 넘긴다", async () => {
+    const keys = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, true]));
+    const over = fake();
+    expect(await saveNotifySettings({ client: over.client, viewer: FAN }, { channels: {}, items: keys(33) })).toMatchObject({ ok: false, status: 400 });
+    expect(over.calls).toEqual([]);
+    const at = fake();
+    expect(await saveNotifySettings({ client: at.client, viewer: FAN }, { channels: {}, items: keys(32) })).toMatchObject({ ok: true });
+    expect(at.calls).toHaveLength(1);
+  });
+
   it("INV-NP1 (실패경로): DB 가 끌 수 없는 알림 끄기(42501)·모르는 키(22023)를 거부하면 400 「저장하지 못했습니다」, 알 수 없는 오류는 던진다", async () => {
     for (const code of ["42501", "22023"]) {
       expect(await saveNotifySettings({ client: fake({ data: null, error: { code } }).client, viewer: FAN }, BODY)).toEqual({

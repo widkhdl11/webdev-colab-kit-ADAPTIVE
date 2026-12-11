@@ -22,12 +22,12 @@ import {
   draftOf,
   draftSnapshot,
   itemCopy,
-  NO_TEMPLATE_TEXT,
   noneNotice,
+  noTemplateNotice,
+  rowBlocked,
   rowReceives,
   SAVE_FAILED_TEXT,
   savePayload,
-  showsNoTemplate,
   type NotifyDraft,
 } from "../model/notify-draft";
 import s from "./notify-settings.module.css";
@@ -53,9 +53,9 @@ const CHEVRON = (
 function SwitchRow({ id, item, audience, draft, onToggle }: { id: string; item: NotificationSettingItem; audience: NotificationAudience; draft: NotifyDraft; onToggle: (key: string) => void }) {
   const copy = itemCopy(item.key, audience);
   const locked = !item.offable;
-  // 묶음이 「알림 받지 않기」면 끌 수 있는 줄은 꺼진 채 누를 수 없다(시안 C3) — 저장한 스위치 값은 그대로 둔다
-  const blocked = locked || draft.channels[item.category] === "none";
-  const desc = showsNoTemplate(item, draft) ? [copy.desc, NO_TEMPLATE_TEXT].filter(Boolean).join(" · ") : copy.desc;
+  const blocked = rowBlocked(item, draft);
+  // 이름은 알림 이름만, 설명과 「끌 수 없음」은 설명(aria-describedby)으로 읽힌다
+  const describedBy = [copy.desc ? `${id}-d` : null, locked ? `${id}-t` : null].filter(Boolean).join(" ") || undefined;
   return (
     <li>
       <button
@@ -65,14 +65,26 @@ function SwitchRow({ id, item, audience, draft, onToggle }: { id: string; item: 
         aria-checked={rowReceives(item, draft)}
         aria-disabled={blocked || undefined}
         aria-labelledby={`${id}-l`}
+        aria-describedby={describedBy}
         data-notify-item={item.key}
         onClick={blocked ? undefined : () => onToggle(item.key)}
       >
-        <span className={s.txt} id={`${id}-l`}>
-          <span className={s.k}>{copy.name}</span>
-          {desc ? <span className={s.sub}>{desc}</span> : null}
+        {/* .txt 는 넓은 칸에서 자리를 갖지 않는다(display: contents) — 좁은 칸에서 「끌 수 없음」이 이름 아래로 내려온다 */}
+        <span className={s.txt}>
+          <span className={s.k} id={`${id}-l`}>
+            {copy.name}
+          </span>
+          {locked ? (
+            <span className={s.lockTag} id={`${id}-t`}>
+              끌 수 없음
+            </span>
+          ) : null}
+          {copy.desc ? (
+            <span className={s.sub} id={`${id}-d`}>
+              {copy.desc}
+            </span>
+          ) : null}
         </span>
-        {locked ? <span className={s.lockTag}>끌 수 없음</span> : null}
         <span className={s.trk} aria-hidden="true" />
       </button>
     </li>
@@ -130,7 +142,9 @@ export function NotifySettingsPanel({ settings, audience, onLoginExpired }: Prop
           const list = items.filter((i) => i.category === category);
           if (list.length === 0) return null;
           const name = CATEGORY_NAME[category];
-          const notice = noneNotice(category, list, draft);
+          // 고르기 칸 아래 한 줄 — 「알림 받지 않기」 안내와 「카카오톡 준비 중」 안내는 받는 방법이 달라 같이 뜨지 않는다
+          const notice = noneNotice(category, list, draft) ?? noTemplateNotice(list, draft);
+          const noticeKind = draft.channels[category] === "none" ? "none" : "no-template";
           return (
             <div className={s.grp} key={category} data-notify-group={category}>
               <div className={s.row}>
@@ -144,7 +158,7 @@ export function NotifySettingsPanel({ settings, audience, onLoginExpired }: Prop
                 <select
                   className="field"
                   aria-label={`${name} 받는 방법`}
-                  aria-describedby={notice ? f(`none-${category}`) : undefined}
+                  aria-describedby={notice ? f(`notice-${category}`) : undefined}
                   value={draft.channels[category]}
                   onChange={(e) => setChannel(category, e.target.value as NotificationChannelChoice)}
                 >
@@ -156,7 +170,7 @@ export function NotifySettingsPanel({ settings, audience, onLoginExpired }: Prop
                 </select>
               </div>
               {notice ? (
-                <p className={s.notice} id={f(`none-${category}`)} data-notify-none="">
+                <p className={s.notice} id={f(`notice-${category}`)} data-notify-notice={noticeKind}>
                   {notice}
                 </p>
               ) : null}

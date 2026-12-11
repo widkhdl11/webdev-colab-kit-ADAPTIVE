@@ -42,6 +42,14 @@ const summaryOf = (c: string) => groupEl(c).querySelector("[data-notify-summary]
 const listOf = (c: string) => groupEl(c).querySelector("ul") as HTMLUListElement;
 const item = (key: string) => host.querySelector(`[data-notify-item="${key}"]`) as HTMLButtonElement;
 const labelOf = (key: string) => document.getElementById(item(key).getAttribute("aria-labelledby")!)!.textContent ?? "";
+// 접근 가능한 설명 — aria-describedby 가 가리키는 글을 순서대로 이은 것
+const descOf = (key: string) =>
+  (item(key).getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((id) => document.getElementById(id)!.textContent)
+    .join(" ");
+const noticeOf = (c: string, kind: "none" | "no-template") => groupEl(c).querySelector(`[data-notify-notice="${kind}"]`);
 const saveBar = () => host.querySelector("[data-save-bar]");
 const status = () => host.querySelector('[role="status"]') as HTMLElement;
 const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === text);
@@ -105,8 +113,9 @@ describe("펼침 (`open`)", () => {
     expect(toggleOf("progress").getAttribute("aria-expanded")).toBe("true");
     expect(listOf("progress").hidden).toBe(false);
     expect(listOf("request").hidden).toBe(true);
-    expect(labelOf("gift_reply")).toContain("크리에이터 답장");
-    expect(labelOf("gift_reply")).toContain("크리에이터가 내 선물에 답장을 남기면 알려 드립니다");
+    // 이름은 알림 이름만, 설명은 접근 가능한 설명으로
+    expect(labelOf("gift_reply")).toBe("크리에이터 답장");
+    expect(descOf("gift_reply")).toBe("크리에이터가 내 선물에 답장을 남기면 알려 드립니다");
     act(() => toggleOf("progress").click());
     expect(listOf("progress").hidden).toBe(true);
   });
@@ -118,6 +127,9 @@ describe("펼침 (`open`)", () => {
     expect(locked.getAttribute("aria-checked")).toBe("true");
     expect(locked.getAttribute("aria-disabled")).toBe("true");
     expect(locked.textContent).toContain("끌 수 없음");
+    // 화면 낭독기도 「끌 수 없음」을 듣는다 — 이름표가 스위치의 접근 가능한 설명에 이어져 있다
+    expect(descOf("difference_due")).toContain("끌 수 없음");
+    expect(labelOf("difference_due")).toBe("추가 결제 요청");
     act(() => locked.click());
     expect(locked.getAttribute("aria-checked")).toBe("true");
     expect(saveBar()).toBeNull();
@@ -131,6 +143,7 @@ describe("펼침 (`open`)", () => {
     expect(item("payment_canceled").getAttribute("aria-disabled")).toBe("true");
     expect(item("gift_undelivered").getAttribute("aria-disabled")).toBeNull();
     expect(item("gift_undelivered").textContent).not.toContain("끌 수 없음");
+    expect(descOf("gift_undelivered")).not.toContain("끌 수 없음");
     act(() => item("gift_undelivered").click());
     expect(item("gift_undelivered").getAttribute("aria-checked")).toBe("false");
   });
@@ -168,38 +181,46 @@ describe("바꾼 뒤 (`dirty`)", () => {
 describe("받지 않기 안내 (`none-notice`)", () => {
   it("INV-NP4: 끌 수 없는 알림이 있는 묶음을 「알림 받지 않기」로 두면 고르기 칸 바로 아래 한 줄 — 끌 수 없는 알림은 받음으로 센다", () => {
     render();
-    expect(host.querySelector("[data-notify-none]")).toBeNull();
+    expect(host.querySelector("[data-notify-notice]")).toBeNull();
     choose("request", "none");
-    const notice = groupEl("request").querySelector("[data-notify-none]")!;
+    const notice = noticeOf("request", "none")!;
     expect(notice.textContent).toBe("확인 요청 알림 중 끌 수 없는 알림은 그대로 발송됩니다.");
     expect(notice.previousElementSibling).toBe(selectOf("request").parentElement);
     expect(selectOf("request").getAttribute("aria-describedby")).toBe(notice.id);
     expect(summaryOf("request")).toBe("4개 중 4개 받음");
     choose("trouble", "none");
-    expect(groupEl("trouble").querySelector("[data-notify-none]")?.textContent).toBe("문제 발생 알림 중 끌 수 없는 알림은 그대로 발송됩니다.");
+    expect(noticeOf("trouble", "none")?.textContent).toBe("문제 발생 알림 중 끌 수 없는 알림은 그대로 발송됩니다.");
     expect(summaryOf("trouble")).toBe("6개 중 1개 받음");
   });
 
   it("(실패경로) 끌 수 없는 알림이 없는 묶음은 「알림 받지 않기」여도 안내가 없다", () => {
     render();
     choose("progress", "none");
-    expect(host.querySelector("[data-notify-none]")).toBeNull();
+    expect(host.querySelector("[data-notify-notice]")).toBeNull();
   });
 });
 
 describe("이메일로 가는 알림 안내 (`no-template-notice`)", () => {
-  it("INV-NP4: 카카오톡 알림인 묶음에서 카카오 템플릿이 없는 알림은 설명 끝에 「카카오톡 준비 중이라 이메일로 발송됩니다」", () => {
-    render(notifySettings({ templates: ["shipped"] }));
-    expect(labelOf("gift_reply")).toContain("카카오톡 준비 중이라 이메일로 발송됩니다");
-    expect(labelOf("shipped")).not.toContain("카카오톡 준비 중");
+  it("INV-NP4: 카카오톡 알림인 묶음에 카카오 템플릿이 없는 알림이 하나라도 있으면 고르기 칸 아래 묶음당 한 줄 — 알림 줄마다 되풀이하지 않는다", () => {
+    render(notifySettings({ templates: ["shipped", "payment_done", "difference_due", "return_address", "revgift_offer"] }));
+    const notice = noticeOf("progress", "no-template")!;
+    expect(notice.textContent).toBe("일부 알림은 카카오톡 준비 중이라 이메일로 발송됩니다.");
+    expect(groupEl("progress").querySelectorAll("[data-notify-notice]")).toHaveLength(1);
+    expect(notice.previousElementSibling).toBe(selectOf("progress").parentElement);
+    expect(selectOf("progress").getAttribute("aria-describedby")).toBe(notice.id);
+    expect(descOf("gift_reply")).not.toContain("카카오톡 준비 중");
+    // 템플릿이 다 있는 묶음에는 없다
+    expect(noticeOf("request", "no-template")).toBeNull();
+    // 묶음 전부가 템플릿이 없으면 「일부」를 빼고 묶음 전체가 메일로 간다고 적는다
+    expect(noticeOf("trouble", "no-template")?.textContent).toBe("카카오톡 준비 중이라 이메일로 발송됩니다.");
   });
 
   it("(실패경로) 이메일 알림이나 받지 않기를 고른 묶음에는 안내가 없다", () => {
     render(notifySettings({ templates: ["shipped"] }));
     choose("progress", "email");
-    expect(labelOf("gift_reply")).not.toContain("카카오톡 준비 중");
+    expect(noticeOf("progress", "no-template")).toBeNull();
     choose("progress", "none");
-    expect(labelOf("gift_reply")).not.toContain("카카오톡 준비 중");
+    expect(noticeOf("progress", "no-template")).toBeNull();
   });
 });
 

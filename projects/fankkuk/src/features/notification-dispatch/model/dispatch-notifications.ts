@@ -75,7 +75,7 @@ const claimedRow = z.object({
   waiting_count: z.number().int().nullable().optional(),
   /** 재알림만 — 가장 빨리 자동 반려될 건까지 남은 일수(DB 가 센 값, INV-NB2). 다른 종류는 null */
   days_left: z.number().int().nullable().optional(),
-  /** 하루 묶음만 — 소식 건수(INV-NB5). 다른 종류는 null */
+  /** 하루 묶음만 — 보내는 순간 그 크리에이터의 승인 대기 건수(DB 가 센 값, INV-NB5 ② — 2026-12-11). 다른 종류는 null */
   item_count: z.number().int().nullable().optional(),
   /** 받는 사람이 크리에이터인가 — 하루 묶음 링크를 고른다 */
   recipient_is_creator: z.boolean().optional(),

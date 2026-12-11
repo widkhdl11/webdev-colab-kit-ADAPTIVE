@@ -200,7 +200,7 @@ describe("알림 설정(크리에이터) — 알림 수신 방법(UX 명세 noti
   it("승인 요청 줄 설명은 명세 문구 그대로 — 밤 시간 규칙과 다시 알림", () => {
     render();
     const btn = host.querySelector<HTMLButtonElement>('[data-notify-item="approval_request"]')!;
-    expect(document.getElementById(btn.getAttribute("aria-labelledby")!)!.textContent).toContain(
+    expect(document.getElementById(btn.getAttribute("aria-describedby")!.split(" ")[0]!)!.textContent).toContain(
       "팬이 선물을 결제하면 알려 드립니다 · 밤 10시부터 아침 8시 사이에 들어온 요청은 아침 8시에 보내 드립니다 · 3일째와 6일째에 한 번 더",
     );
   });

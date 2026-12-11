@@ -15,10 +15,13 @@ export type SaveNotifySettingsResult =
   | { ok: true; settings: NotificationSettings; wire: unknown }
   | { ok: false; status: 400 | 401 | 403; message: string };
 
+const MAX_ITEM_KEYS = 32;
+
 const bodySchema = z.object({
   channels: z.partialRecord(z.enum(NOTIFICATION_CATEGORIES), z.enum(NOTIFICATION_CHANNELS)),
   // 키 목록은 DB 가 정본이다 — 앱은 꼴만 본다(모르는 키는 DB 가 22023 으로 거부)
-  items: z.record(z.string().min(1).max(64), z.boolean()),
+  // 키 개수 상한 — 화면의 스위치는 17개다. 큰 본문을 DB 까지 넘기지 않는다
+  items: z.record(z.string().min(1).max(64), z.boolean()).refine((items) => Object.keys(items).length <= MAX_ITEM_KEYS),
 });
 
 export async function saveNotifySettings(deps: SaveNotifySettingsDeps, body: unknown): Promise<SaveNotifySettingsResult> {

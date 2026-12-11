@@ -155,6 +155,20 @@ describe("알림 설정 저장 (INV-NP1)", () => {
     expect(decide(id)).toBe("send");
   });
 
+  it("INV-NP1 (실패경로): 로그인 키로 두 설정 표에 남의 계정 줄을 직접 넣거나 고칠 수 없다 — 넣기는 줄 0개, 고치기는 값이 그대로", async () => {
+    const fan = await signedInClient("byeolbit_fan");
+    const insChannel = await fan.from("notification_channel_prefs").insert({ account_id: OTHER_FAN, category: "progress", channel: "none" });
+    const insItem = await fan.from("notification_item_prefs").insert({ account_id: OTHER_FAN, item_key: "shipped", enabled: false });
+    expect([insChannel.error, insItem.error].every((e) => e !== null)).toBe(true);
+    expect(rowsOf(OTHER_FAN)).toBe("|");
+    setChannel(OTHER_FAN, "progress", "email");
+    setItem(OTHER_FAN, "shipped", true);
+    const updChannel = await fan.from("notification_channel_prefs").update({ channel: "none" }).eq("account_id", OTHER_FAN);
+    const updItem = await fan.from("notification_item_prefs").update({ enabled: false }).eq("account_id", OTHER_FAN);
+    expect([updChannel.error, updItem.error].every((e) => e !== null)).toBe(true);
+    expect(rowsOf(OTHER_FAN)).toBe("progress=email|shipped=true");
+  });
+
   it("INV-NP1 (실패경로): 로그인하지 않으면 읽기·저장 모두 거부, 내부 함수(옮기기·한 계정 읽기·판정)는 로그인 키로 부를 수 없다", async () => {
     const anon = anonClient();
     expect((await anon.rpc("save_my_notification_settings", { p_channels: {}, p_items: {} })).error).not.toBeNull();
@@ -174,7 +188,8 @@ describe("알림 설정 읽기 (INV-NP4)", () => {
   type Settings = { channels: Record<string, string>; items: { key: string; category: string; audience: string; offable: boolean; enabled: boolean; kakao_template: boolean }[] };
 
   it("INV-NP4 (S4): 설정이 없으면 세 묶음 kakao·모두 켬. 끌 수 없는 알림은 offable=false 로 오고, 템플릿이 있는 알림만 kakao_template", async () => {
-    template("approval_request");
+    // 승인 요청 줄은 승인 요청·재알림·승인 대기 묶음 셋을 묶는다 — 셋 다 템플릿이 있어야 참
+    for (const k of ["approval_request", "approval_reminder", "status_digest"]) template(k);
     const r = await (await signedInClient("haru_creator")).rpc("my_notification_settings");
     expect(r.error).toBeNull();
     const s = r.data as Settings;
@@ -184,6 +199,20 @@ describe("알림 설정 읽기 (INV-NP4)", () => {
     expect(s.items.filter((i) => i.kakao_template).map((i) => i.key)).toEqual(["approval_request"]);
     const approval = s.items.find((i) => i.key === "approval_request")!;
     expect([approval.category, approval.audience]).toEqual(["request", "creator"]);
+  });
+
+  it("INV-NP4 (실패경로): 여러 종류를 묶는 줄은 그 종류 전부에 템플릿이 있을 때만 kakao_template — 하나라도 없으면 거짓", async () => {
+    template("approval_request");
+    template("payment_canceled");
+    const read = async () => ((await (await signedInClient("haru_creator")).rpc("my_notification_settings")).data as Settings).items;
+    const flag = (items: Settings["items"], key: string) => items.find((i) => i.key === key)!.kakao_template;
+    let items = await read();
+    expect([flag(items, "approval_request"), flag(items, "payment_canceled")]).toEqual([false, false]);
+    template("approval_reminder");
+    template("status_digest");
+    template("difference_canceled");
+    items = await read();
+    expect([flag(items, "approval_request"), flag(items, "payment_canceled")]).toEqual([true, true]);
   });
 
   it("INV-NP4: 저장한 값이 그대로 읽힌다 — 저장 함수는 저장 뒤의 설정을 돌려준다", async () => {
@@ -318,6 +347,55 @@ describe("보내는 순간의 판정 (INV-NP2)", () => {
     psql(`update ${OUTBOX} set status = 'sent', claimed_at = null, finished_at = now() where id = '${kakao}'`);
     setChannel(FAN, "progress", "email");
     expect(decision(email)).toBe("other_channel_sent");
+  });
+
+  it("INV-NP2 (S2g, 실패경로): 두 줄을 다른 연결에서 차례로 판정하고 그 사이에 받는 방법을 바꿔도 「보냄」은 정확히 하나다 — 앞 줄이 아직 보내는 중이어도", async () => {
+    template("shipped");
+    setChannel(FAN, "progress", "email");
+    const o = await order();
+    const email = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    claim(email);
+    claim(kakao);
+    const first = decision(email); // 이 줄은 아직 「보내는 중」 — 보냄으로 끝나지 않았다
+    setChannel(FAN, "progress", "kakao");
+    const second = decision(kakao);
+    expect([first, second]).toEqual(["send", "other_channel"]);
+    // 같은 줄을 다시 판정해도(다시 보낼 차례) 처음 고른 통로를 따른다
+    expect([decision(email), decision(kakao)]).toEqual(["send", "other_channel"]);
+  });
+
+  it("INV-NP2 (S2g): 처음 고른 통로를 따르더라도 끄기는 판정 순간의 값이다 — 앞 줄이 다른 통로를 고른 뒤 「알림 받지 않기」로 바꾸면 남은 줄은 건너뜀", async () => {
+    template("shipped");
+    const o = await order();
+    const email = insertRow("shipped", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("shipped", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    claim(email);
+    claim(kakao);
+    expect(decision(email)).toBe("other_channel");
+    setChannel(FAN, "progress", "none");
+    expect(decision(kakao)).toBe("pref_off");
+  });
+
+  it("INV-NP2 (실패경로): 카카오 줄을 만든 뒤 그 종류의 템플릿을 지우면 끌 수 없는 알림은 메일 줄로 간다 — 아무 데도 안 가지 않는다", async () => {
+    template("payment_done");
+    const o = await order();
+    const email = insertRow("payment_done", FAN, "email", { order_id: `'${o.orderId}'` });
+    const kakao = insertRow("payment_done", FAN, "kakao", { order_id: `'${o.orderId}'` });
+    psql(`delete from ${TEMPLATES} where kind = 'payment_done'`);
+    expect([decide(email), decide(kakao)]).toEqual(["send", "other_channel"]);
+  });
+
+  it("INV-NP2 (S2f): 항상 가는 알림도 템플릿이 있으면 카카오 줄만 보낸다 — 모든 묶음 email 이어도 1:1 문의 답변의 두 줄은 [other_channel, send]", async () => {
+    template("inquiry_reply");
+    for (const c of ["progress", "request", "trouble"]) setChannel(FAN, c, "email");
+    const r = await (await signedInClient("byeolbit_fan")).rpc("create_inquiry", { p_kind: "shipping", p_title: `${TEST_INQUIRY_PREFIX}통로`, p_body: "선물이 아직 안 갔어요.", p_order_no: null });
+    expect(r.error).toBeNull();
+    expect((await (await signedInClient("fankkuk_staff")).rpc("admin_answer_inquiry", { p_id: r.data, p_answer: "오늘 출고돼요." })).error).toBeNull();
+    const rowOf = (channel: string) => psql(`select id from ${OUTBOX} where inquiry_id = '${r.data as string}' and channel = '${channel}'`);
+    const [email, kakao] = [rowOf("email"), rowOf("kakao")];
+    expect(kakao).not.toBe("");
+    expect([decide(email), decide(kakao)]).toEqual(["other_channel", "send"]);
   });
 
   it("INV-NP2 (실패경로): 「보내는 중」이 아닌 줄은 판정하지 않는다", async () => {

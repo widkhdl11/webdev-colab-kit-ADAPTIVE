@@ -28,7 +28,7 @@ export const NOTIFICATION_KINDS = [
   // 반송 주소 확인과 14일 재알림(INV-N22, office-workflow INV-W15) — 주문을 보낸 사람(팬 선물은 팬, 역조공은 보낸 크리에이터)에게
   "return_address",
   "return_address_reminder",
-  // 상태 알림(shipped·in_transit·delivered·gift_reply — 상자 도착은 2026-12-09 꺼짐)의 하루 묶음 — 「바로 받기」를 끈 사람에게(notification-batching INV-NB5)
+  // 「한 번에 받기」를 켠 크리에이터의 승인 대기 묶음(「승인 대기 N건」, notification-batching INV-NB5 ② — 2026-12-11). 승인 요청 줄에 들어 끌 수 없다
   "status_digest",
   // 2026-12-09 알림 채널 정리 — 결제 완료(INV-N23) · 크리에이터가 승인함(INV-N24) · 1:1 문의 답변(INV-N25) · 채널 인증 안내 메일(INV-N26)
   "payment_done",
