@@ -4,9 +4,9 @@ import { approve, FAN_PASS, fanSetsWaybill, finishPrint, inspect, paidGift, rece
 import { giftBoxes } from "./gift-reply-helpers";
 import { closeShipBatchOf, shipParcelNow } from "./ship-batch-helpers";
 
-// 알림 묶어 보내기 — DB 층 (docs/specs/notification-batching.md INV-NB1·NB2·NB5, 본문 칸은 INV-NB3·NB4).
-// 시각이 걸린 시험은 기다리지 않고 DB 의 시각 칸(창의 시작·끝, 결제 완료 시각)을 직접 옮겨 「그만큼 시간이 흐른 상태」를 만든다.
-// 승인 요청 창 시험은 시드 대기 요청이 없는 모모에게 보낸다 — 건수가 시험이 만든 요청만큼이어야 한다.
+// 알림 묶어 보내기 — DB 층 (docs/specs/notification-batching.md INV-NB1·NB2·NB5, 본문 칸은 INV-NB3·NB4 — 2026-12-11 개정).
+// 시각이 걸린 시험은 기다리지 않고 DB 의 시각 칸(결제 완료 시각·줄을 만든 시각)을 직접 옮겨 「그만큼 시간이 흐른 상태」를 만든다.
+// 승인 요청 시험은 시드 대기 요청이 없는 모모에게 보낸다 — 건수가 시험이 만든 요청만큼이어야 한다.
 // 연락처 칸 시험(S5e)은 연락처 함수(manual/0011·0016 — 사람이 적용)가 있어야 통과한다.
 
 const OUTBOX = "public.notification_outbox";
@@ -36,19 +36,8 @@ function requestRows(unit: Unit): string[] {
 /** 모모 계정의 승인 요청(첫 통·끝 통) 줄 수 */
 const momoApprovalRows = () => Number(psql(`select count(*) from ${OUTBOX} where account_id = '${MOMO.accountId}' and kind = 'approval_request' and channel = 'email'`));
 
-/** 창이 열린 지 그만큼 지난 것으로 — 창의 시작·끝을 같이 당긴다 */
-function windowAgo(interval: string): void {
-  psql(`update ${WINDOWS} set opened_at = opened_at - interval '${interval}', ends_at = ends_at - interval '${interval}' where account_id = '${MOMO.accountId}'`);
-}
-
 function queued(): string {
   return psql(`select coalesce((select r.request_id from ${WINDOWS} w join public.approval_requests r on r.id = w.queued_request_id where w.account_id = '${MOMO.accountId}'), '-')`);
-}
-
-async function closeWindows(): Promise<number> {
-  const r = await adminClient().rpc("notification_close_windows");
-  if (r.error) throw new Error(`notification_close_windows 실패: ${r.error.code} ${r.error.message}`);
-  return r.data as number;
 }
 
 async function enqueueDue(): Promise<void> {
@@ -101,101 +90,66 @@ function rowIdOf(unit: Unit, kind: string, round: number, channel = "email"): st
 
 const rowStatus = (id: string) => psql(`select status || '|' || coalesce(error_code, '-') from ${OUTBOX} where id = '${id}'`);
 
-// ── INV-NB1 승인 요청 10분 창 ──────────────────────────────────
+// ── INV-NB1 승인 요청 — 결제마다 한 통 (2026-12-11, 10분 창 없앰) ──────────
 
-describe("승인 요청 10분 창 (INV-NB1)", () => {
-  it("INV-NB1 (S1): 0분·3분·6분 결제 셋 — 0분에 바로 한 통(대기 1건), 3분·6분은 쌓기만, 창이 끝나면 한 통 더(대기 3건)", async () => {
+/** 그 주문의 승인 요청 처리를 결제 확정처럼 한 번 더 부른다 — 결제 확정이 다시 도는 경우(INV-NB1 ④) */
+function enqueueRequestAgain(unit: Unit): string {
+  return psql(
+    `select public.notification_enqueue('approval_request', r.order_id, r.id, 1::smallint, '${MOMO.accountId}', now()) from public.approval_requests r where r.request_id = '${unit.requestId}'`,
+  );
+}
+
+/** 모모의 「한 번에 받기」 — 화면 칸은 템플릿 검수 뒤라(INV-NB5 ④) 시험은 표에 바로 쓴다 */
+function setMomoBatch(on: boolean): void {
+  psql(`insert into ${PREFS} (account_id, approval_batch) values ('${MOMO.accountId}', ${on}) on conflict (account_id) do update set approval_batch = excluded.approval_batch`);
+}
+
+/** 모모의 묶이지 않은 승인 요청 묶음 대기 수 */
+const momoOpenItems = () => Number(psql(`select count(*) from ${ITEMS} where account_id = '${MOMO.accountId}' and kind = 'approval_request' and digested_at is null`));
+
+async function digestNow(): Promise<number> {
+  const r = await adminClient().rpc("notification_enqueue_digest");
+  if (r.error) throw new Error(`notification_enqueue_digest 실패: ${r.error.code} ${r.error.message}`);
+  return r.data as number;
+}
+
+describe("승인 요청 — 결제마다 한 통 (INV-NB1)", () => {
+  it("INV-NB1 (S1): 0분·3분·6분 결제 셋 — 결제마다 한 통씩 세 통이 바로 생기고, 건수는 보내는 순간의 「1건」·「2건」·「3건」. 창은 열리지 않는다", async () => {
+    const counts: Array<number | null> = [];
+    for (let i = 0; i < 3; i++) {
+      const u = await paidToMomo();
+      expect(requestRows(u)).toEqual(["approval_request|1|email"]);
+      const [c] = await claimOnly(rowIdOf(u, "approval_request", 1));
+      counts.push(c!.waiting_count);
+    }
+    expect(counts).toEqual([1, 2, 3]);
+    expect(momoApprovalRows()).toBe(3);
+    expect(psql(`select count(*) from ${WINDOWS}`)).toBe("0");
+  });
+
+  it("INV-NB1 ④ (S1b, 실패경로): 결제 확정이 같은 주문에 두 번 돌아도 승인 요청 줄은 하나", async () => {
     const a = await paidToMomo();
+    expect(enqueueRequestAgain(a)).toBe("0");
     expect(requestRows(a)).toEqual(["approval_request|1|email"]);
-    const first = await claimOnly(rowIdOf(a, "approval_request", 1));
-    expect(first.map((c) => [c.kind, c.waiting_count, c.order_no])).toEqual([["approval_request", 1, null]]);
-
-    windowAgo("3 minutes");
-    const b = await paidToMomo();
-    expect(requestRows(b)).toEqual([]);
-    expect(queued()).toBe(b.requestId);
-    windowAgo("3 minutes");
-    const c = await paidToMomo();
-    expect(requestRows(c)).toEqual([]);
-    expect(queued()).toBe(c.requestId);
-    expect(momoApprovalRows()).toBe(1);
-
-    // 6분 — 창이 아직 열려 있어 끝 통이 없다
-    expect(await closeWindows()).toBe(0);
-    expect(momoApprovalRows()).toBe(1);
-
-    // 10분 — 끝 통 하나, 쌓임 표시는 비워진다
-    windowAgo("4 minutes");
-    expect(await closeWindows()).toBe(1);
-    expect(requestRows(c)).toEqual(["approval_request|2|email"]);
-    expect(queued()).toBe("-");
-    expect(await closeWindows()).toBe(0);
-    const last = await claimOnly(rowIdOf(c, "approval_request", 2));
-    expect(last.map((x) => [x.kind, x.round, x.waiting_count])).toEqual([["approval_request", 2, 3]]);
-    expect(momoApprovalRows()).toBe(2);
   });
 
-  it("INV-NB1 (S1b): 결제 하나뿐인 창은 끝나도 더 보내지 않고, 12분에 온 결제는 새 창을 열어 바로 한 통(대기 2건)", async () => {
-    const a = await paidToMomo();
-    windowAgo("10 minutes");
-    expect(await closeWindows()).toBe(0);
-    expect(momoApprovalRows()).toBe(1);
-    windowAgo("2 minutes");
-    const b = await paidToMomo();
-    expect(requestRows(a)).toEqual(["approval_request|1|email"]);
-    expect(requestRows(b)).toEqual(["approval_request|1|email"]);
-    expect(psql(`select (ends_at > now() and ends_at <= now() + interval '10 minutes')::text from ${WINDOWS} where account_id = '${MOMO.accountId}'`)).toBe("true");
-    const claimed = await claimOnly(rowIdOf(b, "approval_request", 1));
-    expect(claimed.map((x) => x.waiting_count)).toEqual([2]);
-  });
-
-  it("INV-NB1 · action-center INV-J5 (실패경로): 승인 대기 건수는 처리할 일 목록과 같은 판정 — 결제 뒤 168시간이 지난 요청은 자동 반려가 아직 안 돌아 대기여도 세지 않는다", async () => {
-    const a = await paidToMomo();
-    windowAgo("10 minutes");
-    psql(`update public.orders set registered_at = registered_at - interval '168 hours' where id = '${a.orderId}'`);
-    const b = await paidToMomo();
-    const claimed = await claimOnly(rowIdOf(b, "approval_request", 1));
-    expect(claimed.map((x) => x.waiting_count)).toEqual([1]);
-  });
-
-  it("INV-NB1 (S1c, 동시): 결제 둘이 동시에 끝나도 열린 창은 하나, 바로 가는 통도 하나 — 다른 하나는 쌓여 창 끝에 간다", async () => {
-    const o1 = await registerTestOrder(1, { creatorId: MOMO.creatorId });
-    const o2 = await registerTestOrder(1, { creatorId: MOMO.creatorId });
-    // 끝난 창 줄을 깔고 다른 연결이 쥐고 있게 해 두 결제가 같은 줄 앞에서 확실히 겹치게 한다
-    psql(`insert into ${WINDOWS} (account_id, opened_at, ends_at) values ('${MOMO.accountId}', now() - interval '1 hour', now() - interval '50 minutes')`);
-    const hold = await holdRowLock(`select 1 from ${WINDOWS} where account_id = '${MOMO.accountId}' for update`, 1.5);
-    const [r1, r2] = await Promise.all([payTestOrder(o1, { keepApprovalWindow: true }), payTestOrder(o2, { keepApprovalWindow: true })]);
-    await hold.released;
-    expect(psql(`select count(*) from ${WINDOWS} where account_id = '${MOMO.accountId}' and ends_at > now()`)).toBe("1");
-    expect(momoApprovalRows()).toBe(1);
-    const opener = psql(`select r.request_id from ${OUTBOX} o join public.approval_requests r on r.id = o.approval_request_id where o.account_id = '${MOMO.accountId}' and o.channel = 'email'`);
-    expect([r1, r2]).toContain(opener);
-    expect(queued()).toBe(opener === r1 ? r2 : r1);
-    windowAgo("10 minutes");
-    expect(await closeWindows()).toBe(1);
-    expect(momoApprovalRows()).toBe(2);
-  });
-
-  it("INV-NB1 (S1d, 실패경로): 0분·3분 결제를 9분에 둘 다 처리 — 10분 끝 통은 만들어지지만 보내는 순간 대기 0건이라 건너뜀", async () => {
-    const a = await paidToMomo();
-    windowAgo("3 minutes");
-    const b = await paidToMomo();
-    windowAgo("6 minutes");
-    await approve(a);
-    await approve(b);
-    windowAgo("1 minute");
-    expect(await closeWindows()).toBe(1);
-    const id = rowIdOf(b, "approval_request", 2);
-    expect(await claimOnly(id)).toEqual([]);
-    expect(rowStatus(id)).toBe("skipped|no_waiting_requests");
-  });
-
-  it("INV-NB1 (실패경로): 첫 통도 보내는 순간 대기가 0건이면 건너뜀 — 그 사이 승인된 요청 때문에 「승인 대기 0건」이 가지 않는다", async () => {
+  it("INV-NB1 ③ (S1c, 실패경로): 결제 뒤 일꾼이 돌기 전에 그 선물을 승인 — 다른 대기 건이 있어도 그 줄은 건너뜀", async () => {
+    const other = await paidToMomo();
     const a = await paidToMomo();
     await approve(a);
     const id = rowIdOf(a, "approval_request", 1);
     expect(await claimOnly(id)).toEqual([]);
-    expect(rowStatus(id)).toBe("skipped|no_waiting_requests");
+    expect(rowStatus(id)).toBe("skipped|request_not_waiting");
+    // 다른 대기 건의 줄은 그대로 간다
+    expect((await claimOnly(rowIdOf(other, "approval_request", 1))).map((c) => c.waiting_count)).toEqual([1]);
+  });
+
+  it("INV-NB1 · action-center INV-J5 (실패경로): 승인 대기 건수는 처리할 일 목록과 같은 판정 — 결제 뒤 168시간이 지난 요청은 자동 반려가 아직 안 돌아 대기여도 세지 않는다", async () => {
+    const a = await paidToMomo();
+    psql(`update public.orders set registered_at = registered_at - interval '168 hours' where id = '${a.orderId}'`);
+    const b = await paidToMomo();
+    const claimed = await claimOnly(rowIdOf(b, "approval_request", 1));
+    expect(claimed.map((x) => x.waiting_count)).toEqual([1]);
   });
 
   it("INV-NB1 · INV-NB3: 꺼낸 승인 요청 줄에는 주문번호가 없고, 승인 대기 건수와 꼭 가는 알림 표시가 있다", async () => {
@@ -205,64 +159,66 @@ describe("승인 요청 10분 창 (INV-NB1)", () => {
     expect(Object.keys(c!)).not.toContain("auto_reject_at");
   });
 
-  it("INV-NB3 · INV-N1 (S3): 창 첫 통의 보낸 팬은 창을 연 요청의 팬 한 명 — 닉네임과 사람 수 1", async () => {
+  it("INV-NB3 ① · INV-N1 (S3): 승인 요청의 보낸 팬은 그 결제의 팬 한 명 — 닉네임과 사람 수 1", async () => {
     const a = await paidToMomoFrom(BYEOLBIT);
     const [c] = await claimOnly(rowIdOf(a, "approval_request", 1));
     expect([c!.sender_name, c!.sender_count, c!.order_no]).toEqual([nicknameOf(BYEOLBIT), 1, null]);
   });
 
-  it("INV-NB3 · INV-N1 (S3, 실패경로): 창 끝 통의 보낸 팬은 창 안에 쌓인 요청만 — 창을 연 요청의 팬·다른 크리에이터에게 간 요청은 넣지 않는다", async () => {
-    // 0분 별빛(창을 엶) · 2분 달토끼 · 4분 별빛 → 하루(다른 크리에이터) · 6분 달토끼 — 끝 통의 팬은 달토끼 한 명
+  it("INV-NB3 ① (S3b, 실패경로): 0분 별빛·2분 달토끼가 모모에게, 1분 별빛이 다른 크리에이터에게 — 2분 결제의 알림은 「달토끼님」 한 명, 대기 2건", async () => {
     await paidToMomoFrom(BYEOLBIT);
-    windowAgo("2 minutes");
-    await paidToMomoFrom(DALTOKKI);
-    windowAgo("2 minutes");
     const other = await registerTestOrder(1, { senderId: BYEOLBIT });
-    await payTestOrder(other, { keepApprovalWindow: true });
-    windowAgo("2 minutes");
+    await payTestOrder(other);
     const last = await paidToMomoFrom(DALTOKKI);
-    windowAgo("10 minutes");
-    expect(await closeWindows()).toBe(1);
-    const [c] = await claimOnly(rowIdOf(last, "approval_request", 2));
-    expect([c!.sender_name, c!.sender_count, c!.waiting_count]).toEqual([nicknameOf(DALTOKKI), 1, 3]);
+    const [c] = await claimOnly(rowIdOf(last, "approval_request", 1));
+    expect([c!.sender_name, c!.sender_count, c!.waiting_count]).toEqual([nicknameOf(DALTOKKI), 1, 2]);
   });
 
-  it("INV-NB3: 창 끝 통에 여러 팬이 쌓이면 가장 먼저 온 요청의 팬이 앞, 사람 수는 서로 다른 팬 수", async () => {
-    await paidToMomoFrom(DALTOKKI);
-    windowAgo("1 minute");
-    await paidToMomoFrom(BYEOLBIT);
-    windowAgo("1 minute");
-    await paidToMomoFrom(DALTOKKI);
-    windowAgo("1 minute");
-    const last = await paidToMomoFrom(BYEOLBIT);
-    windowAgo("10 minutes");
-    await closeWindows();
-    const [c] = await claimOnly(rowIdOf(last, "approval_request", 2));
-    // 쌓인 것: 별빛 · 달토끼 · 별빛 — 맨 앞 별빛, 서로 다른 팬 둘
-    expect([c!.sender_name, c!.sender_count]).toEqual([nicknameOf(BYEOLBIT), 2]);
+  it("INV-NB1 ② · INV-NB5 ②③ (S1d): 「한 번에 받기」 켜짐 — 결제에 줄 없이 묶음 대기 하나. 결제 뒤 칸을 꺼도 그 요청은 오후 7시 묶음으로 한 번만 간다", async () => {
+    setMomoBatch(true);
+    const a = await paidToMomo();
+    expect(requestRows(a)).toEqual([]);
+    expect(momoOpenItems()).toBe(1);
+    setMomoBatch(false);
+    expect(enqueueRequestAgain(a)).toBe("0");
+    expect(requestRows(a)).toEqual([]);
+    expect(momoOpenItems()).toBe(1);
+    expect(await digestNow()).toBe(1);
+    expect(momoOpenItems()).toBe(0);
+    expect(psql(`select count(*) from ${OUTBOX} where account_id = '${MOMO.accountId}' and kind = 'status_digest'`)).toBe("1");
   });
 
-  it("INV-NB1 · INV-NB3: 끝 통 없이 새 창이 열리면 쌓였던 요청의 팬도 새 첫 통에 들어간다", async () => {
-    await paidToMomoFrom(BYEOLBIT);
-    windowAgo("2 minutes");
-    await paidToMomoFrom(DALTOKKI);
-    // 창이 끝났지만 끝 통이 만들어지기 전에 새 결제가 새 창을 연다(INV-NB1 ③ 끝)
-    windowAgo("10 minutes");
-    const next = await paidToMomoFrom(BYEOLBIT);
-    const [c] = await claimOnly(rowIdOf(next, "approval_request", 1));
-    expect([c!.sender_name, c!.sender_count]).toEqual([nicknameOf(DALTOKKI), 2]);
+  it("INV-NB5 ③ (실패경로): 「한 번에 받기」 꺼짐에 바로 간 요청은 그 뒤 켜도 묶음 대기에 다시 들어가지 않는다", async () => {
+    const a = await paidToMomo();
+    setMomoBatch(true);
+    expect(enqueueRequestAgain(a)).toBe("0");
+    expect(momoOpenItems()).toBe(0);
+    expect(requestRows(a)).toEqual(["approval_request|1|email"]);
   });
 
-  it("INV-NB1: 창 끝 통은 자동 처리(office_run_scheduled)에서도 만들어진다", async () => {
-    await paidToMomo();
-    windowAgo("2 minutes");
-    await paidToMomo();
-    windowAgo("10 minutes");
+  it("INV-NB5 ⑤ (S5d, 실패경로): 옛 「바로 받기」 값과 상관없이 승인 요청은 결제마다 바로 간다 — 「한 번에 받기」를 켜는 본인 함수는 아직 없다", async () => {
+    psql(`insert into ${PREFS} (account_id, instant) values ('${MOMO.accountId}', false)`);
+    const a = await paidToMomo();
+    expect(requestRows(a)).toEqual(["approval_request|1|email"]);
+    expect(momoOpenItems()).toBe(0);
+    expect(psql(`select count(*) from pg_proc where proname ilike '%approval_batch%'`)).toBe("0");
+  });
+
+  it("INV-NB1 (2026-12-11 적용분): 적용 전에 남은 창에 쌓인 요청은 자동 처리가 한 통으로 한 번 내보내고, 그 뒤 새 결제는 창을 만들지 않는다", async () => {
+    const a = await paidToMomo();
+    psql(`insert into ${WINDOWS} (account_id, opened_at, ends_at, queued_request_id) select '${MOMO.accountId}', now() - interval '20 minutes', now() - interval '10 minutes', r.id from public.approval_requests r where r.request_id = '${a.requestId}'`);
+    psql(`delete from ${OUTBOX} where account_id = '${MOMO.accountId}'`);
     psql("select public.office_run_scheduled()");
-    expect(momoApprovalRows()).toBe(2);
+    psql("select public.office_run_scheduled()");
+    expect(requestRows(a)).toEqual(["approval_request|2|email"]);
+    expect(queued()).toBe("-");
+    const [c] = await claimOnly(rowIdOf(a, "approval_request", 2));
+    expect([c!.sender_count, c!.waiting_count]).toEqual([1, 1]);
+    await paidToMomo();
+    expect(psql(`select count(*) from ${WINDOWS} where ends_at > now()`)).toBe("0");
   });
 
-  it("INV-NB1 (실패경로): 창 열기·끝 통 함수는 앱 서버 키 전용 — 로그인 사용자·익명은 거부, 창 표는 화면 쪽 키로 읽지 못한다", async () => {
+  it("INV-NB1 (실패경로): 옛 창 끝 함수는 앱 서버 키 전용 — 로그인 사용자·익명은 거부, 창 표는 화면 쪽 키로 읽지 못한다", async () => {
     const momo = await signedInClient("momo_creator");
     expect((await momo.rpc("notification_close_windows")).error?.code).toBe("42501");
     expect((await anonClient().rpc("notification_close_windows")).error?.code).toBe("42501");
@@ -270,13 +226,79 @@ describe("승인 요청 10분 창 (INV-NB1)", () => {
   });
 });
 
+// ── INV-NB1 ⑤ 밤 승인 알림은 아침 8시 (2026-12-11 카드 d2) ──────────
+
+describe("밤 승인 알림은 아침 8시 (INV-NB1 ⑤)", () => {
+  /** 서울 날짜(오늘 + n일)와 시각을 timestamptz 문자로 */
+  const seoulAt = (dayOffset: number, hhmm: string) =>
+    `(((now() at time zone 'Asia/Seoul')::date + ${dayOffset}) + time '${hhmm}') at time zone 'Asia/Seoul'`;
+  /** 그 시각에 생긴 승인 알림이 처음 보낼 차례가 되는 시각을 「서울 날짜 오프셋|시각」으로 */
+  const sendAtOf = (dayOffset: number, hhmm: string) =>
+    psql(
+      `select ((public.notification_approval_send_at(${seoulAt(dayOffset, hhmm)}) at time zone 'Asia/Seoul')::date - (now() at time zone 'Asia/Seoul')::date)
+              || '|' || to_char(public.notification_approval_send_at(${seoulAt(dayOffset, hhmm)}) at time zone 'Asia/Seoul', 'HH24:MI')`,
+    );
+
+  it("INV-NB1 ⑤ (S1e): 서울 23:30·22:00 에 생기면 다음 날 08:00, 07:59 는 같은 날 08:00 — 21:59·08:00 은 그 시각 그대로(경계, 실패경로)", () => {
+    expect(sendAtOf(1, "23:30")).toBe("2|08:00");
+    expect(sendAtOf(1, "22:00")).toBe("2|08:00");
+    expect(sendAtOf(1, "07:59")).toBe("1|08:00");
+    expect(sendAtOf(1, "00:00")).toBe("1|08:00");
+    expect(sendAtOf(1, "21:59")).toBe("1|21:59");
+    expect(sendAtOf(1, "08:00")).toBe("1|08:00");
+    expect(sendAtOf(1, "12:00")).toBe("1|12:00");
+  });
+
+  /** 모모에게 결제된 선물의 승인 알림 줄을 지우고, 그 사건 시각으로 줄 넣기를 다시 부른다 — 시각을 마음대로 고르려고 */
+  async function enqueueAt(kind: "approval_request" | "approval_reminder", at: string): Promise<{ unit: Unit; id: string }> {
+    const unit = await paidToMomo();
+    psql(`delete from ${OUTBOX} where account_id = '${MOMO.accountId}'`);
+    psql(
+      `select public.notification_enqueue('${kind}', r.order_id, r.id, 1::smallint, '${MOMO.accountId}', ${at}) from public.approval_requests r where r.request_id = '${unit.requestId}'`,
+    );
+    return { unit, id: rowIdOf(unit, kind, 1) };
+  }
+  const nextAttemptIs = (id: string, at: string) => psql(`select (next_attempt_at = ${at})::text from ${OUTBOX} where id = '${id}'`);
+
+  it("INV-NB1 ⑤ (S1e): 내일 23:30 에 생긴 승인 요청 줄은 모레 08:00 에 보낼 차례 — 그 전에는 꺼내지 않는다", async () => {
+    const { id } = await enqueueAt("approval_request", seoulAt(1, "23:30"));
+    expect(nextAttemptIs(id, seoulAt(2, "08:00"))).toBe("true");
+    const r = await adminClient().rpc("notification_claim", { p_limit: 100 });
+    expect(r.error).toBeNull();
+    expect((r.data as Claimed[]).map((c) => c.id)).not.toContain(id);
+    expect(rowStatus(id)).toBe("pending|-");
+  });
+
+  it("INV-NB1 ⑤ (S1e, 실패경로): 내일 21:59 에 생긴 승인 요청 줄은 미루지 않는다 — 그 시각 그대로", async () => {
+    const { id } = await enqueueAt("approval_request", seoulAt(1, "21:59"));
+    expect(nextAttemptIs(id, seoulAt(1, "21:59"))).toBe("true");
+  });
+
+  it("INV-NB1 ⑤ · INV-NB2 (S1e): 재알림도 밤이면 아침 8시 — 내일 07:59 에 생긴 재알림 줄은 내일 08:00", async () => {
+    const { id } = await enqueueAt("approval_reminder", seoulAt(1, "07:59"));
+    expect(nextAttemptIs(id, seoulAt(1, "08:00"))).toBe("true");
+  });
+
+  it("INV-NB1 ⑤ (S1e): 실제 결제로 생긴 줄도 같은 계산을 거친다 — 보낼 시각은 줄이 생긴 시각을 밤 규칙에 넣은 값", async () => {
+    const a = await paidToMomo();
+    const id = rowIdOf(a, "approval_request", 1);
+    expect(psql(`select (abs(extract(epoch from next_attempt_at - public.notification_approval_send_at(created_at))) < 60)::text from ${OUTBOX} where id = '${id}'`)).toBe("true");
+  });
+
+  it("INV-NB1 ⑤ (실패경로): 밤 규칙은 승인 알림에만 — 결제 완료 줄은 사건 시각을 내일 23:30 으로 넣어도 지금 보낼 차례", async () => {
+    const g = await paidGift();
+    psql(`delete from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'payment_done'`);
+    psql(`select public.notification_enqueue('payment_done', '${g.orderId}', null, 1::smallint, '${BYEOLBIT}', ${seoulAt(1, "23:30")})`);
+    expect(psql(`select (next_attempt_at <= now())::text from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'payment_done' and channel = 'email'`)).toBe("true");
+  });
+});
+
 // ── INV-NB2 승인 재알림 ────────────────────────────────────────
 
 describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
-  /** 결제 완료 뒤 그만큼 흐른 것으로 — 그 주문의 결제 완료 시각과 모모의 창을 같이 당긴다 */
+  /** 결제 완료 뒤 그만큼 흐른 것으로 — 그 주문의 결제 완료 시각을 당긴다 */
   function age(unit: Unit, hoursAgo: string): void {
     psql(`update public.orders set registered_at = now() - interval '${hoursAgo}' where id = '${unit.orderId}'`);
-    psql(`update ${WINDOWS} set opened_at = now() - interval '${hoursAgo}', ends_at = now() - interval '${hoursAgo}' + interval '10 minutes' where account_id = '${MOMO.accountId}'`);
   }
   const reminders = (unit: Unit) => requestRows(unit).filter((r) => r.startsWith("approval_reminder|"));
   /** 모모에게 만들어진 재알림 줄(이메일)의 「주문 id|차례」 */
@@ -340,38 +362,34 @@ describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
     expect(claimed!.days_left).toBe(4);
   });
 
-  it("INV-NB2 (S2d): 5분 전에 새 요청으로 창이 열렸으면 72시간이 된 다른 대기 건의 재알림은 만들지 않는다 — 창이 끝난 뒤에도 다시 생기지 않는다", async () => {
+  it("INV-NB2 (2026-12-11 창 건너뜀 없앰): 5분 전에 새 선물의 승인 요청이 갔어도 72시간이 된 다른 대기 건의 재알림은 만들어진다", async () => {
     const old = await paidToMomo();
     age(old, "72 hours 1 minute");
-    await paidToMomo();
-    windowAgo("5 minutes");
+    const fresh = await paidToMomo();
+    psql(`update public.orders set registered_at = now() - interval '5 minutes' where id = '${fresh.orderId}'`);
     await enqueueDue();
-    expect(reminders(old)).toEqual([]);
-    // 20분이 흐른다 — 결제 완료 시각과 창을 같이 당긴다
-    psql(`update public.orders set registered_at = registered_at - interval '20 minutes' where creator_id = '${MOMO.creatorId}' and item_kind = '시험 선물'`);
-    windowAgo("20 minutes");
-    await enqueueDue();
-    expect(reminders(old)).toEqual([]);
+    expect(reminders(old)).toEqual(["approval_reminder|1|email"]);
+    expect(psql(`select count(*) from ${WINDOWS}`)).toBe("0");
   });
 
-  it("INV-NB2 (S2d): 창이 없으면 재알림은 바로 만들어지고 창을 열지 않는다", async () => {
+  it("INV-NB2 (S2d): 「한 번에 받기」 켜짐이어도 대기 건이 72시간이 되면 재알림이 바로 생긴다 — 오후 7시 묶음을 기다리지 않는다", async () => {
+    setMomoBatch(true);
     const a = await paidToMomo();
     age(a, "72 hours 1 minute");
-    const before = psql(`select ends_at from ${WINDOWS} where account_id = '${MOMO.accountId}'`);
     await enqueueDue();
     expect(reminders(a)).toEqual(["approval_reminder|1|email"]);
-    expect(psql(`select ends_at from ${WINDOWS} where account_id = '${MOMO.accountId}'`)).toBe(before);
-    expect(psql(`select (ends_at <= now())::text from ${WINDOWS} where account_id = '${MOMO.accountId}'`)).toBe("true");
+    const [c] = await claimOnly(rowIdOf(a, "approval_reminder", 1));
+    expect([c!.kind, c!.waiting_count]).toEqual(["approval_reminder", 1]);
   });
 
-  it("INV-NB2 (실패경로): 재알림 줄이 생긴 뒤 새 결제로 창이 열리면 꺼낼 때 건너뜀", async () => {
+  it("INV-NB2 (2026-12-11 창 건너뜀 없앰, 실패경로): 재알림 줄이 생긴 뒤 새 결제가 와도 꺼낼 때 건너뛰지 않는다 — 대기 2건", async () => {
     const a = await paidToMomo();
     age(a, "72 hours 1 minute");
     await enqueueDue();
     const id = rowIdOf(a, "approval_reminder", 1);
     await paidToMomo();
-    expect(await claimOnly(id)).toEqual([]);
-    expect(rowStatus(id)).toBe("skipped|approval_window_open");
+    expect((await claimOnly(id)).map((c) => [c.kind, c.waiting_count])).toEqual([["approval_reminder", 2]]);
+    expect(rowStatus(id)).toBe("sending|-");
   });
 
   it("INV-NB2 (실패경로): 재알림 줄이 대기인 사이에 승인 → 꺼낼 때 건너뜀", async () => {
@@ -449,7 +467,7 @@ describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
     expect(reminders(second)).toEqual(["approval_reminder|1|email"]);
   });
 
-  it("INV-NB2 (하루 한 통, 실패경로): 밀린 재알림은 기다리는 사이에 새 선물로 창이 열렸다 닫혀도 없어지지 않는다 — 24시간이 지나면 간다", async () => {
+  it("INV-NB2 (하루 한 통, 실패경로): 밀린 재알림은 기다리는 사이에 새 선물의 승인 요청이 가도 없어지지 않는다 — 24시간이 지나면 간다", async () => {
     const first = await paidToMomo();
     age(first, "80 hours");
     await enqueueDue();
@@ -458,22 +476,19 @@ describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
     rowsMadeAgo("12 hours");
     await enqueueDue();
     expect(reminders(second)).toEqual([]);
-    // 밀린 사이에 새 선물이 와서 창이 열린다
+    // 밀린 사이에 새 선물이 와서 승인 요청이 간다
     await paidToMomo();
-    // 12시간 1분이 흐른다 — 결제 시각·창·만든 시각을 같이 당긴다
+    // 12시간 1분이 흐른다 — 결제 시각·만든 시각을 같이 당긴다
     psql(`update public.orders set registered_at = registered_at - interval '12 hours 1 minute' where creator_id = '${MOMO.creatorId}' and item_kind = '시험 선물'`);
-    windowAgo("12 hours 1 minute");
     rowsMadeAgo("12 hours 1 minute");
     await enqueueDue();
     expect(reminders(second)).toEqual(["approval_reminder|1|email"]);
   });
 
-  it("INV-NB2 (하루 한 통): 승인 요청은 세지 않는다 — 방금 새 선물의 승인 요청이 갔어도 창이 끝났으면 재알림이 간다", async () => {
+  it("INV-NB2 (하루 한 통, S2f): 승인 요청은 세지 않는다 — 방금 새 선물의 승인 요청이 갔어도 72시간이 된 다른 건의 재알림이 간다", async () => {
     const old = await paidToMomo();
     age(old, "72 hours 1 minute");
     await paidToMomo();
-    // 새 창이 재알림 시각(1분 전)보다 앞서 끝난 것으로 — 창이 덮은 재알림은 원래 만들지 않는다(S2d)
-    windowAgo("15 minutes");
     expect(momoApprovalRows()).toBeGreaterThan(0);
     await enqueueDue();
     expect(reminders(old)).toEqual(["approval_reminder|1|email"]);
@@ -515,11 +530,10 @@ describe("승인 재알림 3일째·6일째 (INV-NB2)", () => {
   });
 });
 
-// ── INV-NB5 하루 묶음 ──────────────────────────────────────────
+// ── INV-NB5 상태 알림은 바로 · 하루 묶음은 「한 번에 받기」 크리에이터의 승인 대기만 (2026-12-11) ──────────
 
-describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
-  /** 별빛에게 간 출고 사건·답장 사건을 그 사건 처리가 부르는 함수로 — 출고는 발송 묶음이 닫히는 때가 사건이다(INV-NB6 ④, 2026-12-10).
-   *  같은 상자로 다시 부르면 이미 묶음에 든 상자라 새 묶음도 줄도 생기지 않는다 */
+describe("상태 알림은 바로, 하루 묶음은 승인 대기만 (INV-NB5)", () => {
+  /** 별빛에게 간 출고 사건·답장 사건을 그 사건 처리가 부르는 함수로 — 출고는 발송 묶음이 닫히는 때가 사건이다(INV-NB6 ④) */
   function shippedEvent(box: { orderId: string; parcelId: string }): void {
     shipParcelNow(box.orderId, box.parcelId);
   }
@@ -527,38 +541,33 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     psql(`select public.gift_reply_enqueue('gift_reply', '${orderId}', '${parcelId}', '${BYEOLBIT}')`);
   }
   const statusRows = (account = BYEOLBIT) =>
-    Number(psql(`select count(*) from ${OUTBOX} where account_id = '${account}' and kind in ('box_arrived', 'shipped', 'in_transit', 'delivered', 'gift_reply')`));
-  const digestRows = (account = BYEOLBIT) =>
+    Number(psql(`select count(*) from ${OUTBOX} where account_id = '${account}' and kind in ('box_arrived', 'shipped', 'in_transit', 'delivered', 'gift_reply') and channel = 'email'`));
+  const digestRows = (account = MOMO.accountId) =>
     psql(`select coalesce(string_agg(channel || '|' || item_count || '|' || digest_date, ',' order by digest_date, channel), '') from ${OUTBOX} where account_id = '${account}' and kind = 'status_digest'`);
   const openItems = (account = BYEOLBIT) => Number(psql(`select count(*) from ${ITEMS} where account_id = '${account}' and digested_at is null`));
   const seoulToday = () => psql(`select (now() at time zone 'Asia/Seoul')::date`);
+  const digestIdOf = (channel = "email") => psql(`select id from ${OUTBOX} where account_id = '${MOMO.accountId}' and kind = 'status_digest' and channel = '${channel}'`);
 
-  async function digest(): Promise<number> {
-    const r = await adminClient().rpc("notification_enqueue_digest");
-    if (r.error) throw new Error(`notification_enqueue_digest 실패: ${r.error.code} ${r.error.message}`);
-    return r.data as number;
-  }
-
-  async function setInstant(login: string, on: boolean): Promise<void> {
-    const r = await (await signedInClient(login)).rpc("set_notification_instant", { p_instant: on });
-    if (r.error) throw new Error(`set_notification_instant 실패: ${r.error.code}`);
-  }
-
-  it("INV-NB5 (S5): 바로 받기 꺼짐(기본) — 출고 1·답장 1은 사건 알림 없이 묶음 대기, 오후 7시 처리에 묶음 한 통(건수 2)", async () => {
+  it("INV-NB5 (S5): 별빛(팬)에게 출고 1·답장 1 — 각각 바로 줄이 생기고 묶음 대기는 없다. 오후 7시에 별빛의 묶음 줄은 없다", async () => {
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
     shippedEvent(box!);
     replyEvent(box!.orderId, box!.parcelId);
-    expect(statusRows()).toBe(0);
-    expect(openItems()).toBe(2);
-    expect(await digest()).toBe(1);
-    expect(digestRows()).toBe(`email|2|${seoulToday()}`);
+    expect(statusRows()).toBe(2);
     expect(openItems()).toBe(0);
-    const id = psql(`select id from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest'`);
-    const [c] = await claimOnly(id);
-    expect(c).toMatchObject({ kind: "status_digest", order_no: null, item_count: 2, nickname: "별빛", recipient_is_creator: false, must_deliver: false, waiting_count: null });
+    expect(await digestNow()).toBe(0);
+    expect(digestRows(BYEOLBIT)).toBe("");
   });
 
-  /** 실제 사건 처리로 송장 출력까지 — 입고·검수·승인·송장 출력(출고 알림은 송장 출력 때 생긴다, notifications INV-N3 2026-11-09) */
+  it("INV-NB5 (S5, 실패경로): 옛 「바로 받기」 값이 꺼짐인 팬에게도 답장·출고는 바로 줄이다", async () => {
+    psql(`insert into ${PREFS} (account_id, instant) values ('${BYEOLBIT}', false)`);
+    const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
+    replyEvent(box!.orderId, box!.parcelId);
+    shippedEvent(box!);
+    expect(statusRows()).toBe(2);
+    expect(openItems()).toBe(0);
+  });
+
+  /** 실제 사건 처리로 송장 출력까지 — 입고·검수·승인·송장 출력 */
   async function printedGift(): Promise<Unit> {
     const g = await paidGift();
     const staff = await signedInClient("fankkuk_staff");
@@ -571,35 +580,15 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     return g;
   }
 
-  it("INV-NB5 · INV-N14 · INV-NB6 (S5, 2026-12-09): 실제 사건 — 입고는 묶음 대기에도 사건 줄에도 없고(상자 도착 알림 끔), 바로 받기 꺼짐이면 송장 출력의 출고는 발송 묶음이 닫힐 때 묶음 대기로", async () => {
+  it("INV-NB5 · INV-N14 · INV-NB6 ④ (S5f): 실제 사건 — 입고는 줄이 없고(상자 도착 알림 끔), 송장 출력의 출고는 발송 묶음이 닫힐 때 바로 줄로", async () => {
     const g = await printedGift();
     expect(statusRows()).toBe(0);
-    expect(openItems()).toBe(0);
-    closeShipBatchOf(g.orderId);
-    expect(statusRows()).toBe(0);
-    expect(psql(`select string_agg(kind, ',') from ${ITEMS} where order_id = '${g.orderId}'`)).toBe("shipped");
-  });
-
-  it("INV-NB5 · INV-NB6 (S5b): 바로 받기 켜짐 — 실제 송장 출력의 출고 알림이 발송 묶음이 닫힐 때 줄로 생기고 하루 묶음에 들어가지 않는다. 입고 줄은 없다", async () => {
-    await setInstant("byeolbit_fan", true);
-    const g = await printedGift();
     closeShipBatchOf(g.orderId);
     expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${g.orderId}' and kind in ('box_arrived', 'shipped')`)).toBe("shipped|email");
-    expect(openItems()).toBe(0);
-    expect(await digest()).toBe(0);
-    expect(digestRows()).toBe("");
-  });
-
-  it("INV-NB5 (S5b): 바로 받기 켜짐 — 출고 사건 알림이 바로 줄로 생긴다", async () => {
-    await setInstant("byeolbit_fan", true);
-    const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!);
-    expect(psql(`select string_agg(kind || '|' || channel, ',') from ${OUTBOX} where order_id = '${box!.orderId}'`)).toBe("shipped|email");
     expect(openItems()).toBe(0);
   });
 
   it("INV-N1 (2026-11-04): 답장 도착 줄은 답장한 크리에이터의 공개 이름을 내주고, 출고·하루 묶음 줄은 보낸 사람 칸이 비어 있다", async () => {
-    await setInstant("byeolbit_fan", true);
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
     replyEvent(box!.orderId, box!.parcelId);
     shippedEvent(box!);
@@ -612,83 +601,101 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
     const [shipped] = await claimOnly(shippedId);
     expect([shipped!.kind, shipped!.sender_name, shipped!.sender_count]).toEqual(["shipped", null, null]);
 
-    await setInstant("byeolbit_fan", false);
-    const [later] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    replyEvent(later!.orderId, later!.parcelId);
-    await digest();
-    const digestId = psql(`select id from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest' and channel = 'email'`);
-    const [d] = await claimOnly(digestId);
+    setMomoBatch(true);
+    await paidToMomoFrom(BYEOLBIT);
+    await digestNow();
+    const [d] = await claimOnly(digestIdOf());
     expect([d!.kind, d!.sender_name, d!.sender_count]).toEqual(["status_digest", null, null]);
   });
 
-  it("INV-NB5 (S5c, 실패경로): 소식 0건이면 묶음 줄 없음 — 두 번 돌려도, 같은 날 새 소식이 와도 계정마다 묶음 줄은 하나", async () => {
-    expect(await digest()).toBe(0);
+  it("INV-NB5 ② · INV-NB3 (S5b): 「한 번에 받기」 켜짐, 오늘 승인 요청 3건 중 1건을 오후 5시에 승인 — 오후 7시 「승인 대기 2건」 한 통, 크리에이터 처리할 일로", async () => {
+    setMomoBatch(true);
+    const a = await paidToMomo();
+    await paidToMomo();
+    await paidToMomo();
+    expect(momoApprovalRows()).toBe(0);
+    expect(momoOpenItems()).toBe(3);
+    await approve(a);
+    expect(await digestNow()).toBe(1);
+    expect(digestRows()).toBe(`email|2|${seoulToday()}`);
+    const [c] = await claimOnly(digestIdOf());
+    expect(c).toMatchObject({ kind: "status_digest", order_no: null, item_count: 2, nickname: "모모", recipient_is_creator: true, must_deliver: false, waiting_count: null });
+  });
+
+  it("INV-NB5 ② (실패경로): 하루 묶음 줄이 생긴 뒤 보내기 전에 대기를 모두 처리하면 건너뜀, 건수는 보내는 순간에 센다", async () => {
+    setMomoBatch(true);
+    const a = await paidToMomo();
+    const b = await paidToMomo();
+    await digestNow();
+    await approve(a);
+    const id = digestIdOf();
+    psql(`update ${OUTBOX} set next_attempt_at = now() + interval '1 day' where id = '${id}'`);
+    await approve(b);
+    expect(await claimOnly(id)).toEqual([]);
+    expect(rowStatus(id)).toBe("skipped|no_waiting_requests");
+  });
+
+  it("INV-NB5 ② (S5c, 실패경로): 들어온 승인 요청 0건이면 묶음 줄 없음 — 들어온 것을 오후 7시 전에 모두 처리해도 없음", async () => {
+    expect(await digestNow()).toBe(0);
+    setMomoBatch(true);
+    const a = await paidToMomo();
+    await approve(a);
+    expect(await digestNow()).toBe(0);
     expect(digestRows()).toBe("");
-    const [b1, b2] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 2);
-    replyEvent(b1!.orderId, b1!.parcelId);
-    expect(await digest()).toBe(1);
-    expect(await digest()).toBe(0);
-    expect(digestRows()).toBe(`email|1|${seoulToday()}`);
-    // 같은 날 저녁 늦게 온 소식 — 오늘 묶음은 이미 있으니 묶지 않고 남겨 다음 묶음으로
-    replyEvent(b2!.orderId, b2!.parcelId);
-    expect(await digest()).toBe(0);
-    expect(digestRows()).toBe(`email|1|${seoulToday()}`);
-    expect(openItems()).toBe(1);
+    expect(momoOpenItems()).toBe(0);
   });
 
-  it("INV-NB5 (S5c): 다음 날에는 새 묶음 줄이 생긴다 — 줄의 이름에 날짜가 들어 있다", async () => {
-    const [b1, b2] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 2);
-    replyEvent(b1!.orderId, b1!.parcelId);
-    expect(await digest()).toBe(1);
+  it("INV-NB5 ② (S5c): 두 번 돌려도, 같은 날 새 요청이 와도 계정마다 묶음 줄은 하나 — 늦게 온 요청은 다음 묶음으로", async () => {
+    setMomoBatch(true);
+    await paidToMomo();
+    expect(await digestNow()).toBe(1);
+    expect(await digestNow()).toBe(0);
+    expect(digestRows()).toBe(`email|1|${seoulToday()}`);
+    await paidToMomo();
+    expect(await digestNow()).toBe(0);
+    expect(digestRows()).toBe(`email|1|${seoulToday()}`);
+    expect(momoOpenItems()).toBe(1);
+  });
+
+  it("INV-NB5 ② (S5c): 다음 날에는 새 묶음 줄이 생긴다 — 줄의 이름에 날짜가 들어 있다", async () => {
+    setMomoBatch(true);
+    await paidToMomo();
+    expect(await digestNow()).toBe(1);
     // 어제 묶음이었던 것으로 — 지킴이를 끈 채 날짜 칸만 옮긴다(로컬 컨테이너)
-    psql(`begin; set local session_replication_role = replica; update ${OUTBOX} set digest_date = digest_date - 1 where account_id = '${BYEOLBIT}' and kind = 'status_digest'; commit;`);
-    replyEvent(b2!.orderId, b2!.parcelId);
-    expect(await digest()).toBe(1);
+    psql(`begin; set local session_replication_role = replica; update ${OUTBOX} set digest_date = digest_date - 1 where account_id = '${MOMO.accountId}' and kind = 'status_digest'; commit;`);
+    await paidToMomo();
+    expect(await digestNow()).toBe(1);
     expect(digestRows().split(",")).toHaveLength(2);
-    expect(digestRows().split(",")[1]).toBe(`email|1|${seoulToday()}`);
+    expect(digestRows().split(",")[1]).toBe(`email|2|${seoulToday()}`);
   });
 
-  it("INV-NB5 (S5d, 실패경로): 바로 받기 꺼짐에 생긴 출고는 그 뒤 켜도 묶음으로 한 번만 — 같은 사건이 다시 와도 사건 알림 줄이 생기지 않는다", async () => {
+  it("INV-NB5 ② (실패경로): 하루 묶음에는 승인 요청만 든다 — 옛 규칙으로 남은 상태 소식은 묶지 않는다", async () => {
     const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!);
-    await setInstant("byeolbit_fan", true);
-    shippedEvent(box!);
+    psql(`insert into ${ITEMS} (account_id, kind, order_id, parcel_id, event_at) values ('${BYEOLBIT}', 'gift_reply', '${box!.orderId}', '${box!.parcelId}', now())`);
+    expect(await digestNow()).toBe(0);
+    expect(digestRows(BYEOLBIT)).toBe("");
+    // 그 소식은 사건 알림으로도 다시 생기지 않는다 — 같은 소식이 두 번 가지 않는다
+    replyEvent(box!.orderId, box!.parcelId);
     expect(statusRows()).toBe(0);
-    expect(await digest()).toBe(1);
-    expect(digestRows()).toBe(`email|1|${seoulToday()}`);
   });
 
-  it("INV-NB5 (S5d, 실패경로): 바로 받기 켜짐에 생긴 출고는 그 뒤 꺼도 사건 알림으로 한 번만 — 묶음 대기에 들어가지 않는다", async () => {
-    await setInstant("byeolbit_fan", true);
-    const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-    shippedEvent(box!);
-    await setInstant("byeolbit_fan", false);
-    shippedEvent(box!);
-    expect(statusRows()).toBe(1);
-    expect(openItems()).toBe(0);
-    expect(await digest()).toBe(0);
-  });
-
-  it("INV-NB5 ④ · INV-N23: 다섯 종류 밖의 알림(결제 완료)은 바로 받기 꺼짐이어도 묶지 않는다 — 사건 줄로 바로 생긴다", async () => {
-    // 2026-12-09 받았다고 확인됐어요 알림을 꺼서 다섯 종류 밖의 알림은 결제 완료로 본다
+  it("INV-NB5 ④ · INV-N23: 결제 완료 알림은 묶지 않는다 — 사건 줄로 바로 생긴다", async () => {
     const g = await paidGift();
     expect(psql(`select count(*) from ${OUTBOX} where order_id = '${g.orderId}' and kind = 'payment_done'`)).toBe("1");
     expect(openItems()).toBe(0);
   });
 
-  it("INV-NB5 (S5e, manual/0011 뒤): 이메일 칸 꺼짐·카카오 칸 켜짐 — 묶음 줄은 두 통로 다 생기지만 연락처는 카카오만, 이메일은 빈 값(건너뜀)", async () => {
+  it("INV-NB5 ② (manual/0011 뒤): 이메일 칸 꺼짐·카카오 칸 켜짐 — 묶음 줄은 두 통로 다 생기지만 연락처는 카카오만, 이메일은 빈 값(건너뜀)", async () => {
     psql(`insert into public.notification_kakao_templates (kind, template_code) values ('status_digest', 'TPL_DIGEST')`);
-    const saved = psql(`select notify_email::text || '|' || notify_kakao::text from pii.account_contacts where account_id = '${BYEOLBIT}'`); // 'true|true' 꼴
-    psql(`update pii.account_contacts set notify_email = false, notify_kakao = true where account_id = '${BYEOLBIT}'`);
+    const saved = psql(`select notify_email::text || '|' || notify_kakao::text from pii.account_contacts where account_id = '${MOMO.accountId}'`); // 'true|true' 꼴
+    psql(`update pii.account_contacts set notify_email = false, notify_kakao = true where account_id = '${MOMO.accountId}'`);
     try {
-      const [box] = giftBoxes(BYEOLBIT, SEED.haruCreatorId, 1);
-      shippedEvent(box!);
-      expect(await digest()).toBe(2);
+      setMomoBatch(true);
+      await paidToMomo();
+      expect(await digestNow()).toBe(2);
       expect(digestRows()).toBe(`email|1|${seoulToday()},kakao|1|${seoulToday()}`);
-      const ids = Object.fromEntries(
-        psql(`select channel || '=' || id from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest'`).split("\n").map((l) => l.split("=") as [string, string]),
-      );
-      for (const ch of ["email", "kakao"]) expect((await claimOnly(ids[ch]!)).map((c) => c.id)).toEqual([ids[ch]]);
+      const ids = { email: digestIdOf("email"), kakao: digestIdOf("kakao") };
+      for (const ch of ["email", "kakao"] as const) expect((await claimOnly(ids[ch])).map((c) => c.id)).toEqual([ids[ch]]);
       const email = await adminClient().rpc("notification_contact", { p_outbox_id: ids.email });
       const kakao = await adminClient().rpc("notification_contact", { p_outbox_id: ids.kakao });
       expect([email.error, kakao.error]).toEqual([null, null]);
@@ -696,21 +703,21 @@ describe("하루 묶음과 바로 받기 (INV-NB5)", () => {
       expect(typeof kakao.data === "string" && kakao.data.length > 0).toBe(true);
     } finally {
       const [mail, kakao] = saved.split("|");
-      psql(`update pii.account_contacts set notify_email = ${mail === "true"}, notify_kakao = ${kakao === "true"} where account_id = '${BYEOLBIT}'`);
+      psql(`update pii.account_contacts set notify_email = ${mail === "true"}, notify_kakao = ${kakao === "true"} where account_id = '${MOMO.accountId}'`);
     }
   });
 
-  it("INV-NB5: 바로 받기는 본인 함수로만 — 읽기·바꾸기는 로그인한 본인 줄만, 익명은 거부, 표는 화면 쪽 키로 직접 닿지 않는다", async () => {
+  it("INV-NB5 ⑤: 옛 「바로 받기」 본인 함수는 남아 있되 본인 줄만 — 익명은 거부, 표는 화면 쪽 키로 직접 닿지 않는다(「한 번에 받기」 칸도)", async () => {
     const fan = await signedInClient("byeolbit_fan");
     expect((await fan.rpc("my_notification_instant")).data).toBe(false);
     expect((await fan.rpc("set_notification_instant", { p_instant: true })).error).toBeNull();
     expect((await fan.rpc("my_notification_instant")).data).toBe(true);
-    expect(psql(`select account_id || '|' || instant from ${PREFS}`)).toBe(`${BYEOLBIT}|true`);
+    expect(psql(`select account_id || '|' || instant || '|' || approval_batch from ${PREFS}`)).toBe(`${BYEOLBIT}|true|false`);
     const other = await signedInClient("daltokki_fan");
     expect((await other.rpc("my_notification_instant")).data).toBe(false);
     expect((await anonClient().rpc("set_notification_instant", { p_instant: true })).error?.code).toBe("42501");
-    expect((await fan.from("notification_preferences").select("instant")).error?.code).toBe("42501");
-    expect((await fan.from("notification_preferences").insert({ account_id: SEED.otherFanId, instant: true })).error?.code).toBe("42501");
+    expect((await fan.from("notification_preferences").select("approval_batch")).error?.code).toBe("42501");
+    expect((await fan.from("notification_preferences").insert({ account_id: SEED.otherFanId, approval_batch: true })).error?.code).toBe("42501");
     expect((await fan.from("notification_digest_items").select("id")).error?.code).toBe("42501");
   });
 

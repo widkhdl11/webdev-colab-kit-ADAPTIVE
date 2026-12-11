@@ -88,7 +88,7 @@ function isKnownKind(kind: string): kind is NotificationKind {
 export function kindLabel(kind: string, round = 1): string {
   if (!isKnownKind(kind)) return kind;
   const base = KIND_LABEL[kind];
-  // 승인 요청은 10분 창의 첫 통(1)·끝 통(2), 승인 재알림은 3일째(1)·6일째(2)(notification-batching INV-NB1·NB2). 3차는 2026-10-30 전에 생긴 옛 줄
+  // 승인 요청은 결제마다 한 통(1)이고, 끝 통(2)은 2026-12-11 전 10분 창 때 생긴 옛 줄 · 3차는 2026-10-30 전 옛 줄. 승인 재알림은 3일째(1)·6일째(2)(notification-batching INV-NB1·NB2)
   if (kind === "approval_reminder") return `${base} (${round === 2 ? "6일째" : "3일째"})`;
   if (kind !== "approval_request" || round === 1) return base;
   return `${base} (${round === 2 ? "창 끝" : "옛 3차 재알림"})`;
@@ -99,6 +99,7 @@ const ERROR_LABEL: Record<string, string> = {
   no_contact: "알림을 꺼 두었거나 이메일·휴대폰 번호가 없어요",
   request_not_waiting: "보내기 전에 승인·거절·반려돼서 보내지 않았어요",
   no_waiting_requests: "보내기 전에 승인 대기가 모두 처리돼서 보내지 않았어요",
+  // 2026-12-11 전에 건너뛴 옛 재알림 줄의 코드 — 지금은 생기지 않는다(notification-batching INV-NB2)
   approval_window_open: "10분 안에 승인 요청 알림이 이미 가서 보내지 않았어요",
   kind_not_ready: "아직 보낼 수 없는 종류예요(택배사 연결 전)",
   body_unavailable: "본문을 만들 수 없었어요(주문번호 꼴 확인)",

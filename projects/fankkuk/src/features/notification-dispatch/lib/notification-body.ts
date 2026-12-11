@@ -50,20 +50,22 @@ import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type 
 //   공개 이름 하나가 들어간다(팬이 누가 보냈는지 모르면 받을지 정할 수 없다). 링크는 그 몫 받기 화면.
 // approval_request · approval_reminder · creator_check 링크는 크리에이터 처리할 일(2026-10-16, INV-N9). 승인 요청·재알림은 특정 주문이 아니라
 //   승인 대기 목록이다 — 여러 건을 묶은 알림이라 주문번호를 붙이지 않는다(notification-batching INV-NB4, 2026-10-30).
-// approval_request: 크리에이터마다 10분 창의 첫 통·끝 통(INV-NB1). approval_reminder: 결제 완료 3일째·6일째(INV-NB2). 둘 다 주문번호·선물 종류·개수가 없고
+// approval_request: 결제(주문)마다 한 통(INV-NB1, 2026-12-11 — 그 전에는 10분 창). approval_reminder: 결제 완료 3일째·6일째(INV-NB2). 둘 다 주문번호·선물 종류·개수가 없고
 //   보낸 팬 표기(「별빛님 외 2명」 — 2026-11-04 카카오 검수 반려)와 보내는 순간의 승인 대기 건수(재알림은 가장 이른 자동 반려까지 남은 일수도)가 들어간다(INV-NB3).
 //   알림톡 본문은 docs/copy/alimtalk-templates.md 2·3절.
 // shipped: 출고 — 발송 묶음마다 한 통(notification-batching INV-NB6, 2026-12-10). 받는 사람은 결제한 사람 — 팬 선물은 보낸 팬, 역조공은 보낸 크리에이터(INV-N3).
 //   이번 묶음 상자 수와 그 결제의 전체 상자 수(꺼낼 때 DB 가 정한 값 box_count · total_box_count)가 들어간다 — 뜻은 docs/copy/alimtalk-templates-batch2-20261209.md 3절.
 //   역조공 출고 줄은 주문이 없어 주문번호가 비어 온다(묶음이 보내기를 가리킨다) — 그때 크리에이터의 「보낸 역조공」 화면으로 잇는다.
 //   묶음 전에 생긴 옛 출고 줄(두 수가 빈 줄)은 개수 없는 옛 문장으로 보낸다 — 팬 선물만 있었다.
-// status_digest: 상태 알림 다섯의 하루 묶음(INV-NB5) — 받는 사람의 닉네임·소식 건수·선물 목록 링크(팬 /gifts · 크리에이터 처리할 일)뿐. 템플릿 9절.
+// status_digest: 「한 번에 받기」를 켠 크리에이터의 오후 7시 「승인 대기 N건」(INV-NB5 ②, 2026-12-11 — 그 전에는 팬·크리에이터 상태 알림 묶음).
+//   받는 크리에이터의 닉네임·보내는 순간의 승인 대기 건수(DB 가 item_count 로 내준다)·처리할 일 링크뿐 — 어느 선물인지·상대방 이름은 없다(INV-NB3).
+//   알림톡은 「승인 대기 N건」 템플릿 검수 뒤에 바꾼다(템플릿 9절은 아직 옛 「새 소식」 문장).
 // 종류 목록과 꼭 가는 알림 판정은 entities/notification 이 정본이다(INV-N6 표).
 export { NOTIFICATION_KINDS, type NotificationKind } from "@/entities/notification/model/delivery-policy";
 
 export type NotificationBodyInput = {
   kind: NotificationKind;
-  /** 차례(재알림·창 끝 통). 차례가 없는 종류는 1. */
+  /** 차례(재알림, 2026-12-11 전에 생긴 옛 창 끝 통). 차례가 없는 종류는 1. */
   round: 1 | 2 | 3;
   /** 받는 사람 자신의 닉네임 */
   nickname: string;
@@ -171,7 +173,7 @@ export function siteOrigin(appOrigin: string): string {
 type Draft = { subject: string; heading: string; preheader: string; body: string[]; facts?: MailFact[]; buttonLabel: string; path: string };
 
 function draftOf(
-  { kind, round, nickname, waitingCount, daysLeft, itemCount, boxCount, totalBoxCount, recipientIsCreator, undeliveredReason, senderName, senderCount, disposeDueAt, amountKrw, dueAt }: NotificationBodyInput,
+  { kind, round, nickname, waitingCount, daysLeft, itemCount, boxCount, totalBoxCount, undeliveredReason, senderName, senderCount, disposeDueAt, amountKrw, dueAt }: NotificationBodyInput,
   orderNo: string,
 ): Draft {
   // 2026-12-03 문구 다듬기(사용자가 GPT 로 다듬은 안을 반영) — 사실(기한·조건·환불 범위)은 그대로, 메일 문장만. 알림톡 문장(검수본)은 따로 그대로다.
@@ -216,15 +218,16 @@ function draftOf(
       };
     }
     case "status_digest": {
-      const items = positiveCount(itemCount);
-      if (items === null) throw new Error("하루 묶음에 소식 건수가 없다");
+      const waiting = positiveCount(itemCount);
+      if (waiting === null) throw new Error("하루 묶음에 승인 대기 건수가 없다");
       return {
-        subject: "[팬꾹] 선물 진행 상황 안내",
-        heading: `새로 확인할 선물 소식이 ${items}건 있습니다`,
-        preheader: "로그인 후 선물별 진행 상황을 확인해 주세요.",
-        body: ["로그인 후 선물별 진행 상황을 확인해 주세요."],
-        buttonLabel: "선물 보기",
-        path: recipientIsCreator ? CREATOR_ACTION_CENTER_HREF : "/gifts",
+        subject: "[팬꾹] 오늘의 승인 대기 안내",
+        heading: `승인을 기다리는 선물이 ${waiting}건 있습니다`,
+        preheader: `승인 대기 총 ${waiting}건 · ${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않으면 자동으로 반려됩니다.`,
+        body: ["선물 내용을 확인한 뒤 승인하거나 거절해 주세요.", `${APPROVAL_DEADLINE_DAYS}일 안에 승인하지 않은 요청은 자동으로 반려됩니다.`],
+        facts: [{ label: "승인 대기", value: `총 ${waiting}건` }],
+        buttonLabel: "승인 화면 열기",
+        path: CREATOR_ACTION_CENTER_HREF,
       };
     }
     case "arrived":

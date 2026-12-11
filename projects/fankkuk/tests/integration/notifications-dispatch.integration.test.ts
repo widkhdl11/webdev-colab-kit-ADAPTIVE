@@ -48,6 +48,19 @@ function fanShippedRows(orderId: string, channels: readonly ("email" | "kakao")[
   }
 }
 
+/**
+ * 밤 22시~8시에 생긴 승인 알림 줄은 아침 8시로 미뤄진다(notification-batching INV-NB1 ⑤ — 그 규칙은 notification-batching-db 의 S1e 가 본다).
+ * 이 파일은 보내는 일꾼을 보므로, 시험을 밤에 돌려도 같은 결과가 나오게 보내기 직전 승인 알림 줄의 보낼 시각을 지금으로 당긴다.
+ */
+function dueNow(): void {
+  psql(`update ${OUTBOX} set next_attempt_at = now() where status = 'pending' and kind in ('approval_request', 'approval_reminder') and next_attempt_at > now()`);
+}
+
+async function dispatchDue(deps: DispatchDeps) {
+  dueNow();
+  return dispatchNotifications(deps);
+}
+
 function statusOf(orderId: string, kind: string, channel = "email", round = 1): string {
   return psql(`select status from ${OUTBOX} where order_id = '${orderId}' and kind = '${kind}' and channel = '${channel}' and round = ${round}`);
 }
@@ -60,7 +73,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
   it("INV-N3·N5 · INV-NB3: 결제 완료로 생긴 승인 요청 줄을 하루의 확인된 이메일로 한 번 보내고 보냄으로 끝낸다 — 주문번호 없이 보낸 팬과 승인 대기 건수", async () => {
     const g = await paidGift();
     const email = capture(false);
-    const result = await dispatchNotifications(depsWith(email));
+    const result = await dispatchDue(depsWith(email));
     expect(result.ok).toBe(true);
     const mine = email.sent.filter((m) => m.outboxId === idOf(g.orderId, "approval_request"));
     expect(mine).toHaveLength(1);
@@ -77,7 +90,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const orders = [await paidGift(), await paidGift(), await paidGift()];
     const a = capture(false, 30);
     const b = capture(false, 30);
-    const [ra, rb] = await Promise.all([dispatchNotifications(depsWith(a)), dispatchNotifications(depsWith(b))]);
+    const [ra, rb] = await (dueNow(), Promise.all([dispatchNotifications(depsWith(a)), dispatchNotifications(depsWith(b))]));
     expect(ra.ok && rb.ok).toBe(true);
     for (const o of orders) {
       const id = idOf(o.orderId, "approval_request");
@@ -87,17 +100,15 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     }
     // 같은 줄을 한 번 더 돌려도 보낼 것이 없다(INV-N5 — 보냄은 끝)
     const again = capture(false);
-    await dispatchNotifications(depsWith(again));
+    await dispatchDue(depsWith(again));
     const ids = new Set(orders.map((o) => idOf(o.orderId, "approval_request")));
     expect(again.sent.filter((m) => ids.has(m.outboxId))).toHaveLength(0);
   });
 
   it("INV-N8 · INV-NB2 (S2): 72시간이 지난 대기 요청에 일꾼이 재알림 줄을 만들고, 꺼내기 전에 승인됐으면 건너뛴다", async () => {
     settleSeedReminders();
-    const waiting = await paidGift(1, undefined, { keepApprovalWindow: true });
-    const approved = await paidGift(1, undefined, { keepApprovalWindow: true });
-    // 그때 열린 승인 요청 창도 73시간 전 것으로 당긴다 — 창이 재알림 시각을 덮으면 재알림을 만들지 않는다(INV-NB2)
-    psql(`update public.approval_notice_windows set opened_at = opened_at - interval '73 hours', ends_at = ends_at - interval '73 hours'`);
+    const waiting = await paidGift(1);
+    const approved = await paidGift(1);
     // 승인된 주문의 재알림 줄이 먼저 생긴 뒤 승인되는 순서를 만든다: 일꾼이 도는 도중에 승인할 수 없으니, 줄을 먼저 만들고 승인한다
     psql(`update public.orders set registered_at = now() - interval '73 hours' where id = '${approved.orderId}'`);
     psql(`select public.notification_enqueue_due()`);
@@ -108,7 +119,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(statusOf(waiting.orderId, "approval_reminder", "email", 1)).toBe("");
 
     const email = capture(false);
-    await dispatchNotifications(depsWith(email));
+    await dispatchDue(depsWith(email));
     expect(statusOf(waiting.orderId, "approval_reminder", "email", 1)).toBe("sent");
     expect(statusOf(approved.orderId, "approval_reminder", "email", 1)).toBe("skipped");
     expect(email.sent.some((m) => m.outboxId === idOf(approved.orderId, "approval_reminder", "email", 1))).toBe(false);
@@ -117,18 +128,17 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     expect(sent.text).toMatch(/별빛님의 선물 요청이 아직 승인 대기 중입니다\.\n\d+일 뒤에는 승인하지 않은 요청이 자동으로 반려됩니다\.\n선물 내용을 확인한 뒤 승인하거나 거절해 주세요\.\n\n승인 대기: 총 \d+건\n/);
   });
 
-  it("INV-NB1 (S1): 일꾼이 끝난 창의 끝 통을 만들어 보낸다 — 건수는 보내는 순간의 대기 전체", async () => {
+  it("INV-NB1 (S1): 결제마다 한 통 — 일꾼이 두 결제의 승인 요청을 각각 보내고, 각 통의 보낸 팬은 그 결제의 팬 한 명, 건수는 보내는 순간의 대기 전체", async () => {
     const first = await paidGift(1, undefined, { keepApprovalWindow: true });
     const second = await paidGift(1, undefined, { keepApprovalWindow: true });
     const count = Number(psql(`select count(*) from public.approval_requests r join public.orders o on o.id = r.order_id join public.creators c on c.id = o.creator_id where c.name = '하루' and r.status = 'waiting'`));
-    expect(idOf(second.orderId, "approval_request")).toBe("");
-    psql(`update public.approval_notice_windows set opened_at = opened_at - interval '11 minutes', ends_at = ends_at - interval '11 minutes'`);
+    expect(idOf(second.orderId, "approval_request")).not.toBe("");
     const email = capture(false);
-    await dispatchNotifications(depsWith(email));
+    await dispatchDue(depsWith(email));
     expect(statusOf(first.orderId, "approval_request")).toBe("sent");
-    const last = email.sent.find((m) => m.outboxId === idOf(second.orderId, "approval_request", "email", 2))!;
+    expect(statusOf(second.orderId, "approval_request")).toBe("sent");
+    const last = email.sent.find((m) => m.outboxId === idOf(second.orderId, "approval_request"))!;
     expect(last.text).toContain(`승인 대기: 총 ${count}건`);
-    // 끝 통의 보낸 팬은 창 안에 쌓인 요청(second, 별빛)뿐 — 한 명
     expect(last.text).toContain("별빛님이 선물을 보내기 위해 승인을 요청했습니다.");
   });
 
@@ -137,7 +147,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const g = await paidGift();
     const email = capture(false);
     const kakao = capture(true);
-    await dispatchNotifications(depsWith(email, kakao));
+    await dispatchDue(depsWith(email, kakao));
     const k = kakao.sent.find((m) => m.outboxId === idOf(g.orderId, "approval_request", "kakao"))!;
     expect([k.templateCode, Object.keys(k.variables ?? {}).sort()]).toEqual(["TPL_APPROVAL_1", ["#{건수}", "#{보내는사람}", "#{수신자명}"]]);
     expect([k.variables?.["#{수신자명}"], k.variables?.["#{보내는사람}"]]).toEqual(["하루", "별빛님"]);
@@ -153,7 +163,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     psql(`update pii.account_contacts set notify_kakao = false, notify_email = false where account_id = ${haru}`);
     try {
       const g = await paidGift();
-      await dispatchNotifications(depsWith(capture(false), capture(true)));
+      await dispatchDue(depsWith(capture(false), capture(true)));
       expect(statusOf(g.orderId, "approval_request", "email")).toBe("sent");
       // 카카오 줄도 간다(설정을 꺼도 꼭 가는 알림)
       expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
@@ -167,7 +177,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const g = await paidOrder(["small"]);
     expect((await measure(await labeled(g.boxIds[0]!), "medium")).data).toEqual({ result: "difference", amount_krw: 2000 });
     const email = capture(false);
-    await dispatchNotifications(depsWith(email));
+    await dispatchDue(depsWith(email));
     const mine = email.sent.filter((m) => m.outboxId === idOf(g.orderId, "difference_due"));
     expect(mine).toHaveLength(1);
     expect(mine[0]!.to).toBe(psql(`select c.email from pii.account_contacts c join public.profiles p on p.id = c.account_id where p.login_id = 'byeolbit_fan'`));
@@ -185,7 +195,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       const g = await paidOrder(["small"]);
       await measure(await labeled(g.boxIds[0]!), "medium");
       const email = capture(false);
-      await dispatchNotifications(depsWith(email));
+      await dispatchDue(depsWith(email));
       expect(statusOf(g.orderId, "difference_due")).toBe("sent");
       expect(email.sent.filter((m) => m.outboxId === idOf(g.orderId, "difference_due"))).toHaveLength(1);
     } finally {
@@ -202,7 +212,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       const g = await paidGift();
       expect((await (await signedInClient("haru_creator")).rpc("decline_gift", { p_request_id: g.requestId, p_block: false })).error).toBeNull();
       const email = capture(false);
-      await dispatchNotifications(depsWith(email));
+      await dispatchDue(depsWith(email));
       const mine = email.sent.filter((m) => m.outboxId === idOf(g.orderId, "gift_undelivered"));
       expect(mine).toHaveLength(1);
       // 거절했다는 뜻은 전하되(2026-10-12 (2) D11 — 화면과 같은 문구, 2026-10-29 문구 4 「선물 수령을 거절했습니다」, 2026-12-03 제목은 「선물 수령 거절 안내」) 차단·크리에이터 닉네임은 없다
@@ -226,7 +236,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       const g = await paidGift();
       fanShippedRows(g.orderId, ["email"]);
       const email = capture(false);
-      await dispatchNotifications(depsWith(email));
+      await dispatchDue(depsWith(email));
       expect(statusOf(g.orderId, "shipped")).toBe("skipped");
       expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "shipped"))).toBe(false);
     } finally {
@@ -244,7 +254,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
       const g = await paidGift();
       fanShippedRows(g.orderId, ["email", "kakao"]);
       const kakao = capture(true);
-      await dispatchNotifications(depsWith(capture(false), kakao));
+      await dispatchDue(depsWith(capture(false), kakao));
       const k = idOf(g.orderId, "shipped", "kakao");
       expect(statusOf(g.orderId, "shipped", "kakao")).toBe("skipped");
       expect(psql(`select error_code from ${OUTBOX} where id = '${k}'`)).toBe("no_contact");
@@ -260,7 +270,7 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     const g = await paidGift();
     const failing: Capture = { ...capture(false), send: async () => Promise.reject(new Error("550 haru@example.com 01012345678")) };
     // 번호·주소를 되풀이하는 오류는 메일 통로가 던진다
-    await dispatchNotifications(depsWith(failing, capture(true)));
+    await dispatchDue(depsWith(failing, capture(true)));
     const dump = psql(`select row_to_json(o)::text from ${OUTBOX} o where order_id = '${g.orderId}'`);
     expect(dump).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
     expect(dump).not.toMatch(PHONE_IN_TEXT);

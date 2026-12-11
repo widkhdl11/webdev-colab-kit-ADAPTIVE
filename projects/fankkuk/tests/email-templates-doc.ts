@@ -46,7 +46,8 @@ function variantsOf(kind: NotificationBodyInput["kind"]): [string, string, Parti
   if (kind === "approval_request") return [["", "", {}], [" — 보낸 팬 여럿", "-many", { senderCount: 3 }]];
   if (kind === "approval_reminder") return [[" — 3일째", "", {}], [" — 6일째", "-day6", { round: 2 }]];
   if (kind === "gift_undelivered") return [["", "", {}], [" — 7일 반려", "-expired", { undeliveredReason: "expired" }]];
-  if (kind === "status_digest") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
+  // 하루 묶음은 2026-12-11 부터 「한 번에 받기」를 켠 크리에이터만 받는다(notification-batching INV-NB5 ②)
+  if (kind === "status_digest") return [["", "", { recipientIsCreator: true }]];
   if (kind === "inquiry_reply") return [["", "", {}], [" — 받는 사람이 크리에이터", "-creator", { recipientIsCreator: true }]];
   if (kind === "shipped")
     return [

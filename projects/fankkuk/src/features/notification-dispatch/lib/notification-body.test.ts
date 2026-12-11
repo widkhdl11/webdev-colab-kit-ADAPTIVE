@@ -139,20 +139,22 @@ describe("알림 본문 틀 (INV-N1)", () => {
     expect(() => buildNotificationBody({ ...inputFor("approval_reminder"), waitingCount: 0 })).toThrow();
   });
 
-  it("INV-NB5 · INV-NB3 (S5): 하루 묶음 — 닉네임·소식 건수·선물 목록 링크만, 팬은 /gifts · 크리에이터는 /creator/actions, 끌 수 있는 알림", () => {
-    const fan = buildNotificationBody(inputFor("status_digest"));
-    expect(fan.subject).toBe("[팬꾹] 선물 진행 상황 안내");
-    expect(fan.text.split("\n").slice(0, 5)).toEqual(["안녕하세요, 하루님.", "", "새로 확인할 선물 소식이 4건 있습니다", "", "로그인 후 선물별 진행 상황을 확인해 주세요."]);
-    expect(fan.buttonLabel).toBe("선물 보기");
-    expect(fan.link).toBe(`${ORIGIN}/gifts`);
-    expect(fan.text).toContain("이메일 알림은 계정 설정에서 변경할 수 있습니다.");
-    expect(fan.text).not.toContain("필수 알림");
-    expect(fan.text).not.toContain("FC-7K3M9");
+  it("INV-NB5 ② · INV-NB3 (S5b): 하루 묶음(「한 번에 받기」) — 받는 크리에이터 닉네임·승인 대기 건수·처리할 일 링크만, 어느 선물인지·보낸 팬은 없다, 끌 수 있는 알림", () => {
     const creator = buildNotificationBody({ ...inputFor("status_digest"), recipientIsCreator: true });
+    expect(creator.subject).toBe("[팬꾹] 오늘의 승인 대기 안내");
+    expect(creator.text.split("\n").slice(0, 3)).toEqual(["안녕하세요, 하루님.", "", "승인을 기다리는 선물이 4건 있습니다"]);
+    expect(creator.text).toContain("승인 대기: 총 4건");
+    expect(creator.buttonLabel).toBe("승인 화면 열기");
     expect(creator.link).toBe(`${ORIGIN}/creator/actions`);
+    expect(creator.text).toContain("이메일 알림은 계정 설정에서 변경할 수 있습니다.");
+    expect(creator.text).not.toContain("필수 알림");
+    expect(creator.text).not.toContain("FC-7K3M9");
+    expect(creator.text).not.toContain("별빛");
+    // 링크는 받는 사람과 상관없이 처리할 일 — 팬 선물 목록으로 가지 않는다(2026-12-11 부터 크리에이터만 받는다)
+    expect(buildNotificationBody(inputFor("status_digest")).link).toBe(`${ORIGIN}/creator/actions`);
   });
 
-  it("INV-NB5 (실패경로): 소식 건수가 없거나 0 이하면 하루 묶음을 만들지 않는다", () => {
+  it("INV-NB5 (실패경로): 승인 대기 건수가 없거나 0 이하면 하루 묶음을 만들지 않는다", () => {
     expect(() => buildNotificationBody({ ...inputFor("status_digest"), itemCount: null })).toThrow();
     expect(() => buildNotificationBody({ ...inputFor("status_digest"), itemCount: 0 })).toThrow();
   });

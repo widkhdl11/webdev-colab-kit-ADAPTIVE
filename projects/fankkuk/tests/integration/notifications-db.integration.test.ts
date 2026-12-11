@@ -277,7 +277,7 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
     expect(outboxRows(g.orderId)).toEqual(["approval_request|1|haru_creator|email|pending", "gift_approved|1|byeolbit_fan|email|pending", "payment_done|1|byeolbit_fan|email|pending"]);
   });
 
-  it("INV-N3 · INV-NB5 · INV-NB6 (S3f): 끝까지 간 주문 — 팬에게는 결제 완료·승인함 한 번씩(입고·검수 줄 없음, 2026-12-09), 출고는 발송 묶음이 닫힐 때 바로 받기를 끈 팬의 하루 묶음 대기로, 크리에이터 몫은 승인 요청 첫 통뿐", async () => {
+  it("INV-N3 · INV-NB5 · INV-NB6 ④ (S3f): 끝까지 간 주문 — 팬에게는 결제 완료·승인함 한 번씩(입고·검수 줄 없음, 2026-12-09), 출고는 발송 묶음이 닫힐 때 설정 줄이 없는 팬에게도 바로 줄로(2026-12-11), 크리에이터 몫은 승인 요청 한 통뿐", async () => {
     psql(`delete from public.notification_preferences where account_id = '${SEED.fanId}'`);
     const { g, staff, qrs } = await arrivedGift();
     await inspect(staff, qrs[0]!, FAN_PASS);
@@ -293,8 +293,9 @@ describe("받는 계정과 줄 만들기 (INV-N3·N4·N7)", () => {
       "approval_request|1|haru_creator|email|pending",
       "gift_approved|1|byeolbit_fan|email|pending",
       "payment_done|1|byeolbit_fan|email|pending",
+      "shipped|1|byeolbit_fan|email|pending",
     ]);
-    expect(psql(`select string_agg(kind || '|' || account_id, ',') from public.notification_digest_items where order_id = '${g.orderId}' and kind = 'shipped'`)).toBe(`shipped|${SEED.fanId}`);
+    expect(psql(`select count(*) from public.notification_digest_items where order_id = '${g.orderId}'`)).toBe("0");
   });
 
   it("INV-N4 (S4c): 같은 사건 처리를 다시 돌려도 줄은 그대로", async () => {
@@ -563,10 +564,9 @@ describe("추적 장치 발견 알림 — 크리에이터에게만, 팬에게는
 // ── 3차 재알림 ─────────────────────────────────────────────
 
 describe("승인 재알림 (INV-N8 · INV-NB2)", () => {
-  // 결제 완료 뒤 그만큼 흐른 것으로 — 결제 완료 시각과 그때 열린 승인 요청 창을 같이 당긴다
+  // 결제 완료 뒤 그만큼 흐른 것으로 — 결제 완료 시각을 당긴다(승인 요청 10분 창은 2026-12-11 없앴다)
   const age = (orderId: string, interval: string) => {
     psql(`update public.orders set registered_at = now() - interval '${interval}' where id = '${orderId}'`);
-    psql(`update public.approval_notice_windows set opened_at = opened_at - interval '${interval}', ends_at = ends_at - interval '${interval}'`);
   };
   const reminder = (orderId: string) => outboxRows(orderId).filter((r) => r.startsWith("approval_reminder|"));
 
@@ -1084,8 +1084,9 @@ describe("연락처는 보내는 순간 앱 서버 키 전용 함수로 (INV-N3�
         const id = digest
           ? psql(`select id from ${OUTBOX} where kind = 'status_digest' and account_id = '${SEED.fanId}' and channel = 'email'`)
           : rowId(g.orderId, kind, "byeolbit_fan");
-        if (kind === "approval_request" || kind === "approval_reminder") {
-          // 승인 요청·재알림은 받는 크리에이터의 대기가 없으면 꺼낼 때 건너뛴다(INV-NB1·NB2) — 별빛 몫 줄은 꺼낼 수 없어 「보내는 중」으로 바로 둔다(연락처 판정만 본다)
+        if (kind === "approval_request" || kind === "approval_reminder" || digest) {
+          // 승인 요청·재알림·하루 묶음(승인 대기 N건, 2026-12-11)은 받는 크리에이터의 대기가 없으면 꺼낼 때 건너뛴다(INV-NB1·NB2·NB5) —
+          // 별빛 몫 줄은 꺼낼 수 없어 「보내는 중」으로 바로 둔다(연락처 판정만 본다)
           forceRow(id, "status = 'sending', claimed_at = now()");
         } else {
           await claimOne(id);
@@ -1180,13 +1181,13 @@ describe("일꾼 함수 고침 (INV-N5·N8) — 20261006000011", () => {
     expect(rowField(a, "status || '|' || error_code || '|' || (finished_at is not null)")).toBe("failed|expired|true");
   });
 
-  it("INV-N5 · INV-NB1: 건너뛴 승인 요청 줄에는 이유 코드가 남는다 — 그 크리에이터의 대기가 0건이면 no_waiting_requests", async () => {
+  it("INV-N5 · INV-NB1 ③: 건너뛴 승인 요청 줄에는 이유 코드가 남는다 — 보내기 전에 그 주문이 승인됐으면 request_not_waiting(2026-12-11, 결제마다 한 통)", async () => {
     const g = await paidGift(1, "00000000-0000-4000-b000-000000000002"); // 시드 대기 요청이 없는 모모
     const id = rowId(g.orderId, "approval_request", "momo_creator");
     await approve(g);
     onlyThisDue(id);
     expect((await adminClient().rpc("notification_claim", { p_limit: 5 })).data).toEqual([]);
-    expect(rowField(id, "status || '|' || error_code")).toBe("skipped|no_waiting_requests");
+    expect(rowField(id, "status || '|' || error_code")).toBe("skipped|request_not_waiting");
   });
 
   it("INV-N5: 다시 보낼 간격은 1분·4분·16분 — 꺼낼 때 시도 횟수를 돌려준다", async () => {

@@ -6,7 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
-- [ ] **알림 범위 정리 구현 — 승인 요청 10분 창 없앰·팬 「바로 받기」 없앰·출고 언제나 바로·크리에이터 「한 번에 받기」** (2026-12-11) — 스펙은 고쳤고(notification-batching INV-NB1·NB2·NB3·NB5·NB6 ④, notifications INV-N1·N4·N8·N9) 코드는 옛 규칙이다. 받는 방법·끄기 설정을 만드는 req-fankkuk-20261211-1 과 같은 발송 코드를 고치므로 그 작업이 끝난 뒤나 같은 창에서 한다 · 되살릴 조건: 사용자가 순서를 정했을 때
+- [ ] **통합 시험 7파일이 12-09·12-10 알림 정리 뒤의 동작을 모른다** (2026-12-11, 묶음 개정 전체 통합 시험에서 발견) — gift-reply·inbound-code·inbound-nickname 은 12-09 에 끈 알림(gift_received·box_arrived)을, partial-reject·approval-cancel 은 12-10 에 생긴 payment_done·gift_approved 줄을 모른다. creator-action-center N20 은 amount_krw 칸, N26 채널 시각 시험은 before_name not null, N6 S6g 는 manual 0045 적용 여부에 걸린다. 묶음 개정 코드와 무관(알림 함수 diff 밖) · 그 시험 파일을 고칠 때 지금 규칙으로 기대값을 바꾼다
 - [ ] **승인 요청 하루 최대 통수 세기** (2026-12-11, 외부 검토) — 자동 발송이 12-10 저녁에 처음 돌아 「10분 안에 겹치는 일이 드물다」를 확인할 자료가 아직 없다 · 2026-12-24 쯤 크리에이터별 하루 최대 승인 요청 통수를 세어 10분 창을 없앤 판단을 다시 본다
 - [ ] **멈춘 알림톡 줄 조회가 「알림톡 실패 + 대체 문자 성공」을 「안 갔음」으로 읽을 수 있다** (2026-12-10, 코드 리뷰 낮음) — 대체 문자를 켰는데(notifications INV-N7) 멈춘 줄 조회(`src/features/notification-dispatch/api/channels.ts` lookup · `src/shared/api/solapi/solapi.ts` findAlimtalkByField)는 알림톡 기록의 상태 코드만 본다. 솔라피 공식 문서(메시지 목록 조회·상태 코드)에는 `replacement`(대체발송 여부)·`replacements` 칸만 있고, 대체됐을 때 원래 알림톡 기록의 상태 코드·종류가 어떻게 바뀌는지, 대체 문자가 따로 기록되는지, 우리 발송 번호(customFields)가 따라가는지가 적혀 있지 않아 고치지 않았다 · 되살릴 조건: 솔라피 고객센터 답이나 운영 계정에서 실제로 대체된 건 하나를 조회해 기록 모양을 확인했을 때
 - [ ] **로그인 뒤 홈 수 칸 390 최대값 확인** (2026-12-10, ui-review 낮음) — `.stats a` 가 nowrap 이라 수가 4자리 이상이면 칸 안쪽 약 85px 를 넘칠 수 있다 · 수 최대값을 넣은 390 캡처로 확인

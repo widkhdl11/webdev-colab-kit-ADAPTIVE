@@ -411,13 +411,13 @@ describe("보내는 일꾼 (INV-N5·N6·N7)", () => {
     expect(email.sent[0]!.text).toContain("\n승인 대기: 총 3건\n");
   });
 
-  it("INV-NB5 (S5): 하루 묶음 줄은 주문번호 없이 소식 건수로 — 크리에이터가 받으면 처리할 일 링크", async () => {
+  it("INV-NB5 ② (S5b): 하루 묶음 줄은 주문번호 없이 승인 대기 건수로 — 처리할 일 링크", async () => {
     const email = channel();
     const digest: Row = { ...ROW, kind: "status_digest", order_no: null, item_count: 2, recipient_is_creator: true };
     const { admin, calls } = fakeAdmin({ rows: [digest], contacts: { "row-1": "a@example.com" } });
     await dispatchNotifications(deps(admin, { email, kakao: null }));
-    expect(email.sent[0]!.subject).toBe("[팬꾹] 선물 진행 상황 안내");
-    expect(email.sent[0]!.text).toContain("새로 확인할 선물 소식이 2건 있습니다");
+    expect(email.sent[0]!.subject).toBe("[팬꾹] 오늘의 승인 대기 안내");
+    expect(email.sent[0]!.text).toContain("승인을 기다리는 선물이 2건 있습니다");
     expect(email.sent[0]!.text).toContain("https://fankkuk.example.com/creator/actions");
     expect(finishes(calls).map((f) => (f as { p_outcome: string }).p_outcome)).toEqual(["sent"]);
   });

@@ -221,7 +221,8 @@ export async function dispatchNotifications(deps: DispatchDeps): Promise<Dispatc
   }
 
   try {
-    // 기한 알림 줄 — 승인 요청 창 끝 통·승인 재알림(notification-batching INV-NB1·NB2)·역조공 받기 재알림 — 과, 결과를 모르는 채 멈춘 메일 줄 되돌리기(INV-N5)
+    // 기한 알림 줄 — 승인 재알림(notification-batching INV-NB2)·역조공 받기 재알림 — 과, 결과를 모르는 채 멈춘 메일 줄 되돌리기(INV-N5).
+    // 승인 요청 10분 창은 2026-12-11 없앴다 — 승인 요청은 결제 처리가 결제마다 한 줄을 넣는다(INV-NB1)
     await rpc(deps.admin, "notification_enqueue_due");
     await rpc(deps.admin, "notification_requeue_stale");
 

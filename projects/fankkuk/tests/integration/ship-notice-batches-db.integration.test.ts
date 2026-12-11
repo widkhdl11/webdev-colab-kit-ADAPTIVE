@@ -297,25 +297,23 @@ describe("출고 알림 발송 묶음 (INV-NB6)", () => {
     expect(twice).toBe("23505");
   });
 
-  it("INV-NB6 ④ · INV-NB5 (S6f): 바로 받기 꺼짐 — 묶음이 닫히면 출고 줄 없이 하루 묶음 소식 한 건, 오후 7시 묶음은 건수 1", async () => {
+  it("INV-NB6 ④ · INV-NB5 (S6f, 실패경로): 옛 「바로 받기」 값이 꺼짐이어도 묶음이 닫히면 출고 줄이 바로 생기고 하루 묶음 소식은 없다 — 오후 7시 묶음도 없다", async () => {
+    setInstant(BYEOLBIT, false);
     const { g, qrs } = await readyGift(2);
     print(qrs[0]!);
     print(qrs[1]!);
     ageOpen(g, "2 hours 1 minute");
     expect(await closeBatches()).toBe(1);
-    expect(shippedRows(g)).toEqual([]);
-    expect(psql(`select string_agg(d.kind || '|' || d.account_id || '|' || b.seq, ',') from ${ITEMS} d join ${BATCHES} b on b.id = d.ship_batch_id where b.order_id = '${g.orderId}'`)).toBe(
-      `shipped|${BYEOLBIT}|1`,
-    );
+    expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
+    expect(psql(`select count(*) from ${ITEMS} where account_id = '${BYEOLBIT}'`)).toBe("0");
     const r = await adminClient().rpc("notification_enqueue_digest");
     expect(r.error).toBeNull();
-    expect(psql(`select string_agg(channel || '|' || item_count, ',') from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest'`)).toBe("email|1");
+    expect(psql(`select count(*) from ${OUTBOX} where account_id = '${BYEOLBIT}' and kind = 'status_digest'`)).toBe("0");
   });
 
-  it("INV-NB6 ④ (S6f): 출력할 때는 바로 받기가 꺼져 있었어도 묶음이 닫히기 전에 켰으면 출고 줄이 간다 — 묶음 소식은 없다", async () => {
+  it("INV-NB6 ④ (S6f): 설정 줄이 없는 팬(기본)도 묶음이 닫히면 출고 줄이 바로 생긴다", async () => {
     const { g, qrs } = await readyGift(1);
     print(qrs[0]!);
-    setInstant(BYEOLBIT, true);
     ageOpen(g, "2 hours 1 minute");
     expect(await closeBatches()).toBe(1);
     expect(shippedRows(g)).toEqual([`1|${BYEOLBIT}|email`]);
@@ -336,6 +334,16 @@ describe("출고 알림 발송 묶음 (INV-NB6)", () => {
     expect(psql(`select count(*) from ${OUTBOX} where kind = 'shipped' and account_id in ('${BYEOLBIT}', '${PROFILE.daltokki}')`)).toBe("0");
     const [c] = await claimOnly(shippedRowId({ sendId: send.sendId }, 1));
     expect([c!.kind, c!.order_no, c!.nickname, c!.total_box_count, c!.box_count, c!.recipient_is_creator]).toEqual(["shipped", null, "하루", 2, 2, true]);
+  });
+
+  it("INV-NB5 · INV-NB6 ④ (S5e): 하루의 「한 번에 받기」 켜짐(옛 바로 받기 꺼짐) — 역조공 출고 묶음이 닫히면 출고 줄이 바로 간다. 하루 묶음 대기에는 들지 않는다", async () => {
+    psql(`insert into ${PREFS} (account_id, instant, approval_batch) values ('${HARU}', false, true)`);
+    const { send, qrs } = await readyRevgift();
+    print(qrs[0]!);
+    ageOpen({ sendId: send.sendId }, "2 hours 1 minute");
+    expect(await closeBatches()).toBe(1);
+    expect(shippedRows({ sendId: send.sendId })).toEqual([`1|${HARU}|email`]);
+    expect(psql(`select count(*) from ${ITEMS} where account_id = '${HARU}'`)).toBe("0");
   });
 });
 
