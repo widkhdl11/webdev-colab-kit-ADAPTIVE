@@ -84,7 +84,23 @@
 
   /* ── 팔로우한 크리에이터 구역 ── */
   const SHOW = { a: 5, b: 8, c: 6 }[V];
+  /* 크리에이터(CA·CB·CC)는 「나를 팔로우한 팬」 — 위 3명 선물 많이 보낸 순, 그 아래 섞은 순서. 5명 + 그 자리 더보기, 펼쳐도 10명까지 + 「전체 보기」(전체 목록 화면 = 새 화면) */
+  const FAN_CAP = 10;
+  function fanZone() {
+    const list = (fSel === "0" ? [] : fSel === "2" ? FANS.slice(0, 2) : FANS);
+    const tog = `<button class="fz-tog" type="button" data-act="zone" aria-expanded="${!state.zoneClosed}" aria-controls="fzList" aria-label="나를 팔로우한 팬 ${state.zoneClosed ? "펼치기" : "접기"}">${ico(state.zoneClosed ? "down" : "up")}</button>`;
+    const head = `<div class="sb-group fz-head"><span class="sb-group-t"><a class="fz-t" href="#">나를 팔로우한 팬</a></span>${tog}</div>`;
+    const cls = state.zoneClosed ? ' class="fz-closed"' : "";
+    if (!list.length) return head + `<ul id="fzList"${cls}><li><a href="#" data-tip="내 팬꾹 링크 복사">${ico("user-round")}<span class="sb-label">내 팬꾹 링크 복사</span></a></li></ul>`;
+    const many = fSel === "many";
+    const shown = state.more ? list.slice(0, FAN_CAP) : list.slice(0, SHOW);
+    const items = shown.map((c) => `<li><a class="fz-row" href="#" data-tip="${esc(c.name)}" title="${esc(c.name)}"><span class="av t${c.t}" aria-hidden="true">${esc(Array.from(c.name)[0])}</span><span class="sb-label">${esc(c.name)}</span></a></li>`).join("");
+    const all = state.more && many ? `<li><a href="#" data-tip="전체 보기">${ico("layout-grid")}<span class="sb-label">전체 보기</span></a></li>` : "";
+    const more = list.length > SHOW ? `<li class="fz-more"><button class="more" type="button" data-act="more" aria-expanded="${state.more}" data-tip="${state.more ? "접기" : "더보기"}">${ico(state.more ? "up" : "down")}<span class="sb-label">${state.more ? "접기" : "더보기"}</span></button></li>` : "";
+    return head + `<ul id="fzList"${cls}>${items}${all}${more}</ul>`;
+  }
   function zone() {
+    if (CV) return fanZone();
     // 사용자 12-12 「a. 그런데 닫을 수도 있게」 — 구역 제목 줄 오른쪽 꺾쇠로 구역 전체를 접고 편다. 제목 글자는 목록 화면 링크 그대로
     const tog = `<button class="fz-tog" type="button" data-act="zone" aria-expanded="${!state.zoneClosed}" aria-controls="fzList" aria-label="팔로우한 크리에이터 ${state.zoneClosed ? "펼치기" : "접기"}">${ico(state.zoneClosed ? "down" : "up")}</button>`;
     const head = `<div class="sb-group fz-head"><span class="sb-group-t"><a class="fz-t" href="#">팔로우한 크리에이터</a></span>${tog}</div>`;
@@ -108,8 +124,8 @@
         ? grp("기본", ["home", "todo"]) + grp("보내기", ["send", "sent", "follow"]) + grp("받기", ["recv"]) + grp("설정", ["pedit", "acct"])
         : ul(["mypage"]) + grp("기본", ["home", "prog", "todo"]) + grp("받기", ["appr", "boxes", "log"]) + grp("보내기", ["tofans", "follow", "hist"]) + grp("설정", ["cset", "acct"]);
     }
-    if (CV === "ca") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "log", "hist"], "sub"), hr(), zone()].join("");
-    if (CV === "cb") return [ul(["mypage", "home", "prog", "todo"], "big"), hr(), acc("recv", "받기", "package", ["appr", "boxes", "log"]), acc("send", "보내기", "package-plus", ["tofans", ...c2c, "hist"]), hr(), zone()].join("");
+    if (CV === "ca") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "log", "hist", "follow"], "sub"), hr(), zone()].join("");
+    if (CV === "cb") return [ul(["mypage", "home", "prog", "todo"], "big"), hr(), acc("recv", "받기", "package", ["appr", "boxes", "log"]), acc("send", "보내기", "package-plus", ["tofans", ...c2c, "follow", "hist"]), hr(), zone()].join("");
     if (CV === "cc") return [ul(["mypage", "home", "todo", "boxes", "tofans", ...c2c, "rec"], "big"), hr(), zone()].join("");
     if (V === "a") {
       return fan
@@ -149,7 +165,7 @@
     </header>
     <div id="sbHost" style="display:contents">${sidebarHtml()}</div>
     ${hubOn
-      ? `<main class="hm"><h1>선물 기록</h1><ul class="hub">${[["선물 현황", "보낸 선물이 어디쯤 가고 있는지 봅니다"], ["승인 내역", "승인하거나 거절한 요청을 봅니다"], ["열람 기록", "내 선물함과 선물을 열어 본 기록입니다"], ["보낸 내역", "팬과 크리에이터에게 보낸 선물입니다"]].map(([t, d]) => `<li><a href="#"><b>${t}</b><span>${d}</span></a></li>`).join("")}</ul></main>`
+      ? `<main class="hm"><h1>선물 기록</h1><ul class="hub">${[["선물 현황", "보낸 선물이 어디쯤 가고 있는지 봅니다"], ["팔로우한 크리에이터", "내가 팔로우한 크리에이터 목록입니다"], ["승인 내역", "승인하거나 거절한 요청을 봅니다"], ["열람 기록", "내 선물함과 선물을 열어 본 기록입니다"], ["보낸 내역", "팬과 크리에이터에게 보낸 선물입니다"]].map(([t, d]) => `<li><a href="#"><b>${t}</b><span>${d}</span></a></li>`).join("")}</ul></main>`
       : `<main class="hm"><h1>홈</h1><div class="mine"></div><div class="row3"><i></i><i></i><i></i></div></main>`}`;
 
   const host = document.getElementById("sbHost");
@@ -282,7 +298,7 @@
       ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
       : grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
     ${grpL("보는 사람", [["팬", { role: "fan", ...(CV ? { v: "a" } : {}) }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
-    ${grpL("팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], ["17명", { f: "many" }, fSel === "many"]])}
+    ${grpL(CV ? "팔로우한 팬" : "팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], [CV ? "수천 명" : "17명", { f: "many" }, fSel === "many"]])}
     ${grpL("팔로우 구역", [["열림", { zone: "" }, !state.zoneClosed], ["닫힘", { zone: "0" }, state.zoneClosed]])}
     ${grpL("더보기", [["접힘", { more: "" }, !state.more], ["펼침", { more: "1" }, state.more]])}
     ${grpL("사이드바", [["펼침 240", { col: "" }, !colOn], ["접힘 64", { col: "1" }, colOn]])}
