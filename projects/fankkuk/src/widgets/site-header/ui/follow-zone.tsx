@@ -6,12 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
-import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, keepFollowOrder, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
+import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, followZoneShown, keepFollowOrder, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
 import { Icon } from "./app-icons";
 
 // 사이드바 「팔로우한 크리에이터」 구역(스펙 sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, UX 명세 signed-in-shell 상태표, 시안 mockups/fan-sidebar-follow-20261212 A).
 // 제목 줄 = 목록 화면 링크 + 오른쪽 꺾쇠(구역 닫기·열기). 줄 = 사진 28 + 이름. 앞 5명, 더 있으면 그 자리 「더보기」/「접기」(펼쳐도 최대 10명, 기억하지 않는다).
-// 0명이면 「크리에이터 찾기」 한 줄, 읽기 실패면 제목 줄만(접힘 64 에서는 제목이 숨으므로 목록 화면으로 가는 하트 하나).
+// 0명이면 구역을 그리지 않고(앞 구분선도 — app-sidebar 가 followZoneShown 으로 가른다), 읽기 실패면 제목 줄만(접힘 64 에서는 제목이 숨으므로 목록 화면으로 가는 하트 하나).
 // 순서: 서버가 섞어 보낸 순서를 그린다 — 여기서 섞지 않는다. 다만 같은 화면(같은 경로)에서 다시 그려질 때(router.refresh — 팔로우·선물 취소 버튼 등)
 // 서버가 새로 섞은 값이 와도, 사람이 같으면 아래쪽은 직전에 그린 순서를 지킨다. 위 고정 칸(fixed)은 늘 서버 순서(INV-FZ8 ②).
 // 닫힘은 브라우저 저장소 키 하나에 "1" 만 기억하고, 첫 그림 전에 public/sidebar-boot.js 가 <html data-follow-closed> 를 단다(사이드바 접힘과 같은 방식).
@@ -42,6 +42,9 @@ export function FollowZoneSection({
   const shown = items ? items.slice(0, more ? FOLLOW_ZONE_MAX : FOLLOW_ZONE_VISIBLE) : [];
   const hasMore = items !== null && items.length > FOLLOW_ZONE_VISIBLE;
 
+  // 0명 — 큰 메뉴의 「크리에이터 찾기」 줄이 같은 일을 하므로 구역을 그리지 않는다(INV-FZ3)
+  if (!followZoneShown(follows)) return null;
+
   return (
     <div className="fz">
       <div className="sb-group fz-head">
@@ -66,23 +69,14 @@ export function FollowZoneSection({
       </div>
       {items ? (
         <ul id={LIST_ID} className="fz-list" aria-label="팔로우한 크리에이터">
-          {items.length === 0 ? (
-            <li>
-              <Link href="/creators" data-tip="크리에이터 찾기" onClick={onNavigate}>
-                <Icon name="search" />
-                <span className="sb-label">크리에이터 찾기</span>
+          {shown.map((c) => (
+            <li key={c.id}>
+              <Link className="fz-row" href={c.href} data-tip={c.name} title={railed ? undefined : c.name} aria-current={current === c.href ? "page" : undefined} onClick={onNavigate}>
+                <CreatorPhoto photoUrl={c.photoUrl} tone={c.faceTone} className="face fz-av" />
+                <span className="sb-label">{c.name}</span>
               </Link>
             </li>
-          ) : (
-            shown.map((c) => (
-              <li key={c.id}>
-                <Link className="fz-row" href={c.href} data-tip={c.name} title={railed ? undefined : c.name} aria-current={current === c.href ? "page" : undefined} onClick={onNavigate}>
-                  <CreatorPhoto photoUrl={c.photoUrl} tone={c.faceTone} className="face fz-av" />
-                  <span className="sb-label">{c.name}</span>
-                </Link>
-              </li>
-            ))
-          )}
+          ))}
           {hasMore ? (
             <li>
               <button className="fz-more" type="button" aria-expanded={more} data-tip={more ? "접기" : "더보기"} onClick={() => setMore(!more)}>

@@ -24,6 +24,25 @@ afterEach(() => {
   host.remove();
 });
 
+describe("INV-FZ3: 팬 팔로우 0명", () => {
+  it("(S12) 팔로우 0명이면 「팔로우한 크리에이터」 구역과 그 앞 구분선이 없고, 「크리에이터 찾기」는 큰 메뉴 줄 하나뿐", () => {
+    act(() => root.render(<AppSidebar role="fan" menu={FAN_APP_MENU} current="/" nickname="별빛" counts={{}} follows={{ status: "ok", fixed: 0, items: [] }} />));
+    expect(host.querySelector(".fz")).toBeNull();
+    expect(host.querySelectorAll('#app-sidebar a[href="/creators"]')).toHaveLength(1);
+    const navs = [...host.querySelectorAll("#app-sidebar .sb-nav:not(.sb-foot)")];
+    // 메뉴 칸의 마지막이 구분선으로 끝나지 않는다(구역과 함께 접힘)
+    expect(navs.at(-1)?.lastElementChild?.tagName).not.toBe("HR");
+  });
+
+  it("팔로우 1명이면 구역이 구분선 다음에 그려진다", () => {
+    const follows = { status: "ok" as const, fixed: 0, items: [{ id: "c1", name: "하루", href: "/haru", photoUrl: null, faceTone: "var(--face-1)" }] };
+    act(() => root.render(<AppSidebar role="fan" menu={FAN_APP_MENU} current="/" nickname="별빛" counts={{}} follows={follows} />));
+    const zone = host.querySelector(".sb-nav > .fz")!;
+    expect(zone).not.toBeNull();
+    expect(zone.previousElementSibling?.tagName).toBe("HR");
+  });
+});
+
 describe("INV-FZ5 · FF1: 구역 자리", () => {
   it("INV-FZ5 (CA-3): 크리에이터 사이드바에서 구역은 큰 메뉴 바로 아래 구분선 다음, 그다음 구분선 뒤에 나머지 묶음", () => {
     const fans = { status: "ok" as const, items: [{ id: "f1", name: "팬1", photoUrl: null }] };

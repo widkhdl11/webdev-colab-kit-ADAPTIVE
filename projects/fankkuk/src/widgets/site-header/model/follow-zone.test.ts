@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepFollowOrder, sameIdSet, type FollowZoneItem } from "./follow-zone";
+import { followZoneShown, keepFollowOrder, sameIdSet, type FollowZoneItem } from "./follow-zone";
 
 // INV-FZ8 ②: 같은 화면(같은 경로)에서 다시 그려지면 아래쪽 순서를 직전대로, 경로·사람이 바뀌면 받은 순서.
 const item = (id: string): FollowZoneItem => ({ id, name: id, href: `/c/${id}`, photoUrl: null, faceTone: "t1" });
@@ -51,5 +51,13 @@ describe("sameIdSet", () => {
     expect(sameIdSet(["a", "b"], ["a"])).toBe(false);
     expect(sameIdSet(["a", "b"], ["a", "c"])).toBe(false);
     expect(sameIdSet([], [])).toBe(true);
+  });
+});
+
+describe("followZoneShown (INV-FZ3 · FZ7)", () => {
+  it("0명이면 구역을 그리지 않고, 1명 이상이거나 읽기 실패면 그린다(실패는 0명과 다르게 — 제목 줄)", () => {
+    expect(followZoneShown({ status: "ok", fixed: 0, items: [] })).toBe(false);
+    expect(followZoneShown({ status: "ok", fixed: 0, items: [item("a")] })).toBe(true);
+    expect(followZoneShown({ status: "error" })).toBe(true);
   });
 });

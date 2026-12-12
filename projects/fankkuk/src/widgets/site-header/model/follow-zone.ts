@@ -13,6 +13,14 @@ export const FOLLOW_ZONE_CLOSED_ATTR = "data-follow-closed";
 /** 구역 줄 하나 — 사진(없으면 얼굴 색)·이름·그 크리에이터 페이지 주소뿐(INV-FZ7). 선물 보낸 횟수 같은 정렬 키는 싣지 않는다 */
 export type FollowZoneItem = { id: string; name: string; href: string; photoUrl: string | null; faceTone: string };
 
+/**
+ * 구역을 그릴지 — 팔로우 0명이면 구분선까지 구역 전체를 접는다(INV-FZ3, 2026-12-12 사용자 「추천대로」: 바로 위 큰 메뉴 「크리에이터 찾기」 줄과 같은 일을 하는 줄이 두 번 보였다).
+ * 읽기 실패는 0명과 다르게 그린다 — 제목 줄만 남긴다(INV-FZ7).
+ */
+export function followZoneShown(zone: FollowZone): boolean {
+  return zone.status !== "ok" || zone.items.length > 0;
+}
+
 /** 구역 값 — 읽기 실패(error)는 0명(빈 목록)과 다르게 그린다: 제목 줄만(INV-FZ7) */
 /**
  * fixed: 맨 위에 서버 순서로 고정된 줄 수(선물한 사람 앞 3명까지, INV-FZ8 ②) — 그 아래는 서버가 섞은 순서이고,

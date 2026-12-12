@@ -38,7 +38,8 @@ function show(asked: string | undefined, today: string) {
 /** 버전 기록 줄마다 [버전 링크 글자, 꼬리표 글자(없으면 "")]. */
 const rows = () =>
   Array.from(host.querySelectorAll("#versions li")).map((li) => [li.querySelector("a")?.textContent ?? "", li.querySelector(":scope > span:last-child:not(:first-child)")?.textContent ?? ""]);
-const pastNote = () => host.querySelector('[role="note"]');
+const pastNote = () => host.querySelector('[role="note"][data-notice="past"]');
+const soonNote = () => host.querySelector('[role="note"][data-notice="upcoming"]');
 const viewedRow = () => host.querySelector('#versions a[aria-current="page"]')?.textContent;
 
 describe("버전 기록 — 오늘 기준 판 상태", () => {
@@ -86,5 +87,40 @@ describe("버전 기록 — 오늘 기준 판 상태", () => {
     show("2026-11-11", "2027-01-11");
     const link = pastNote()?.querySelector("a");
     expect([link?.textContent, link?.getAttribute("href")]).toEqual(["최신 버전", "/privacy"]);
+  });
+});
+
+describe("시행 전 판 알림 — 기본 주소가 시행일 전 판을 보여 주는 동안만", () => {
+  it("2026-12-12(시행 전): 맨 위에 시행일 한 줄, 지금 시행 중인 판(버전 2026-12-05)으로 잇는다 — 날짜는 CURRENT 상수에서", () => {
+    show(undefined, "2026-12-12");
+    expect(soonNote()?.textContent).toBe("이 방침은 2027년 1월 11일부터 시행됩니다. 지금 시행 중인 방침은 버전 2026-12-05에서 볼 수 있습니다.");
+    expect(CURRENT.privacy.effectiveDate).toBe("2027-01-11");
+    const link = soonNote()?.querySelector("a");
+    expect([link?.textContent, link?.getAttribute("href")]).toEqual(["버전 2026-12-05", "/privacy?v=2026-12-05"]);
+    expect(pastNote()).toBeNull();
+  });
+
+  it("2027-01-10(시행 전날): 아직 알림이 있고, 그사이 시행된 12-09 판으로 잇는다", () => {
+    show(undefined, "2027-01-10");
+    expect(soonNote()?.querySelector("a")?.textContent).toBe("버전 2026-12-09");
+  });
+
+  it("(실패경로) 시행일 당일 2027-01-11 과 그 뒤 2027-02-01 에는 알림이 없다", () => {
+    show(undefined, "2027-01-11");
+    expect(soonNote()).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(host);
+    show(undefined, "2027-02-01");
+    expect(soonNote()).toBeNull();
+  });
+
+  it("(실패경로) 시행 중인 판(?v=2026-12-05)·옛 판을 볼 때는 시행 전 알림이 없다", () => {
+    show("2026-12-05", "2026-12-12");
+    expect(soonNote()).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(host);
+    show("2026-11-11", "2026-12-12");
+    expect(soonNote()).toBeNull();
+    expect(pastNote()).not.toBeNull();
   });
 });

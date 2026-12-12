@@ -81,10 +81,10 @@ describe("INV-FZ3: 앞 5명 + 그 자리 더보기/접기", () => {
 });
 
 describe("0명 · 읽기 실패", () => {
-  it("(S10) 0명이면 「크리에이터 찾기」 한 줄(/creators)", () => {
+  it("(S12) 0명이면 구역을 그리지 않는다 — 제목 줄·「크리에이터 찾기」 줄 모두 없다(큰 메뉴 줄이 같은 일을 한다)", () => {
     render({ status: "ok", fixed: 0, items: [] });
-    const links = [...host.querySelectorAll(".fz-list a")];
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([["크리에이터 찾기", "/creators"]]);
+    expect(host.querySelector(".fz")).toBeNull();
+    expect(host.textContent).toBe("");
   });
 
   it("INV-FZ7 (실패경로): 읽기 실패면 제목 줄만 — 크리에이터 줄·꺾쇠·「크리에이터 찾기」 줄이 없다(0명과 다르다)", () => {

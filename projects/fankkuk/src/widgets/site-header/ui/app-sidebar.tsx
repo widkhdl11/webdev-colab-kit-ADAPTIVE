@@ -15,7 +15,7 @@ import {
   type AppMenu,
   type AppMenuItem,
 } from "../model/app-menu";
-import type { FanZone, FollowZone } from "../model/follow-zone";
+import { followZoneShown, type FanZone, type FollowZone } from "../model/follow-zone";
 import { AppBarSearch } from "./app-bar-search";
 import { Icon } from "./app-icons";
 import { FanZoneSection } from "./fan-zone";
@@ -370,7 +370,8 @@ export function AppSidebar({
             </Fragment>
           ))}
           {/* 「팔로우한 크리에이터」 구역은 팬 사이드바만 — 크리에이터의 「나를 팔로우한 팬」 구역은 위 큰 메뉴 바로 아래에 있다(CA-3, 2026-12-12 카드 d3) */}
-          {follows ? (
+          {/* 팔로우 0명이면 구분선까지 접는다(INV-FZ3 — 큰 메뉴 「크리에이터 찾기」 줄과 같은 줄이 두 번 보이지 않게) */}
+          {follows && followZoneShown(follows) ? (
             <>
               <hr className="sb-hr" />
               <FollowZoneSection
