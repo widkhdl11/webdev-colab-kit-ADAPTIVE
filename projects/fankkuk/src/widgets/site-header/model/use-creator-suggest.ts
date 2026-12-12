@@ -40,6 +40,8 @@ export function useCreatorSuggest(fetcher: SuggestFetcher = fetchCreatorSuggesti
   const seq = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflight = useRef<AbortController | null>(null);
+  /** 지금 목록(불러오는 중·결과·실패)이 어느 검색어 것인지 — 잘라 낸 검색어가 같으면 다시 부르지 않는다 */
+  const shownQuery = useRef<string | null>(null);
 
   const cancel = useCallback(() => {
     seq.current += 1;
@@ -51,17 +53,22 @@ export function useCreatorSuggest(fetcher: SuggestFetcher = fetchCreatorSuggesti
 
   const reset = useCallback(() => {
     cancel();
+    shownQuery.current = null;
     setState({ status: "idle" });
   }, [cancel]);
 
   const update = useCallback(
     (raw: string) => {
-      cancel();
       const query = suggestQueryOf(raw);
+      // 앞뒤 공백만 더 친 경우(잘라 낸 검색어가 같음) — 진행 중인 읽기·지금 결과를 그대로 둔다
+      if (suggestQueryReady(query) && query === shownQuery.current) return;
+      cancel();
       if (!suggestQueryReady(query)) {
+        shownQuery.current = null;
         setState({ status: "idle" });
         return;
       }
+      shownQuery.current = query;
       // 기다리는 동안 앞 검색어의 결과를 남기지 않는다(INV-CQ7)
       setState({ status: "loading", query });
       const mine = seq.current;

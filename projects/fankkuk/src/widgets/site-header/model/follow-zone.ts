@@ -14,4 +14,8 @@ export const FOLLOW_ZONE_CLOSED_ATTR = "data-follow-closed";
 export type FollowZoneItem = { id: string; name: string; href: string; photoUrl: string | null; faceTone: string };
 
 /** 구역 값 — 읽기 실패(error)는 0명(빈 목록)과 다르게 그린다: 제목 줄만(INV-FZ7) */
-export type FollowZone = { status: "ok"; items: readonly FollowZoneItem[] } | { status: "error" };
+/**
+ * fixed: 맨 위에 서버 순서로 고정된 줄 수(선물한 사람 앞 3명까지, INV-FZ8 ②) — 그 아래는 서버가 섞은 순서이고,
+ * 같은 화면(같은 경로)에서 다시 그려질 때는 화면이 직전에 그린 순서를 지킨다(follow-zone.tsx). 선물 횟수 자체는 싣지 않는다.
+ */
+export type FollowZone = { status: "ok"; fixed: number; items: readonly FollowZoneItem[] } | { status: "error" };

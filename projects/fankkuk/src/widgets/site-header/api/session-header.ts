@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
 import { readMyCreatorBar, readMyFollowZone } from "@/entities/creator/api/creator-reads";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
-import { sidebarFollowOrder } from "@/entities/creator/model/follow-order";
+import { FOLLOW_TOP_COUNT, sidebarFollowOrder } from "@/entities/creator/model/follow-order";
 import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
 import { fanImageUrl } from "@/entities/fan/model/fan-profile";
@@ -54,7 +54,8 @@ export async function readSiteHeader(
 
 /**
  * 사이드바 「팔로우한 크리에이터」 구역(sidebar-follow-autocomplete INV-FZ1·FZ7·FZ8). 그 요청의 로그인 세션으로 읽는다(INV-FZ6 — 사람마다 따로 그린다).
- * 순서는 여기(서버)서 한 번 정한다 — 선물한 사람 앞 3명은 고정, 나머지는 그릴 때마다 섞는다. 브라우저는 받은 순서를 그대로 그린다(INV-FZ8 ②).
+ * 순서는 여기(서버)서 정한다 — 선물한 사람 앞 3명은 고정(fixed 줄 수로 알린다), 나머지는 그릴 때마다 섞는다.
+ * 브라우저는 받은 순서를 그리되, 같은 경로에서 다시 그려질 때는 아래쪽을 직전 순서대로 지킨다(follow-zone.tsx, INV-FZ8 ②).
  * 정렬 키(선물 보낸 횟수)는 브라우저로 보내지 않는다. 읽기가 실패하면 error — 헤더는 그린다(구역은 제목 줄만).
  */
 async function readFollowZone(client: Pick<SupabaseClient, "rpc">): Promise<FollowZone> {
@@ -62,6 +63,7 @@ async function readFollowZone(client: Pick<SupabaseClient, "rpc">): Promise<Foll
     const rows = sidebarFollowOrder(await readMyFollowZone(client));
     return {
       status: "ok",
+      fixed: Math.min(FOLLOW_TOP_COUNT, rows.filter((r) => r.giftCount > 0).length),
       items: rows.map((r) => ({
         id: r.id,
         name: r.name,

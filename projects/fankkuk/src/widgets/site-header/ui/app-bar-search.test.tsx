@@ -95,6 +95,31 @@ describe("INV-CQ6: 입력 지연 · 최소 글자 수", () => {
   });
 });
 
+describe("INV-CQ6: 같은 검색어 · 화면을 떠날 때", () => {
+  it("INV-CQ6 (실패경로): 앞뒤 공백만 더 치면(잘라 낸 검색어가 같으면) 다시 부르지 않고 결과도 그대로", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => [line("a", "하루")]);
+    render(fetcher);
+    type("하루");
+    await settle();
+    type("하루 ");
+    await settle();
+    type(" 하루\u3000");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(optionTexts()[0]).toContain("하루");
+    expect(host.textContent).not.toContain("찾는 중입니다");
+  });
+
+  it("INV-CQ6 (실패경로): 지연 시간이 지나기 전에 검색칸이 사라지면 읽기를 부르지 않는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => []);
+    render(fetcher);
+    type("하루");
+    act(() => root.render(<></>));
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
 describe("INV-CQ7: 늦게 온 응답은 버린다", () => {
   it("INV-CQ7 (S7, 실패경로): 「하루」 요청이 느리고 「달」 요청이 빠르면 「달」 결과만 보이고, 뒤늦은 「하루」 응답은 버려진다", async () => {
     let resolveHaru: (v: readonly SuggestLine[]) => void = () => {};

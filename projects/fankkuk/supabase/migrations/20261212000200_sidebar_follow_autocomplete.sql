@@ -83,7 +83,7 @@ as $$
     select '[\t\n\v\f\r    -     　﻿]'::text as cls
   ), q as (
     select lower(regexp_replace(
-             left(regexp_replace(coalesce(p_q, ''), '^' || ws.cls || '+|' || ws.cls || '+$', '', 'g'), 50),
+             left(regexp_replace(left(coalesce(p_q, ''), 200), '^' || ws.cls || '+|' || ws.cls || '+$', '', 'g'), 50), -- 공백 정규식 전에 200자로 먼저 자른다(아주 긴 입력에 정규식이 오래 돌지 않게). 앞 공백이 150자 이하면 결과가 같다 — 화면 입력칸은 50자까지라 그보다 길게 오지 않는다
              ws.cls, '', 'g')) as v
     from ws
   )

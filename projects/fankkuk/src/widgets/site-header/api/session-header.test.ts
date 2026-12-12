@@ -23,7 +23,7 @@ describe("readSiteHeader — 팬 사이드바", () => {
     // my_follow_zone: 사이드바 「팔로우한 크리에이터」 구역(sidebar-follow-autocomplete INV-FZ7)
     expect(called.sort()).toEqual(["fan_profile", "my_action_items", "my_follow_zone"]);
     // viewerId: 상단 바가 다른 계정의 폼 임시 저장을 지우는 데만 쓴다(session-login INV-L20) — 본인 ID 뿐이다
-    expect(props).toEqual({ role: "fan", current: "/", nickname: "별빛", actionCount: 0, viewerId: FAN.userId, photoUrl: null, follows: { status: "ok", items: [] } });
+    expect(props).toEqual({ role: "fan", current: "/", nickname: "별빛", actionCount: 0, viewerId: FAN.userId, photoUrl: null, follows: { status: "ok", fixed: 0, items: [] } });
   });
 
   it("화면이 처리할 일을 이미 읽었으면 다시 읽지 않고 그 줄 수를 쓴다", async () => {
@@ -62,6 +62,7 @@ describe("readSiteHeader — 팔로우한 크리에이터 구역 (sidebar-follow
     const follows = (props as unknown as { follows: { status: string; items: object[] } }).follows;
     expect(follows.status).toBe("ok");
     for (const it of follows.items) expect(Object.keys(it).sort()).toEqual(["faceTone", "href", "id", "name", "photoUrl"]);
+    expect(Object.keys(follows).sort()).toEqual(["fixed", "items", "status"]);
     expect(JSON.stringify(follows)).not.toMatch(/gift|followed|2026-1/);
   });
 
@@ -71,6 +72,8 @@ describe("readSiteHeader — 팔로우한 크리에이터 구역 (sidebar-follow
       const props = await readSiteHeader(zoneClient(rows), FAN, "/", []);
       const names = (props as unknown as { follows: { items: { name: string }[] } }).follows.items.map((i) => i.name);
       expect(names.slice(0, 3)).toEqual(["크리1", "크리2", "크리3"]);
+      // 화면이 위 고정 칸을 알 수 있게 줄 수만 싣는다(선물 횟수는 싣지 않는다)
+      expect((props as unknown as { follows: { fixed: number } }).follows.fixed).toBe(3);
       expect([...names].sort()).toEqual(rows.map((r) => r.name).sort());
     }
   });
