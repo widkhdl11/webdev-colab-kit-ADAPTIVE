@@ -164,7 +164,7 @@
 .ecMark { flex: none; width: 20px; height: 20px; }
 .ecMark svg { width: 14px; height: 14px; }
 .ecTags { min-width: 0; }
-/* 카드 면(사진·차콜) 위의 배지 — 흰 알약은 사진 위에서 가장 밝은 면이 돼 쨍하다(2026-12-11 사용자 「태그뱃지랑 초기크리에이터 뱃지 … 너무 쨍하지 않나」).
+/* 카드 면(사진·기본 배너) 위의 배지 — 흰 알약은 사진 위에서 가장 밝은 면이 돼 쨍하다(2026-12-11 사용자 「태그뱃지랑 초기크리에이터 뱃지 … 너무 쨍하지 않나」).
    짙은 반투명 + 뒤 흐림 + 흰 글자(ui-design-procedure M-20·M-24), 흰 원은 누르는 팔로우에만 남겨 배지와 버튼 모양을 가른다(C-42). 값은 기존 토큰을 섞는다 */
 .ec {
   --chip-on-cover: color-mix(in srgb, var(--overlay-dark) 90%, transparent); /* 흰 사진 위에서도 흰 12px 글자 5.9:1(12-12 ui-reviewer 높음 — 50%는 2.3:1) */
