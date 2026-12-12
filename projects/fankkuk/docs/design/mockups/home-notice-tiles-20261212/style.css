@@ -1,0 +1,157 @@
+/* 로그인 뒤 홈 「지금 할 일」·「진행 중인 선물」 타일 시안 (2026-12-12). 값은 tokens.css(src/shared/ui/tokens.css 사본)의 토큰만.
+   위 사진 판 규칙은 src/widgets/home/ui/member-home.module.css 를 그대로 옮긴 것(바꾸지 않음) — 폭 분기만 화면 폭 대신 칸 폭(container)으로 쓴다(시안에서 PC·390 판을 한 장에 나란히 놓기 위해). */
+@font-face { font-family: "Pretendard Variable"; src: url("assets/Pretendard-Medium.woff") format("woff"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Pretendard Variable"; src: url("assets/Pretendard-Bold.woff") format("woff"); font-weight: 600 900; font-display: swap; }
+:root { --cover-default-art: url("assets/creator-cover-default.svg"); --photo-bg: url("assets/hero-packing.webp"); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 400 var(--fs-body)/1.6 var(--font); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+h1, h2 { font-weight: var(--fw-title); letter-spacing: var(--ls-title); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── 시안 설명용(화면 아님) ── */
+.doc { padding: var(--space-8) var(--space-6) var(--space-16); }
+.doc > h1 { font-size: var(--fs-page); }
+.doc > p { margin-top: var(--space-2); color: var(--gray-600); font-size: var(--fs-small); max-width: 880px; }
+.case { margin-top: var(--space-12); }
+.case-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.case-tag { display: inline-flex; align-items: center; min-height: var(--tag-h-sm); padding: 0 var(--space-3); border-radius: var(--r-pill); background: var(--gray-900); color: var(--white); font-size: var(--fs-badge); font-weight: var(--fw-bold); }
+.case-h span:not(.case-tag) { color: var(--gray-600); font-size: var(--fs-small); }
+.pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6); }
+.frame { flex: none; outline: 1px dashed var(--gray-300); outline-offset: var(--space-2); }
+.frame--pc { width: 880px; }
+.frame--m { width: 390px; padding-inline: var(--space-4); }
+.frame-cap { margin: 0 0 var(--space-2); color: var(--gray-500); font-size: var(--fs-badge); }
+
+/* ── 홈 맨 위 구역(.mine) — 칸 폭으로 분기 ── */
+.mine { container: mine / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 2.8 / 1; padding: var(--space-8); overflow: clip; border-radius: var(--r-panel); color: var(--white); }
+.hero[data-role="fan"] { aspect-ratio: 3 / 1; }
+.bg { position: absolute; inset: 0; z-index: -2; background: var(--photo-bg) center / cover no-repeat; }
+.hero .mineHi::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--space-16) * -1) calc(var(--space-8) * -1) calc(var(--space-8) * -1); background: linear-gradient(to bottom, transparent 0, var(--overlay-dark) var(--space-16), var(--overlay-dark) 100%); pointer-events: none; }
+.mineHi { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: var(--space-6); width: 100%; }
+.face { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--face-default); color: var(--ink); font-size: var(--fs-title); font-weight: var(--fw-title); box-shadow: 0 0 0 3px var(--white), var(--face-ring); }
+.mineHi h1 { min-width: 0; font-size: var(--fs-page); line-height: 1.3; overflow-wrap: anywhere; }
+.hiText { display: grid; gap: var(--space-1); min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(104px, 1fr)); gap: var(--space-2); }
+.stats a { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); color: var(--gray-900); white-space: nowrap; }
+.stats span { color: var(--gray-600); font-size: var(--fs-caption); }
+.stats b { font-size: var(--fs-card); line-height: 1.4; font-variant-numeric: tabular-nums; }
+@container mine (max-width: 799.98px) { .mineHi { grid-template-columns: 96px minmax(0, 1fr); } .stats { grid-column: 1 / -1; } }
+@container mine (max-width: 599.98px) {
+  .hero, .hero[data-role] { display: block; aspect-ratio: auto; padding: 0; background: var(--gray-900); }
+  .bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 2 / 1; }
+  .hero[data-role="fan"] .bg { aspect-ratio: 3 / 1; }
+  .hero .mineHi::before { display: none; }
+  .bg::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, var(--gray-900), transparent); }
+  .mineHi { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); }
+  .face { width: 64px; height: 64px; margin-top: calc(var(--space-8) * -1 - var(--space-3)); font-size: var(--fs-card); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats a { padding: var(--space-2) var(--space-3); }
+}
+
+/* ── 목록 구역 공통: 머리 ── */
+.list { min-width: 0; }
+.listHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.listHead h2 { font-size: var(--fs-card); line-height: 1.4; }
+.all { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--brand-ink); font-size: var(--fs-small); font-weight: var(--fw-btn); text-decoration: underline; text-underline-offset: 4px; }
+.emptyLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 64px; padding: var(--space-3) var(--space-4); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); color: var(--gray-600); }
+.btn-line { display: inline-flex; align-items: center; justify-content: center; min-height: var(--btn-h-sm); padding: 0 var(--space-4); border-radius: var(--r-button); background: var(--white); box-shadow: inset 0 0 0 1px var(--line-button), var(--btn-ghost-shadow); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); position: relative; }
+.btn-line::before { content: ""; position: absolute; inset: -4px 0; } /* 누르는 칸 44 */
+.btn-line:hover { box-shadow: inset 0 0 0 1px var(--btn-ghost-line-hover); }
+
+/* 상태 뱃지(35절) — 점 + 글자, 색은 tone 으로. 누르지 않는 표시라 테두리 없음 */
+.stt { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; max-width: 100%; min-height: var(--tag-h); padding: 0 var(--space-3); border-radius: var(--r-tag); background: var(--gray-100); color: var(--gray-600); font-size: var(--fs-badge); font-weight: var(--fw-bold); line-height: 1.3; overflow-wrap: anywhere; box-shadow: var(--tag-sheen); }
+.stt::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; }
+.stt[data-tone="warn"] { background: var(--warn-soft); color: var(--warn-ink); }
+.stt[data-tone="info"] { background: var(--info-soft); color: var(--info); }
+.stt[data-tone="success"] { background: var(--success-soft); color: var(--success); }
+.stt[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
+
+/* ── 목록 묶음: 두 칸 배치 ── */
+.lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+@container mine (min-width: 800px) { .lists[data-mode="side"] { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; }
+  /* 두 칸 높이를 맞춘다 — 짧은 쪽 목록이 남는 높이를 줄·타일 높이로 나눠 가져 한쪽만 크게 비지 않게(2-4 같은 간격 유지, 줄 안 내용은 가운데) */
+  .lists[data-mode="side"] > .list { display: flex; flex-direction: column; }
+  .lists[data-mode="side"] .rows, .lists[data-mode="side"] .tiles { flex: 1; }
+  .lists[data-mode="side"] .rows { display: grid; grid-auto-rows: minmax(var(--row-h, 72px), 1fr); }
+  .lists[data-mode="side"] .rows > li { display: grid; }
+  .lists[data-mode="side"] .rows .row { align-content: center; }
+  .lists[data-mode="side"] .tiles { grid-auto-rows: minmax(104px, 1fr); }
+}
+
+/* ── 지금 할 일: 알림 줄 묶음 ── */
+.rows { border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); overflow: hidden; }
+.rows > li + li { border-top: 1px solid var(--gray-200); }
+.row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: var(--space-4); min-height: var(--row-h, 72px); padding: var(--space-3) var(--space-4); color: var(--ink); transition: background-color var(--dur-hover) var(--ease-out); }
+.row:hover { background: var(--gray-50); }
+.row:active { background: var(--gray-100); }
+.rows[data-n="1"] { --row-h: 112px; } .rows[data-n="2"] { --row-h: 104px; } .rows[data-n="3"] { --row-h: 88px; }
+.ri { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); background: var(--primary-50); }
+.ri svg { width: 20px; height: 20px; fill: none; stroke: var(--gray-900); stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.w { min-width: 0; }
+.tt { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.tt b { flex: 1 1 128px; min-width: 0; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
+.d { display: block; font-size: var(--fs-small); line-height: var(--lh-caption); color: var(--gray-600); overflow-wrap: anywhere; }
+.chev { width: 20px; height: 20px; fill: none; stroke: var(--gray-600); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s var(--ease-micro); }
+@media (hover: hover) { .row:hover .chev { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .row, .chev { transition: none; } .row:hover .chev { transform: none; } }
+/* 좁은 폭 — 뱃지는 제목 아래 줄로(지금 화면과 같다) */
+@container mine (max-width: 479.98px) { .tt b { flex-basis: 100%; } }
+/* 채널 인증 보안 줄(53절) — 연초록 면 + 방패 */
+.row.sec, .row.sec:hover, .row.sec:active { background: var(--success-soft); }
+.sec .ri { background: var(--white); }
+.sec .ri svg { stroke: var(--success); stroke-width: 2; }
+.sec .stt { background: var(--white); }
+
+/* ── 진행 중인 선물: 타일 ── */
+.tiles { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+@container mine (min-width: 600px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+.lists[data-mode="side"] .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container mine (max-width: 799.98px) { .lists[data-mode="side"] .tiles { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+@container mine (min-width: 600px) and (max-width: 799.98px) { .lists[data-mode="side"] .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+.tile { position: relative; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; height: 100%; min-height: 104px; padding: var(--space-4); border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--card-shadow); color: var(--ink); transition: box-shadow 0.25s var(--ease-micro), transform 0.25s var(--ease-micro); }
+@media (hover: hover) { .tile:hover { box-shadow: var(--hair), var(--card-shadow-hover); transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+.tile:active { background: var(--gray-50); }
+.tile .tt b { flex: 1 1 auto; font-size: var(--fs-body); }
+.tile .d { margin-top: 0; }
+/* 단계 표시 — 점 6개를 선으로 잇는다. 끝난 단계 = 짙은 채움, 지금 단계 = 하늘 면 + 짙은 테두리, 앞으로 = 빈 원 */
+.steps { display: flex; align-items: center; margin-top: auto; padding-top: var(--space-3); }
+.steps li { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.steps li:last-child { flex: none; }
+.steps li::after { content: ""; flex: 1; height: 2px; margin: 0 var(--space-1); border-radius: var(--r-bar); background: var(--gray-300); }
+.steps li:last-child::after { display: none; }
+.steps li[data-s="done"]::after { background: var(--gray-900); }
+.steps i { flex: none; width: 10px; height: 10px; border-radius: var(--r-pill); }
+.steps li[data-s="done"] i { background: var(--gray-900); }
+.steps li[data-s="current"] i { width: 14px; height: 14px; background: var(--primary); box-shadow: inset 0 0 0 2px var(--gray-900); }
+.steps li[data-s="todo"] i { background: var(--white); box-shadow: inset 0 0 0 2px var(--gray-500); }
+
+/* ── 지금 화면(경우 0 비교용) — home.module.css .rows · .row 모양 ── */
+.old .rows .row { display: flex; gap: var(--space-4); min-height: 64px; }
+.old .rows .w { flex: 1; }
+.old .rows .w b { display: block; font-weight: var(--fw-btn); overflow-wrap: anywhere; }
+.old .rows .w .d { display: block; }
+.old .rows .stt { max-width: 50%; }
+.old .rows .chev { flex: none; }
+@container mine (max-width: 479.98px) { .old .row { flex-wrap: wrap; row-gap: var(--space-2); } .old .row .w { flex: 1 1 calc(100% - 20px - var(--space-4)); } .old .row .chev { order: 1; } .old .row .stt { order: 2; max-width: 100%; } }
+
+/* ── 2026-12-12 비교 단추(시안 설명용) — A 좌우 나란히 · B 위아래. body[data-v] 로 바꾼다 ── */
+.vbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--white); box-shadow: var(--hair); font-size: var(--fs-small); }
+.vbar button { min-height: var(--hit); padding: 0 var(--space-4); border: 0; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-900); font: inherit; font-weight: var(--fw-btn); cursor: pointer; }
+.vbar button[aria-pressed="true"] { background: var(--gray-900); color: var(--white); }
+/* B 위아래 — 할 일은 PC 에서 두 칸 알림 카드(줄 높이 72 그대로, 늘리지 않음), 선물 타일은 한 줄에 다섯 */
+body[data-v="stack"] .lists.lists { grid-template-columns: minmax(0, 1fr); }
+body[data-v="stack"] .lists > .list { display: block; }
+body[data-v="stack"] .lists .rows { display: block; --row-h: 72px; }
+body[data-v="stack"] .lists .tiles.tiles { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: auto; }
+@container mine (min-width: 800px) {
+  body[data-v="stack"] .lists .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: var(--space-3); border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+  body[data-v="stack"] .lists .rows > li { display: block; border-top: 0; border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); overflow: hidden; }
+  body[data-v="stack"] .lists .rows > li > .row { height: 100%; }
+}

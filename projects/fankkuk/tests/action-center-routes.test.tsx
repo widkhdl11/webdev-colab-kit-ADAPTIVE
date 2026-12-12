@@ -160,17 +160,17 @@ async function draw(page: Promise<React.ReactNode>) {
   const line = box ? box.querySelectorAll("[data-kind]").length : null;
   // 홈(`/`, 로그인한 팬)은 역할별 구역의 「지금 할 일」 목록 — 제목 숫자와 홈에 보이는 줄 수
   const todoTitle = host.querySelector("main #todo-title")?.textContent ?? null;
-  const todoRows = host.querySelector('main section[aria-labelledby="todo-title"]')?.querySelectorAll("li").length ?? null;
+  const todoRows = host.querySelector('main section[aria-labelledby="todo-title"]')?.querySelector("a")?.getAttribute("href") ?? null;
   return { badge, line, todoTitle, todoRows };
 }
 
 describe("INV-J2: 실제 라우트 — 한 화면의 숫자는 한 번 읽은 결과의 줄 수", () => {
-  it("INV-J2: 홈(/) — 처리할 일은 한 번 읽고, 사이드바 뱃지 3 · 홈 「지금 할 일 3건」 · 줄 3", async () => {
+  it("INV-J2: 홈(/) — 처리할 일은 한 번 읽고, 사이드바 뱃지 3 · 홈 「지금 할 일 3건」 칸(여러 건이라 지금 할 일 화면으로)", async () => {
     const r = await draw(HomeRoute());
     expect(reads.calls).toBe(1);
     expect(r.badge).toBe("3");
     expect(r.todoTitle).toBe("지금 할 일 3건");
-    expect(r.todoRows).toBe(3);
+    expect(r.todoRows).toBe("/me/actions");
   });
 
   it("INV-J2: 지금 할 일(/me/actions) — 한 번 읽고, 사이드바 뱃지 3 · 제목 숫자 3 · 줄 3", async () => {

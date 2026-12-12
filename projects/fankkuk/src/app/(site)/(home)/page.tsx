@@ -91,6 +91,9 @@ const PROGRESS_STEP_TONE: Record<ProgressStepKey, StatusTone> = {
   dispose_due: "danger",
 };
 
+/** 홈 「진행 중인 선물」 칸의 단계 넷 — 선물 현황 막대의 칠한 칸 수(1~4)대로 묶는다(받는 선물·보낸 선물 모두) */
+const CREATOR_STAGE_LABEL = ["승인·수락", "도착 대기", "검수", "출고·배송"] as const;
+
 /** 크리에이터 진행 중인 선물 — 선물 현황과 같은 읽기의 순서·단계 표시, 받은 선물 먼저(옛 크리에이터 홈과 같다). 줄은 모두 선물 현황으로 */
 function creatorProgressList(progress: GiftProgress | null): HomeList {
   const all = { href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황 모두 보기" };
@@ -105,7 +108,9 @@ function creatorProgressList(progress: GiftProgress | null): HomeList {
       const key = sentStepOf(row).key;
       return { id: row.shareId, title: `${row.nickname}님께 보낸 선물`, description: row.orderNo, status: PROGRESS_STEP_LABEL[key], tone: PROGRESS_STEP_TONE[key], href: CREATOR_GIFT_PROGRESS_HREF };
     });
-  return { count: countProgress(progress), rows: [...received, ...sent].slice(0, CREATOR_PROGRESS_ROWS), all };
+  const steps = [...progress.received.map(receivedStepOf), ...progress.sent.flatMap((group) => group.rows).map(sentStepOf)];
+  const stages = CREATOR_STAGE_LABEL.map((label, i) => ({ label, count: steps.filter((st) => st.cells === i + 1).length }));
+  return { count: countProgress(progress), rows: [...received, ...sent].slice(0, CREATOR_PROGRESS_ROWS), all, stages };
 }
 
 type MemberViewer = Viewer & { role: "fan" | "creator" };

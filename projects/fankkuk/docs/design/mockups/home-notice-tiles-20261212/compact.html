@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>팬꾹 · 홈 할 일·진행 중인 선물 낮은 띠 시안 (2026-12-12)</title>
+<!-- 사용자(2026-12-12): 앞 세 안 「다 마음에 안들어」 — 타일·카드 모양이 싫고 너무 크고 길다. 아래 두 목록만 다시.
+     홈에는 두 줄만: 지금 할 일 한 줄 + 진행 중인 선물 단계별 건수 한 줄. 위 사진 판은 그대로. 값은 tokens.css 사본만. 이름표·단추는 시안 설명용이다. -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.cp { border-radius: var(--r-btn); background: var(--white); box-shadow: var(--hair); overflow: hidden; }
+.cp > * + *, .mini > * + * { border-top: 1px solid var(--gray-200); }
+.ln { display: flex; align-items: center; gap: var(--space-2) var(--space-3); min-height: 48px; margin: 0; padding: var(--space-2) var(--space-4); color: var(--ink); font-size: var(--fs-small); line-height: var(--lh-caption); }
+a.ln { transition: background-color var(--dur-hover) var(--ease-out); }
+a.ln:hover { background: var(--gray-50); }
+a.ln:active { background: var(--gray-100); }
+.ln .ic { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gray-900); stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ln .chev { flex: none; margin-left: auto; }
+.lt { flex: none; font-weight: var(--fw-btn); }
+.lt b { font-variant-numeric: tabular-nums; }
+.ld { min-width: 0; color: var(--gray-600); overflow-wrap: anywhere; }
+.todo .ld { flex: 1; }
+.ln.sec, a.ln.sec:hover, a.ln.sec:active { background: var(--success-soft); }
+.sec .ic { stroke: var(--success); stroke-width: 2; }
+.pl { flex-wrap: wrap; justify-content: space-between; color: var(--gray-600); }
+/* 단계별 건수 */
+.cells { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1) var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.cells li { display: inline-flex; align-items: baseline; gap: var(--space-1); color: var(--gray-600); white-space: nowrap; }
+.cells li + li::before { content: "›"; margin-right: var(--space-1); color: var(--gray-500); }
+.cells b { color: var(--ink); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.cells li[data-z] b { color: var(--gray-600); font-weight: var(--fw-normal, 400); }
+.stg .chev { margin-left: 0; }
+/* 짧은 줄(비교용) */
+.mh .all { margin-left: auto; min-height: 0; }
+.mr { min-height: 44px; }
+.mt { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.mt b { font-weight: var(--fw-btn); overflow-wrap: anywhere; min-width: 0; }
+.mr .chev { margin-left: 0; }
+body[data-p="stage"] .mini, body[data-p="rows"] .stg { display: none; }
+@container mine (max-width: 599.98px) {
+  .ln { flex-wrap: wrap; }
+  .todo .ld { order: 3; flex: 1 1 100%; padding-left: calc(20px + var(--space-3)); }
+  .stg .cells { order: 3; flex: 1 1 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding-bottom: var(--space-1); }
+  .stg .cells li { display: grid; justify-items: center; gap: 0; white-space: normal; text-align: center; font-size: var(--fs-caption); }
+  .stg .cells li + li::before { display: none; }
+  .stg .cells li + li { border-left: 1px solid var(--gray-200); }
+  .stg .cells b { font-size: var(--fs-body); }
+  .stg .chev, .todo .chev { margin-left: auto; }
+}
+
+/* ── 둥근 두 칸(12-12 「칸마다 긴 줄이 딱딱하다」) — 선 대신 간격, 흰 판 대신 둥근 칸 둘이 나란히 ── */
+body[data-s="soft"] .cp { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-3); border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+body[data-s="soft"] .cp > * + * { border-top: 0; }
+body[data-s="soft"] .cp > .ln, body[data-s="soft"] .cp > .mini { border-radius: var(--r-panel); background: var(--white); box-shadow: var(--hair); }
+body[data-s="soft"] .cp > .ln { min-height: 64px; padding: var(--space-3) var(--space-5); }
+body[data-s="soft"] .cp > .mini { flex: 1 1 100%; overflow: hidden; }
+body[data-s="soft"] .cp > .todo { flex: 1 1 300px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-content: center; gap: 0 var(--space-3); background: var(--primary-50); box-shadow: none; }
+body[data-s="soft"] .cp > .todo.sec { background: var(--success-soft); }
+body[data-s="soft"] .todo .ic, body[data-s="soft"] .todo .chev { grid-row: 1 / span 2; align-self: center; }
+body[data-s="soft"] .todo .lt { grid-column: 2; grid-row: 1; }
+body[data-s="soft"] .todo .ld { grid-column: 2; grid-row: 2; order: 0; padding-left: 0; }
+body[data-s="soft"] .cp > .stg { flex: 1.4 1 420px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-content: center; gap: var(--space-1) var(--space-3); }
+body[data-s="soft"] .stg .ic, body[data-s="soft"] .stg .chev { grid-row: 1 / span 2; align-self: center; }
+body[data-s="soft"] .stg .lt { grid-column: 2; grid-row: 1; }
+body[data-s="soft"] .stg .cells { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+body[data-s="soft"] .cp > .pl { flex: 1 1 300px; }
+body[data-s="soft"] .cells { gap: var(--space-1); }
+body[data-s="soft"] .cells li { gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--r-pill); background: var(--gray-100); font-size: var(--fs-caption); }
+body[data-s="soft"] .cells li[data-z] { background: none; box-shadow: inset 0 0 0 1px var(--gray-200); }
+body[data-s="soft"] .cells li + li::before { display: none; }
+body[data-s="soft"] .cells b { font-size: var(--fs-small); }
+@container mine (max-width: 599.98px) {
+  body[data-s="soft"] .stg .ic, body[data-s="soft"] .stg .chev { grid-row: 1; }
+  body[data-s="soft"] .stg .cells { grid-column: 1 / -1; display: flex; justify-content: flex-start; gap: var(--space-1); padding-bottom: 0; }
+  body[data-s="soft"] .cells li { padding-inline: var(--space-2); }
+  body[data-s="soft"] .stg .cells li { display: inline-flex; border-left: 0; }
+}
+
+/* ── 글자 중심(12-12 gemini-frontend-design 스킬 적용) — 장식 칩·테두리 칸 없이 연한 면 하나, 구분은 여백과 선 하나, 숫자를 크게 ── */
+body[data-s="type"] .cp { display: flex; flex-wrap: wrap; border-radius: var(--r-panel); background: var(--primary-50); box-shadow: none; }
+body[data-s="type"] .cp > * + * { border-top: 0; }
+body[data-s="type"] .cp > .ln { min-height: 88px; padding: var(--space-4) var(--space-5); background: none; }
+body[data-s="type"] .cp > a.ln:hover { background: var(--white); }
+body[data-s="type"] .cp > .todo { flex: 1 1 300px; }
+body[data-s="type"] .cp > .stg { flex: 1.4 1 420px; box-shadow: inset 1px 0 0 var(--white); }
+body[data-s="type"] .cp > .pl { flex: 1 1 300px; min-height: 64px; }
+body[data-s="type"] .cp > .mini { flex: 1 1 100%; background: var(--white); box-shadow: var(--hair); }
+body[data-s="type"] .ln .ic { display: none; }
+body[data-s="type"] .ln.sec .ic { display: block; }
+body[data-s="type"] .cp > .todo.sec, body[data-s="type"] .cp > a.todo.sec:hover { background: var(--success-soft); }
+body[data-s="type"] .cp > .todo { display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-content: center; gap: 0 var(--space-3); }
+body[data-s="type"] .cp > .todo.sec { grid-template-columns: 20px minmax(0, 1fr) 20px; }
+body[data-s="type"] .todo .ld { grid-column: 1; order: 0; padding-left: 0; }
+body[data-s="type"] .todo.sec .ld { grid-column: 2; }
+body[data-s="type"] .todo .chev, body[data-s="type"] .todo .ic { grid-row: 1 / span 2; align-self: center; }
+body[data-s="type"] .todo .chev { grid-column: -2; }
+body[data-s="type"] .cp > .ln .lt { display: grid; color: var(--gray-600); font-weight: var(--fw-sub, 500); }
+body[data-s="type"] .cp > .ln .lt b { color: var(--ink); font-size: var(--fs-card); font-weight: var(--fw-bold); line-height: 1.4; }
+body[data-s="type"] .cp > .stg { gap: var(--space-2) var(--space-8); flex-wrap: wrap; }
+body[data-s="type"] .stg .cells { flex: 1 1 280px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-2); order: 0; padding: 0; }
+body[data-s="type"] .stg .cells li { display: grid; justify-items: start; gap: 0; border: 0; text-align: left; white-space: normal; font-size: var(--fs-small); }
+body[data-s="type"] .stg .cells li + li::before { display: none; }
+body[data-s="type"] .stg .cells b { font-size: var(--fs-card); line-height: 1.4; }
+body[data-s="type"] .stg .cells li[data-z] b { color: var(--gray-600); font-weight: var(--fw-sub, 500); }
+@container mine (max-width: 599.98px) {
+  body[data-s="type"] .cp > .stg { box-shadow: inset 0 1px 0 var(--white); }
+  body[data-s="type"] .stg .cells { flex-basis: 100%; order: 3; }
+}
+</style>
+</head>
+<body data-p="stage" data-s="type">
+<div class="vbar" role="group" aria-label="비교(시안 설명용)"><span>모양</span><button type="button" data-k="s" data-set="type" aria-pressed="true">글자 중심 (Gemini 스킬)</button><button type="button" data-k="s" data-set="soft" aria-pressed="false">둥근 두 칸</button><button type="button" data-k="s" data-set="line" aria-pressed="false">긴 줄 두 개 (앞 안)</button><span>진행 중인 선물</span><button type="button" data-k="p" data-set="stage" aria-pressed="true">단계별 건수 한 줄 (추천)</button><button type="button" data-k="p" data-set="rows" aria-pressed="false">짧은 줄 3개</button></div>
+<main class="doc">
+<h1>로그인 뒤 홈 — 할 일·진행 중인 선물 낮은 띠</h1>
+<p>사진 판 아래는 두 줄뿐입니다. 시안 설명용 이름표와 폭 표시는 화면 글이 아닙니다.</p>
+<section class="case" aria-label="경우 1 · 대표">
+  <div class="case-h"><span class="case-tag">경우 1 · 대표</span><span>팬: 할 일 2건 + 진행 중 7건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="hero" data-role="fan"><div class="bg" aria-hidden="true"></div>
+  <div class="mineHi"><span class="face" aria-hidden="true">하</span>
+    <div class="hiText"><h1>하루님, 반가워요</h1></div>
+    <ul class="stats" aria-label="내 선물 현황"><li><a href="#"><span>진행 중</span><b>7</b></a></li><li><a href="#"><span>받은 선물</span><b>0</b></a></li><li><a href="#"><span>보낸 선물</span><b>19</b></a></li></ul>
+  </div></div><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>2건</b></span><span class="ld">결제 대기 · 민서님께 보낼 선물 외 1건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>7건</b></span><ol class="cells"><li><span>등록</span><b>2</b></li><li><span>입고</span><b>2</b></li><li><span>검수</span><b>1</b></li><li><span>출고</span><b>1</b></li><li><span>배송 중</span><b>1</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>7건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님께</b><span class="ld">상자 2개 · 12.10 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님께</b><span class="ld">상자 1개 · 12.09 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님께</b><span class="ld">상자 3개 · 12.08 등록</span></span><span class="stt" data-tone="info">입고</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="hero" data-role="fan"><div class="bg" aria-hidden="true"></div>
+  <div class="mineHi"><span class="face" aria-hidden="true">하</span>
+    <div class="hiText"><h1>하루님, 반가워요</h1></div>
+    <ul class="stats" aria-label="내 선물 현황"><li><a href="#"><span>진행 중</span><b>7</b></a></li><li><a href="#"><span>받은 선물</span><b>0</b></a></li><li><a href="#"><span>보낸 선물</span><b>19</b></a></li></ul>
+  </div></div><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>2건</b></span><span class="ld">결제 대기 · 민서님께 보낼 선물 외 1건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>7건</b></span><ol class="cells"><li><span>등록</span><b>2</b></li><li><span>입고</span><b>2</b></li><li><span>검수</span><b>1</b></li><li><span>출고</span><b>1</b></li><li><span>배송 중</span><b>1</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>7건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님께</b><span class="ld">상자 2개 · 12.10 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님께</b><span class="ld">상자 1개 · 12.09 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님께</b><span class="ld">상자 3개 · 12.08 등록</span></span><span class="stt" data-tone="info">입고</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 2">
+  <div class="case-h"><span class="case-tag">경우 2</span><span>팬: 할 일 0건(줄 없음) + 진행 중 3건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>3건</b></span><ol class="cells"><li><span>등록</span><b>1</b></li><li data-z="1"><span>입고</span><b>0</b></li><li><span>검수</span><b>2</b></li><li data-z="1"><span>출고</span><b>0</b></li><li data-z="1"><span>배송 중</span><b>0</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>3건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님께</b><span class="ld">상자 2개 · 12.10 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님께</b><span class="ld">상자 1개 · 12.09 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님께</b><span class="ld">상자 3개 · 12.08 등록</span></span><span class="stt" data-tone="info">입고</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>3건</b></span><ol class="cells"><li><span>등록</span><b>1</b></li><li data-z="1"><span>입고</span><b>0</b></li><li><span>검수</span><b>2</b></li><li data-z="1"><span>출고</span><b>0</b></li><li data-z="1"><span>배송 중</span><b>0</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>3건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님께</b><span class="ld">상자 2개 · 12.10 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님께</b><span class="ld">상자 1개 · 12.09 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님께</b><span class="ld">상자 3개 · 12.08 등록</span></span><span class="stt" data-tone="info">입고</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 3">
+  <div class="case-h"><span class="case-tag">경우 3</span><span>팬: 할 일 0건 + 진행 중 0건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><p class="ln pl"><span>진행 중인 선물이 없습니다.</span><a class="btn-line" href="#">선물 보내기</a></p></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><p class="ln pl"><span>진행 중인 선물이 없습니다.</span><a class="btn-line" href="#">선물 보내기</a></p></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 4">
+  <div class="case-h"><span class="case-tag">경우 4</span><span>크리에이터: 할 일 12건(가장 급한 것이 채널 인증) + 진행 중 5건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="hero" data-role="creator"><div class="bg" aria-hidden="true"></div>
+  <div class="mineHi"><span class="face" aria-hidden="true">하</span>
+    <div class="hiText"><h1>하루님, 반가워요</h1></div>
+    <ul class="stats" aria-label="내 선물 현황"><li><a href="#"><span>진행 중</span><b>5</b></a></li><li><a href="#"><span>받은 선물</span><b>12</b></a></li><li><a href="#"><span>보낸 선물</span><b>3</b></a></li></ul>
+  </div></div><div class="cp"><a class="ln todo sec" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="lt">지금 할 일 <b>12건</b></span><span class="ld">사칭 방지를 위해 채널 인증을 해 주세요 외 11건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>5건</b></span><ol class="cells"><li><span>승인 대기</span><b>1</b></li><li><span>도착 전</span><b>2</b></li><li><span>검수</span><b>1</b></li><li><span>배송 중</span><b>1</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>5건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님</b><span class="ld">포토카드</span></span><span class="stt" data-tone="info">검수 중</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님</b><span class="ld">의류</span></span><span class="stt" data-tone="info">배송 중</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님</b><span class="ld">편지</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="hero" data-role="creator"><div class="bg" aria-hidden="true"></div>
+  <div class="mineHi"><span class="face" aria-hidden="true">하</span>
+    <div class="hiText"><h1>하루님, 반가워요</h1></div>
+    <ul class="stats" aria-label="내 선물 현황"><li><a href="#"><span>진행 중</span><b>5</b></a></li><li><a href="#"><span>받은 선물</span><b>12</b></a></li><li><a href="#"><span>보낸 선물</span><b>3</b></a></li></ul>
+  </div></div><div class="cp"><a class="ln todo sec" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="lt">지금 할 일 <b>12건</b></span><span class="ld">사칭 방지를 위해 채널 인증을 해 주세요 외 11건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>5건</b></span><ol class="cells"><li><span>승인 대기</span><b>1</b></li><li><span>도착 전</span><b>2</b></li><li><span>검수</span><b>1</b></li><li><span>배송 중</span><b>1</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>5건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>하루님</b><span class="ld">포토카드</span></span><span class="stt" data-tone="info">검수 중</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>민서님</b><span class="ld">의류</span></span><span class="stt" data-tone="info">배송 중</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>도윤님</b><span class="ld">편지</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 5">
+  <div class="case-h"><span class="case-tag">경우 5</span><span>크리에이터: 할 일 1건(승인 대기) + 진행 중 1건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>1건</b></span><span class="ld">하루님 · 승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>1건</b></span><ol class="cells"><li><span>승인 대기</span><b>1</b></li><li data-z="1"><span>도착 전</span><b>0</b></li><li data-z="1"><span>검수</span><b>0</b></li><li data-z="1"><span>배송 중</span><b>0</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>1건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>도윤님</b><span class="ld">편지</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>1건</b></span><span class="ld">하루님 · 승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>1건</b></span><ol class="cells"><li><span>승인 대기</span><b>1</b></li><li data-z="1"><span>도착 전</span><b>0</b></li><li data-z="1"><span>검수</span><b>0</b></li><li data-z="1"><span>배송 중</span><b>0</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>1건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>도윤님</b><span class="ld">편지</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 6">
+  <div class="case-h"><span class="case-tag">경우 6</span><span>크리에이터: 할 일 0건 + 진행 중 0건</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><p class="ln pl"><span>지금 할 일이 없습니다.</span></p><p class="ln pl"><span>진행 중인 선물이 없습니다.</span></p></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><p class="ln pl"><span>지금 할 일이 없습니다.</span></p><p class="ln pl"><span>진행 중인 선물이 없습니다.</span></p></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 7">
+  <div class="case-h"><span class="case-tag">경우 7</span><span>읽기 실패(둘 다) — 팬</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><p class="ln pl"><span>지금 할 일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</span></p><p class="ln pl"><span>보낸 선물을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</span></p></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><p class="ln pl"><span>지금 할 일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</span></p><p class="ln pl"><span>보낸 선물을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</span></p></div></div></div></div></div>
+</section>
+<section class="case" aria-label="경우 8">
+  <div class="case-h"><span class="case-tag">경우 8</span><span>가장 긴 값 — 닉네임 20자 · 공백 없는 영문 · 세 자리 건수</span></div>
+  <div class="pair"><div><p class="frame-cap">PC 폭 880</p><div class="frame frame--pc"><div class="mine"><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>128건</b></span><span class="ld">가나다라마바사아자차카타파하가나다라마바님 · 승인 대기 외 127건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>128건</b></span><ol class="cells"><li><span>등록</span><b>128</b></li><li><span>입고</span><b>100</b></li><li data-z="1"><span>검수</span><b>0</b></li><li><span>출고</span><b>99</b></li><li><span>배송 중</span><b>101</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>128건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>가나다라마바사아자차카타파하가나다라마바님께</b><span class="ld">상자 10개 · 12.10 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGH님께</b><span class="ld">상자 2개 · 12.09 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div><div><p class="frame-cap">휴대폰 폭 390</p><div class="frame frame--m"><div class="mine"><div class="cp"><a class="ln todo" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="lt">지금 할 일 <b>128건</b></span><span class="ld">가나다라마바사아자차카타파하가나다라마바님 · 승인 대기 외 127건</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln stg" href="#"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>128건</b></span><ol class="cells"><li><span>등록</span><b>128</b></li><li><span>입고</span><b>100</b></li><li data-z="1"><span>검수</span><b>0</b></li><li><span>출고</span><b>99</b></li><li><span>배송 중</span><b>101</b></li></ol><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><div class="mini"><div class="ln mh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lt">진행 중인 선물 <b>128건</b></span><a class="all" href="#">모두 보기</a></div><a class="ln mr" href="#"><span class="mt"><b>가나다라마바사아자차카타파하가나다라마바님께</b><span class="ld">상자 10개 · 12.10 등록</span></span><span class="stt" data-tone="warn">승인 대기</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a><a class="ln mr" href="#"><span class="mt"><b>ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGH님께</b><span class="ld">상자 2개 · 12.09 등록</span></span><span class="stt" data-tone="warn">발송 필요</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></a></div></div></div></div></div></div>
+</section>
+</main>
+<script>document.querySelectorAll(".vbar button").forEach(function(b){b.addEventListener("click",function(){var k=b.dataset.k;document.body.dataset[k]=b.dataset.set;document.querySelectorAll('.vbar button[data-k="'+k+'"]').forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});});});</script>
+</body>
+</html>

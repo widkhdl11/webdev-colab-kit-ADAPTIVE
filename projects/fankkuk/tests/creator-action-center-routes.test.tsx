@@ -154,15 +154,15 @@ async function draw(page: Promise<React.ReactNode>) {
 }
 
 describe("INV-J6: 실제 라우트 — 사이드바 숫자·홈 「처리할 일 N건」·목록 줄 수는 한 번 읽은 결과의 줄 수", () => {
-  it("INV-J6 S6: 홈(/, 크리에이터) — 한 번 읽고, 사이드바 3 · 「지금 할 일 3건」 · 줄 3 · 「모두 보기 (3건)」", async () => {
+  it("INV-J6 S6: 홈(/, 크리에이터) — 한 번 읽고, 사이드바 3 · 「지금 할 일 3건」 칸 하나(가장 급한 한 건 + 외 2건) · 지금 할 일 화면으로", async () => {
     const r = await draw(HomeRoute());
     expect(reads.calls).toBe(1);
     expect(r.badge).toBe("3");
     const todo = homeList("todo")!;
     expect(todo.querySelector("h2")?.textContent).toBe("지금 할 일 3건");
-    expect(todo.querySelectorAll("li")).toHaveLength(3);
-    const all = todo.querySelector('a[href="/creator/actions"]');
-    expect(all?.textContent).toBe("지금 할 일 모두 보기 (3건)");
+    expect(todo.querySelectorAll("a")).toHaveLength(1);
+    expect(todo.querySelector("a")?.getAttribute("href")).toBe("/creator/actions");
+    expect(todo.textContent).toContain("외 2건");
   });
 
   it("INV-J6 S6: 처리할 일 — 한 번 읽고, 사이드바 3 · 제목 「3건」 · 줄 3", async () => {
@@ -207,20 +207,17 @@ describe("INV-J6·J11: 선물 현황 라우트 — 「처리할 일」 버튼은
     expect(host.querySelectorAll("main li [data-title]").length).toBe(2);
   });
 
-  it("홈(/, 크리에이터) 「진행 중인 선물」 줄은 선물 현황으로 가고, 「진행 중」 칸 숫자는 선물 현황 머리와 같은 값·같은 단위(3건)", async () => {
+  it("홈(/, 크리에이터) 「진행 중인 선물」 칸은 선물 현황으로 가고 단계별 건수의 합이 전체와 같고, 「진행 중」 칸 숫자는 선물 현황 머리와 같은 값·같은 단위(3건)", async () => {
     await draw(HomeRoute());
     const stat = homeStat("진행 중");
     expect(stat?.getAttribute("href")).toBe("/creator/progress");
     expect(stat?.getAttribute("aria-label")).toBe("진행 중 3건");
     const summary = homeList("progress")!;
-    expect(summary.querySelectorAll("li")).toHaveLength(3);
-    expect(summary.textContent).toContain("다온님이 보낸 선물");
-    expect(summary.textContent).toContain("승인 대기");
-    expect(summary.textContent).toContain("보리님이 보낸 선물");
-    expect(summary.textContent).toContain("팬꾹 도착 대기");
-    expect(summary.textContent).toContain("모카님께 보낸 선물");
-    expect(summary.textContent).toContain("미도착");
-    expect([...summary.querySelectorAll("li a")].every((a) => a.getAttribute("href") === "/creator/progress")).toBe(true);
+    expect(summary.querySelector("h2")?.textContent).toBe("진행 중인 선물 3건");
+    // 받는 선물 둘(승인 대기 · 팬꾹 도착 대기)과 보낸 선물 하나(미도착)를 선물 현황 막대의 칠한 칸 수대로 묶는다 — 합은 전체 3건
+    expect([...summary.querySelectorAll("ol > li")].map((li) => li.textContent)).toEqual(["승인·수락1", "도착 대기2", "검수0", "출고·배송0"]);
+    expect(summary.querySelectorAll("a")).toHaveLength(1);
+    expect(summary.querySelector("a")?.getAttribute("href")).toBe("/creator/progress");
   });
 
   it("선물 현황 읽기 실패는 실제 홈 본문에도 실패 안내로 표시하고 「진행 중」 칸의 건수를 비운다", async () => {

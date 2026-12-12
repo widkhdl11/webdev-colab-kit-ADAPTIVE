@@ -147,7 +147,7 @@ async function counts(rows: readonly unknown[]) {
   // 낭독기가 읽는 링크 이름 — aria-hidden 숫자를 뺀 글자
   const speech = badgeLink ? [...badgeLink.querySelectorAll("span:not([aria-hidden])")].map((e) => e.textContent).join("") : null;
 
-  // 홈(`/`)은 역할별 구역의 「지금 할 일」 목록 — 제목의 수·「모두 보기 (N건)」·줄 수가 그 수다(DECISIONS 2026-12-09, 옛 바로가기 칸을 대신한다)
+  // 홈(`/`)은 역할별 구역의 「지금 할 일」 칸 — 제목의 수가 그 수이고 여러 건이면 지금 할 일 화면으로 간다(2026-12-12 줄 목록 → 한 칸)
   act(() =>
     root.render(<MemberHome role="fan" nickname="별빛" stats={[]} todo={fanTodoList(items)} progress={fanProgressList([])} />),
   );
@@ -182,8 +182,6 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
     expect(r.speech).toBe("지금 할 일, 2건");
     expect(r.homeText).toBe("지금 할 일 2건");
     expect(r.homeHref).toBe("/me/actions");
-    expect(r.homeAllText).toBe("지금 할 일 모두 보기 (2건)");
-    expect(r.homeRows).toBe(2);
     expect(r.cardsN).toBe(2);
     expect(r.titleCount).toBe("2");
     expect(r.empty).toBeNull();
@@ -196,7 +194,6 @@ describe("INV-J2·J13: 숫자는 한 읽기 결과의 줄 수 — 사이드바·
     const r = await counts([ROWS.difference, ROWS.revgift, ROWS.missing]);
     expect(r.badge).toBe("3");
     expect(r.homeText).toBe("지금 할 일 3건");
-    expect(r.homeRows).toBe(3);
     expect(r.cardsN).toBe(3);
     expect(r.titleCount).toBe("3");
     expect(r.detailTasks).toBe(2);

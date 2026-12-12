@@ -8,7 +8,7 @@ import type { MemberStat } from "@/widgets/home/ui/member-card";
 import { MemberHome } from "@/widgets/home/ui/member-home";
 
 // 홈 — 로그인 전 첫 화면(LandingPage)과 로그인한 팬·크리에이터의 홈(`/` 의 MemberHome, 2026-12-09 옛 /home · /creator 를 합침).
-// 로그인 홈은 역할별 구역(인사 + 수 세 칸 + 지금 할 일 + 진행 중인 선물) → 배너 → 크리에이터 → 판 → 공지 순서다.
+// 로그인 홈은 역할별 구역(인사 + 수 세 칸 + 지금 할 일 · 진행 중인 선물 두 칸) → 배너 → 크리에이터 → 판 → 공지 순서다.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -72,9 +72,17 @@ describe("홈 구성", () => {
     expect(host.querySelector("h1")?.textContent).toBe("팬꾹에 오신 걸 환영해요");
   });
 
-  it("진행 상태는 색 갈래가 붙은 뱃지, 빈 상태는 같은 문구 그대로(35절)", () => {
-    draw(creator({ progress: list([{ id: "FC-1", title: "별빛님이 보낸 선물", description: "목도리", status: "배송 중", tone: "info", href: "/creator/progress" }]) }));
-    expect(progressSection().querySelector('[data-tone="info"]')?.textContent).toBe("배송 중");
+  it("진행 중인 선물은 한 칸 — 건수와 단계별 건수, 0건인 단계는 표시가 다르고, 누르면 선물 현황으로", () => {
+    const stages = [{ label: "검수", count: 1 }, { label: "출고·배송", count: 0 }];
+    draw(creator({ progress: { ...list([{ id: "FC-1", title: "별빛님이 보낸 선물", description: "목도리", status: "배송 중", tone: "info", href: "/creator/progress" }]), stages } }));
+    const section = progressSection();
+    expect(section.querySelector("h2")?.textContent).toBe("진행 중인 선물 1건");
+    expect(section.querySelector("a")?.getAttribute("href")).toBe("/creator/progress");
+    const cells = [...section.querySelectorAll("ol > li")];
+    expect(cells.map((li) => li.textContent)).toEqual(["검수1", "출고·배송0"]);
+    expect(cells.map((li) => li.hasAttribute("data-zero"))).toEqual([false, true]);
+    // 선물 한 건씩의 줄은 홈에 없다 — 목록은 선물 현황 화면에서
+    expect(section.textContent).not.toContain("별빛님이 보낸 선물");
     expect(todoSection().textContent).toContain("지금 할 일이 없습니다.");
   });
 
@@ -86,18 +94,27 @@ describe("홈 구성", () => {
     expect(todoSection().querySelector("p")?.textContent).toBe("지금 할 일이 없습니다.");
   });
 
-  it("크리에이터 홈에는 지금 할 일 앞 다섯 줄만 보이지만 전체 건수와 모두 보기 링크를 유지한다", () => {
+  it("크리에이터 홈의 지금 할 일은 한 칸 — 전체 건수와 가장 급한 한 건, 여러 건이면 지금 할 일 화면으로", () => {
     const n = HOME_TODO_ROWS + 2;
-    const actions: CreatorActionItem[] = Array.from({ length: n }, (_, index) => ({ kind: "approval", orderNo: `FC-${index}`, requestId: `req-${index}`, boxCount: 1, nickname: `팬${index}`, itemKind: "손편지", hasElectronicsOrMetal: false, sentAt: "2026-10-20T00:00:00Z", receivedAt: null, dueAt: "2026-10-27T00:00:00Z", priorHistory: { gifts: 0, passed: 0, returned: 0 } }));
+    const actions: CreatorActionItem[] = Array.from({ length: n }, (_, index) => ({ kind: "approval", orderNo: `FC-${index}`, requestId: `req-${index}`, boxCount: 1, nickname: `팬${index}`, itemKind: "손편지", hasElectronicsOrMetal: false, sentAt: "2026-10-01T00:00:00Z" }) as CreatorActionItem);
     draw(creator({ todo: creatorTodoList(actions) }));
     const section = todoSection();
-    expect(section.querySelectorAll("li")).toHaveLength(HOME_TODO_ROWS);
     expect(section.querySelector("h2")?.textContent).toBe(`지금 할 일 ${n}건`);
-    expect(section.textContent).toContain("팬0님");
-    expect(section.textContent).toContain(`팬${HOME_TODO_ROWS - 1}님`);
-    expect(section.textContent).not.toContain(`팬${HOME_TODO_ROWS}님`);
-    expect(section.querySelector('a[href="/creator/actions"]')?.textContent).toBe(`지금 할 일 모두 보기 (${n}건)`);
+    expect(section.querySelectorAll("a")).toHaveLength(1);
+    expect(section.querySelector("a")?.getAttribute("href")).toBe("/creator/actions");
+    expect(section.textContent).toContain(`팬0님 · 승인 대기 외 ${n - 1}건`);
+    expect(section.textContent).not.toContain("팬1님");
+    expect(section.querySelector("li")).toBeNull();
     expect(section.querySelector("button")).toBeNull();
+  });
+
+  it("지금 할 일이 한 건뿐이면 「외 N건」 없이 그 일의 화면으로 바로 간다", () => {
+    const todo = creatorTodoList([{ kind: "address_register" }]);
+    draw(creator({ todo }));
+    const link = todoSection().querySelector("a");
+    expect(todo.rows[0]!.href).not.toBe("/creator/actions");
+    expect(link?.getAttribute("href")).toBe(todo.rows[0]!.href);
+    expect(todoSection().textContent).toBe("지금 할 일 1건배송지 등록 · 등록 전");
   });
 
   it("읽기 실패는 0건·빈 목록으로 오해시키지 않는다 — 목록은 「불러오지 못했습니다」, 수 칸은 숫자를 비운다", () => {
@@ -118,11 +135,6 @@ describe("홈 구성", () => {
     expect(todoSection().textContent).toContain("불러오지 못했습니다");
   });
 
-  it("단계를 이미 읽은 값 그대로 표시한다", () => {
-    draw(creator({ progress: list([{ id: "FC-1", title: "별빛님이 보낸 선물", description: "목도리", status: "검수 완료", href: "/creator/progress" }]) }));
-    expect(progressSection().textContent).toContain("검수 완료");
-    expect(progressSection().querySelector('a[href="/creator/progress"]')?.textContent).toBe("선물 현황 모두 보기 (1건)");
-  });
 });
 
 // signup INV-U23 (2026-12-04 사용자 「A로 하자」, 시안 channel-verify-after-signup-20261204 A안): 채널 인증은 가입 뒤 보안 줄 — 연초록 면 + 방패, 맨 위.
@@ -130,7 +142,7 @@ describe("홈 구성", () => {
 // 2026-12-09 부터 홈(`/`) 역할별 구역의 「지금 할 일」 목록(creatorTodoList → MemberHome)에서 본다.
 describe("홈(크리에이터) — 채널 인증 보안 줄 (signup INV-U23)", () => {
   const items = (stage: "idle" | "rejected" | "waiting"): CreatorActionItem[] => [{ kind: "channel_verify", stage }, { kind: "address_register" }];
-  const rowsOf = () => [...host.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="todo-title"] ul > li > a')];
+  const rowsOf = () => [...host.querySelectorAll<HTMLAnchorElement>('section[aria-labelledby="todo-title"] > a')];
 
   it("INV-U23 (S23): 맨 위 줄은 제목 「사칭 방지를 위해 채널 인증을 해 주세요」 + 보조 「인증을 마치면 팬의 선물을 받을 수 있어요.」 · 방패 · 초록 「채널 인증 전」 뱃지 · 채널 탭으로", () => {
     draw(creator({ todo: creatorTodoList(items("idle")) }));
@@ -145,9 +157,9 @@ describe("홈(크리에이터) — 채널 인증 보안 줄 (signup INV-U23)", (
     expect(badge?.textContent).toBe("채널 인증 전");
     expect(badge?.getAttribute("data-tone")).toBe("success");
     expect(verify?.getAttribute("href")).toBe("/creator/profile?tab=channel#verify");
-    // 다른 줄은 보통 줄 그대로(방패 없음)
-    expect(address).toBeDefined();
-    expect(address?.querySelector("svg[data-shield]")).toBeNull();
+    // 다른 할 일은 홈에 줄로 나오지 않는다 — 건수로만 보인다(2026-12-12 두 칸)
+    expect(address).toBeUndefined();
+    expect(host.querySelector("#todo-title")?.textContent).toBe("지금 할 일 2건");
     expect(host.textContent).not.toContain("확인을 마치면 이름 옆에");
   });
 

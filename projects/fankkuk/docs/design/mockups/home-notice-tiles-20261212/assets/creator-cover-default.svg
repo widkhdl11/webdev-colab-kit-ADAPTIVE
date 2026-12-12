@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <!-- 팬꾹 크리에이터 기본 배너 v2 — 회청색 한 계열 5단계(#F5F7F9 · #EEF1F4 · #D7DEE6 · #B2BFCD · #8798AB) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF1F4"/><stop offset="0.45" stop-color="#F5F7F9"/><stop offset="1" stop-color="#EEF1F4"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.5" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#000000"/></linearGradient>
+    <mask id="planesFade" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="600"><rect width="1200" height="600" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg)"/>
+  <g mask="url(#planesFade)">
+    <circle cx="930" cy="190" r="290" fill="#F5F7F9"/>
+    <path d="M-60,330 C160,250 360,280 520,340 C680,395 900,410 1260,330 L1260,700 L-60,700Z" fill="#EEF1F4"/>
+  </g>
+  <circle cx="150" cy="330" r="3" fill="#D7DEE6"/>
+  <circle cx="243.6" cy="268.6" r="3.8" fill="#D7DEE6"/>
+  <circle cx="337.8" cy="224.4" r="4.7" fill="#D7DEE6"/>
+  <circle cx="432.5" cy="197.5" r="5.5" fill="#D7DEE6"/>
+  <circle cx="527.8" cy="187.8" r="6.3" fill="#B2BFCD"/>
+  <circle cx="623.6" cy="195.3" r="7.2" fill="#B2BFCD"/>
+  <circle cx="720" cy="220" r="8" fill="#B2BFCD"/>
+  <g transform="translate(1118 98) rotate(12) scale(0.952)"><path fill="#B2BFCD" d="M0,40 C-10,32 -50,8 -50,-16 C-50,-34 -36,-44 -24,-44 C-12,-44 -4,-36 0,-28 C4,-36 12,-44 24,-44 C36,-44 50,-34 50,-16 C50,8 10,32 0,40Z"/></g><g transform="translate(1110 90) rotate(12) scale(0.952)"><path fill="#D7DEE6" d="M0,40 C-10,32 -50,8 -50,-16 C-50,-34 -36,-44 -24,-44 C-12,-44 -4,-36 0,-28 C4,-36 12,-44 24,-44 C36,-44 50,-34 50,-16 C50,8 10,32 0,40Z"/></g>
+  <g transform="translate(915 230) rotate(-6) scale(2.111)"><g fill="#8798AB"><rect x="-50" y="-8" width="47" height="48" rx="8"/><rect x="3" y="-8" width="47" height="48" rx="8"/><rect x="-56" y="-28" width="53" height="17" rx="6"/><rect x="3" y="-28" width="53" height="17" rx="6"/><path d="M-4,-30 C-14,-52 -40,-52 -36,-38 C-33,-30 -18,-29 -4,-30Z"/><path d="M4,-30 C14,-52 40,-52 36,-38 C33,-30 18,-29 4,-30Z"/></g></g><g transform="translate(905 220) rotate(-6) scale(2.111)"><g fill="#B2BFCD"><rect x="-50" y="-8" width="47" height="48" rx="8"/><rect x="3" y="-8" width="47" height="48" rx="8"/><rect x="-56" y="-28" width="53" height="17" rx="6"/><rect x="3" y="-28" width="53" height="17" rx="6"/><path d="M-4,-30 C-14,-52 -40,-52 -36,-38 C-33,-30 -18,-29 -4,-30Z"/><path d="M4,-30 C14,-52 40,-52 36,-38 C33,-30 18,-29 4,-30Z"/></g></g>
+  <path d="M750,71 Q752.52,82.48 764,85 Q752.52,87.52 750,99 Q747.48,87.52 736,85 Q747.48,82.48 750,71Z" fill="#B2BFCD"/>
+  <path d="M1095,290 Q1096.8,298.2 1105,300 Q1096.8,301.8 1095,310 Q1093.2,301.8 1085,300 Q1093.2,298.2 1095,290Z" fill="#D7DEE6"/>
+  <path d="M560,321 Q561.62,328.38 569,330 Q561.62,331.62 560,339 Q558.38,331.62 551,330 Q558.38,328.38 560,321Z" fill="#D7DEE6"/>
+</svg>
