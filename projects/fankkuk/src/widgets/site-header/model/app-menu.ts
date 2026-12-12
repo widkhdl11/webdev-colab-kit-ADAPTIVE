@@ -8,7 +8,7 @@ import { CREATOR_ACCOUNT, SIGNED_IN_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS
 // 크리에이터 메뉴의 칸·하위 줄은 design-rules 11절(시안 docs/design/mockups/site/v19-sidebar/creator-a.html), 설정 칸은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 —
 // 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html). 「지금 할 일」 숫자 뱃지는 0 이면 없다(INV-J2).
 // 2026-12-12 팬 메뉴는 묶음 이름 대신 구분선, 설정 칸은 맨 아래 고정, 메뉴 아래 「팔로우한 크리에이터」 구역(시안 mockups/fan-sidebar-follow-20261212 A, 아래 AppMenu).
-// 크리에이터 메뉴는 묶음 이름 넷(기본·받기·보내기·설정) 그대로 — 구성을 새로 짠 시안을 사용자가 고른 뒤에 바꾼다(2026-12-12 사용자 범위 변경).
+// 크리에이터 메뉴는 시안 CA-3(2026-12-12 사용자 선택) — 큰 메뉴 / 팔로우한 크리에이터 한 줄 / 소분류 「선물 기록」 / 맨 아래 설정(아래 CREATOR_APP_MENU).
 // 아이콘 이름은 lucide 선 아이콘 이름 — 그림은 ui/app-icons.tsx 에 있다.
 
 export type AppIcon =
@@ -59,10 +59,11 @@ export const BADGE_SPEECH: Readonly<Record<AppBadge, (n: number) => string>> = {
 };
 
 /**
- * 묶음 하나. label 이 있으면 묶음 머리 줄(크리에이터 메뉴), 없으면 머리 없이 앞 묶음과 구분선으로 나눈다(팬 메뉴 — 2026-12-12 시안 fan-sidebar-follow-20261212 A).
- * label 이 빈 글자면 머리 없이 칸만 그린다(크리에이터 「내 팬꾹」 단독 칸).
+ * 묶음 하나. 두 번째 묶음부터는 앞 묶음과 구분선으로 나눈다(2026-12-12 시안 A·CA-3).
+ * label: 구분선 아래 작은 회색 제목(소분류 — 크리에이터 「선물 기록」). 없으면 제목 없이 칸만.
+ * big: 매일 쓰는 큰 메뉴 — 진한 글자·굵게(크리에이터 CA-3 첫 묶음). 없으면 지금 사이드바 글자 그대로.
  */
-export type AppMenuGroup = { label?: string; items: readonly AppMenuItem[] };
+export type AppMenuGroup = { label?: string; big?: boolean; items: readonly AppMenuItem[] };
 
 /**
  * 사이드바 메뉴 = 위 묶음들(사이에 구분선) + 그 아래 「팔로우한 크리에이터」 구역(구역은 메뉴가 아니라 ui/follow-zone.tsx) + 맨 아래 고정 설정 칸(foot).
@@ -118,15 +119,19 @@ export const CREATOR_SENT_HREFS = {
   creators: "/gifts",
 } as const;
 
-/** 크리에이터 메뉴 — 묶음 넷(기본 / 받기 / 보내기 / 설정) 그대로(2026-12-12 사용자: 크리에이터 사이드바 구성은 시안을 고른 뒤에 바꾼다). */
+/**
+ * 크리에이터 메뉴 — 시안 CA-3(2026-12-12 사용자 선택, mockups/fan-sidebar-follow-20261212 index.html?v=ca3, notes.md 「CA-3」).
+ * 나누는 기준은 사람과 기록: 매일 쓰는 큰 메뉴(진한 글자·굵게) / 사람 — 「팔로우한 크리에이터」 한 줄 / 지난 기록 — 소분류 「선물 기록」 / 맨 아래 고정 설정.
+ * 묶음 이름 넷(기본·받기·보내기·설정)은 없앴다. 칸 이름·주소는 그대로이고 자리만 옮겼다(열네 항목 누락 0 — notes.md 표).
+ * 큰 메뉴와 「팔로우한 크리에이터」 사이(구분선 바로 아래)는 나중에 「나를 팔로우한 팬」 구역이 들어갈 자리다 — 팬 공개 범위 개정 승인 전이라 지금은 비워 둔다.
+ */
 export const CREATOR_APP_MENU: AppMenu = {
   groups: [
     {
-      label: "기본",
+      big: true,
       items: [
         { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
-        // 홈 → 선물 현황 → 지금 할 일(design-rules 13절 — 「크리에이터 찾기」는 2026-12-09 상단 바 검색칸으로). 선물 현황은 읽기 전용 목록이라 숫자가 없다.
-        // 지금 할 일 숫자는 크리에이터 처리할 일 읽기의 줄 수(action-center INV-J6). 이름은 2026-10-21 팬 쪽과 같게 「지금 할 일」(카드 d104 ⑤)
+        // 선물 현황은 읽기 전용 목록이라 숫자가 없다. 지금 할 일 숫자는 크리에이터 처리할 일 읽기의 줄 수(action-center INV-J6)
         { href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황", icon: "truck" },
         {
           href: CREATOR_ACTION_CENTER_HREF,
@@ -134,32 +139,15 @@ export const CREATOR_APP_MENU: AppMenu = {
           icon: "clipboard-list",
           badge: "actions",
         },
-      ],
-    },
-    {
-      label: "받기",
-      items: [
-        {
-          href: "/creator/requests#done",
-          label: "승인 내역",
-          icon: "list-checks",
-        },
         { href: CREATOR_BOXES_HREF, label: "받은 선물", icon: "package" },
-        { href: "/creator/log", label: "열람 기록", icon: "eye" },
-      ],
-    },
-    {
-      label: "보내기",
-      items: [
-        // 팬에게 보내기는 선물함 흐름 하나뿐이다 — 하위 줄 「몇 명에게 / 합포장」을 없애고 한 줄로(revgift-box INV-GB22, UX 명세 확정 1).
-        // 내 선물함 목록이 입구이고, 1페이지(설명 → 만들기)에서도 이 칸이 켜진다
+        // 팬에게 보내기는 선물함 흐름 하나뿐이다 — 내 선물함 목록이 입구이고, 1페이지(설명 → 만들기)에서도 이 칸이 켜진다(revgift-box INV-GB22)
         {
           href: CREATOR_GIFT_BOXES_HREF,
           label: "팬에게 보내기",
           icon: "package-plus",
           also: ["/creator/revgift-boxes/new"],
         },
-        // 크리에이터끼리 선물은 지금 닫아 둔다(2026-11-11 사용자) — 다시 열면 이 줄이 돌아온다
+        // 크리에이터끼리 선물은 지금 닫아 둔다(2026-11-11 사용자) — 다시 열면 팬에게 보내기 바로 아래에 이 줄이 돌아온다
         ...(CREATOR_TO_CREATOR_GIFT_OPEN
           ? [
               {
@@ -169,50 +157,47 @@ export const CREATOR_APP_MENU: AppMenu = {
               } as const,
             ]
           : []),
-        // 크리에이터끼리 선물은 둘 중 한쪽이 팔로우해야 보낸다(creators_follow_either_way) — 팔로우 목록은 팬과 같은 화면(2026-10-22 사용자)
-        { href: "/me/following", label: "팔로우한 크리에이터", icon: "heart" },
+      ],
+    },
+    {
+      // (이 묶음 앞 구분선 바로 아래가 나중의 「나를 팔로우한 팬」 구역 자리)
+      // 크리에이터끼리 선물은 둘 중 한쪽이 팔로우해야 보낸다(creators_follow_either_way) — 팔로우 목록은 팬과 같은 화면(2026-10-22 사용자)
+      items: [{ href: FOLLOWING_HREF, label: "팔로우한 크리에이터", icon: "heart" }],
+    },
+    {
+      // 소분류 — 팬 구역 제목과 같은 작은 회색 제목, 줄이 셋뿐이라 접지 않는다. 순서: 받은 쪽 → 보낸 쪽 → 가장 드물게 보는 것(notes.md CA-1)
+      label: "선물 기록",
+      items: [
+        // 「#」 붙은 주소라 현재 칸으로 켜지지 않는다(currentMenuItem — 그 화면에서는 「지금 할 일」이 아니라 아무 칸도 켜지지 않는 규칙 그대로)
+        { href: "/creator/requests#done", label: "승인 내역", icon: "list-checks" },
         {
           href: CREATOR_SENT_HREFS.fans,
           label: "보낸 내역",
           icon: "history",
           also: [CREATOR_SENT_HREFS.creators],
         },
-      ],
-    },
-    {
-      // 2026-12-03 사용자: 묶음 이름 「내 팬꾹」 → 「설정」(「내 팬꾹」은 공개 페이지 이름 — 용어집 7절). 「내 팬꾹」 칸은 같은 날 묶음 밖 단독 칸으로(creatorAppMenu)
-      label: "설정",
-      items: [
-        // 「꾸미기」 메뉴는 2026-11-14 없앰 — 2026-12-03 부터 프로필 수정의 「꾸미기」 탭(배경 사진·팬덤·태그 등, 옛 주소 /creator/customize 도 그리로 — 링크 미리보기 이미지 고르기는 2026-12-06 없앰)·「채널」 탭(공지 이미지)
-        {
-          href: CREATOR_PROFILE_EDIT,
-          label: "내 팬꾹 설정",
-          icon: "user-round",
-        }, // 2026-12-06 「프로필 수정」 → 「채널 설정」 → 같은 날 다시 「내 팬꾹 설정」(주소 그대로, 「채널」은 바깥 방송 채널만)
-        // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로, 보안·회원 탈퇴가 여기로 옴)
-        { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },
+        { href: "/creator/log", label: "열람 기록", icon: "eye" },
       ],
     },
   ],
-  // 크리에이터는 설정 묶음이 위 묶음 안에 그대로 있다(맨 아래 고정 칸은 팬만 — 크리에이터 구성은 시안 고른 뒤)
-  foot: [],
+  // 맨 아래 고정(팬과 같은 자리). 「꾸미기」는 내 팬꾹 설정의 탭, 알림 설정은 아래 이름 메뉴(ACCOUNT_MENU)
+  foot: [
+    // 2026-12-06 「프로필 수정」 → 「내 팬꾹 설정」(주소 그대로)
+    { href: CREATOR_PROFILE_EDIT, label: "내 팬꾹 설정", icon: "user-round" },
+    // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로)
+    { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },
+  ],
 };
 
 /**
- * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 맨 위에 묶음 머리 없는 단독 칸.
- * 2026-12-03 설정 묶음 맨 앞에서 뺐다(UX 명세 creator-profile 「2026-12-03 바뀌는 것」, 카드 fankkuk-20261203-1-d1) — 공개 페이지는 설정이 아니다.
+ * 크리에이터 메뉴 + 「내 팬꾹」 칸(옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」) — 공개로 열리는 본인 페이지가 있으면 큰 메뉴 맨 위 칸(CA-3).
  * 없으면(공개 페이지 없음·읽기 실패) 칸이 없고 메뉴는 CREATOR_APP_MENU 그대로다.
  */
 export function creatorAppMenu(myPageHref: string | null): AppMenu {
   if (!myPageHref) return CREATOR_APP_MENU;
+  const [first, ...rest] = CREATOR_APP_MENU.groups;
   return {
-    groups: [
-      {
-        label: "",
-        items: [{ href: myPageHref, label: "내 팬꾹", icon: "circle-user-round" }],
-      },
-      ...CREATOR_APP_MENU.groups,
-    ],
+    groups: [{ ...first!, items: [{ href: myPageHref, label: "내 팬꾹", icon: "circle-user-round" }, ...first!.items] }, ...rest],
     foot: CREATOR_APP_MENU.foot,
   };
 }

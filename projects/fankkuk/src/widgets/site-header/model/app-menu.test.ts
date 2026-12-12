@@ -4,39 +4,66 @@ import { ACCOUNT_MENU, BADGE_SPEECH, CREATOR_APP_MENU, creatorAppMenu, CREATOR_S
 
 // 크리에이터 앱 메뉴 구성 (디자인 기준 11절, 시안 docs/design/mockups/site/v19-sidebar/creator-a.html).
 // 2026-12-12 팬 메뉴는 묶음 이름 대신 구분선, 설정 칸은 맨 아래 고정, 「팔로우한 크리에이터」 줄은 메뉴 아래 구역 제목(시안 fan-sidebar-follow-20261212 A, 카드 fankkuk-20261212-3-d1).
-// 크리에이터 메뉴는 묶음 넷 그대로 — 구성을 새로 짠 시안을 고른 뒤에 바꾼다(2026-12-12 사용자 범위 변경).
+// 크리에이터 메뉴는 시안 CA-3(2026-12-12 사용자 선택) — 큰 메뉴 / 팔로우한 크리에이터 한 줄 / 소분류 「선물 기록」 / 맨 아래 설정.
 
 const groupLabels = (menu: AppMenu) => menu.groups.map((g) => g.items.map((i) => i.label));
 const allItems = (menu: AppMenu) => [...menu.groups.flatMap((g) => g.items), ...menu.foot];
 const findItem = (menu: AppMenu, label: string) => allItems(menu).find((i) => i.label === label)!;
-const group = (label: string) => CREATOR_APP_MENU.groups.find((g) => g.label === label)!;
-const labels = (label: string) => group(label).items.map((i) => i.label);
 
-describe("크리에이터 메뉴 — 묶음", () => {
-  it("기본·받기·보내기·설정 순서, 칸은 시안 그대로 — 기본은 홈 → 선물 현황 → 지금 할 일(「크리에이터 찾기」는 2026-12-09 상단 바 검색칸으로), 「승인 대기」 칸은 없다(design-rules 13절, action-center INV-J6)", () => {
-    expect(CREATOR_APP_MENU.groups.map((g) => g.label)).toEqual(["기본", "받기", "보내기", "설정"]);
-    expect(labels("기본")).toEqual(["홈", "선물 현황", "지금 할 일"]);
-    // 홈은 팬·크리에이터 같은 `/`(DECISIONS 2026-12-09)
-    expect(group("기본").items[0]!.href).toBe("/");
-    expect(labels("받기")).toEqual(["승인 내역", "받은 선물", "열람 기록"]);
-    // 「다른 크리에이터에게 선물」은 크리에이터끼리 선물이 열려 있을 때만(2026-11-11 사용자가 닫음 — creator-gift-open)
-    expect(labels("보내기")).toEqual(
+describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)", () => {
+  it("큰 메뉴 → 팔로우한 크리에이터 한 줄 → 소분류 「선물 기록」 → 맨 아래 내 팬꾹 설정 · 계정 설정 — 묶음 이름 넷(기본·받기·보내기·설정)은 없다", () => {
+    // 「다른 크리에이터에게 선물」은 크리에이터끼리 선물이 열려 있을 때만, 팬에게 보내기 바로 아래(2026-11-11 사용자가 닫음 — creator-gift-open)
+    expect(groupLabels(CREATOR_APP_MENU)).toEqual([
       CREATOR_TO_CREATOR_GIFT_OPEN
-        ? ["팬에게 보내기", "다른 크리에이터에게 선물", "팔로우한 크리에이터", "보낸 내역"]
-        : ["팬에게 보내기", "팔로우한 크리에이터", "보낸 내역"],
-    );
-    expect(labels("설정")).toEqual(["내 팬꾹 설정", "계정 설정"]);
-    // 맨 아래 고정 칸은 팬만(크리에이터 구성은 시안 고른 뒤 — 2026-12-12)
-    expect(CREATOR_APP_MENU.foot).toEqual([]);
+        ? ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"]
+        : ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기"],
+      ["팔로우한 크리에이터"],
+      ["승인 내역", "보낸 내역", "열람 기록"],
+    ]);
+    expect(CREATOR_APP_MENU.groups.map((g) => [g.label ?? null, g.big ?? false])).toEqual([
+      [null, true],
+      [null, false],
+      ["선물 기록", false],
+    ]);
+    expect(CREATOR_APP_MENU.groups.some((g) => ["기본", "받기", "보내기", "설정"].includes(g.label ?? ""))).toBe(false);
+    // 홈은 팬·크리에이터 같은 `/`(DECISIONS 2026-12-09)
+    expect(CREATOR_APP_MENU.groups[0]!.items[0]!.href).toBe("/");
+    expect(CREATOR_APP_MENU.groups[1]!.items[0]!.href).toBe(FOLLOWING_HREF);
   });
 
-  it("설정 묶음 (design-rules 12절, 2026-12-03 「내 팬꾹」에서 이름 바꿈): 프로필 수정·계정 설정(옛 상세 설정, 2026-11-13 이름 바꿈) 둘 — 꾸미기는 2026-11-14 없앰. 주소 — 주소 관리 줄은 없고 받는 주소는 계정 설정 안", () => {
-    expect(group("설정").items.map((i) => [i.label, i.href, i.icon])).toEqual([
+  it("(실패경로) 지금 메뉴 항목이 하나도 빠지지 않는다 — 칸 이름·주소는 그대로이고 자리만 옮겼다(notes.md 「CA-3」 누락 0 표)", () => {
+    const pairs = allItems(CREATOR_APP_MENU).map((i) => [i.label, i.href]);
+    expect(pairs).toEqual(
+      expect.arrayContaining([
+        ["홈", "/"],
+        ["선물 현황", "/creator/progress"],
+        ["지금 할 일", "/creator/actions"],
+        ["승인 내역", "/creator/requests#done"],
+        ["받은 선물", "/creator/boxes"],
+        ["열람 기록", "/creator/log"],
+        ["팬에게 보내기", "/creator/revgift-boxes"],
+        ["팔로우한 크리에이터", FOLLOWING_HREF],
+        ["보낸 내역", CREATOR_SENT_HREFS.fans],
+        ["내 팬꾹 설정", "/creator/profile"],
+        ["계정 설정", "/creator/settings"],
+      ]),
+    );
+    expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 12 : 11);
+  });
+
+  it("맨 아래 고정 칸 (design-rules 12절): 내 팬꾹 설정 · 계정 설정 — 꾸미기는 2026-11-14 없앰, 주소 관리 줄은 없고 받는 주소는 계정 설정 안, 알림 설정은 이름 메뉴", () => {
+    expect(CREATOR_APP_MENU.foot.map((i) => [i.label, i.href, i.icon])).toEqual([
       ["내 팬꾹 설정", "/creator/profile", "user-round"],
       ["계정 설정", "/creator/settings", "settings"],
     ]);
     const all = allItems(CREATOR_APP_MENU);
     expect(all.some((i) => i.label === "주소 관리" || i.href.includes("#address"))).toBe(false);
+    expect(all.some((i) => i.label === "알림 설정")).toBe(false);
+  });
+
+  it("승인 내역(#done)은 「#」 붙은 주소라 그 화면(/creator/requests — 주소에 # 이 없다)에서 켜지지 않는다 — 한 화면에서 두 칸이 켜지지 않게(규칙 그대로)", () => {
+    expect(currentMenuItem(CREATOR_APP_MENU, "/creator/requests")).toBeNull();
+    expect(currentMenuItem(CREATOR_APP_MENU, "/creator/log")?.label).toBe("열람 기록");
   });
 
   it("선물 현황 칸은 /creator/progress 로 가고 트럭 아이콘, 숫자 뱃지는 없다(design-rules 13절 — 읽기 전용 목록)", () => {
@@ -136,11 +163,13 @@ describe("팬 메뉴 — 시안 A(2026-12-12 카드 fankkuk-20261212-3-d1, INV-J
 });
 
 describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d6 「메뉴에 한 칸」)", () => {
-  it("공개 페이지 주소가 있으면 맨 위에 묶음 제목 없는 단독 칸 「내 팬꾹」 — 그 주소로 간다. 「설정」 묶음에는 들어가지 않는다(2026-12-03 카드 fankkuk-20261203-1-d1)", () => {
+  it("공개 페이지 주소가 있으면 큰 메뉴 맨 위 칸 「내 팬꾹」(CA-3) — 그 주소로 간다. 맨 아래 설정 칸에는 들어가지 않는다(2026-12-03 카드 fankkuk-20261203-1-d1)", () => {
     const menu = creatorAppMenu("/haru");
-    expect(menu.groups[0]).toEqual({ label: "", items: [{ href: "/haru", label: "내 팬꾹", icon: "circle-user-round" }] });
-    expect(menu.groups.slice(1)).toEqual(CREATOR_APP_MENU.groups);
-    expect(menu.groups.find((g) => g.label === "설정")!.items.map((i) => [i.label, i.href])).toEqual([
+    expect(menu.groups[0]!.big).toBe(true);
+    expect(menu.groups[0]!.items[0]).toEqual({ href: "/haru", label: "내 팬꾹", icon: "circle-user-round" });
+    expect(menu.groups[0]!.items.slice(1)).toEqual(CREATOR_APP_MENU.groups[0]!.items);
+    expect(menu.groups.slice(1)).toEqual(CREATOR_APP_MENU.groups.slice(1));
+    expect(menu.foot.map((i) => [i.label, i.href])).toEqual([
       ["내 팬꾹 설정", "/creator/profile"],
       ["계정 설정", "/creator/settings"],
     ]);

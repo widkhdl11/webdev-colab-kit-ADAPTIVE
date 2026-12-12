@@ -175,6 +175,11 @@ img.sb-avatar { object-fit: cover; } /* 프로필 사진·기본 얼굴 — 동�
 /* ---------- 묶음 사이 구분선 · 맨 아래 설정 칸 (2026-12-12 시안 fan-sidebar-follow-20261212 A — 묶음 이름 대신) ---------- */
 .sb-nav:not(.sb-foot) > :first-child { padding-top: 8px; }
 .sb-hr { height: 1px; margin: 8px; border: 0; background: var(--gray-200); }
+/* 구분선 바로 아래 소분류 제목(크리에이터 「선물 기록」): 위 여백은 구분선이 맡고, 접힘(64)에서 제목 자리에 그리는 선은 구분선과 겹쳐 두 겹이 되므로 그리지 않는다 */
+.sb-hr + .sb-group { margin-top: 0; }
+.sb-hr + .sb-group::after { display: none; }
+/* 크리에이터 큰 메뉴(CA-3): 매일 쓰는 칸은 진한 글자·굵게 — 현재 칸 표시(aria-current)는 기존 모양 그대로 */
+.sb-big a:not([aria-current="page"]) { color: var(--gray-900); font-weight: var(--fw-btn); }
 /* 설정 칸 — 사이드바 맨 아래 고정(메뉴·구역은 그 위에서 스크롤). 칸 모양은 메뉴 칸(.sb-nav a) 그대로 */
 .sb-nav.sb-foot { flex: none; overflow: visible; padding: 8px; border-top: 1px solid var(--gray-200); }
 
@@ -215,6 +220,8 @@ html[data-follow-closed="1"] .fz-list { display: none; }
   /* 접힘(64)에서는 제목 글자 링크도 숨겨 키보드 초점이 보이지 않는 칸에 가지 않게(닫힌 서랍은 .sidebar 의 visibility 를 그대로 물려받는다) */
   html[data-collapsed="1"] .sb-nav a.fz-t { visibility: hidden; }
   html[data-collapsed="1"] .sb-nav ul.fz-fail { display: flex; }
+  /* 접힘(64): 구분선 아래 소분류 제목(「선물 기록」)은 글자가 숨으면 빈 줄만 남으므로 줄째 접는다 — 구분선 하나 아래 바로 아이콘 셋(CA-3) */
+  html[data-collapsed="1"] .sb-hr + .sb-group { display: none; }
 }
 
 /* ---------- 상단 바 검색칸 자동완성 (sidebar-follow-autocomplete INV-CQ, 시안 A fs.css 「자동완성 목록」) ---------- */

@@ -321,19 +321,15 @@ export function AppSidebar({
           </button>
         </div>
         <nav className="sb-nav" aria-label={`${roleLabel} 메뉴`}>
-          {/* 팬: 묶음 이름 없이 묶음 사이 구분선(2026-12-12 시안 A — 목록 이름은 바깥 nav 의 「팬 메뉴」가 맡는다).
-              크리에이터: 묶음 머리 줄 그대로(구성은 시안 고른 뒤 — 2026-12-12 사용자). label 이 빈 글자면 머리 없는 단독 칸(「내 팬꾹」) */}
+          {/* 묶음 사이는 구분선(2026-12-12 팬 시안 A · 크리에이터 CA-3 — 목록 이름은 바깥 nav 의 「팬 메뉴」·「크리에이터 메뉴」가 맡는다).
+              label 이 있으면 구분선 아래 작은 회색 제목(소분류 「선물 기록」), big 이면 큰 메뉴(진한 글자·굵게) */}
           {menu.groups.map((g, gi) => (
-            <div
-              key={`${gi}-${g.label ?? ""}`}
-              className={g.label === "" ? "sb-plain" : undefined}
-            >
+            <div key={`${gi}-${g.label ?? ""}`} className={g.big ? "sb-big" : undefined}>
+              {gi > 0 ? <hr className="sb-hr" /> : null}
               {g.label ? (
                 <p className="sb-group" id={`sb-g${gi}`}>
                   <span className="sb-group-t">{g.label}</span>
                 </p>
-              ) : g.label === undefined && gi > 0 ? (
-                <hr className="sb-hr" />
               ) : null}
               <ul aria-labelledby={g.label ? `sb-g${gi}` : undefined}>
                 {g.items.map((it) => (
@@ -352,7 +348,7 @@ export function AppSidebar({
               </ul>
             </div>
           ))}
-          {/* 팔로우 구역은 팬 사이드바만(크리에이터는 시안 고른 뒤 — 2026-12-12 사용자) */}
+          {/* 팔로우 구역은 팬 사이드바만 — 크리에이터의 「나를 팔로우한 팬」 구역은 팬 공개 범위 개정 승인 뒤 첫 구분선 아래에 들어간다(CA-3) */}
           {follows ? (
             <>
               <hr className="sb-hr" />
@@ -367,7 +363,7 @@ export function AppSidebar({
             </>
           ) : null}
         </nav>
-        {/* 설정 칸은 맨 아래 고정(2026-12-12 시안 A — 팬만, 크리에이터는 foot 이 비어 있다) */}
+        {/* 설정 칸은 맨 아래 고정(2026-12-12 팬 시안 A · 크리에이터 CA-3) */}
         {menu.foot.length > 0 ? (
           <nav className="sb-nav sb-foot" aria-label="설정">
             <ul>
