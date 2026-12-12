@@ -106,10 +106,10 @@ describe("개인정보처리방침 2026-12-05 판 — 팬마크 권리 확인 �
 });
 
 describe("개인정보처리방침 2026-12-12 판 — 팔로우한 크리에이터에게 팬 프로필 표시(2026-12-12 사용자 결정)", () => {
-  it("지금 판은 2027-01-11 시행이고, 팔로우한 크리에이터에게 보이는 값과 보이지 않는 값을 적는다", async () => {
+  it("지금 판은 공지 당일 2026-12-12 시행이고(사용자 「바로 시행」), 팔로우한 크리에이터에게 보이는 값과 보이지 않는 값을 적는다", async () => {
     const { privacyDoc } = await import("./privacy-doc");
     const r = resolveLegal("privacy", "/privacy", privacyDoc(), undefined)!;
-    expect(r.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-12"], ["시행일", "2027-01-11"]]);
+    expect(r.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-12"], ["시행일", "2026-12-12"]]);
     const now = JSON.stringify(r.doc);
     expect(now).toContain("팬이 팔로우한 크리에이터에게는 그 팬의 닉네임·프로필 사진·프로필 배경 사진·자기소개·가입일을 표시합니다");
     expect(now).toContain("회사는 크리에이터에게 팬의 실명·주소·이메일·휴대폰 번호·아이디를 제공하지 않습니다.");
@@ -132,7 +132,7 @@ describe("개인정보처리방침 2026-12-12 판 — 팔로우한 크리에이�
     const r = resolveLegal("privacy", "/privacy", privacyDoc(), "2026-12-09")!;
     expect(r.current).toBe(false);
     expect(r.history.map((h) => [h.version, h.effective, h.current])).toEqual([
-      ["2026-12-12", "2027-01-11", true],
+      ["2026-12-12", "2026-12-12", true],
       ["2026-12-09", "2027-01-08", false],
       ["2026-12-05", "2026-12-12", false],
       ["2026-11-11", "2026-12-03", false],
@@ -158,6 +158,19 @@ describe("판 상태(versionStatuses) — 시행일이 지난 가장 최근 판�
     expect(versionStatuses(vs, "2026-12-11")).toEqual(["upcoming", "upcoming", "now"]);
     expect(versionStatuses(vs, "2026-12-12")).toEqual(["upcoming", "now", "past"]);
     expect(versionStatuses(vs, "2027-01-11")).toEqual(["now", "past", "past"]);
+  });
+
+  it("(실패경로) 더 새 판이 이미 시행 중이면 시행일이 미래인 옛 판도 시행 예정이 아니라 이전 버전이다(개인정보처리방침 12-09 판)", async () => {
+    const { versionStatuses } = await import("./legal-versions");
+    const vs = [
+      { version: "2026-12-12", effectiveDate: "2026-12-12" },
+      { version: "2026-12-09", effectiveDate: "2027-01-08" },
+      { version: "2026-12-05", effectiveDate: "2026-12-12" },
+    ];
+    expect(versionStatuses(vs, "2026-12-12")).toEqual(["now", "past", "past"]);
+    expect(versionStatuses(vs, "2027-01-08")).toEqual(["now", "past", "past"]);
+    // 새 판 시행 전이면 그 아래 판들은 아직 시행 예정으로 남는다
+    expect(versionStatuses(vs, "2026-12-11")).toEqual(["upcoming", "upcoming", "upcoming"]);
   });
 
   it("서울 날짜로 센다 — UTC 2026-12-11 15:00 은 서울 12-12 0시", async () => {

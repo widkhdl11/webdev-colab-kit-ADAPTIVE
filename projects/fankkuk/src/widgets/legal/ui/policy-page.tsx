@@ -20,11 +20,25 @@ const TABS: readonly (readonly [VersionedKind, string, string])[] = [
 
 type Props = { kind: VersionedKind; doc: LegalDoc; history: readonly VersionLink[] };
 
+/** 시행 전 알림의 글 이름 — 「이 방침은 …부터 시행됩니다」 */
+const DOC_NOUN: Readonly<Record<VersionedKind, string>> = { terms: "약관", privacy: "방침", refund: "규정" };
+
+/** "2027-01-11" → "2027년 1월 11일". 날짜 모양이 아니면(출시 전 기재 등) 그대로 */
+function koreanDate(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : ymd;
+}
+
 // 판 꼬리표 — 시행일이 지난 가장 최근 판 「지금 시행 중」, 시행일 전 판 「시행 예정」, 옛 판은 꼬리표 없음(상태는 legal-versions 의 versionStatuses).
 // 「이전 버전입니다」 알림은 보고 있는 판이 옛 판일 때만 — 시행 중인 판으로 잇는다(최신 판이 시행 전이면 그 판이 최신 판이 아니다).
 export function PolicyPage({ kind, doc, history }: Props) {
-  const pastVersion = history.find((h) => h.viewed)?.status === "past";
-  const inForce = history.find((h) => h.status === "now") ?? history.find((h) => h.current);
+  const viewed = history.find((h) => h.viewed);
+  const pastVersion = viewed?.status === "past";
+  // 보고 있는 판이 시행 전(시행일이 오늘 서울 날짜보다 뒤 — resolveLegal 이 매 요청 versionStatuses 로 가른 값)이면 맨 위에 시행일 알림 한 줄.
+  // 시행일 당일부터 그 판이 「지금 시행 중」이 되어 알림이 저절로 사라진다(2026-12-12 code-reviewer 지적 · 사용자 「추천대로」).
+  const upcoming = viewed?.status === "upcoming" ? viewed : undefined;
+  const nowVersion = history.find((h) => h.status === "now");
+  const inForce = nowVersion ?? history.find((h) => h.current);
 
   return (
     <DocPage
@@ -43,8 +57,18 @@ export function PolicyPage({ kind, doc, history }: Props) {
         </p>
       }
       notice={
-        pastVersion ? (
-          <p className={s.past} role="note">
+        upcoming ? (
+          <p className={s.past} role="note" data-notice="upcoming">
+            이 {DOC_NOUN[kind]}은 {koreanDate(upcoming.effective)}부터 시행됩니다.
+            {nowVersion ? (
+              <>
+                {" "}
+                지금 시행 중인 {DOC_NOUN[kind]}은 <Link href={nowVersion.href}>버전 {nowVersion.version}</Link>에서 볼 수 있습니다.
+              </>
+            ) : null}
+          </p>
+        ) : pastVersion ? (
+          <p className={s.past} role="note" data-notice="past">
             이전 버전입니다. 현재 시행 중인 내용은 <Link href={inForce?.href ?? "/"}>{inForce?.current ? "최신 버전" : `버전 ${inForce?.version ?? ""}`}</Link>에서 확인해 주세요.
           </p>
         ) : null
