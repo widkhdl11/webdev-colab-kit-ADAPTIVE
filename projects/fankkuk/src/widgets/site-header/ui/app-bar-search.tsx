@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { queryMatchRange, SUGGEST_QUERY_MAX, type SuggestLine } from "@/entities/creator/model/creator-suggest";
+import { queryMatchRange, subLineKind, SUGGEST_QUERY_MAX, type SuggestLine } from "@/entities/creator/model/creator-suggest";
 import { ChannelVerifiedMark } from "@/entities/creator/ui/channel-badge-icon";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { useCreatorSuggest, type SuggestFetcher } from "../model/use-creator-suggest";
@@ -33,8 +33,9 @@ function Marked({ text, query }: { text: string; query: string }): ReactNode {
 
 /** 이름 아래 작은 줄 — 이름이 아니라 로마자 이름으로 맞았으면 로마자, 아니면 태그(맞은 태그의 글자 굵게). 둘 다 없으면 없다 */
 function SubLine({ c, query }: { c: SuggestLine; query: string }): ReactNode {
-  if (!queryMatchRange(c.name, query) && c.alias && queryMatchRange(c.alias, query)) return <Marked text={c.alias} query={query} />;
-  if (c.tags.length === 0) return null;
+  const kind = subLineKind(c, query);
+  if (kind === "alias") return <Marked text={c.alias} query={query} />;
+  if (kind === "none") return null;
   return c.tags.map((t, i) => (
     <span key={`${i}-${t}`}>
       {i > 0 ? " " : null}#<Marked text={t} query={query} />

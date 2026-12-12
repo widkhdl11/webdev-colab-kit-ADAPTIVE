@@ -358,6 +358,7 @@ export function AppSidebar({
               <hr className="sb-hr" />
               <FollowZoneSection
                 follows={follows}
+                railed={!narrow && collapsed}
                 current={here === null ? current : undefined}
                 onNavigate={() => {
                   if (open) setOpen(false);

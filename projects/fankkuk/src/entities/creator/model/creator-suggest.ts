@@ -86,3 +86,12 @@ export function suggestLineOf(s: CreatorSuggestion, storageBase: string): Sugges
     verified: s.verified,
   };
 }
+
+/**
+ * 자동완성 줄의 이름 아래 작은 줄에 무엇을 쓸지(UX 명세 signed-in-shell 「results」).
+ * 이름이 아니라 로마자 이름으로 맞았으면 "alias", 아니면 태그가 있을 때 "tags", 둘 다 아니면 "none".
+ */
+export function subLineKind(c: Pick<SuggestLine, "name" | "alias" | "tags">, query: string): "alias" | "tags" | "none" {
+  if (!queryMatchRange(c.name, query) && c.alias && queryMatchRange(c.alias, query)) return "alias";
+  return c.tags.length > 0 ? "tags" : "none";
+}

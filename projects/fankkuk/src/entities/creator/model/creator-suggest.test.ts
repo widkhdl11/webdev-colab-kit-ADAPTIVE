@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  subLineKind,
   queryMatchRange,
   SUGGEST_DEBOUNCE_MS,
   SUGGEST_LIMIT,
@@ -50,5 +51,24 @@ describe("INV-CQ5: 브라우저로 보내는 줄", () => {
     );
     expect(Object.keys(line).sort()).toEqual(["alias", "faceTone", "href", "id", "name", "photoUrl", "tags", "verified"]);
     expect(line.href).toBe("/haru");
+  });
+});
+
+describe("자동완성 작은 줄 — 로마자 이름 / 태그 / 없음", () => {
+  const base = { name: "별빛", alias: "byeolbit", tags: ["노래", "게임"] };
+  it("이름으로 맞으면 로마자로도 맞아도 태그", () => {
+    expect(subLineKind({ ...base, alias: "별빛b" }, "별빛")).toBe("tags");
+  });
+  it("이름이 아니라 로마자 이름으로만 맞으면 로마자", () => {
+    expect(subLineKind(base, "BYEOL")).toBe("alias");
+  });
+  it("로마자 이름이 비었으면 태그", () => {
+    expect(subLineKind({ ...base, alias: "" }, "노래")).toBe("tags");
+  });
+  it("어디에도 안 맞고 태그가 없으면 없음", () => {
+    expect(subLineKind({ ...base, tags: [] }, "노래")).toBe("none");
+  });
+  it("로마자로 맞지 않고 태그가 있으면 태그", () => {
+    expect(subLineKind(base, "노래")).toBe("tags");
   });
 });

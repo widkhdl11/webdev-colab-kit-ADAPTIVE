@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
-import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
+import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, keepFollowOrder, type FollowOrderMemory, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
 import { Icon } from "./app-icons";
 
 // 사이드바 「팔로우한 크리에이터」 구역(스펙 sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, UX 명세 signed-in-shell 상태표, 시안 mockups/fan-sidebar-follow-20261212 A).
@@ -20,10 +20,13 @@ const LIST_ID = "sb-follows";
 
 export function FollowZoneSection({
   follows,
+  railed = false,
   current,
   onNavigate,
 }: {
   follows: FollowZone;
+  /** 사이드바가 접힘(64)인지 — 접힘에서는 이름 말풍선(data-tip)이 있으므로 브라우저 기본 말풍선(title)을 달지 않는다(둘이 겹친다) */
+  railed?: boolean;
   current?: string;
   /** 줄을 눌렀을 때(서랍 닫기 등) */
   onNavigate: () => void;
@@ -88,7 +91,7 @@ export function FollowZoneSection({
           ) : (
             shown.map((c) => (
               <li key={c.id}>
-                <Link className="fz-row" href={c.href} data-tip={c.name} title={c.name} aria-current={current === c.href ? "page" : undefined} onClick={onNavigate}>
+                <Link className="fz-row" href={c.href} data-tip={c.name} title={railed ? undefined : c.name} aria-current={current === c.href ? "page" : undefined} onClick={onNavigate}>
                   <CreatorPhoto photoUrl={c.photoUrl} tone={c.faceTone} className="face fz-av" />
                   <span className="sb-label">{c.name}</span>
                 </Link>
@@ -119,35 +122,15 @@ export function FollowZoneSection({
   );
 }
 
-/**
- * 같은 경로에서 다시 그려질 때 아래쪽(fixed 다음) 순서를 직전에 그린 대로 지킨다(INV-FZ8 ②).
- * 경로가 바뀌었거나 아래쪽 사람이 달라졌으면 받은 순서를 쓴다. 위 fixed 줄은 늘 받은 순서.
- */
+/** 순서 판단은 model 의 keepFollowOrder(순수 함수) — 여기서는 직전에 그린 순서를 ref 에 기억만 한다 */
 function useStableOrder(follows: FollowZone, pathname: string): readonly FollowZoneItem[] | null {
-  const last = useRef<{ pathname: string; rest: readonly string[] } | null>(null);
-  const items = follows.status === "ok" ? follows.items : null;
-  let ordered = items;
-  if (items && follows.status === "ok") {
-    const top = items.slice(0, follows.fixed);
-    const rest = items.slice(follows.fixed);
-    const prev = last.current;
-    if (prev && prev.pathname === pathname && sameSet(prev.rest, rest.map((r) => r.id))) {
-      const byId = new Map(rest.map((r) => [r.id, r]));
-      ordered = [...top, ...prev.rest.map((id) => byId.get(id)!)];
-    }
-  }
-  const restIds = ordered && follows.status === "ok" ? ordered.slice(follows.fixed).map((r) => r.id) : null;
-  const restKey = restIds?.join(",") ?? "";
-  const ok = restIds !== null;
-  // 배열은 그릴 때마다 새로 만들어지므로 내용을 이은 글자(restKey)로 바뀜을 본다
+  const last = useRef<FollowOrderMemory | null>(null);
+  const result = follows.status === "ok" ? keepFollowOrder(follows.items, follows.fixed, pathname, last.current) : null;
+  const memoryPath = result?.memory.pathname ?? null;
+  // 배열은 그릴 때마다 새로 만들어지므로 내용을 이은 글자로 바뀜을 본다
+  const memoryKey = result ? result.memory.rest.join(",") : "";
   useEffect(() => {
-    last.current = ok ? { pathname, rest: restKey ? restKey.split(",") : [] } : null;
-  }, [pathname, restKey, ok]);
-  return ordered;
-}
-
-function sameSet(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) return false;
-  const s = new Set(a);
-  return b.every((id) => s.has(id));
+    last.current = memoryPath === null ? null : { pathname: memoryPath, rest: memoryKey ? memoryKey.split(",") : [] };
+  }, [memoryPath, memoryKey]);
+  return result ? result.items : null;
 }

@@ -19,3 +19,38 @@ export type FollowZoneItem = { id: string; name: string; href: string; photoUrl:
  * 같은 화면(같은 경로)에서 다시 그려질 때는 화면이 직전에 그린 순서를 지킨다(follow-zone.tsx). 선물 횟수 자체는 싣지 않는다.
  */
 export type FollowZone = { status: "ok"; fixed: number; items: readonly FollowZoneItem[] } | { status: "error" };
+
+/** 화면이 직전에 그린 아래쪽 순서 — 어느 경로에서 어떤 id 순서로 그렸는지 */
+export type FollowOrderMemory = { pathname: string; rest: readonly string[] };
+
+/**
+ * 같은 화면(같은 경로)에서 다시 그려질 때 아래쪽(fixed 다음) 순서를 직전에 그린 대로 지킨다(INV-FZ8 ②).
+ * 경로가 바뀌었거나 아래쪽 사람이 달라졌으면(더해지거나 빠짐) 받은 순서를 쓴다. 위 fixed 줄은 늘 받은 순서.
+ * 돌려주는 memory 는 이번에 그린 아래쪽 순서 — 화면은 그린 뒤 이 값을 다음 판단용으로 기억만 한다.
+ */
+export function keepFollowOrder(
+  items: readonly FollowZoneItem[],
+  fixed: number,
+  pathname: string,
+  prev: FollowOrderMemory | null,
+): { items: readonly FollowZoneItem[]; memory: FollowOrderMemory } {
+  const top = items.slice(0, fixed);
+  const rest = items.slice(fixed);
+  const restIds = rest.map((r) => r.id);
+  if (prev && prev.pathname === pathname && sameIdSet(prev.rest, restIds)) {
+    const byId = new Map(rest.map((r) => [r.id, r] as const));
+    const kept = prev.rest.flatMap((id) => {
+      const r = byId.get(id);
+      return r ? [r] : [];
+    });
+    return { items: [...top, ...kept], memory: { pathname, rest: prev.rest } };
+  }
+  return { items, memory: { pathname, rest: restIds } };
+}
+
+/** 두 id 목록이 순서와 상관없이 같은 사람들인지(중복 없는 id 기준) */
+export function sameIdSet(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const s = new Set(a);
+  return b.every((id) => s.has(id));
+}
