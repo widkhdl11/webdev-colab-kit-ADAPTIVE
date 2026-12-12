@@ -112,9 +112,9 @@
   --surface: var(--gray-50); /* 옅은 중립 면 — 아이콘 칸·비선택 탭·빈 목록·푸터 같은 일반 칸 (시안 v8) */
   --surface-hover: var(--gray-100); /* 일반 칸 마우스 올림 */
   --surface-muted: #f7f7f8; /* 덜 중요한 카드 바탕(선물 상세 주문 정보·함께한 시간 안내 줄) — 시안 v35 푸터 회색, 위 --sub 글자 7.1:1 (design-rules 22절) */
-  --cover-default: #e8edf5; /* 2026-12-12 사용자 「크리에이터 배경 새로운 이미지」 — 연한 하늘빛 회색 바탕 가운데 고양이 실루엣(그림 가장자리 색, 그림을 불러오기 전에도 같은 면). 업로드 사진·개인 테마 우선. 전: #747373 회색+오른쪽 아래 고양이(12-12 오전), #292929 차콜(12-11) */
-  --cover-default-ink: var(--ink); /* 기본 배너(밝은 고양이 그림) 위에 겹치는 글자에만 사용 — 바탕 #e8edf5 위 12.5:1, 고양이 #b1bfcc 위 7.8:1. 전: 흰 글자(회색 그림 때) */
-  --cover-default-art: url("/img/default-cover/creator-cover-cat-center.webp"); /* 2026-12-12 사용자가 준 정사각 그림을 2:1 로 넓힌 것(단색 바탕+고양이 모양만). 전: creator-cover-cat.webp, 차콜 그라데이션(12-11) */
+  --cover-default: #747373; /* 2026-12-12 사용자 「저장하고 이걸로 변경」 — 회색 바탕 오른쪽 아래에 고양이가 빼꼼(그림 가장자리 색, 그림을 불러오기 전에도 같은 면). 업로드 사진·개인 테마 우선. 전: #292929 차콜(12-11) */
+  --cover-default-ink: var(--white); /* 기본 배너(회색 고양이 그림) 위에 겹치는 글자에만 사용 */
+  --cover-default-art: url("/img/default-cover/creator-cover-cat.webp"); /* 2026-12-12 사용자가 준 그림(2:1). 전: 차콜 그라데이션(12-11) */
   --surface-brand: var(--tint); /* 옅은 하늘 면 — 주소 보호·개인정보 안내, 금액·업무 요약에만 */
   --surface-selected: var(--primary-50); /* 선택된 탭·메뉴·항목 */
   --white: #ffffff; /* 카드·입력창·헤더 */

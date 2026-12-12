@@ -179,7 +179,7 @@
 .compact .name { color: var(--white); }
 /* 채널 인증 체크는 이름의 흰 글자를 물려받지 않는다 — 옅은 초록 원 위 초록 체크 그대로(2026-12-08 impeccable 검토: 흰 체크라 보이지 않았다) */
 .compact .nameMark { color: var(--success); }
-/* 올린 사진이 없는 배너 — 기본 배너(밝은 고양이 그림)는 진한 이름(--cover-default-ink), 개인 테마는 기존 대비 규칙 */
+/* 올린 사진이 없는 배너 — 기본 배너(회색 고양이 그림)는 밝은 이름, 개인 테마는 기존 대비 규칙 */
 .compact .cover:not(:has(img))::after { display: none; }
 .compact:not(:has([data-card-cover] img)) .name { color: var(--cover-default-ink); }
 .compact:not(:has([data-card-cover] img)) .ringed .name { color: var(--gray-900); }
