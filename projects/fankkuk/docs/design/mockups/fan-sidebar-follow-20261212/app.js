@@ -3,6 +3,7 @@
      v=now|a|b|c        지금 운영 모습 / 시안 A·B·C
      v=ca|cb|cc         크리에이터 새 메뉴 시안(2026-12-12): ca 기록을 아래 작은 줄로 · cb 받기/보내기 접는 묶음 · cc 「선물 기록」 허브
      v=ca1|ca2          CA 의 아래쪽 줄을 다시 짠 변형: ca1 성격으로 나눔(기록 셋 + 팔로우한 크리에이터는 구역 아래) · ca2 선물 방향으로 붙임
+     v=ca3              CA-1 바탕: 팔로우한 크리에이터 한 줄 + 「선물 기록」(또는 sub=2 「내역」) 소분류 세 줄을 「나를 팔로우한 팬」 아래로
      flag=1             「다른 크리에이터에게 선물」 플래그를 켠 모습(기본은 꺼짐 = 숨김)
      hub=1              cc 에서 「선물 기록」 화면을 연 모습(주 화면 칸)
      role=fan|creator   보는 사람
@@ -17,8 +18,8 @@
    이름·주소는 모두 임시 값이다. 화면 아래 진회색 띠는 시안을 바꿔 보는 도구이고 화면 디자인이 아니다. */
 (() => {
   const P = new URLSearchParams(location.search);
-  const V0 = ["now", "a", "b", "c", "ca", "ca1", "ca2", "cb", "cc"].includes(P.get("v")) ? P.get("v") : "a";
-  const CV = ["ca", "ca1", "ca2", "cb", "cc"].includes(V0) ? V0 : ""; // 크리에이터 새 시안은 팬 시안 A 뼈대(검색·구역 규칙 그대로)에 메뉴 구성만 다르다
+  const V0 = ["now", "a", "b", "c", "ca", "ca1", "ca2", "ca3", "cb", "cc"].includes(P.get("v")) ? P.get("v") : "a";
+  const CV = ["ca", "ca1", "ca2", "ca3", "cb", "cc"].includes(V0) ? V0 : ""; // 크리에이터 새 시안은 팬 시안 A 뼈대(검색·구역 규칙 그대로)에 메뉴 구성만 다르다
   const V = CV ? "a" : V0;
   const role = CV || P.get("role") === "creator" ? "creator" : "fan";
   const flagOn = P.get("flag") === "1";
@@ -125,6 +126,7 @@
         ? grp("기본", ["home", "todo"]) + grp("보내기", ["send", "sent", "follow"]) + grp("받기", ["recv"]) + grp("설정", ["pedit", "acct"])
         : ul(["mypage"]) + grp("기본", ["home", "prog", "todo"]) + grp("받기", ["appr", "boxes", "log"]) + grp("보내기", ["tofans", "follow", "hist"]) + grp("설정", ["cset", "acct"]);
     }
+    if (CV === "ca3") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), zone(), ul(["follow"], "sub"), hr(), grp(P.get("sub") === "2" ? "내역" : "선물 기록", ["appr", "hist", "log"])].join("");
     if (CV === "ca1") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "hist", "log"], "sub"), hr(), zone(), ul(["follow"], "sub")].join("");
     if (CV === "ca2") return [ul(["mypage", "home", "prog", "todo", "boxes", "appr:i", "tofans", "hist:i", "follow:i", ...c2c], "big"), hr(), ul(["log"], "sub"), hr(), zone()].join("");
     if (CV === "ca") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "log", "hist", "follow"], "sub"), hr(), zone()].join("");
@@ -298,7 +300,7 @@
   const colOn = root.dataset.collapsed === "1";
   app.insertAdjacentHTML("beforeend", `<nav class="tool" aria-label="시안 전환(시안 도구)">
     ${role === "creator"
-      ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CA-1", { v: "ca1" }, CV === "ca1"], ["CA-2", { v: "ca2" }, CV === "ca2"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
+      ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CA-1", { v: "ca1" }, CV === "ca1"], ["CA-2", { v: "ca2" }, CV === "ca2"], ["CA-3", { v: "ca3" }, CV === "ca3"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
       : grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
     ${grpL("보는 사람", [["팬", { role: "fan", ...(CV ? { v: "a" } : {}) }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
     ${grpL(CV ? "팔로우한 팬" : "팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], [CV ? "수천 명" : "17명", { f: "many" }, fSel === "many"]])}
