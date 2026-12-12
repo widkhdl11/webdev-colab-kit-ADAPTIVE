@@ -17,7 +17,7 @@ import type { SiteHeaderProps } from "../ui/site-header";
 // 로그인한 사람으로 헤더를 채운다. 사람 판정(readViewer)은 라우트가 한 번 하고 넘긴다.
 // 운영자 화면은 아직 없어 운영자는 손님 헤더를 쓴다.
 // 사이드바 숫자는 「지금 할 일」 하나뿐이라 선물 목록은 읽지도 넘기지도 않는다 — 주문번호·크리에이터 이름이 브라우저로 가지 않는다(v18 보안 리뷰 낮음 ①).
-// 2026-12-12 부터 팬 사이드바 「팔로우한 크리에이터」 구역도 여기서 읽는다(readFollowZone — 본인 팔로우만, 사진·이름·주소만). 크리에이터는 시안 고른 뒤.
+// 2026-12-12 부터 팬 사이드바 「팔로우한 크리에이터」 구역도 여기서 읽는다(readFollowZone — 본인 팔로우만, 사진·이름·주소만). 크리에이터의 「나를 팔로우한 팬」 구역은 공개 범위 개정 승인 뒤.
 
 /**
  * 본문이 처리할 일을 그리는 화면(홈·처리할 일·선물 상세)은 한 번 읽은 결과(또는 그 읽기가 끝나면 나올 결과)를 actions 로 넘겨,
@@ -42,7 +42,7 @@ export async function readSiteHeader(
     return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl, follows };
   }
   if (viewer?.role === "creator") {
-    // 크리에이터 사이드바에는 아직 팔로우 구역이 없다 — 구성을 새로 짠 시안을 고른 뒤(2026-12-12 사용자 범위 변경)
+    // 크리에이터 사이드바에는 아직 팔로우 구역이 없다 — 「나를 팔로우한 팬」 구역은 팬 공개 범위 개정(카드 d3) 승인 뒤
     const [items, bar] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : actions, readMyCreatorBar(client)]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
     // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만

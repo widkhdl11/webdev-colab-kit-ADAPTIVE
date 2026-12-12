@@ -5,7 +5,7 @@ import { CREATOR_TO_CREATOR_GIFT_OPEN } from "@/features/creator-follow/model/cr
 import { CREATOR_ACCOUNT, SIGNED_IN_HOME, CREATOR_PROFILE_EDIT, CREATOR_SETTINGS, FAN_ACCOUNT_SETTINGS, FAN_PROFILE_EDIT } from "@/entities/session/model/home-path";
 
 // 로그인 후 왼쪽 앱 사이드바 메뉴(design-rules 00절, 시안 docs/design/mockups/site/v18/home-fan.html·home-creator.html).
-// 크리에이터 메뉴의 칸·하위 줄은 design-rules 11절(시안 docs/design/mockups/site/v19-sidebar/creator-a.html), 설정 칸은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 —
+// 크리에이터 메뉴는 2026-12-12 부터 시안 CA-3(design-rules 00절 크리에이터 줄 — 11절의 묶음 넷을 대신한다), 설정 칸은 12절(프로필 수정·계정 설정(옛 상세 설정) — 꾸미기는 2026-11-14 없앰 —
 // 주소 관리는 계정 설정 안, 알림 설정은 아래 이름 메뉴. 시안 v21-addendum3/cre-*.html). 「지금 할 일」 숫자 뱃지는 0 이면 없다(INV-J2).
 // 2026-12-12 팬 메뉴는 묶음 이름 대신 구분선, 설정 칸은 맨 아래 고정, 메뉴 아래 「팔로우한 크리에이터」 구역(시안 mockups/fan-sidebar-follow-20261212 A, 아래 AppMenu).
 // 크리에이터 메뉴는 시안 CA-3(2026-12-12 사용자 선택) — 큰 메뉴 / 팔로우한 크리에이터 한 줄 / 소분류 「선물 기록」 / 맨 아래 설정(아래 CREATOR_APP_MENU).

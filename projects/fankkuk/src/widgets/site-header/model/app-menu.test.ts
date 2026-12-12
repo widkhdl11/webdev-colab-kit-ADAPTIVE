@@ -1,5 +1,5 @@
 import { CREATOR_TO_CREATOR_GIFT_OPEN } from "@/features/creator-follow/model/creator-gift-open";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT_MENU, BADGE_SPEECH, CREATOR_APP_MENU, creatorAppMenu, CREATOR_SENT_HREFS, currentMenuItem, FAN_APP_MENU, FAN_PROFILE_EDIT_HREF, FOLLOWING_HREF, type AppMenu } from "./app-menu";
 
 // 크리에이터 앱 메뉴 구성 (디자인 기준 11절, 시안 docs/design/mockups/site/v19-sidebar/creator-a.html).
@@ -49,6 +49,33 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
       ]),
     );
     expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 12 : 11);
+  });
+
+  it("「다른 크리에이터에게 선물」을 켜면(플래그를 주입) 큰 메뉴 7번째 — 팬에게 보내기 바로 아래, 다른 칸 순서는 그대로", async () => {
+    vi.resetModules();
+    vi.doMock("@/features/creator-follow/model/creator-gift-open", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/features/creator-follow/model/creator-gift-open")>()),
+      CREATOR_TO_CREATOR_GIFT_OPEN: true,
+    }));
+    try {
+      const on = await import("./app-menu");
+      expect(groupLabels(on.CREATOR_APP_MENU)).toEqual([
+        ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"],
+        ["팔로우한 크리에이터"],
+        ["승인 내역", "보낸 내역", "열람 기록"],
+      ]);
+      expect(on.CREATOR_APP_MENU.groups[0]!.items[5]!.href).toBe("/gifts/new");
+      // 내 팬꾹이 있으면 맨 위에 붙어 7번째가 된다
+      expect(on.creatorAppMenu("/haru").groups[0]!.items.map((i) => i.label).indexOf("다른 크리에이터에게 선물")).toBe(6);
+    } finally {
+      vi.doUnmock("@/features/creator-follow/model/creator-gift-open");
+      vi.resetModules();
+    }
+  });
+
+  it("(실패경로) 플래그가 꺼져 있으면(지금 값) 그 칸은 메뉴 어디에도 없다", () => {
+    expect(CREATOR_TO_CREATOR_GIFT_OPEN).toBe(false);
+    expect(allItems(CREATOR_APP_MENU).some((i) => i.href === "/gifts/new")).toBe(false);
   });
 
   it("맨 아래 고정 칸 (design-rules 12절): 내 팬꾹 설정 · 계정 설정 — 꾸미기는 2026-11-14 없앰, 주소 관리 줄은 없고 받는 주소는 계정 설정 안, 알림 설정은 이름 메뉴", () => {
