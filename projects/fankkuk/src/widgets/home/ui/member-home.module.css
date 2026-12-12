@@ -8,8 +8,10 @@
    배경이 없으면 크리에이터 카드와 같은 기본 배너(회색 고양이 그림) 위에 덮개 없이 밝은 글자. */
 /* 판 비율은 크리에이터 상세 배경 칸과 같다(2026-12-12 사용자 「상세페이지 이미지 비율」) — 1024 미만 2:1(모바일 구역) · 이상 2.8:1(PC 구역), creator-profile.module.css .cover · creator-link INV-E9.
    전에는 높이 최소 296 에 폭은 본문 폭이라 1440 에서 2.97:1 · 1024 에서 2.49:1 로 사진 위아래가 잘렸다. 글이 넘치면 판이 늘어난다(aspect-ratio 의 최소 높이 auto) */
-.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 2 / 1; padding: var(--space-8); overflow: hidden; border-radius: var(--r-panel); color: var(--white); }
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 2 / 1; padding: var(--space-8); overflow: clip; border-radius: var(--r-panel); color: var(--white); }
 @media (min-width: 1024px) { .hero { aspect-ratio: 2.8 / 1; } } /* member-home.tsx WIDE_MEDIA 와 같은 경계 — 사진이 PC 구역으로 바뀌는 폭에서 판 비율도 바뀐다 */
+/* 팬 배경은 올릴 때 3:1 한 장으로 자른다(프로필 수정 자르기 틀 · 저장 1280×427) — 모든 폭에서 그 비율 그대로(2026-12-12 사용자 「팬 화면도 마찬가지」) */
+.hero[data-role="fan"] { aspect-ratio: 3 / 1; }
 .bg { position: absolute; inset: 0; z-index: -2; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* 덮개는 판 높이의 비율이 아니라 글 묶음(.mineHi) 뒤에 깐다 — 인사가 몇 줄로 늘어도 글자는 늘 짙은 덮개 위(흰 글자 4.5:1). 묶음 위 64px 만 옅어진다(12-10 ui-reviewer) */
@@ -54,6 +56,8 @@
 @media (max-width: 767.98px) {
   .hero { display: block; aspect-ratio: auto; padding: 0; background: var(--gray-900); } /* 사진 칸(.bg)만 2:1, 글은 그 아래 */
   .bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 2 / 1; }
+  .hero[data-role="fan"] { aspect-ratio: auto; }
+  .hero[data-role="fan"] .bg { aspect-ratio: 3 / 1; }
   .hero[data-bg="on"] .mineHi::before { display: none; } /* 휴대폰은 글이 사진 아래 짙은 면에 있어 덮개가 필요 없다 */
   .hero[data-bg="on"] .bg::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, var(--gray-900), transparent); }
   .hero[data-bg="off"] { background: var(--white); box-shadow: var(--hair); color: var(--ink); }

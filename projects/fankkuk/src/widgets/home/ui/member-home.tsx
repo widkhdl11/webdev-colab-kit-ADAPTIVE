@@ -88,8 +88,8 @@ export function MemberHome({ role, nickname, stats, todo, progress, early = null
   return (
     <section className={m.mine} aria-labelledby="hi">
       {/* 2026-12-10 재디자인 2안(사진 위 글자형, 시안 home-redesign-20261210) — 배경 사진이 판 전체, 아래쪽 짙은 덮개 위에 얼굴·인사·수 세 칸.
-          휴대폰 폭은 사진을 2:1 그대로 위에 두고 얼굴·인사·수는 그 아래 짙은 면(사진이 글 길이에 맞춰 잘리지 않게). 배경이 없으면 기본 배너 면 + 진한 글자 */}
-      <div className={m.hero} data-bg={background ? "on" : "off"}>
+          휴대폰 폭은 사진을 2:1(팬은 3:1) 그대로 위에 두고 얼굴·인사·수는 그 아래 짙은 면(사진이 글 길이에 맞춰 잘리지 않게). 배경이 없으면 기본 배너 면 + 진한 글자 */}
+      <div className={m.hero} data-bg={background ? "on" : "off"} data-role={role}>
         <div className={m.bg} aria-hidden="true">
           {background ? (
             <picture>
