@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AboutPage } from "./about-page";
 
-// 팬꾹 소개 배치(design-rules 36절 · 시안 about-20261114, 2026-11-20 사용자 「시안대로 수정」).
+// 팬꾹 소개 배치(design-rules 36절). 2026-12-12 부터 첫 구역 → 본문(구역 경로 + 구역 다섯) → 끝 행동 순서로, 구역은 본문 묶음 안에 있다.
 
 let host: HTMLDivElement;
 let root: Root;
@@ -24,14 +24,18 @@ const SECTION_ORDER = ["receive", "privacy", "send", "channel", "memories"];
 
 describe("AboutPage", () => {
   it("구역 순서는 승인 → 주소 보호 → 팬에게 보내기 → 페이지 꾸미기 → 선물 기록이다", () => {
-    const ids = [...host.querySelectorAll("main > section[id]")].map((el) => el.id);
+    const ids = [...host.querySelectorAll("main section[id]")].map((el) => el.id);
     expect(ids).toEqual(SECTION_ORDER);
   });
 
   it("구역 바로가기 다섯 개가 같은 순서로 각 구역 id 를 가리키고, 첫 화면 바로 다음에 있다", () => {
     const nav = host.querySelector('nav[aria-label="소개 내용 바로가기"]');
     expect(nav).toBeTruthy();
-    expect(nav?.previousElementSibling?.querySelector("h1")).toBeTruthy();
+    // 경로는 본문 묶음의 첫 칸이고, 본문 묶음은 첫 구역(h1) 바로 다음이다. 구역 다섯은 경로 바로 다음 칸 안에 있다
+    const body = nav?.parentElement;
+    expect(body?.firstElementChild).toBe(nav);
+    expect(body?.previousElementSibling?.querySelector("h1")).toBeTruthy();
+    expect(nav?.nextElementSibling?.querySelectorAll(":scope > section[id]")).toHaveLength(5);
     const hrefs = [...(nav?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(SECTION_ORDER.map((id) => `#${id}`));
     for (const href of hrefs) expect(host.querySelector(href ?? "")).toBeTruthy();
@@ -84,7 +88,7 @@ describe("소개 끝 행동(S02-1, 2026-11-21)", () => {
     const end = host.querySelector('[aria-labelledby="about-end-title"]');
     expect(end).toBeTruthy();
     expect(host.querySelector("main")?.lastElementChild).toBe(end);
-    expect(end?.previousElementSibling?.id).toBe("memories");
+    expect(end?.previousElementSibling?.querySelector("section[id]:last-of-type")?.id).toBe("memories");
     expect(endLinks()).toEqual([
       ["크리에이터 찾기", "/creators", "btn btn--line"],
       ["회원가입", "/signup", "btn"],
@@ -94,6 +98,6 @@ describe("소개 끝 행동(S02-1, 2026-11-21)", () => {
   it("로그인한 사람에게는 끝 행동 구역이 없다", () => {
     act(() => root.render(<AboutPage signedIn />));
     expect(host.querySelector('[aria-labelledby="about-end-title"]')).toBeNull();
-    expect(host.querySelector("main")?.lastElementChild?.id).toBe("memories");
+    expect(host.querySelector("main")?.lastElementChild?.querySelector("section[id]:last-of-type")?.id).toBe("memories");
   });
 });

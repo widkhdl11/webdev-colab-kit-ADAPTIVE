@@ -1,8 +1,9 @@
 import Link from "next/link";
 import s from "./about.module.css";
 
-// 팬꾹 소개. 시안: docs/design/mockups/about-20261114/index.html · style.css(design-rules 36절, 2026-11-20 사용자 「시안대로 수정」).
-// 순서는 시안 그대로: 첫 화면 → 구역 바로가기(고정) → 선물 승인 → 주소 보호 → 팬에게 보내기(신청 관리 · 선물 배송) → 페이지 꾸미기 → 선물 기록 → (로그인 전만) 끝 행동.
+// 팬꾹 소개. 배치: docs/design/mockups/skill-compare-20261211/s3-frontend-design/layout/about(2026-12-12 사용자 「재배치한 버전으로 바꿔줘」, design-rules 36절).
+// 문구·그림은 about-20261114 시안 그대로, 값은 토큰. 넓은 폭은 왼쪽에 세운 구역 경로 + 오른쪽 본문 기둥, 좁은 폭은 경로가 위에 붙는 가로 줄.
+// 순서: 첫 화면 → 구역 바로가기(고정) → 선물 승인 → 주소 보호 → 팬에게 보내기(신청 관리 · 선물 배송) → 페이지 꾸미기 → 선물 기록 → (로그인 전만) 끝 행동.
 // 시안 자체의 머리·바닥글·「본문으로 이동」은 옮기지 않는다 — 사이트 공통 SiteHeader·SiteFooter·layout 의 「본문 바로가기」가 맡는다.
 // 「화면 예시」 카드 안의 받지 않기·선물 받기, 진행 막대, 색 견본은 누를 수 없는 장식이라 낭독기에서 뺀다(aria-hidden).
 
@@ -30,7 +31,8 @@ type Props = {
 export function AboutPage({ signedIn = false }: Props) {
   return (
     <main id="main" className={s.root}>
-      <section className={`${s.wrap} ${s.hero}`} aria-labelledby="about-title">
+      <section className={s.hero} aria-labelledby="about-title">
+        <div className={`${s.wrap} ${s.heroIn}`}>
         <div>
           <h1 id="about-title" className={s.h1}>
             팬꾹의 소개
@@ -40,7 +42,7 @@ export function AboutPage({ signedIn = false }: Props) {
             <br />
             선물을 주고받는 방법.
           </p>
-          <p>
+          <p className={s.heroSub}>
             보내주신 선물을 팬꾹이 받아
             <br />
             받는 분에게 배송해요.
@@ -50,13 +52,17 @@ export function AboutPage({ signedIn = false }: Props) {
           </a>
         </div>
         <figure className={s.heroArt}>
-          <img src="/images/mascot-gift.png" alt="선물을 안고 있는 팬꾹 고양이" width={360} height={360} fetchPriority="high" />
+          <div className={s.stamp}>
+            <img src="/images/mascot-gift.png" alt="선물을 안고 있는 팬꾹 고양이" width={360} height={360} fetchPriority="high" />
+          </div>
           <figcaption>팬에서 크리에이터로, 크리에이터에서 팬으로.</figcaption>
         </figure>
+        </div>
       </section>
 
-      <nav className={s.sectionNav} aria-label="소개 내용 바로가기">
-        <div className={s.wrap}>
+      <div className={`${s.wrap} ${s.body}`}>
+      <nav className={s.rail} aria-label="소개 내용 바로가기">
+        <div className={s.railIn}>
           {SECTION_NAV.map((item) => (
             <a key={item.id} href={`#${item.id}`}>
               {item.label}
@@ -65,7 +71,8 @@ export function AboutPage({ signedIn = false }: Props) {
         </div>
       </nav>
 
-      <section id="receive" className={`${s.section} ${s.wrap} ${s.split}`} aria-labelledby="receive-title">
+      <div className={s.stops}>
+      <section id="receive" className={`${s.stop} ${s.pair}`} aria-labelledby="receive-title">
         <div className={s.copy}>
           <span className={s.sectionLabel}>팬이 크리에이터에게</span>
           <h2 id="receive-title" className={s.h2}>
@@ -84,8 +91,9 @@ export function AboutPage({ signedIn = false }: Props) {
             크리에이터에게 배송해요.
           </p>
         </div>
-        <figure className={`${s.approval} ${s.scene}`}>
-          <div className={s.sampleCard}>
+        <figure className={s.shot}>
+          <div className={s.shotFrame}>
+          <div className={`${s.card} ${s.sampleCard}`}>
             <div className={s.sampleHeading}>
               <img src="/images/home/icon-gift.webp" width={56} height={56} alt="" loading="lazy" />
               <div>
@@ -103,21 +111,23 @@ export function AboutPage({ signedIn = false }: Props) {
               <span>선물 받기</span>
             </div>
           </div>
+          </div>
           <figcaption>
             어떤 선물인지 확인하고 직접 결정해요. <small>화면 예시</small>
           </figcaption>
         </figure>
       </section>
 
-      <section id="privacy" className={s.securityBand} aria-labelledby="privacy-title">
-        <div className={`${s.wrap} ${s.security}`}>
-          <div>
+      <section id="privacy" className={`${s.stop} ${s.safe}`} aria-labelledby="privacy-title">
+          <div className={s.safeHead}>
             <span className={s.sectionLabel}>주소 보호</span>
             <h2 id="privacy-title" className={s.h2}>
               주소는 보호하고,
               <br />
               보관은 최소한으로.
             </h2>
+          </div>
+          <div className={s.safeBody}>
             <p>
               평소에는 크리에이터의 주소를 <strong>암호화해 보관</strong>해요.
               <br />
@@ -132,21 +142,22 @@ export function AboutPage({ signedIn = false }: Props) {
               혹시 모를 정보 유출에도 피해를 줄이도록 설계했어요.
             </p>
           </div>
-          <figure>
+          <figure className={s.safeArt}>
             <img src="/images/home/promise-lock.webp" alt="주소를 잠가 보관하는 자물쇠" width={200} height={200} loading="lazy" />
             <figcaption>암호화 보관 · 인증 후 열람 · 사용 후 폐기</figcaption>
           </figure>
-        </div>
       </section>
 
-      <section id="send" className={`${s.section} ${s.wrap}`} aria-labelledby="send-title">
+      <section id="send" className={s.stop} aria-labelledby="send-title">
         <div className={s.sendHeading}>
+          <div>
           <span className={s.sectionLabel}>크리에이터가 팬에게</span>
           <h2 id="send-title" className={s.h2}>
             팬에게 선물을 보낼 땐,
             <br />
             팬꾹의 ‘팬에게 보내기’
           </h2>
+          </div>
           <p>
             선물 받을 팬들의 신청부터 배송까지.
             <br />
@@ -156,7 +167,7 @@ export function AboutPage({ signedIn = false }: Props) {
 
         <div className={s.sendPart}>
           <p className={s.partLabel}>신청 관리</p>
-          <div className={`${s.split} ${s.giftSection}`}>
+          <div className={`${s.pair} ${s.partPair}`}>
             <div className={s.copy}>
               <h3 className={s.h3}>
                 선물함으로 신청을
@@ -174,8 +185,9 @@ export function AboutPage({ signedIn = false }: Props) {
                 <strong>누가, 몇 명이나 신청했는지</strong> 확인하고 마감하세요.
               </p>
             </div>
-            <figure className={s.scene}>
-              <div className={s.giftCard}>
+            <figure className={s.shot}>
+              <div className={s.shotFrame}>
+              <div className={`${s.card} ${s.giftCard}`}>
                 <div className={s.lid}>
                   <span className={s.bow} aria-hidden="true" />
                 </div>
@@ -197,6 +209,7 @@ export function AboutPage({ signedIn = false }: Props) {
                   <span className={s.sub}>공개 · 11월 14일</span>
                 </div>
               </div>
+              </div>
               <figcaption>
                 신청 현황을 한곳에서 확인해요. <small>화면 예시</small>
               </figcaption>
@@ -216,11 +229,13 @@ export function AboutPage({ signedIn = false }: Props) {
 
         <div className={`${s.sendPart} ${s.shipping}`}>
           <p className={s.partLabel}>선물 배송</p>
+          <div className={s.shipHead}>
           <h3 className={s.h3}>
             팬들에게 보낼 선물,
             <br />
             모아서 보내세요.
           </h3>
+          <div className={s.shipText}>
           <p>
             팬마다 플랫폼으로 선물을 보내면 이용료가 쌓이고,
             <br />
@@ -231,6 +246,8 @@ export function AboutPage({ signedIn = false }: Props) {
             <br />
             팬꾹이 직접 나누어 <strong>팬들에게 각각 배송</strong>해요.
           </p>
+          </div>
+          </div>
           <ol className={s.deliveryFlow} aria-label="크리에이터에서 팬꾹을 거쳐 각 팬에게 배송하는 과정">
             <li>
               <span className={s.placeLabel}>크리에이터</span>
@@ -297,8 +314,7 @@ export function AboutPage({ signedIn = false }: Props) {
         </div>
       </section>
 
-      <section id="channel" className={s.channelBand} aria-labelledby="channel-title">
-        <div className={`${s.wrap} ${s.split} ${s.section}`}>
+      <section id="channel" className={`${s.stop} ${s.pair} ${s.pairFlip}`} aria-labelledby="channel-title">
           <div className={s.copy}>
             <span className={s.sectionLabel}>나만의 팬꾹</span>
             <h2 id="channel-title" className={s.h2}>
@@ -317,8 +333,9 @@ export function AboutPage({ signedIn = false }: Props) {
               나만의 페이지를 만들어 보세요.
             </p>
           </div>
-          <figure className={s.scene}>
-            <div className={s.profile}>
+          <figure className={s.shot}>
+            <div className={s.shotFrame}>
+            <div className={`${s.card} ${s.profile}`}>
               <div className={s.profileCover} />
               <img className={s.avatar} src="/images/mascot-cat.webp" alt="" width={72} height={72} loading="lazy" />
               <strong>하루</strong>
@@ -331,14 +348,14 @@ export function AboutPage({ signedIn = false }: Props) {
                 <i />
               </div>
             </div>
+            </div>
             <figcaption>
               사진부터 색까지 내 취향대로. <small>화면 예시</small>
             </figcaption>
           </figure>
-        </div>
       </section>
 
-      <section id="memories" className={`${s.section} ${s.wrap} ${s.split}`} aria-labelledby="memories-title">
+      <section id="memories" className={`${s.stop} ${s.pair}`} aria-labelledby="memories-title">
         <div className={s.copy}>
           <span className={s.sectionLabel}>선물과 기록</span>
           <h2 id="memories-title" className={s.h2}>
@@ -357,8 +374,9 @@ export function AboutPage({ signedIn = false }: Props) {
             기록으로 남겨보세요.
           </p>
         </div>
-        <figure className={s.scene}>
-          <div className={s.message}>
+        <figure className={s.shot}>
+          <div className={s.shotFrame}>
+          <div className={`${s.card} ${s.message}`}>
             <span className={s.sub}>하루님의 답장</span>
             <p>
               키링 잘 받았어요!
@@ -369,16 +387,19 @@ export function AboutPage({ signedIn = false }: Props) {
             </p>
             <img src="/images/home/promise-message.webp" alt="" width={88} height={88} loading="lazy" />
           </div>
+          </div>
           <figcaption>
             선물에 담긴 마음까지 기록해요. <small>화면 예시</small>
           </figcaption>
         </figure>
       </section>
+      </div>
+      </div>
 
       {/* 끝 행동 — 긴 소개를 다 읽은 손님이 바닥글에서 멈추지 않게(S02-1). 보조 → 채움 순서, 휴대폰은 채움이 위·폭 전체 */}
       {signedIn ? null : (
-        <section className={`${s.wrap} ${s.endBand}`} aria-labelledby="about-end-title">
-          <div className={s.endBox}>
+        <section className={s.endBand} aria-labelledby="about-end-title">
+          <div className={`${s.wrap} ${s.endBox}`}>
             <div className={s.endText}>
               <h2 id="about-end-title" className={s.h2}>
                 팬꾹에서
