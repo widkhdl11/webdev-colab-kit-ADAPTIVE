@@ -169,9 +169,12 @@ describe("보내는 일꾼 — DB 와 함께 (manual/0011 뒤)", () => {
     psql(`insert into ${TEMPLATES} (kind, template_code) values ('approval_request', 'TPL_APPROVAL_1')`);
     setChannel("haru_creator", "request", "none");
     const g = await paidGift();
-    await dispatchDue(depsWith(capture(false), capture(true)));
+    const email = capture(false);
+    await dispatchDue(depsWith(email, capture(true)));
     expect(statusOf(g.orderId, "approval_request", "kakao")).toBe("sent");
-    expect(statusOf(g.orderId, "approval_request", "email")).toBe("skipped");
+    // 메일 줄을 먼저 꺼냈으면 카카오 줄이 끝날 때까지 기다린다(notification-preferences INV-NP5 ④) — 어느 쪽이든 메일은 가지 않는다
+    expect(statusOf(g.orderId, "approval_request", "email")).toMatch(/^(skipped|pending)$/);
+    expect(email.sent.some((m) => m.outboxId === idOf(g.orderId, "approval_request", "email"))).toBe(false);
   });
   it("INV-N18 (S18, 2026-12-09): 차액이 생기면 일꾼이 별빛의 확인된 이메일로 추가 결제 알림을 한 번 보낸다 — 선물 상세 링크와 추가 금액", async () => {
     const g = await paidOrder(["small"]);
