@@ -137,7 +137,7 @@
   padding: 0 var(--space-3);
   border-radius: var(--r-tag);
   background: var(--chip-on-cover);
-  color: var(--white);
+  color: var(--chip-on-cover-ink);
   font-size: var(--fs-badge);
   font-weight: var(--fw-bold);
   box-shadow: inset 0 0 0 1px var(--chip-on-cover-line);
@@ -169,11 +169,18 @@
 .ec {
   --chip-on-cover: color-mix(in srgb, var(--overlay-dark) 90%, transparent); /* 흰 사진 위에서도 흰 12px 글자 5.9:1(12-12 ui-reviewer 높음 — 50%는 2.3:1) */
   --chip-on-cover-line: color-mix(in srgb, var(--white) 18%, transparent);
+  --chip-on-cover-ink: var(--white);
+}
+/* 사진 없는 카드(밝은 기본 배너) — 짙은 배지가 카드에서 가장 진한 덩어리가 돼 흰 반투명 + 진한 글자로(2026-12-12 사용자 「추천대로」, 시안 early-badge-light-20261212 B안). 사진 카드는 위 짙은 배지 그대로 */
+.ec:not([data-photo]) {
+  --chip-on-cover: color-mix(in srgb, var(--white) 82%, transparent);
+  --chip-on-cover-line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --chip-on-cover-ink: var(--ink);
 }
 .ec .ecTags :global(.ctag) {
   border-color: transparent;
   background: var(--chip-on-cover);
-  color: var(--white);
+  color: var(--chip-on-cover-ink);
   box-shadow: inset 0 0 0 1px var(--chip-on-cover-line);
   -webkit-backdrop-filter: var(--bar-blur);
   backdrop-filter: var(--bar-blur);
