@@ -2,6 +2,7 @@ import { TERMS_VERSIONS } from "@/features/signup/model/signup-input";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
 import { PRIVACY_2026_11_11 } from "./privacy-2026-11-11";
 import { PRIVACY_2026_12_05 } from "./privacy-2026-12-05";
+import { PRIVACY_2026_12_09 } from "./privacy-2026-12-09";
 import { TERMS_2026_10_01 } from "./terms-2026-10-01";
 
 // 약관·개인정보처리방침·환불 규정의 버전과 시행일. 약관을 바꿀 때 하는 일:
@@ -27,9 +28,14 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 //   사용자 「법적으로 정해져있거나 미리 공지하지 않으면 문제될 수 있는것만 1주뒤에」 — 우리 방침이 약속한 예고 기간이라 지킨다. — 선물함에서 받을 팬으로 선택되지 않은 신청의 주소를 마감 때가 아니라 첫 상자 도착이나
 //   상자를 보내겠다고 한 때 + 7일에 삭제한다(revgift-box INV-GB7 Q23, 사용자 「그렇게한다」 2026-12-09). 보유 기간이 늘어 공지한다(다시 동의받지 않음 — 수집 항목·목적은 그대로).
 //   2026-12-05 판(시행 2026-12-12 ~ 2027-01-07)에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다. 운영 DB 변경(20261209000300)은 시행일 뒤에 적용한다.
+// 개인정보처리방침 2026-12-12 판(공지 2026-12-12, 시행 2027-01-11) — 팬이 팔로우한 크리에이터에게 그 팬의 닉네임·프로필 사진·배경 사진·자기소개·가입일을 표시한다
+//   (2026-12-12 사용자 「어 보여줘. 가릴 이유가 없잖아.」, 이메일·휴대폰 번호·아이디·주소·실명은 표시하지 않음). 수집 항목에 「팬 프로필」을 더했다(이미 저장하던 값 — 빈칸 메움).
+//   보이는 범위가 넓어져 불리한 변경으로 보고 30일 전 공지(방침 13조). 수집 항목·목적이 새로 생기지 않아 다시 동의받지 않는다. 12-09 판과 합치지 않고 따로 공지한다(카드 d3).
+//   시행일은 아래 CURRENT.privacy.effectiveDate 한 곳이다 — 공지일이 밀리면 이 값만 바꾼다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
+//   2026-12-09 판(시행 2027-01-08 ~ 2027-01-10)은 ARCHIVE 에 굳혀 두었다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
-  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2027-01-08" },
+  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2027-01-11" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
@@ -37,6 +43,7 @@ export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
 export const ARCHIVE: Readonly<Record<VersionedKind, readonly ArchivedDoc[]>> = {
   terms: [{ version: "2026-10-01", effectiveDate: "2026-12-03", doc: TERMS_2026_10_01 }],
   privacy: [
+    { version: "2026-12-09", effectiveDate: "2027-01-08", doc: PRIVACY_2026_12_09 },
     { version: "2026-12-05", effectiveDate: "2026-12-12", doc: PRIVACY_2026_12_05 },
     { version: "2026-11-11", effectiveDate: "2026-12-03", doc: PRIVACY_2026_11_11 },
   ],
@@ -45,13 +52,38 @@ export const ARCHIVE: Readonly<Record<VersionedKind, readonly ArchivedDoc[]>> = 
 
 export const effectiveText = (v: LegalVersion) => (v.effectiveDate.trim() === "" ? TO_FILL : v.effectiveDate);
 
-export type VersionLink = { version: string; effective: string; current: boolean; href: string };
+/**
+ * 판의 상태 — 오늘(서울 날짜) 기준. 시행일이 지난 판 가운데 가장 최근 판이 now(지금 시행 중), 시행일이 아직 안 된 판은 upcoming(시행 예정),
+ * 그보다 옛 판은 past(이전 버전). 시행일이 비어 있는 판(출시 전 기재)은 시행일이 지난 판으로 친다.
+ * 새 판은 공지한 날부터 기본 주소(지금 글)에 보이지만(관례), 효력은 시행일부터라 이 상태로 따로 표시한다(2026-12-12 사용자 「응 고쳐」).
+ */
+export type VersionStatus = "now" | "upcoming" | "past";
 
-export type ResolvedLegal = { doc: LegalDoc; version: LegalVersion; current: boolean; history: readonly VersionLink[] };
+/** current = 기본 주소(?v= 없음)로 보이는 최신 판 · viewed = 지금 보고 있는 판. */
+export type VersionLink = { version: string; effective: string; current: boolean; viewed: boolean; status: VersionStatus; href: string };
+
+export type ResolvedLegal = { doc: LegalDoc; version: LegalVersion; current: boolean; status: VersionStatus; history: readonly VersionLink[] };
+
+const seoulDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** 서울 날짜 YYYY-MM-DD. */
+export const seoulToday = (now: Date = new Date()): string => seoulDate.format(now);
+
+/** 최신이 앞인 판 목록의 상태. YYYY-MM-DD 는 글자 비교가 날짜 비교와 같다. */
+export function versionStatuses(versions: readonly LegalVersion[], today: string): VersionStatus[] {
+  let nowTaken = false;
+  return versions.map((v) => {
+    const d = v.effectiveDate.trim();
+    if (d !== "" && d > today) return "upcoming";
+    if (nowTaken) return "past";
+    nowTaken = true;
+    return "now";
+  });
+}
 
 /**
  * 주소의 ?v= 값으로 볼 버전을 고른다. 값이 없거나 지금 버전이면 지금 글, 지난 버전이면 그때 글, 모르는 값이면 null(404).
- * 고른 버전과 시행일은 글 맨 위 사실 칸에 붙인다.
+ * 고른 버전과 시행일은 글 맨 위 사실 칸에 붙인다. today(서울 날짜)로 판마다 상태를 붙인다.
  */
 export function resolveLegal(
   kind: VersionedKind,
@@ -60,18 +92,27 @@ export function resolveLegal(
   asked: string | undefined,
   current: LegalVersion = CURRENT[kind],
   archive: readonly ArchivedDoc[] = ARCHIVE[kind],
+  today: string = seoulToday(),
 ): ResolvedLegal | null {
-  const history: VersionLink[] = [
-    { version: current.version, effective: effectiveText(current), current: true, href: path },
-    ...archive.map((a) => ({ version: a.version, effective: effectiveText(a), current: false, href: `${path}?v=${encodeURIComponent(a.version)}` })),
-  ];
   const old = asked === undefined || asked === current.version ? undefined : archive.find((a) => a.version === asked);
   if (asked !== undefined && asked !== current.version && old === undefined) return null;
   const version = old ?? current;
+  const statuses = versionStatuses([current, ...archive], today);
+  const history: VersionLink[] = [
+    { version: current.version, effective: effectiveText(current), current: true, viewed: old === undefined, status: statuses[0]!, href: path },
+    ...archive.map((a, i) => ({
+      version: a.version,
+      effective: effectiveText(a),
+      current: false,
+      viewed: a === old,
+      status: statuses[i + 1]!,
+      href: `${path}?v=${encodeURIComponent(a.version)}`,
+    })),
+  ];
   const base = old?.doc ?? currentDoc;
   const doc: LegalDoc = {
     ...base,
     facts: [["버전", version.version], ["시행일", effectiveText(version)], ...base.facts.filter(([k]) => k !== "시행일" && k !== "버전")],
   };
-  return { doc, version, current: old === undefined, history };
+  return { doc, version, current: old === undefined, status: history.find((h) => h.viewed)!.status, history };
 }

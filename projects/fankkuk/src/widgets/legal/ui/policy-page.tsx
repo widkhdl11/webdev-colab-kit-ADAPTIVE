@@ -18,10 +18,13 @@ const TABS: readonly (readonly [VersionedKind, string, string])[] = [
   ["refund", "/refund", "취소·환불 규정"],
 ];
 
-type Props = { kind: VersionedKind; doc: LegalDoc; history: readonly VersionLink[]; pastVersion: boolean };
+type Props = { kind: VersionedKind; doc: LegalDoc; history: readonly VersionLink[] };
 
-export function PolicyPage({ kind, doc, history, pastVersion }: Props) {
-  const current = history.find((h) => h.current);
+// 판 꼬리표 — 시행일이 지난 가장 최근 판 「지금 시행 중」, 시행일 전 판 「시행 예정」, 옛 판은 꼬리표 없음(상태는 legal-versions 의 versionStatuses).
+// 「이전 버전입니다」 알림은 보고 있는 판이 옛 판일 때만 — 시행 중인 판으로 잇는다(최신 판이 시행 전이면 그 판이 최신 판이 아니다).
+export function PolicyPage({ kind, doc, history }: Props) {
+  const pastVersion = history.find((h) => h.viewed)?.status === "past";
+  const inForce = history.find((h) => h.status === "now") ?? history.find((h) => h.current);
 
   return (
     <DocPage
@@ -42,7 +45,7 @@ export function PolicyPage({ kind, doc, history, pastVersion }: Props) {
       notice={
         pastVersion ? (
           <p className={s.past} role="note">
-            이전 버전입니다. 현재 시행 중인 내용은 <Link href={current?.href ?? "/"}>최신 버전</Link>에서 확인해 주세요.
+            이전 버전입니다. 현재 시행 중인 내용은 <Link href={inForce?.href ?? "/"}>{inForce?.current ? "최신 버전" : `버전 ${inForce?.version ?? ""}`}</Link>에서 확인해 주세요.
           </p>
         ) : null
       }
@@ -55,12 +58,12 @@ export function PolicyPage({ kind, doc, history, pastVersion }: Props) {
             {history.map((v) => (
               <li key={v.version} className={s.version}>
                 <span>
-                  <Link href={v.href} aria-current={v.current && !pastVersion ? "page" : undefined}>
+                  <Link href={v.href} aria-current={v.viewed ? "page" : undefined}>
                     버전 {v.version}
                   </Link>{" "}
                   <span className={d.sub}>· 시행일 {v.effective}</span>
                 </span>
-                {v.current ? <span className={s.nowTag}>지금 시행 중</span> : null}
+                {v.status === "now" ? <span className={s.nowTag}>지금 시행 중</span> : v.status === "upcoming" ? <span className={s.soonTag}>시행 예정</span> : null}
               </li>
             ))}
           </ul>

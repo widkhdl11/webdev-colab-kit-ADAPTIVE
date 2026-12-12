@@ -104,3 +104,65 @@ describe("개인정보처리방침 2026-12-05 판 — 팬마크 권리 확인 �
     expect(old).toContain("팬마크 및 이미지 사용 권리 확인 시각");
   });
 });
+
+describe("개인정보처리방침 2026-12-12 판 — 팔로우한 크리에이터에게 팬 프로필 표시(2026-12-12 사용자 결정)", () => {
+  it("지금 판은 2027-01-11 시행이고, 팔로우한 크리에이터에게 보이는 값과 보이지 않는 값을 적는다", async () => {
+    const { privacyDoc } = await import("./privacy-doc");
+    const r = resolveLegal("privacy", "/privacy", privacyDoc(), undefined)!;
+    expect(r.doc.facts.slice(0, 2)).toEqual([["버전", "2026-12-12"], ["시행일", "2027-01-11"]]);
+    const now = JSON.stringify(r.doc);
+    expect(now).toContain("팬이 팔로우한 크리에이터에게는 그 팬의 닉네임·프로필 사진·프로필 배경 사진·자기소개·가입일을 표시합니다");
+    expect(now).toContain("회사는 크리에이터에게 팬의 실명·주소·이메일·휴대폰 번호·아이디를 제공하지 않습니다.");
+    expect(now).toContain("이메일·휴대폰 번호는 표시하지 않음");
+    expect(now).not.toContain("팬의 닉네임만 표시");
+    expect(now).not.toContain("크리에이터를 팔로우한 팬 목록 및 선물함 신청 정보에는 닉네임만");
+  });
+
+  it("「팬 프로필」 수집 묶음이 1항에 있다", async () => {
+    const { privacyDoc } = await import("./privacy-doc");
+    const collect = privacyDoc().sections.find((s) => s.id === "collect")!;
+    const rows = collect.blocks.flatMap((b) => (b.kind === "rows" ? b.rows : []));
+    const fan = rows.find((row) => row.title === "팬 프로필");
+    expect(fan?.fields.map(([k]) => k)).toEqual(["수집 항목", "이용 목적"]);
+    expect(fan?.fields[0]?.[1]).toContain("프로필 사진, 프로필 배경 사진, 자기소개");
+  });
+
+  it("버전 기록은 새 판 · 12-09 · 12-05 · 11-11 순이고, ?v=2026-12-09 는 그때 글(닉네임만·시행 2027-01-08) 그대로다", async () => {
+    const { privacyDoc } = await import("./privacy-doc");
+    const r = resolveLegal("privacy", "/privacy", privacyDoc(), "2026-12-09")!;
+    expect(r.current).toBe(false);
+    expect(r.history.map((h) => [h.version, h.effective, h.current])).toEqual([
+      ["2026-12-12", "2027-01-11", true],
+      ["2026-12-09", "2027-01-08", false],
+      ["2026-12-05", "2026-12-12", false],
+      ["2026-11-11", "2026-12-03", false],
+    ]);
+    expect(r.doc.facts).toContainEqual(["시행일", "2027-01-08"]);
+    const old = JSON.stringify(r.doc);
+    expect(old).toContain("승인 요청, 크리에이터를 팔로우한 팬 목록 및 선물함 신청 정보에는 닉네임만 표시합니다.");
+    expect(old).toContain("크리에이터를 팔로우한 팬 목록 제공(팬의 닉네임만 표시)");
+    expect(old).not.toContain("팬 프로필");
+    // 12-09 판 고유 문장(선택되지 않은 신청의 주소 삭제 시점)이 남아 있다 — 12-05 판을 잘못 옮기지 않았다
+    expect(old).toContain("받을 팬으로 선택되지 않은 신청은 크리에이터가 보낸 상자가 팬꾹에 처음 도착할 때");
+  });
+});
+
+describe("판 상태(versionStatuses) — 시행일이 지난 가장 최근 판만 지금 시행 중", () => {
+  it("시행일 당일은 시행 중, 전날은 시행 예정, 시행일이 빈 판은 시행일이 지난 판으로 친다", async () => {
+    const { versionStatuses } = await import("./legal-versions");
+    const vs = [
+      { version: "b", effectiveDate: "2027-01-11" },
+      { version: "a", effectiveDate: "2026-12-12" },
+      { version: "z", effectiveDate: "" },
+    ];
+    expect(versionStatuses(vs, "2026-12-11")).toEqual(["upcoming", "upcoming", "now"]);
+    expect(versionStatuses(vs, "2026-12-12")).toEqual(["upcoming", "now", "past"]);
+    expect(versionStatuses(vs, "2027-01-11")).toEqual(["now", "past", "past"]);
+  });
+
+  it("서울 날짜로 센다 — UTC 2026-12-11 15:00 은 서울 12-12 0시", async () => {
+    const { seoulToday } = await import("./legal-versions");
+    expect(seoulToday(new Date("2026-12-11T14:59:59Z"))).toBe("2026-12-11");
+    expect(seoulToday(new Date("2026-12-11T15:00:00Z"))).toBe("2026-12-12");
+  });
+});

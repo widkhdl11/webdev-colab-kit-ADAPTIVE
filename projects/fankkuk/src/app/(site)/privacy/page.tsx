@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <>
       <SiteHeader {...header} />
-      <PolicyPage kind="privacy" doc={resolved.doc} history={resolved.history} pastVersion={!resolved.current} />
+      <PolicyPage kind="privacy" doc={resolved.doc} history={resolved.history} />
       <SiteFooter />
     </>
   );
