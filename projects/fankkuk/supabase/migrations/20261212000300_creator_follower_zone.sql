@@ -81,6 +81,9 @@ as $$
   cross join lateral public.follower_fans_rows(c.id, now()) with ordinality as r(id, nickname, photo_path, ord)
   where c.profile_id = auth.uid()
     and me.role = 'creator'
+    -- 탈퇴·이용 정지된 크리에이터는 세션이 남아 있어도 팔로워 닉네임·사진을 읽지 못한다(security-reviewer 2026-12-12)
+    and me.withdrawn_at is null
+    and not public.account_suspended(me.id)
   order by r.ord;
 $$;
 

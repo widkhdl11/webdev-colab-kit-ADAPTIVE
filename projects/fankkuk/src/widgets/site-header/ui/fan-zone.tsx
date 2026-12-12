@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { FaceAvatar } from "@/shared/ui/face-avatar";
 import { FOLLOW_ZONE_VISIBLE, type FanZone } from "../model/follow-zone";
@@ -18,6 +18,11 @@ const LIST_ID = "sb-fans";
 const TITLE = "나를 팔로우한 팬";
 const COPIED = "링크를 복사했습니다.";
 const COPY_FAILED = "링크를 복사하지 못했습니다.";
+/**
+ * 결과 줄을 비운 뒤 다시 채우기까지의 틈(ms) — 같은 문구를 두 번 넣으면 글자가 바뀌지 않아 화면 낭독기가 다시 읽지 않는다.
+ * 비운 상태가 한 번 그려진 뒤 채워야 하므로 짧은 틈을 둔다(ui-reviewer 2026-12-12).
+ */
+export const COPY_ANNOUNCE_GAP_MS = 100;
 
 export function FanZoneSection({
   fans,
@@ -63,7 +68,7 @@ export function FanZoneSection({
               <li key={f.id}>
                 <span className="fz-row fz-fan" data-tip={f.name} title={railed ? undefined : f.name}>
                   {f.photoUrl ? (
-                    <img className="face fz-av" src={f.photoUrl} alt="" aria-hidden="true" width={240} height={240} style={{ objectFit: "cover", borderRadius: "50%" }} />
+                    <img className="face fz-av fz-photo" src={f.photoUrl} alt="" aria-hidden="true" width={240} height={240} />
                   ) : (
                     <FaceAvatar className="face fz-av" />
                   )}
@@ -89,15 +94,23 @@ export function FanZoneSection({
 /** 0명일 때 한 줄 — 누르면 내 팬꾹 주소(이 사이트 주소 + 공개 페이지 경로)를 복사하고 결과를 그 아래 한 줄로 알린다 */
 function CopyPageLink({ href }: { href: string }) {
   const [message, setMessage] = useState("");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // 누를 때마다 결과 줄을 비웠다가 다시 채운다 — 두 번째 눌러도 낭독기가 다시 읽는다
+  const announce = (text: string) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMessage(text), COPY_ANNOUNCE_GAP_MS);
+  };
   const copy = () => {
+    setMessage("");
     // http 주소·오래된 브라우저에는 navigator.clipboard 자체가 없다
     if (typeof navigator === "undefined" || !navigator.clipboard) {
-      setMessage(COPY_FAILED);
+      announce(COPY_FAILED);
       return;
     }
     navigator.clipboard.writeText(`${window.location.origin}${href}`).then(
-      () => setMessage(COPIED),
-      () => setMessage(COPY_FAILED),
+      () => announce(COPIED),
+      () => announce(COPY_FAILED),
     );
   };
   return (

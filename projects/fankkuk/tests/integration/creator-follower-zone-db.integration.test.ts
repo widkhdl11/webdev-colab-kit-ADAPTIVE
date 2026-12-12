@@ -80,7 +80,7 @@ describe("INV-FF2: 공개 시행일은 DB 와 앱이 같은 값", () => {
 describe("INV-FF1: 로그인한 크리에이터 본인의 팔로워만", () => {
   it("INV-FF1 (S19, 실패경로): 로그인 전에는 부를 수 없다", async () => {
     const { error } = await anonClient().rpc("my_follower_fans");
-    expect(error).not.toBeNull();
+    expect(error?.code).toBe("42501"); // 실행 권한 없음 — 다른 오류(함수 없음 등)로 통과하지 않게
   });
 
   it("INV-FF1 (S19, 실패경로): 팬 계정이 부르면 빈 목록", async () => {
@@ -123,7 +123,19 @@ describe("INV-FF1: 로그인한 크리에이터 본인의 팔로워만", () => {
   it("INV-FF1 (실패경로): 기준 시각을 받는 안쪽 함수는 로그인 키로 부를 수 없다", async () => {
     const momo = await signedInClient("momo_creator");
     const { error } = await momo.rpc("follower_fans_rows", { p_creator: BARE, p_now: new Date().toISOString() });
-    expect(error).not.toBeNull();
+    expect(error?.code).toBe("42501");
+  });
+
+  it("INV-FF1 (실패경로): 이용 정지된 크리에이터가 부르면 빈 목록 — 정지 줄을 지우면 다시 보인다", async () => {
+    follow(FAN(1), MOMO);
+    const momo = await signedInClient("momo_creator");
+    await whileSuspended(MOMO_PROFILE, async () => {
+      const { data, error } = await momo.rpc("my_follower_fans");
+      expect(error).toBeNull();
+      expect(data).toEqual([]);
+    });
+    const { data } = await momo.rpc("my_follower_fans");
+    expect((data as Row[]).map((r) => r.id)).toContain(FAN(1));
   });
 });
 

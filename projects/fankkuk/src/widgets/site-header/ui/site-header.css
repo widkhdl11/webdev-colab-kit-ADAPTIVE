@@ -207,15 +207,20 @@ html[data-follow-closed="1"] .fz-tog .ico { transform: rotate(180deg); }
 /* 「나를 팔로우한 팬」 줄 — 크리에이터 줄과 같은 자리·크기지만 누를 수 없다(링크 아님 — INV-FF5). 그래서 바탕이 바뀌지 않는다 */
 .sb-nav .fz-fan { position: relative; display: flex; align-items: center; gap: var(--space-2); height: var(--nav-item-h); padding: 0 var(--prof-px); font-size: var(--fs-navitem); font-weight: var(--fw-nav); line-height: 1; color: var(--gray-600); }
 .sb-nav .fz-fan .sb-label { text-overflow: ellipsis; }
-/* 「내 팬꾹 링크 복사」를 누른 결과 한 줄 — 비었으면 자리를 차지하지 않는다 */
-.fz-note { padding: var(--space-1) var(--nav-px) 0; color: var(--sub); font-size: var(--fs-caption); line-height: 1.4; opacity: var(--lbl-op); }
-.fz-note:empty { display: none; }
+/* 「내 팬꾹 링크 복사」를 누른 결과 한 줄 — 낭독기가 알림 칸(role=status)을 미리 알도록 늘 문서에 두고, 비었으면 높이 0(덧칸만 빼면 빈 p 는 높이가 없다) */
+.fz-note { margin: 0; padding: var(--space-1) var(--nav-px) 0; color: var(--sub); font-size: var(--fs-caption); line-height: 1.4; opacity: var(--lbl-op); }
+.fz-note:empty { padding: 0; }
+/* 팬 사진 — 동그란 칸을 채운다(img.sb-avatar 와 같다) */
+img.fz-photo { border-radius: var(--r-pill); object-fit: cover; }
 .fz-av { width: var(--avatar-sb); height: var(--avatar-sb); font-size: var(--fs-caption); box-shadow: inset 0 0 0 1px var(--divider); }
 /* 「더보기」/「접기」 — 메뉴 칸과 같은 모양의 버튼 */
 .sb-nav button.fz-more { position: relative; display: flex; align-items: center; gap: var(--nav-gap-in); width: 100%; height: var(--nav-item-h); padding: 0 var(--nav-px); border: 0; border-radius: var(--r-nav); background: none; font: inherit; font-size: var(--fs-navitem); font-weight: var(--fw-nav); line-height: 1; color: var(--gray-600); text-align: left; cursor: pointer; }
 .sb-nav button.fz-more:hover { background: var(--gray-100); color: var(--gray-900); }
 .sb-nav button.fz-more .ico { flex: none; width: var(--nav-icon); height: var(--nav-icon); }
 .sb-nav a:focus-visible, .sb-nav button.fz-more:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* 구역 제목 글자 링크는 바탕 칸이 없어 안쪽 테두리가 글자를 덮는다 — 바깥 2. 감싼 .sb-group-t 가 넘침을 자르므로 초점일 때만 풀어 준다 */
+.sb-nav a.fz-t:focus-visible { outline-offset: 2px; }
+.sb-group-t:has(> a.fz-t:focus-visible) { overflow: visible; }
 /* 닫힘(브라우저에 기억 — INV-FZ4): 목록을 숨긴다. 접힌 사이드바(64)에서는 닫혀 있어도 사진 줄이 보인다 */
 html[data-follow-closed="1"] .fz-list { display: none; }
 @media (min-width: 769px) {
@@ -231,7 +236,8 @@ html[data-follow-closed="1"] .fz-list { display: none; }
   /* 접힘(64): 팬 줄은 사진만 — 올리면 닉네임 말풍선(메뉴 칸과 같은 모양). 복사 결과 줄은 접힘에서 숨긴다 */
   .sb-nav .fz-fan::after { content: attr(data-tip); position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 8px; padding: 8px 16px; border-radius: var(--r-nav); background: var(--gray-900); color: var(--white); font-size: var(--fs-caption); line-height: 1; white-space: nowrap; z-index: 70; pointer-events: none; opacity: 0; visibility: hidden; }
   html[data-collapsed="1"] .sb-nav .fz-fan:hover::after { opacity: 1; visibility: visible; }
-  html[data-collapsed="1"] .fz-note { display: none; }
+  /* 접힘(64)에서는 결과 줄을 보이지 않게만 한다 — 알림 칸은 문서에 남아 낭독기는 결과를 읽는다 */
+  html[data-collapsed="1"] .fz-note { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html[data-collapsed="1"] .sb-nav ul.fz-fail { display: flex; }
   /* 접힘(64): 구분선 아래 소분류 제목(「선물 기록」)은 글자가 숨으면 빈 줄만 남으므로 줄째 접는다 — 구분선 하나 아래 바로 아이콘 셋(CA-3) */
   html[data-collapsed="1"] .sb-hr + .sb-group { display: none; }

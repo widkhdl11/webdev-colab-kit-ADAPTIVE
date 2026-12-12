@@ -7,7 +7,11 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () =
 
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, type FanZone, type FanZoneItem } from "../model/follow-zone";
-import { FanZoneSection } from "./fan-zone";
+import { COPY_ANNOUNCE_GAP_MS, FanZoneSection } from "./fan-zone";
+
+/** 결과 줄은 비운 뒤 틈을 두고 채운다 — 그 틈만큼 기다린다 */
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, COPY_ANNOUNCE_GAP_MS + 20)); });
+const status = () => host.querySelector("[role=status]");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,16 +91,33 @@ describe("INV-FF4: 앞 5명 + 더보기(최대 10명), 0명이면 「내 팬꾹 
     const btn = host.querySelector(".fz-list button")!;
     expect(btn.textContent).toBe("내 팬꾹 링크 복사");
     expect(host.querySelectorAll(".fz-row")).toHaveLength(0);
+    // 알림 칸은 누르기 전부터 문서에 있다(낭독기가 미리 알아야 읽는다)
+    expect(status()?.textContent).toBe("");
     await act(async () => (btn as HTMLElement).click());
+    await settle();
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/haru`);
-    expect(host.querySelector("[role=status]")?.textContent).toBe("링크를 복사했습니다.");
+    expect(status()?.textContent).toBe("링크를 복사했습니다.");
+  });
+
+  it("두 번째 눌러도 결과 줄을 비웠다가 다시 채운다 — 같은 문구라도 낭독기가 다시 읽는다", async () => {
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
+    render({ status: "ok", items: [] });
+    const btn = host.querySelector(".fz-list button") as HTMLElement;
+    await act(async () => btn.click());
+    await settle();
+    expect(status()?.textContent).toBe("링크를 복사했습니다.");
+    await act(async () => btn.click());
+    expect(status()?.textContent).toBe("");
+    await settle();
+    expect(status()?.textContent).toBe("링크를 복사했습니다.");
   });
 
   it("INV-FF4 (실패경로): 복사가 막힌 브라우저면 실패를 알린다", async () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
     render({ status: "ok", items: [] });
     await act(async () => (host.querySelector(".fz-list button") as HTMLElement).click());
-    expect(host.querySelector("[role=status]")?.textContent).toBe("링크를 복사하지 못했습니다.");
+    await settle();
+    expect(status()?.textContent).toBe("링크를 복사하지 못했습니다.");
   });
 
   it("INV-FF4 (실패경로): 공개 페이지가 없으면 0명이어도 복사 줄이 없다(복사할 주소가 없다)", () => {
