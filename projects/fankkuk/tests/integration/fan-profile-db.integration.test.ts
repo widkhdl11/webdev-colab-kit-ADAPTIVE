@@ -195,31 +195,45 @@ describe("INV-A12: 팬 프로필은 그 팬 본인만 바꾼다", () => {
   });
 });
 
-describe("INV-A13: 팬 프로필은 누구나 읽지만 네 칸뿐이다", () => {
+describe("INV-A13: 팬 프로필은 그 팬 본인만 읽고, 네 칸뿐이다", () => {
   async function seedByeol(): Promise<void> {
     const byeol = await signedInClient("byeolbit_fan");
     expect((await byeol.rpc("update_my_fan_profile", { p_intro: "밤마다 방송 챙겨 보는 사람" })).error).toBeNull();
     expect(await saveFanImage({ admin: adminClient(), viewer: fanViewer(BYEOL) }, "photo", blob(await photoWithGps(400, 400)))).toMatchObject({ ok: true });
   }
 
-  it("INV-A13 S13: 로그인 안 함·달토끼(팬)·하루(크리에이터)·직원 모두 별빛의 닉네임·사진·배경·소개를 읽는다", async () => {
+  it("INV-A13 S13: 별빛 본인은 자기 닉네임·사진·배경·소개를 읽는다 — 화면 쪽 읽기 함수도 같은 네 칸", async () => {
     await seedByeol();
-    const readers = [anonClient(), await signedInClient("daltokki_fan"), await signedInClient("haru_creator"), await signedInClient("fankkuk_staff")];
-    for (const c of readers) {
-      const { data, error } = await c.rpc("fan_profile", { p_profile_id: BYEOL });
-      expect(error).toBeNull();
-      expect(data).toEqual([{ nickname: "별빛", photo_path: `${BYEOL}/p-1.webp`, bg_path: null, intro: "밤마다 방송 챙겨 보는 사람" }]);
-    }
-    // 화면 쪽 읽기 함수도 같은 네 칸을 준다
-    expect(await readFanProfile(anonClient(), BYEOL)).toEqual({ nickname: "별빛", photoPath: `${BYEOL}/p-1.webp`, bgPath: null, intro: "밤마다 방송 챙겨 보는 사람" });
+    const byeol = await signedInClient("byeolbit_fan");
+    const { data, error } = await byeol.rpc("fan_profile", { p_profile_id: BYEOL });
+    expect(error).toBeNull();
+    expect(data).toEqual([{ nickname: "별빛", photo_path: `${BYEOL}/p-1.webp`, bg_path: null, intro: "밤마다 방송 챙겨 보는 사람" }]);
+    expect(await readFanProfile(byeol, BYEOL)).toEqual({ nickname: "별빛", photoPath: `${BYEOL}/p-1.webp`, bgPath: null, intro: "밤마다 방송 챙겨 보는 사람" });
   });
 
-  it("INV-A13 S13b (실패경로): 로그인 안 함으로 읽은 응답은 네 칸뿐 — 아이디·휴대폰·이메일·주문번호가 어디에도 없다", async () => {
+  it("INV-A13 S13b (실패경로): 로그인 안 함·달토끼(팬)·하루(크리에이터)·직원이 별빛 프로필을 읽으면 권한 오류로 거부된다", async () => {
+    await seedByeol();
+    const readers: [string, Awaited<ReturnType<typeof signedInClient>> | ReturnType<typeof anonClient>][] = [
+      ["로그인 안 함", anonClient()],
+      ["달토끼(팬)", await signedInClient("daltokki_fan")],
+      ["하루(크리에이터)", await signedInClient("haru_creator")],
+      ["직원", await signedInClient("fankkuk_staff")],
+    ];
+    for (const [who, c] of readers) {
+      const { data, error } = await c.rpc("fan_profile", { p_profile_id: BYEOL });
+      expect(error?.code, who).toBe("42501");
+      expect(data, who).toBeNull();
+      // 화면 쪽 읽기 함수는 거부를 「못 읽음」(null)으로 돌려준다 — 남의 사진 경로가 화면에 닿지 않는다
+      expect(await readFanProfile(c, BYEOL), who).toBeNull();
+    }
+  });
+
+  it("INV-A13 S13b (실패경로): 본인 응답도 네 칸뿐 — 아이디·휴대폰·이메일·주문번호가 어디에도 없다", async () => {
     await seedByeol();
     // 별빛의 주문 하나를 확실히 둔다 — 시드에 주문이 없어도 이 확인이 건너뛰어지지 않게
     const { orderNo } = await registerTestOrder();
     expect(orderNo).not.toBe("");
-    const { data, error } = await anonClient().rpc("fan_profile", { p_profile_id: BYEOL });
+    const { data, error } = await (await signedInClient("byeolbit_fan")).rpc("fan_profile", { p_profile_id: BYEOL });
     expect(error).toBeNull();
     const rows = data as Record<string, unknown>[];
     expect(rows).toHaveLength(1);
@@ -231,11 +245,12 @@ describe("INV-A13: 팬 프로필은 누구나 읽지만 네 칸뿐이다", () =>
     expect(text).not.toContain(orderNo);
   });
 
-  it("INV-A13 S13b (실패경로): 크리에이터 계정의 팬 프로필은 빈 결과", async () => {
-    const { data, error } = await anonClient().rpc("fan_profile", { p_profile_id: HARU });
+  it("INV-A13 S13b (실패경로): 크리에이터가 자기 id 로 읽으면 빈 결과 — 크리에이터에는 팬 프로필이 없다", async () => {
+    const haru = await signedInClient("haru_creator");
+    const { data, error } = await haru.rpc("fan_profile", { p_profile_id: HARU });
     expect(error).toBeNull();
     expect(data).toEqual([]);
-    expect(await readFanProfile(anonClient(), HARU)).toBeNull();
+    expect(await readFanProfile(haru, HARU)).toBeNull();
   });
 });
 

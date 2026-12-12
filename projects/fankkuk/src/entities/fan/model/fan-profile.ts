@@ -1,5 +1,5 @@
 // 팬 프로필 — 닉네임·사진·배경 사진·자기소개 네 칸 (docs/specs/my-account.md INV-A12~A14, 카드 d91).
-// 누구나 보는 공개 값이다(INV-A13). 읽기 함수(fan_profile)가 주는 네 칸만 꺼내고, 다른 칸이 섞여 와도 화면에 닿지 않게 버린다.
+// 본인만 읽는 값이다(INV-A13, 카드 fankkuk-20261212-3-d4). 읽기 함수(fan_profile)가 주는 네 칸만 꺼내고, 다른 칸이 섞여 와도 화면에 닿지 않게 버린다.
 // 사진은 공개 저장소(fan-photos)에 서버만 쓴다(INV-A14). 경로 꼴은 서버 저장 경로 하나가 만든다 — 꼴이 아니면 주소를 만들지 않는다.
 
 export type FanProfile = { nickname: string; photoPath: string | null; bgPath: string | null; intro: string };
