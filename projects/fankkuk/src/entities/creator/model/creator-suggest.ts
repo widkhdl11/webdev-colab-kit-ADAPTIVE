@@ -5,7 +5,8 @@ import { creatorPagePath } from "./creator-handle";
 import { creatorPhotoUrl } from "./link-images";
 
 // 결과를 거르는 규칙과 순서는 DB 자동완성 함수(suggest_creators)가 찾기 목록 읽기 결과로 정한다.
-// 화면이 직접 거르는 것은 이미 받은 결과 안에서 이어 친 검색어로 좁힐 때뿐이다(narrowSuggestions, INV-CQ10) — 같은 규칙(matchesCreatorQuery, INV-CQ2 대조 시험)이라 결과가 서버와 같다.
+// 화면이 직접 거르는 것은 둘이다 — 검색칸 초점 때 받아 둔 찾기 목록 전체(suggestFromDirectory, INV-CQ11)와, 이미 받은 결과 안에서 이어 친 검색어로 좁힐 때(narrowSuggestions, INV-CQ10).
+// 둘 다 같은 규칙(matchesCreatorQuery, INV-CQ2 대조 시험)을 같은 순서의 목록에 쓰므로 결과가 서버와 같다(INV-CQ1).
 
 /** 결과 상한 — 그 아래 「‘q’ 검색」 줄은 따로(INV-CQ6 ①). DB 함수도 같은 값으로 자른다 */
 export const SUGGEST_LIMIT = 8;
@@ -15,6 +16,8 @@ export const SUGGEST_MIN_CHARS = 1;
 export const SUGGEST_DEBOUNCE_MS = 150;
 /** 받아 둔 결과를 다시 쓰는 시간 — 지나면 서버에 다시 묻는다(INV-CQ10) */
 export const SUGGEST_CACHE_TTL_MS = 60_000;
+/** 검색칸 초점 때 받아 두는 찾기 목록의 최대 인원 — 이보다 많으면 앞에서 자르고 잘렸다고 표시한다(INV-CQ11) */
+export const SUGGEST_DIRECTORY_MAX = 500;
 /** 검색어 상한 — 크리에이터 찾기 화면이 주소의 q 를 자르는 길이와 같다(INV-CQ3, INV-CQ6 ④) */
 export const SUGGEST_QUERY_MAX = 50;
 
@@ -79,6 +82,9 @@ export const suggestLineSchema = z.object({
 });
 export type SuggestLine = z.infer<typeof suggestLineSchema>;
 export const suggestResponseSchema = z.object({ creators: z.array(suggestLineSchema) });
+/** 검색칸 초점 때 받는 찾기 목록 — 찾기 목록 순서 그대로 앞 SUGGEST_DIRECTORY_MAX 명, complete=false 면 뒤에 더 있다(INV-CQ11) */
+export const suggestDirectorySchema = z.object({ creators: z.array(suggestLineSchema).max(SUGGEST_DIRECTORY_MAX), complete: z.boolean() });
+export type SuggestDirectory = { items: readonly SuggestLine[]; complete: boolean };
 
 export function suggestLineOf(s: CreatorSuggestion, storageBase: string): SuggestLine {
   return {
@@ -108,6 +114,20 @@ export function narrowSuggestions(prevQuery: string, prevItems: readonly Suggest
   const prev = normalizeSearchText(prevQuery);
   if (!prev || prevItems.length >= SUGGEST_LIMIT || !normalizeSearchText(query).includes(prev)) return null;
   return prevItems.filter((c) => matchesCreatorQuery(c, query));
+}
+
+/**
+ * 받아 둔 찾기 목록으로 지금 검색어의 결과를 바로 만든다(INV-CQ11) — 받은 순서 그대로 검색 규칙에 맞는 앞 상한 명.
+ * 목록이 전체면 언제나 서버 결과와 같다. 잘린 목록이면 그 안에서 상한만큼 맞을 때만 같다(뒤에 있는 사람은 앞에 올 수 없다) — 아니면 null(서버에 묻는다).
+ */
+export function suggestFromDirectory(dir: SuggestDirectory, query: string): SuggestLine[] | null {
+  const out: SuggestLine[] = [];
+  for (const c of dir.items) {
+    if (!matchesCreatorQuery(c, query)) continue;
+    out.push(c);
+    if (out.length === SUGGEST_LIMIT) return out;
+  }
+  return dir.complete ? out : null;
 }
 
 /**

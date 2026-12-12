@@ -3,6 +3,8 @@ import {
   narrowSuggestions,
   subLineKind,
   SUGGEST_CACHE_TTL_MS,
+  SUGGEST_DIRECTORY_MAX,
+  suggestFromDirectory,
   queryMatchRange,
   SUGGEST_DEBOUNCE_MS,
   SUGGEST_LIMIT,
@@ -108,5 +110,40 @@ describe("INV-CQ10: 받은 결과 안에서 바로 거르기", () => {
 
   it("INV-CQ10: 받아 둔 결과를 쓰는 시간은 1분 — 값은 상수 하나", () => {
     expect(SUGGEST_CACHE_TTL_MS).toBe(60_000);
+  });
+});
+
+describe("INV-CQ11: 받아 둔 찾기 목록 전체로 바로 거르기", () => {
+  const l = (id: string, name: string, extra: Partial<SuggestLine> = {}): SuggestLine => ({
+    id, name, href: `/${id}`, photoUrl: null, faceTone: "var(--face-1)", alias: "", tags: [], platform: "", verified: false, ...extra,
+  });
+  const list = [l("a", "하루", { verified: true }), l("b", "달무리"), l("c", "하늘", { alias: "haneul" }), l("d", "새벽", { tags: ["하루일기"] }), l("e", "별", { platform: "하루tv" })];
+
+  it("INV-CQ11: 목록 전체를 받았으면 받은 순서 그대로 검색 규칙(이름·로마자·태그·플랫폼)에 맞는 줄만", () => {
+    expect(suggestFromDirectory({ items: list, complete: true }, "하루")!.map((c) => c.id)).toEqual(["a", "d", "e"]);
+    expect(suggestFromDirectory({ items: list, complete: true }, "HA NEUL")!.map((c) => c.id)).toEqual(["c"]);
+  });
+
+  it("INV-CQ11: 목록 전체를 받았는데 아무도 안 맞으면 빈 목록(서버에 묻지 않는다)", () => {
+    expect(suggestFromDirectory({ items: list, complete: true }, "쿠키")).toEqual([]);
+  });
+
+  it("INV-CQ11: 맞는 사람이 상한보다 많으면 앞에서부터 상한까지(INV-CQ1)", () => {
+    const many = Array.from({ length: SUGGEST_LIMIT + 3 }, (_, i) => l(`m${i}`, `하${i}`));
+    expect(suggestFromDirectory({ items: many, complete: true }, "하")!.map((c) => c.id)).toEqual(many.slice(0, SUGGEST_LIMIT).map((c) => c.id));
+  });
+
+  it("INV-CQ11: 목록이 잘렸어도(앞 SUGGEST_DIRECTORY_MAX 명) 그 안에서 상한만큼 맞으면 그 결과가 서버 결과의 앞과 같아 쓴다", () => {
+    const many = Array.from({ length: SUGGEST_LIMIT }, (_, i) => l(`m${i}`, `하${i}`));
+    expect(suggestFromDirectory({ items: many, complete: false }, "하")).toHaveLength(SUGGEST_LIMIT);
+  });
+
+  it("INV-CQ11 (실패경로): 목록이 잘렸고 맞는 사람이 상한보다 적으면 잘린 뒤에 더 있을 수 있어 쓰지 않는다(null)", () => {
+    expect(suggestFromDirectory({ items: list, complete: false }, "하루")).toBeNull();
+    expect(suggestFromDirectory({ items: list, complete: false }, "쿠키")).toBeNull();
+  });
+
+  it("INV-CQ11: 받아 두는 목록은 앞 500명까지 — 값은 상수 하나", () => {
+    expect(SUGGEST_DIRECTORY_MAX).toBe(500);
   });
 });

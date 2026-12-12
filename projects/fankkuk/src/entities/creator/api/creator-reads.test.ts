@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCreatorCards, readMyPublicPageHref } from "./creator-reads";
+import { readCreatorCards, readMyPublicPageHref, readSuggestDirectory } from "./creator-reads";
 
 const ROW = {
   id: "00000000-0000-4000-b000-000000000001",
@@ -136,5 +136,65 @@ describe("크리에이터 찾기의 확인됨 값과 순서 (creator-verificatio
     const { verified: _omit, ...noFlag } = ROW;
     const client = { rpc: async (fn: string) => ({ data: fn === "my_follows" ? [] : [noFlag], error: null }) } as never;
     await expect(readCreatorCards(client, { signedIn: false, forSearch: true })).rejects.toThrow();
+  });
+});
+
+describe("자동완성용 찾기 목록 전체 읽기 (sidebar-follow-autocomplete INV-CQ11·CQ5)", () => {
+  const row = (i: number) => ({ ...ROW, id: `00000000-0000-4000-b000-${String(i).padStart(12, "0")}`, name: `사람${i}` });
+  /** n = DB 에 있는 인원, cap = DB 가 한 번에 내주는 최대 줄 수, count = 전체 인원을 알려 주는가 */
+  function dirClient(n: number, cap = 1000, count = true) {
+    const seen: { fn?: string; select?: string; range?: [number, number]; opts?: unknown } = {};
+    const client = {
+      rpc: (fn: string, _args?: unknown, opts?: unknown) => {
+        seen.fn = fn;
+        seen.opts = opts;
+        const b = {
+          select: (cols: string) => {
+            seen.select = cols;
+            return b;
+          },
+          range: async (from: number, to: number) => {
+            seen.range = [from, to];
+            return { data: Array.from({ length: Math.min(n, to - from + 1, cap) }, (_, i) => row(i + 1)), error: null, count: count ? n : null };
+          },
+        };
+        return b;
+      },
+    } as never;
+    return { seen, client };
+  }
+
+  it("INV-CQ11: find_creators 를 받은 순서 그대로, 자동완성 칸만, 앞 max 명과 전체 인원을 청해 잘렸는지 안다", async () => {
+    const { seen, client } = dirClient(3);
+    const out = await readSuggestDirectory(client, 5);
+    expect(seen.fn).toBe("find_creators");
+    expect(seen.range).toEqual([0, 4]);
+    expect(seen.opts).toEqual({ count: "exact" });
+    expect(seen.select!.split(",").sort()).toEqual(["alias", "channel", "face_tone", "handle", "id", "name", "photo_path", "tags", "verified"]);
+    expect(out.complete).toBe(true);
+    expect(out.rows.map((r) => r.name)).toEqual(["사람1", "사람2", "사람3"]);
+    expect(Object.keys(out.rows[0]!).sort()).toEqual(["alias", "faceTone", "handle", "id", "name", "photoPath", "platform", "tags", "verified"]);
+    expect(out.rows[0]!.platform).toBe("치지직");
+  });
+
+  it("INV-CQ11 (실패경로): 상한보다 많으면 상한까지만 돌려주고 잘렸다고 알린다", async () => {
+    const out = await readSuggestDirectory(dirClient(10).client, 5);
+    expect(out.rows).toHaveLength(5);
+    expect(out.complete).toBe(false);
+  });
+
+  it("INV-CQ11 (실패경로): DB 가 한 번에 내주는 줄 수가 max 보다 작아 덜 왔으면 잘렸다고 본다", async () => {
+    const out = await readSuggestDirectory(dirClient(8, 3).client, 5);
+    expect(out.rows).toHaveLength(3);
+    expect(out.complete).toBe(false);
+  });
+
+  it("INV-CQ11 (실패경로): 전체 인원을 모르면 잘렸다고 본다", async () => {
+    expect((await readSuggestDirectory(dirClient(3, 1000, false).client, 5)).complete).toBe(false);
+  });
+
+  it("INV-CQ11 (실패경로): 읽기 오류는 던진다(빈 목록으로 바꾸지 않는다 — INV-CQ8)", async () => {
+    const client = { rpc: () => ({ select: () => ({ range: async () => ({ data: null, error: { code: "42501" } }) }) }) } as never;
+    await expect(readSuggestDirectory(client, 5)).rejects.toThrow();
   });
 });

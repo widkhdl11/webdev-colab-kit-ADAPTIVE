@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { queryMatchRange, subLineKind, SUGGEST_QUERY_MAX, type SuggestLine } from "@/entities/creator/model/creator-suggest";
 import { ChannelVerifiedMark } from "@/entities/creator/ui/channel-badge-icon";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
-import { useCreatorSuggest, type SuggestFetcher } from "../model/use-creator-suggest";
+import { useCreatorSuggest, type SuggestDirectoryFetcher, type SuggestFetcher } from "../model/use-creator-suggest";
 import { Icon } from "./app-icons";
 
 // 로그인 뒤 상단 바 검색칸 + 크리에이터 자동완성(스펙 sidebar-follow-autocomplete INV-CQ1~CQ9, UX 명세 signed-in-shell 「상단 바 검색창 자동완성」, 시안 mockups/fan-sidebar-follow-20261212 A).
@@ -47,15 +47,18 @@ export function AppBarSearch({
   mobileOpen,
   onMobileClose,
   fetcher,
+  directoryFetcher,
 }: {
   /** 768 이하에서 상단 바가 검색 줄로 바뀌어 있는가 */
   mobileOpen: boolean;
   onMobileClose: () => void;
   /** 시험이 넣는 읽기 함수(기본: /api/creators/suggest) */
   fetcher?: SuggestFetcher;
+  /** 시험이 넣는 찾기 목록 읽기 함수(기본: /api/creators/suggest/directory, null 이면 받지 않음 — INV-CQ11) */
+  directoryFetcher?: SuggestDirectoryFetcher | null;
 }) {
   const router = useRouter();
-  const { state, update, reset } = useCreatorSuggest(fetcher);
+  const { state, prefetch, update, reset } = useCreatorSuggest(fetcher, directoryFetcher);
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -131,7 +134,10 @@ export function AppBarSearch({
             setOpen(true);
             update(e.target.value);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            prefetch();
+          }}
           onBlur={() => setOpen(false)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {

@@ -6,7 +6,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: () => {}, push }) }));
 
 import { SUGGEST_CACHE_TTL_MS, SUGGEST_DEBOUNCE_MS, SUGGEST_LIMIT, type SuggestLine } from "@/entities/creator/model/creator-suggest";
-import type { SuggestFetcher } from "../model/use-creator-suggest";
+import type { SuggestDirectoryFetcher, SuggestFetcher } from "../model/use-creator-suggest";
 import { AppBarSearch } from "./app-bar-search";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,8 +29,9 @@ const line = (id: string, name: string, extra: Partial<SuggestLine> = {}): Sugge
 
 let host: HTMLDivElement;
 let root: Root;
-function render(fetcher: SuggestFetcher) {
-  act(() => root.render(<AppBarSearch mobileOpen={false} onMobileClose={() => {}} fetcher={fetcher} />));
+/** directory = 검색칸 초점 때 받는 찾기 목록 전체(INV-CQ11). null 이면 받지 않는다 — 서버에 묻는 길만 보는 시험 */
+function render(fetcher: SuggestFetcher, directory: SuggestDirectoryFetcher | null = null) {
+  act(() => root.render(<AppBarSearch mobileOpen={false} onMobileClose={() => {}} fetcher={fetcher} directoryFetcher={directory} />));
 }
 const input = () => host.querySelector<HTMLInputElement>("#app-bar-q")!;
 function type(text: string) {
@@ -236,6 +237,95 @@ describe("INV-CQ10: 받은 결과로 바로 보여 주기", () => {
     await settle();
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(optionTexts()[0]).toContain("하루");
+  });
+});
+
+describe("INV-CQ11: 검색칸 초점 때 받아 둔 찾기 목록으로 바로 보여 주기", () => {
+  const all = [line("a", "하루", { verified: true }), line("b", "달무리"), line("c", "하늘"), line("d", "새벽", { platform: "하루tv" })];
+  const focus = () => act(() => input().focus());
+  const blur = () => act(() => input().blur());
+
+  it("INV-CQ11: 초점이 가면 글자를 치기 전에 목록을 한 번 받는다(자동완성 서버 호출은 없다)", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => []);
+    const directory = vi.fn<SuggestDirectoryFetcher>(async () => ({ items: all, complete: true }));
+    render(fetcher, directory);
+    focus();
+    await settle();
+    expect(directory).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("INV-CQ11: 목록을 받은 뒤에는 첫 글자부터 「찾는 중」 없이 바로 받은 순서대로 보이고 서버를 부르지 않는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => []);
+    render(fetcher, async () => ({ items: all, complete: true }));
+    focus();
+    await settle();
+    type("하");
+    expect(host.textContent).not.toContain("찾는 중입니다");
+    expect(optionTexts()).toEqual(["하루", "하늘", "새벽", "‘하’ 검색"]);
+    type("하루");
+    expect(optionTexts()).toEqual(["하루", "새벽", "‘하루’ 검색"]);
+    type("쿠키");
+    expect(host.textContent).toContain("‘쿠키’에 맞는 크리에이터가 없습니다");
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("INV-CQ11: 목록이 오기 전에 친 글자는 「찾는 중」이었다가, 목록이 오면 서버 응답을 기다리지 않고 바로 결과로 바뀐다", async () => {
+    let resolveDir: (v: { items: SuggestLine[]; complete: boolean }) => void = () => {};
+    const fetcher = vi.fn<SuggestFetcher>(() => new Promise(() => {}));
+    render(fetcher, () => new Promise((r) => (resolveDir = r)));
+    type("하루");
+    expect(host.textContent).toContain("찾는 중입니다");
+    await act(async () => {
+      resolveDir({ items: all, complete: true });
+      await Promise.resolve();
+    });
+    expect(optionTexts()).toEqual(["하루", "새벽", "‘하루’ 검색"]);
+  });
+
+  it("INV-CQ11 (실패경로): 목록이 잘렸고(complete=false) 그 안에서 맞는 사람이 상한보다 적으면 서버에 묻는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => [line("z", "하루끝")]);
+    render(fetcher, async () => ({ items: all, complete: false }));
+    focus();
+    await settle();
+    type("하루");
+    expect(host.textContent).toContain("찾는 중입니다");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(optionTexts()).toEqual(["하루끝", "‘하루’ 검색"]);
+  });
+
+  it("INV-CQ11 (실패경로): 목록 읽기가 실패하면 지금처럼 서버에 묻고, 다음 초점 때 다시 받는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => [line("a", "하루")]);
+    const directory = vi.fn<SuggestDirectoryFetcher>(async () => {
+      throw new Error("down");
+    });
+    render(fetcher, directory);
+    focus();
+    await settle();
+    type("하루");
+    expect(host.textContent).toContain("찾는 중입니다");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(directory).toHaveBeenCalledTimes(1); // 실패한 뒤 글자마다 다시 받지 않는다
+    blur();
+    focus();
+    await settle();
+    expect(directory).toHaveBeenCalledTimes(2);
+  });
+
+  it("INV-CQ11 (실패경로): 받은 지 SUGGEST_CACHE_TTL_MS 가 지난 목록은 쓰지 않고 다시 받는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(() => new Promise(() => {}));
+    const directory = vi.fn<SuggestDirectoryFetcher>(async () => ({ items: all, complete: true }));
+    render(fetcher, directory);
+    focus();
+    await settle();
+    await settle(SUGGEST_CACHE_TTL_MS);
+    directory.mockImplementation(() => new Promise(() => {}));
+    type("하");
+    expect(host.textContent).toContain("찾는 중입니다");
+    expect(directory).toHaveBeenCalledTimes(2);
   });
 });
 

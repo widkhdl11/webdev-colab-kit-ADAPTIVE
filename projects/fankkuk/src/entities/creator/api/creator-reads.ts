@@ -190,6 +190,39 @@ export async function readCreatorSuggestions(
     }));
 }
 
+const directorySchema = suggestSchema.omit({ platform: true }).extend({ channel: z.string() });
+
+/**
+ * 검색칸 초점 때 받아 두는 찾기 목록(find_creators — 자동완성 함수가 거르는 바로 그 목록·그 순서, sidebar-follow-autocomplete INV-CQ11).
+ * 칸은 자동완성 줄에 필요한 것만(INV-CQ5). 앞 max 명만 청하고, 전체 인원(count)을 같이 받아 다 받았는지(complete) 정한다 —
+ * 받은 줄 수로만 판정하면 DB 가 한 번에 내주는 최대 줄 수가 max 보다 작을 때 잘린 목록을 다 받았다고 보게 된다. 인원을 모르면 잘렸다고 본다.
+ */
+export async function readSuggestDirectory(
+  client: Pick<SupabaseClient, "rpc">,
+  max: number,
+): Promise<{ rows: CreatorSuggestion[]; complete: boolean }> {
+  const { data, error, count } = await client
+    .rpc("find_creators", undefined, { count: "exact" })
+    .select("id,name,handle,photo_path,face_tone,alias,tags,channel,verified")
+    .range(0, max - 1);
+  if (error) throw new Error(`크리에이터 목록을 읽지 못했다: ${error.code}`);
+  const rows = z.array(directorySchema).parse(data);
+  return {
+    complete: count !== null && rows.length >= count,
+    rows: rows.slice(0, max).map((r) => ({
+      id: r.id,
+      name: r.name,
+      handle: r.handle,
+      photoPath: r.photo_path,
+      faceTone: r.face_tone,
+      alias: r.alias,
+      tags: r.tags,
+      platform: r.channel,
+      verified: r.verified,
+    })),
+  };
+}
+
 const creatorIdSchema = z.object({ creator_id: z.guid() });
 
 /** 로그인한 크리에이터 자신의 크리에이터 id(없으면 null). 자기 줄·자기 페이지에서 팔로우·선물 보내기를 숨기는 데 쓴다. */
