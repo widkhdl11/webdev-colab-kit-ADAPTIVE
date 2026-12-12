@@ -31,7 +31,7 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 // 개인정보처리방침 2026-12-12 판(공지 2026-12-12, 시행 2027-01-11) — 팬이 팔로우한 크리에이터에게 그 팬의 닉네임·프로필 사진·배경 사진·자기소개·가입일을 표시한다
 //   (2026-12-12 사용자 「어 보여줘. 가릴 이유가 없잖아.」, 이메일·휴대폰 번호·아이디·주소·실명은 표시하지 않음). 수집 항목에 「팬 프로필」을 더했다(이미 저장하던 값 — 빈칸 메움).
 //   보이는 범위가 넓어져 불리한 변경으로 보고 30일 전 공지(방침 13조). 수집 항목·목적이 새로 생기지 않아 다시 동의받지 않는다. 12-09 판과 합치지 않고 따로 공지한다(카드 d3).
-//   시행일은 아래 CURRENT.privacy.effectiveDate 한 곳이다 — 공지일이 밀리면 이 값만 바꾼다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
+//   시행일은 아래 CURRENT.privacy.effectiveDate 다. 공지일이 밀리면 팬 사진 공개 날짜(src/entities/fan/model/fan-profile-visibility.ts 와 DB 함수 fan_profile_visible_from) 도 같은 날로 같이 바꾼다 — 둘이 다르면 시행 전에 사진이 열린다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
 //   2026-12-09 판(시행 2027-01-08 ~ 2027-01-10)은 ARCHIVE 에 굳혀 두었다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
