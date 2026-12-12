@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
-import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, keepFollowOrder, type FollowOrderMemory, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
+import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, keepFollowOrder, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
 import { Icon } from "./app-icons";
 
 // 사이드바 「팔로우한 크리에이터」 구역(스펙 sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, UX 명세 signed-in-shell 상태표, 시안 mockups/fan-sidebar-follow-20261212 A).
@@ -32,29 +32,12 @@ export function FollowZoneSection({
   /** 줄을 눌렀을 때(서랍 닫기 등) */
   onNavigate: () => void;
 }) {
-  const [closed, setClosedState] = useState(false);
+  const [closed, setClosed] = useZoneClosed();
   const [more, setMore] = useState(false);
   const pathname = usePathname();
 
-  // 그리기 전 스크립트가 단 값을 읽어 꺾쇠 상태(aria-expanded)를 맞춘다
-  useEffect(() => {
-    setClosedState(document.documentElement.getAttribute(FOLLOW_ZONE_CLOSED_ATTR) === "1");
-  }, []);
-
-  const setClosed = useCallback((v: boolean) => {
-    setClosedState(v);
-    if (v) document.documentElement.setAttribute(FOLLOW_ZONE_CLOSED_ATTR, "1");
-    else document.documentElement.removeAttribute(FOLLOW_ZONE_CLOSED_ATTR);
-    try {
-      if (v) localStorage.setItem(FOLLOW_ZONE_CLOSED_KEY, "1");
-      else localStorage.removeItem(FOLLOW_ZONE_CLOSED_KEY);
-    } catch {
-      // 저장이 막힌 브라우저에서는 이번 화면에서만 유지한다
-    }
-  }, []);
-
   const here = current === FOLLOWING_HREF;
-  const items = useStableOrder(follows, pathname);
+  const items = useStableOrder(follows.status === "ok" ? follows : null, pathname);
   // 펼쳐도 FOLLOW_ZONE_MAX 명까지(서버도 그만큼만 읽는다 — INV-FZ3). 전원은 구역 제목 링크(팔로우 목록 화면)로 — 「전체 보기」 줄은 따로 두지 않는다
   const shown = items ? items.slice(0, more ? FOLLOW_ZONE_MAX : FOLLOW_ZONE_VISIBLE) : [];
   const hasMore = items !== null && items.length > FOLLOW_ZONE_VISIBLE;
@@ -124,10 +107,33 @@ export function FollowZoneSection({
   );
 }
 
-/** 순서 판단은 model 의 keepFollowOrder(순수 함수) — 여기서는 직전에 그린 순서를 ref 에 기억만 한다 */
-function useStableOrder(follows: FollowZone, pathname: string): readonly FollowZoneItem[] | null {
+/**
+ * 구역 닫힘 — 브라우저 저장소 키 하나에 "1" 만(INV-FZ4 · FF6). 팬 구역과 「나를 팔로우한 팬」 구역이 같은 키를 쓴다(한 브라우저에 구역 닫힘 하나).
+ * 첫 그림 전에 public/sidebar-boot.js 가 단 <html> 속성을 읽어 꺾쇠 상태(aria-expanded)를 맞춘다.
+ */
+export function useZoneClosed(): readonly [boolean, (v: boolean) => void] {
+  const [closed, setClosedState] = useState(false);
+  useEffect(() => {
+    setClosedState(document.documentElement.getAttribute(FOLLOW_ZONE_CLOSED_ATTR) === "1");
+  }, []);
+  const setClosed = useCallback((v: boolean) => {
+    setClosedState(v);
+    if (v) document.documentElement.setAttribute(FOLLOW_ZONE_CLOSED_ATTR, "1");
+    else document.documentElement.removeAttribute(FOLLOW_ZONE_CLOSED_ATTR);
+    try {
+      if (v) localStorage.setItem(FOLLOW_ZONE_CLOSED_KEY, "1");
+      else localStorage.removeItem(FOLLOW_ZONE_CLOSED_KEY);
+    } catch {
+      // 저장이 막힌 브라우저에서는 이번 화면에서만 유지한다
+    }
+  }, []);
+  return [closed, setClosed] as const;
+}
+
+/** 순서 판단은 model 의 keepFollowOrder(순수 함수) — 여기서는 직전에 그린 순서를 ref 에 기억만 한다. 읽기 실패(null)면 null */
+export function useStableOrder<T extends { id: string }>(zone: { fixed?: number; items: readonly T[] } | null, pathname: string): readonly T[] | null {
   const last = useRef<FollowOrderMemory | null>(null);
-  const result = follows.status === "ok" ? keepFollowOrder(follows.items, follows.fixed, pathname, last.current) : null;
+  const result = zone ? keepFollowOrder(zone.items, zone.fixed ?? 0, pathname, last.current) : null;
   const memoryPath = result?.memory.pathname ?? null;
   // 배열은 그릴 때마다 새로 만들어지므로 내용을 이은 글자로 바뀜을 본다
   const memoryKey = result ? result.memory.rest.join(",") : "";

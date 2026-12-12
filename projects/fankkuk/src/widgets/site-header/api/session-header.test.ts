@@ -78,16 +78,70 @@ describe("readSiteHeader — 팔로우한 크리에이터 구역 (sidebar-follow
     }
   });
 
-  it("크리에이터 사이드바는 아직 구역을 읽지 않는다 — 구성 시안을 고른 뒤(2026-12-12 사용자 범위 변경)", async () => {
+  it("팬 사이드바는 「나를 팔로우한 팬」 구역을 읽지 않는다(크리에이터 전용 — INV-FF1)", async () => {
     const { client, called } = recordingClient();
-    const props = await readSiteHeader(client, { userId: "cr-1", role: "creator", nickname: "꿀단지" } as Viewer, "/", []);
-    expect(called).not.toContain("my_follow_zone");
-    expect(props).not.toHaveProperty("follows");
+    const props = await readSiteHeader(client, FAN, "/", []);
+    expect(called).not.toContain("my_follower_fans");
+    expect(props).not.toHaveProperty("fans");
   });
 
   it("INV-FZ7 (실패경로): 구역 읽기가 실패해도 머리는 그려지고 구역만 실패 상태(빈 목록 0명과 다르다)", async () => {
     const props = await readSiteHeader(zoneClient("error"), FAN, "/", []);
     expect(props).toMatchObject({ role: "fan", follows: { status: "error" } });
+  });
+});
+
+describe("readSiteHeader — 크리에이터 사이드바 「나를 팔로우한 팬」 구역 (sidebar-follow-autocomplete INV-FF)", () => {
+  const CREATOR = { userId: "cr-1", role: "creator", nickname: "꿀단지" } as Viewer;
+  const PHOTO = `${"a".repeat(8)}-${"b".repeat(4)}-${"c".repeat(4)}-${"d".repeat(4)}-${"e".repeat(12)}/p-3.webp`;
+  const fanRow = (i: number, photo: string | null = null) => ({ id: `00000000-0000-4000-a000-00000000000${i}`, nickname: `팬${i}`, photo_path: photo });
+  function fansClient(rows: unknown[] | "error") {
+    const called: string[] = [];
+    const rpc = (name: string) => {
+      called.push(name);
+      return Promise.resolve(
+        name === "my_follower_fans"
+          ? rows === "error"
+            ? { data: null, error: { code: "57014", message: "down" } }
+            : { data: rows, error: null }
+          : { data: [], error: null },
+      );
+    };
+    return { client: { rpc } as never, called };
+  }
+
+  it("INV-FF1 · FF2 (S20): 인자 없는 읽기 함수 하나를 부르고, 브라우저로 가는 줄은 id · 닉네임 · 사진 주소뿐 — DB 순서 그대로(섞기는 DB 가 한다)", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "k");
+    const { client, called } = fansClient([fanRow(3, PHOTO), fanRow(1), fanRow(2)]);
+    const props = await readSiteHeader(client, CREATOR, "/", []);
+    vi.unstubAllEnvs();
+    expect(called).toContain("my_follower_fans");
+    expect(called).not.toContain("my_follow_zone");
+    const fans = (props as unknown as { fans: { status: string; items: { id: string; name: string; photoUrl: string | null }[] } }).fans;
+    expect(Object.keys(fans).sort()).toEqual(["items", "status"]);
+    expect(fans.items.map((f) => f.name)).toEqual(["팬3", "팬1", "팬2"]);
+    for (const it of fans.items) expect(Object.keys(it).sort()).toEqual(["id", "name", "photoUrl"]);
+    expect(fans.items[0]!.photoUrl).toContain(PHOTO);
+    expect(fans.items[1]!.photoUrl).toBeNull();
+  });
+
+  it("INV-FF2 (실패경로): 정해진 꼴이 아닌 사진 경로는 주소로 만들지 않는다(기본 그림)", async () => {
+    vi.stubEnv("SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "k");
+    const props = await readSiteHeader(fansClient([fanRow(1, "../../etc/x.webp")]).client, CREATOR, "/", []);
+    vi.unstubAllEnvs();
+    expect((props as unknown as { fans: { items: { photoUrl: string | null }[] } }).fans.items[0]!.photoUrl).toBeNull();
+  });
+
+  it("INV-FF6 (S25, 실패경로): 구역 읽기가 실패해도 머리는 그려지고 구역만 실패 상태(0명과 다르다)", async () => {
+    const props = await readSiteHeader(fansClient("error").client, CREATOR, "/", []);
+    expect(props).toMatchObject({ role: "creator", nickname: "꿀단지", fans: { status: "error" } });
+  });
+
+  it("INV-FF4: 0명이면 빈 목록(ok) — 실패와 구분된다", async () => {
+    const props = await readSiteHeader(fansClient([]).client, CREATOR, "/", []);
+    expect(props).toMatchObject({ fans: { status: "ok", items: [] } });
   });
 });
 

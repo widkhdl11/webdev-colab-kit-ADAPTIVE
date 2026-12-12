@@ -8,7 +8,7 @@ import { DraftPurge } from "@/shared/lib/form-draft/use-form-draft";
 import { LogoMark } from "@/shared/ui/logo";
 import { creatorAppMenu, FAN_APP_MENU } from "../model/app-menu";
 import { useBarAutoHide } from "../model/bar-auto-hide";
-import type { FollowZone } from "../model/follow-zone";
+import type { FanZone, FollowZone } from "../model/follow-zone";
 import { scrollTopIfHome } from "../model/home-top";
 import { useLastHeader, useRememberHeader } from "../model/header-memory";
 import { Icon } from "./app-icons";
@@ -47,6 +47,7 @@ export type SiteHeaderProps =
       /** 계정 칸 동그란 사진 — 프로필 사진 공개 주소, 없으면 기본 얼굴 */ photoUrl?: string | null;
       /** 「내 팬꾹」 칸(옛 「내 페이지」) 주소 — 공개 페이지가 없으면 null(칸 없음) */ myPageHref?:
         string | null;
+      /** 사이드바 「나를 팔로우한 팬」 구역 — DB 가 순서를 정해 넘긴다(sidebar-follow-autocomplete INV-FF3). 없으면 제목 줄만 */ fans?: FanZone;
     };
 
 function GuestTopBar({ current }: { current?: string }) {
@@ -192,6 +193,8 @@ export function RememberedSiteHeader() {
 
 /** 구역 값을 넘기지 않은 헤더(시험·옛 값) — 읽기 실패와 같게 제목 줄만 그린다(「팔로우 0명」으로 보이지 않게, INV-FZ7) */
 const NO_FOLLOW_ZONE: FollowZone = { status: "error" };
+/** 같은 까닭으로 「나를 팔로우한 팬」 구역 값이 없으면 제목 줄만(INV-FF6) */
+const NO_FAN_ZONE: FanZone = { status: "error" };
 
 function SiteHeaderView(props: SiteHeaderProps) {
   if (props.role === "guest") return <GuestTopBar current={props.current} />;
@@ -216,6 +219,8 @@ function SiteHeaderView(props: SiteHeaderProps) {
       nickname={props.nickname}
       photoUrl={props.photoUrl ?? null}
       counts={{ actions: props.actionCount }}
+      fans={props.fans ?? NO_FAN_ZONE}
+      pageHref={props.myPageHref ?? null}
     />
   );
 }

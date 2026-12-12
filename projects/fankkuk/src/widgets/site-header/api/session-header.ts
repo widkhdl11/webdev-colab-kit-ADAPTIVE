@@ -5,19 +5,20 @@ import { creatorPagePath } from "@/entities/creator/model/creator-handle";
 import { FOLLOW_TOP_COUNT, sidebarFollowOrder } from "@/entities/creator/model/follow-order";
 import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
+import { readMyFollowerFans } from "@/entities/fan/api/read-my-follower-fans";
 import { fanImageUrl } from "@/entities/fan/model/fan-profile";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { homePathOf } from "@/entities/session/model/home-path";
 import { readPageViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
-import type { FollowZone } from "../model/follow-zone";
+import type { FanZone, FollowZone } from "../model/follow-zone";
 import type { SiteHeaderProps } from "../ui/site-header";
 
 // 로그인한 사람으로 헤더를 채운다. 사람 판정(readViewer)은 라우트가 한 번 하고 넘긴다.
 // 운영자 화면은 아직 없어 운영자는 손님 헤더를 쓴다.
 // 사이드바 숫자는 「지금 할 일」 하나뿐이라 선물 목록은 읽지도 넘기지도 않는다 — 주문번호·크리에이터 이름이 브라우저로 가지 않는다(v18 보안 리뷰 낮음 ①).
-// 2026-12-12 부터 팬 사이드바 「팔로우한 크리에이터」 구역도 여기서 읽는다(readFollowZone — 본인 팔로우만, 사진·이름·주소만). 크리에이터의 「나를 팔로우한 팬」 구역은 공개 범위 개정 승인 뒤.
+// 2026-12-12 부터 팬 사이드바 「팔로우한 크리에이터」 구역도 여기서 읽는다(readFollowZone — 본인 팔로우만, 사진·이름·주소만). 크리에이터 사이드바 「나를 팔로우한 팬」 구역도 여기서 읽는다(readFanZone — 본인 팔로워만, 닉네임·사진만, INV-FF).
 
 /**
  * 본문이 처리할 일을 그리는 화면(홈·처리할 일·선물 상세)은 한 번 읽은 결과(또는 그 읽기가 끝나면 나올 결과)를 actions 로 넘겨,
@@ -42,12 +43,15 @@ export async function readSiteHeader(
     return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl, follows };
   }
   if (viewer?.role === "creator") {
-    // 크리에이터 사이드바에는 아직 팔로우 구역이 없다 — 「나를 팔로우한 팬」 구역은 팬 공개 범위 개정(카드 d3) 승인 뒤
-    const [items, bar] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : actions, readMyCreatorBar(client)]);
+    const [items, bar, fans] = await Promise.all([
+      actions === undefined ? readCreatorActionItemsOrNull(client) : actions,
+      readMyCreatorBar(client),
+      readFanZone(client),
+    ]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
     // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
     const photoUrl = photoUrlOf(bar.photoPath, creatorPhotoUrl);
-    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl };
+    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl, fans };
   }
   return { role: "guest", current };
 }
@@ -72,6 +76,20 @@ async function readFollowZone(client: Pick<SupabaseClient, "rpc">): Promise<Foll
         faceTone: r.faceTone,
       })),
     };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/**
+ * 크리에이터 사이드바 「나를 팔로우한 팬」 구역(sidebar-follow-autocomplete INV-FF1~FF4 · FF6). 그 요청의 로그인 세션으로 읽는다.
+ * 순서·상한·공개 시행일 전 사진 가리기는 DB 가 이미 했다 — 받은 순서 그대로, 사진 경로만 공개 주소로 바꾼다(정해진 꼴이 아니면 null — 기본 그림).
+ * 읽기가 실패하면 error — 헤더는 그린다(구역은 제목 줄만).
+ */
+async function readFanZone(client: Pick<SupabaseClient, "rpc">): Promise<FanZone> {
+  try {
+    const rows = await readMyFollowerFans(client);
+    return { status: "ok", items: rows.map((r) => ({ id: r.id, name: r.nickname, photoUrl: photoUrlOf(r.photoPath, fanImageUrl) })) };
   } catch {
     return { status: "error" };
   }

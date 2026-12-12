@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { SIGNED_IN_HOME } from "@/entities/session/model/home-path";
 import { LogoutButton } from "@/features/auth/ui/logout-button";
 import { FaceAvatar } from "@/shared/ui/face-avatar";
@@ -15,9 +15,10 @@ import {
   type AppMenu,
   type AppMenuItem,
 } from "../model/app-menu";
-import type { FollowZone } from "../model/follow-zone";
+import type { FanZone, FollowZone } from "../model/follow-zone";
 import { AppBarSearch } from "./app-bar-search";
 import { Icon } from "./app-icons";
+import { FanZoneSection } from "./fan-zone";
 import { FollowZoneSection } from "./follow-zone";
 
 // 로그인 후 틀 — 왼쪽 앱 사이드바(화면 높이 전체, 맨 위 로고 · 접기 — design-rules 00절 기존 디자인) + 그 오른쪽 상단 바(높이 64 — 로그인 전 상단 바와 같은 높이·배치).
@@ -27,7 +28,7 @@ import { FollowZoneSection } from "./follow-zone";
 // 돋보기를 누르면 상단 바 한 줄이 검색 줄로 바뀐다(2026-12-12 시안 fan-sidebar-follow-20261212 A).
 // 팬 사이드바: 메뉴 묶음(사이 구분선) · 구분선 · 「팔로우한 크리에이터」 구역(follow-zone.tsx) · 맨 아래 고정 설정 칸(2026-12-12 카드 fankkuk-20261212-3-d1).
 // 크리에이터 사이드바: 시안 CA-3(2026-12-12 사용자 선택) — 큰 메뉴(굵게) · 구분선 · 팔로우한 크리에이터 · 구분선 · 소분류 「선물 기록」 · 맨 아래 고정 설정 칸.
-// 큰 메뉴 아래 첫 구분선 바로 아래는 「나를 팔로우한 팬」 구역 자리 — 팬 공개 범위 개정 승인 뒤에 들어가고 지금은 비어 있다.
+// 큰 메뉴 아래 첫 구분선 바로 아래는 「나를 팔로우한 팬」 구역(fan-zone.tsx — 2026-12-12 카드 d3 승인), 그 아래 구분선 뒤에 팔로우한 크리에이터.
 // 사이드바 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css).
 // 접힘 여부는 localStorage "sidebar-collapsed"(저장값 우선, 없으면 펼침). 첫 그림이 깜빡이지 않게
 // app/layout.tsx 의 짧은 스크립트가 그리기 전에 <html data-collapsed> 를 먼저 단다. `[` 키로 접고 편다.
@@ -47,8 +48,12 @@ export type AppSidebarProps = {
   photoUrl?: string | null;
   /** 메뉴 칸 옆 숫자 — 0 이면 붙이지 않는다 */
   counts: Partial<Record<AppBadge, number>>;
-  /** 「팔로우한 크리에이터」 구역 — 서버가 정한 순서 그대로 그린다. 없으면 구역 없음(크리에이터 — 「나를 팔로우한 팬」 구역은 공개 범위 개정 승인 뒤) */
+  /** 「팔로우한 크리에이터」 구역 — 서버가 정한 순서 그대로 그린다. 없으면 구역 없음(크리에이터) */
   follows?: FollowZone;
+  /** 크리에이터의 「나를 팔로우한 팬」 구역 — 큰 메뉴 아래 첫 구분선 바로 아래(CA-3). 없으면 구역 없음(팬) */
+  fans?: FanZone;
+  /** 「나를 팔로우한 팬」 0명일 때 복사할 내 팬꾹 경로 — 공개 페이지가 없으면 null */
+  pageHref?: string | null;
 };
 
 /** 사이트 안내 — 로그인 전 상단 바와 같은 주소·이름(site-header.tsx SITE_NAV 의 뒤 셋) */
@@ -66,6 +71,8 @@ export function AppSidebar({
   photoUrl = null,
   counts,
   follows,
+  fans,
+  pageHref = null,
 }: AppSidebarProps) {
   const [collapsed, setCollapsedState] = useState(false);
   const [open, setOpenState] = useState(false);
@@ -325,29 +332,42 @@ export function AppSidebar({
           {/* 묶음 사이는 구분선(2026-12-12 팬 시안 A · 크리에이터 CA-3 — 목록 이름은 바깥 nav 의 「팬 메뉴」·「크리에이터 메뉴」가 맡는다).
               label 이 있으면 구분선 아래 작은 회색 제목(소분류 「선물 기록」), big 이면 큰 메뉴(진한 글자·굵게) */}
           {menu.groups.map((g, gi) => (
-            <div key={`${gi}-${g.label ?? ""}`} className={g.big ? "sb-big" : undefined}>
-              {gi > 0 ? <hr className="sb-hr" /> : null}
-              {g.label ? (
-                <p className="sb-group" id={`sb-g${gi}`}>
-                  <span className="sb-group-t">{g.label}</span>
-                </p>
+            <Fragment key={`${gi}-${g.label ?? ""}`}>
+              <div className={g.big ? "sb-big" : undefined}>
+                {gi > 0 ? <hr className="sb-hr" /> : null}
+                {g.label ? (
+                  <p className="sb-group" id={`sb-g${gi}`}>
+                    <span className="sb-group-t">{g.label}</span>
+                  </p>
+                ) : null}
+                <ul aria-labelledby={g.label ? `sb-g${gi}` : undefined}>
+                  {g.items.map((it) => (
+                    <li key={it.label}>
+                      <MenuLink
+                        it={it}
+                        here={here}
+                        count={it.badge ? (counts[it.badge] ?? 0) : 0}
+                        onNavigate={() => {
+                          if (open) setOpen(false);
+                          scrollTopIfHome(it.href);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {/* CA-3: 큰 메뉴 바로 아래 구분선 + 「나를 팔로우한 팬」 구역 — 다음 묶음은 자기 구분선으로 시작한다 */}
+              {gi === 0 && fans ? (
+                <>
+                  <hr className="sb-hr" />
+                  <FanZoneSection
+                    fans={fans}
+                    pageHref={pageHref}
+                    railed={!narrow && collapsed}
+                  />
+                </>
               ) : null}
-              <ul aria-labelledby={g.label ? `sb-g${gi}` : undefined}>
-                {g.items.map((it) => (
-                  <li key={it.label}>
-                    <MenuLink
-                      it={it}
-                      here={here}
-                      count={it.badge ? (counts[it.badge] ?? 0) : 0}
-                      onNavigate={() => {
-                        if (open) setOpen(false);
-                        scrollTopIfHome(it.href);
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
+            </Fragment>
           ))}
           {/* 팔로우 구역은 팬 사이드바만 — 크리에이터의 「나를 팔로우한 팬」 구역은 팬 공개 범위 개정 승인 뒤 첫 구분선 아래에 들어간다(CA-3) */}
           {follows ? (
