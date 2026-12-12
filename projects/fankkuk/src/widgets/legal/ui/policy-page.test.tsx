@@ -75,6 +75,17 @@ describe("버전 기록 — 오늘 기준 판 상태", () => {
     const link = pastNote()?.querySelector("a");
     expect([link?.textContent, link?.getAttribute("href")]).toEqual(["최신 버전", "/privacy"]);
     expect(viewedRow()).toBe("버전 2026-12-09");
+    // 한 번도 시행되지 않은 판이라는 것이 알림·사실 칸·버전 기록에 보인다
+    expect(pastNote()?.textContent).toContain("시행되지 않은 버전입니다.");
+    expect(host.textContent).toContain("2027-01-08 (시행되지 않음)");
+    const unusedRows = Array.from(host.querySelectorAll("#versions li")).filter((li) => li.textContent?.includes("시행되지 않음"));
+    expect(unusedRows.map((li) => li.querySelector("a")?.textContent)).toEqual(["버전 2026-12-09", "버전 2026-12-05"]); // 12-05 판도 시행일(12-12)에 12-12 판이 같은 날 시행돼 한 번도 시행되지 않았다
+  });
+
+  it("(실패경로) 시행됐던 옛 판(?v=2026-11-11)에는 「시행되지 않음」이 붙지 않는다", () => {
+    show("2026-11-11", "2026-12-12");
+    expect(pastNote()?.textContent).toContain("이전 버전입니다.");
+    expect(host.textContent).not.toContain("시행되지 않은 버전");
   });
 
   it("옛 판(?v=2026-11-11)을 열면 「이전 버전입니다」가 최신 버전 → 기본 주소로 잇는다", () => {
