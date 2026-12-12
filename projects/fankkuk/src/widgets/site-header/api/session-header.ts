@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
-import { readMyCreatorBar } from "@/entities/creator/api/creator-reads";
+import { readMyCreatorBar, readMyFollowZone } from "@/entities/creator/api/creator-reads";
+import { creatorPagePath } from "@/entities/creator/model/creator-handle";
+import { sidebarFollowOrder } from "@/entities/creator/model/follow-order";
 import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
 import { fanImageUrl } from "@/entities/fan/model/fan-profile";
@@ -9,11 +11,13 @@ import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/ap
 import { homePathOf } from "@/entities/session/model/home-path";
 import { readPageViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
+import type { FollowZone } from "../model/follow-zone";
 import type { SiteHeaderProps } from "../ui/site-header";
 
 // 로그인한 사람으로 헤더를 채운다. 사람 판정(readViewer)은 라우트가 한 번 하고 넘긴다.
 // 운영자 화면은 아직 없어 운영자는 손님 헤더를 쓴다.
 // 사이드바 숫자는 「지금 할 일」 하나뿐이라 선물 목록은 읽지도 넘기지도 않는다 — 주문번호·크리에이터 이름이 브라우저로 가지 않는다(v18 보안 리뷰 낮음 ①).
+// 2026-12-12 부터 팬 사이드바 「팔로우한 크리에이터」 구역도 여기서 읽는다(readFollowZone — 본인 팔로우만, 사진·이름·주소만). 크리에이터는 시안 고른 뒤.
 
 /**
  * 본문이 처리할 일을 그리는 화면(홈·처리할 일·선물 상세)은 한 번 읽은 결과(또는 그 읽기가 끝나면 나올 결과)를 actions 로 넘겨,
@@ -29,14 +33,16 @@ export async function readSiteHeader(
 ): Promise<SiteHeaderProps> {
   // 계정 칸의 동그란 사진 — 본인 프로필 사진, 없거나 못 읽으면 null(기본 얼굴을 그린다)
   if (viewer?.role === "fan") {
-    const [actionItems, profile] = await Promise.all([
+    const [actionItems, profile, follows] = await Promise.all([
       actions === undefined ? readActionItemsOrNull(client) : actions,
       readFanProfile(client, viewer.userId).catch(() => null),
+      readFollowZone(client),
     ]);
     const photoUrl = photoUrlOf(profile?.photoPath ?? null, fanImageUrl);
-    return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl };
+    return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl, follows };
   }
   if (viewer?.role === "creator") {
+    // 크리에이터 사이드바에는 아직 팔로우 구역이 없다 — 구성을 새로 짠 시안을 고른 뒤(2026-12-12 사용자 범위 변경)
     const [items, bar] = await Promise.all([actions === undefined ? readCreatorActionItemsOrNull(client) : actions, readMyCreatorBar(client)]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
     // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
@@ -44,6 +50,29 @@ export async function readSiteHeader(
     return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items?.length ?? 0, viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl };
   }
   return { role: "guest", current };
+}
+
+/**
+ * 사이드바 「팔로우한 크리에이터」 구역(sidebar-follow-autocomplete INV-FZ1·FZ7·FZ8). 그 요청의 로그인 세션으로 읽는다(INV-FZ6 — 사람마다 따로 그린다).
+ * 순서는 여기(서버)서 한 번 정한다 — 선물한 사람 앞 3명은 고정, 나머지는 그릴 때마다 섞는다. 브라우저는 받은 순서를 그대로 그린다(INV-FZ8 ②).
+ * 정렬 키(선물 보낸 횟수)는 브라우저로 보내지 않는다. 읽기가 실패하면 error — 헤더는 그린다(구역은 제목 줄만).
+ */
+async function readFollowZone(client: Pick<SupabaseClient, "rpc">): Promise<FollowZone> {
+  try {
+    const rows = sidebarFollowOrder(await readMyFollowZone(client));
+    return {
+      status: "ok",
+      items: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        href: creatorPagePath({ id: r.id, handle: r.handle }),
+        photoUrl: photoUrlOf(r.photoPath, creatorPhotoUrl),
+        faceTone: r.faceTone,
+      })),
+    };
+  } catch {
+    return { status: "error" };
+  }
 }
 
 /** 저장 경로 → 공개 주소. 경로가 없거나 주소를 못 만들면 null — 사진 하나 때문에 상단 바가 실패하지 않게. */

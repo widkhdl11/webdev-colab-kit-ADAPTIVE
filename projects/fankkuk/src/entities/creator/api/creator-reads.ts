@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { toCreatorCards, verifiedFirst, type CreatorCard } from "../model/creator-card";
 import { creatorPagePath } from "../model/creator-handle";
+import type { CreatorSuggestion } from "../model/creator-suggest";
 import type { CreatorProfile, CreatorSummary } from "../model/creator";
 import { creatorColorOrNull } from "../model/creator-color";
 import { backgroundPathOrNull, symbolPathOrNull } from "../model/link-images";
@@ -107,6 +108,86 @@ export async function readOtherCreatorCards(
   });
   if (error) throw new Error(`다른 크리에이터를 읽지 못했다: ${error.code}`);
   return rowsToCards(z.array(rowSchema).parse(data), opts.followedIds);
+}
+
+/**
+ * 팔로우 목록 화면(/me/following)의 카드 — 내가 팔로우한 공개 크리에이터(찾기 노출과 상관없이), 순서는 선물 보낸 횟수 순 다음 최근 팔로우한 순
+ * (my_following_creators — 사이드바 구역 읽기 my_follow_zone 의 결과를 같은 순서로 받아 카드 칸만 붙인다, sidebar-follow-autocomplete INV-FZ2·FZ8 ①).
+ * 모두 팔로우 중이라 팔로우 목록을 따로 읽지 않는다.
+ */
+export async function readMyFollowingCards(client: Pick<SupabaseClient, "rpc">): Promise<CreatorCard[]> {
+  const { data, error } = await client.rpc("my_following_creators");
+  if (error) throw new Error(`팔로우 목록을 읽지 못했다: ${error.code}`);
+  const rows = z.array(rowSchema).parse(data);
+  return rowsToCards(
+    rows,
+    rows.map((r) => r.id),
+  );
+}
+
+const followZoneSchema = z.object({
+  id: z.guid(),
+  name: z.string(),
+  handle: z.string().nullable(),
+  photo_path: z.string().nullable(),
+  face_tone: z.string(),
+  gift_count: z.number().int().nonnegative(),
+});
+
+/** 사이드바 팔로우 구역 한 줄 — 정렬 키 중 선물 보낸 횟수만 남긴다(위 3명 고르기에만 쓰고 브라우저로 보내지 않는다, INV-FZ7) */
+export type FollowZoneRow = { id: string; name: string; handle: string | null; photoPath: string | null; faceTone: string; giftCount: number };
+
+/**
+ * 사이드바 「팔로우한 크리에이터」 구역(my_follow_zone — 로그인한 사람 기준, 인자 없음, sidebar-follow-autocomplete INV-FZ1).
+ * 순서는 DB 가 낸 그대로(선물 보낸 횟수 → 최근에 보낸 순 → 최근 팔로우한 순, INV-FZ8). 섞기는 부르는 쪽(sidebarFollowOrder).
+ */
+export async function readMyFollowZone(client: Pick<SupabaseClient, "rpc">): Promise<FollowZoneRow[]> {
+  const { data, error } = await client.rpc("my_follow_zone");
+  if (error) throw new Error(`팔로우 구역을 읽지 못했다: ${error.code}`);
+  return z
+    .array(followZoneSchema)
+    .parse(data)
+    .map((r) => ({ id: r.id, name: r.name, handle: r.handle, photoPath: r.photo_path, faceTone: r.face_tone, giftCount: r.gift_count }));
+}
+
+const suggestSchema = z.object({
+  id: z.guid(),
+  name: z.string(),
+  handle: z.string().nullable(),
+  photo_path: z.string().nullable(),
+  face_tone: z.string(),
+  alias: z.string(),
+  tags: z.array(z.string()),
+  platform: z.string(),
+  verified: z.boolean(),
+});
+
+/**
+ * 상단 바 검색칸 자동완성(suggest_creators — 찾기 목록 읽기 결과를 그 순서 그대로 검색 규칙으로 거른 앞 SUGGEST_LIMIT 명, INV-CQ1·CQ4).
+ * 공백만인 검색어는 부르지 않고 빈 목록(INV-CQ3). 자르기는 DB 도 다시 한다.
+ */
+export async function readCreatorSuggestions(
+  client: Pick<SupabaseClient, "rpc">,
+  query: string,
+  limit: number,
+): Promise<CreatorSuggestion[]> {
+  if (!query.replace(/\s+/g, "")) return [];
+  const { data, error } = await client.rpc("suggest_creators", { p_q: query, p_limit: limit });
+  if (error) throw new Error(`크리에이터 자동완성을 읽지 못했다: ${error.code}`);
+  return z
+    .array(suggestSchema)
+    .parse(data)
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      handle: r.handle,
+      photoPath: r.photo_path,
+      faceTone: r.face_tone,
+      alias: r.alias,
+      tags: r.tags,
+      platform: r.platform,
+      verified: r.verified,
+    }));
 }
 
 const creatorIdSchema = z.object({ creator_id: z.guid() });

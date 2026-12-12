@@ -3,7 +3,7 @@ import type { AppIcon } from "../model/app-menu";
 
 // lucide 선 아이콘(시안 v18 의 <symbol> 그대로). 색은 글자색을 따라간다.
 
-const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "chevrons-up-down" | "menu", ReactNode> = {
+const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "chevrons-up-down" | "menu" | "chevron-down" | "chevron-up" | "arrow-left", ReactNode> = {
   house: (
     <>
       <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
@@ -161,6 +161,15 @@ const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "ch
     <>
       <path d="m7 15 5 5 5-5" />
       <path d="m7 9 5-5 5 5" />
+    </>
+  ),
+  // 팔로우 구역 닫기·열기와 「더보기」·「접기」, 휴대폰 검색 줄 닫기(2026-12-12 시안 fan-sidebar-follow-20261212 A)
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-up": <path d="m18 15-6-6-6 6" />,
+  "arrow-left": (
+    <>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
     </>
   ),
   menu: (

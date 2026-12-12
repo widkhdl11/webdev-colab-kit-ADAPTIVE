@@ -19,7 +19,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  act(() => root.render(<AppSidebar role="fan" groups={FAN_APP_MENU} current="/" nickname="별빛" counts={{}} />));
+  act(() => root.render(<AppSidebar role="fan" menu={FAN_APP_MENU} current="/" nickname="별빛" counts={{}} follows={{ status: "ok", items: [] }} />));
 });
 afterEach(() => {
   act(() => root.unmount());

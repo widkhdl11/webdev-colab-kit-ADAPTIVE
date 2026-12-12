@@ -4,3 +4,7 @@ try {
   var s = localStorage.getItem("sidebar-collapsed");
   if (s === "1") document.documentElement.setAttribute("data-collapsed", "1");
 } catch (e) {}
+// 사이드바 「팔로우한 크리에이터」 구역 닫힘도 같은 방식(sidebar-follow-autocomplete INV-FZ4) — 키 이름은 widgets/site-header/model/follow-zone.ts FOLLOW_ZONE_CLOSED_KEY 와 같다
+try {
+  if (localStorage.getItem("sidebar-follows-closed") === "1") document.documentElement.setAttribute("data-follow-closed", "1");
+} catch (e) {}

@@ -101,12 +101,22 @@ body:has(.sidebar) { --app-top: var(--topbar-h); --sb-cur: var(--sidebar-w); pad
 .sb-btn { flex: none; display: flex; align-items: center; justify-content: center; width: var(--nav-item-h); height: var(--nav-item-h); padding: 8px; border: 0; border-radius: var(--r-nav); background: none; color: var(--gray-600); cursor: pointer; opacity: var(--lbl-op); visibility: var(--exp-vis); transition: opacity var(--tr-dur) ease var(--tr-delay), visibility 0s linear var(--vis-delay), transform var(--dur-press) var(--ease-out); }
 .sb-btn:hover { background: var(--gray-100); color: var(--gray-900); }
 .app-bar .icon-btn { flex: none; width: var(--hit); height: var(--hit); padding: 10px; }
-.ab-search { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 var(--bar-search); min-width: 0; height: var(--btn-h); margin-left: var(--space-6); padding: 0 var(--space-4); border: 1px solid var(--gray-300); border-radius: var(--r-pill); background: var(--white); color: var(--sub); }
-.ab-search:focus-within { border-color: var(--brand-ink); }
-.ab-search:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ab-search .ico { flex: none; width: 18px; height: 18px; }
-.ab-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--gray-900); font: inherit; font-size: var(--fs-small); }
-.ab-search input::placeholder { color: var(--sub); }
+/* 검색칸(.ab-search = 칸 + 아래 자동완성 목록을 싸는 자리, .ab-sform = 알약 입력칸) */
+.ab-search { position: relative; flex: 0 1 var(--bar-search); min-width: 0; margin-left: var(--space-6); }
+.ab-sform { display: flex; align-items: center; gap: var(--space-2); height: var(--btn-h); padding: 0 var(--space-2) 0 var(--space-4); border: 1px solid var(--gray-300); border-radius: var(--r-pill); background: var(--white); color: var(--sub); }
+.ab-sform:focus-within { border-color: var(--brand-ink); }
+.ab-sform:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ab-sform .ico { flex: none; width: 18px; height: 18px; }
+.ab-sform input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--gray-900); font: inherit; font-size: var(--fs-small); }
+.ab-sform input::placeholder { color: var(--sub); }
+.ab-sform input::-webkit-search-cancel-button { display: none; } /* 지우기는 ✕ 버튼 하나 */
+/* ✕ 지우기 — 보이는 28, 누르는 칸 44(덧칸) */
+.ab-sx { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--sub); cursor: pointer; }
+.ab-sx::before { content: ""; position: absolute; inset: -8px; }
+.ab-sx:hover { background: var(--gray-100); color: var(--gray-900); }
+.ab-sx .ico { width: 16px; height: 16px; }
+/* ← 검색 닫기 — 768 이하 검색 줄에서만 */
+.ab-sback { display: none; }
 .ab-right { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 /* 안내 메뉴는 로그인 전 상단 바 메뉴(.nav)와 같은 모양 — 사이 --nav-gap, 바 높이 전체, 현재 칸은 짙은 글자 + 아래 하늘 2px */
 .ab-info { display: flex; align-self: stretch; gap: var(--nav-gap); margin-left: calc(var(--nav-gap) - var(--space-4)); font-size: var(--fs-nav); font-weight: var(--fw-nav); line-height: 1; white-space: nowrap; }
@@ -134,8 +144,6 @@ img.sb-avatar { object-fit: cover; } /* 프로필 사진·기본 얼굴 — 동�
 /* 메뉴 */
 .sb-nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px; }
 .sb-group { position: relative; display: flex; align-items: center; height: var(--group-h); margin: 8px 0 0; padding: 0 var(--nav-px); font-size: var(--fs-group); font-weight: var(--fw-btn); letter-spacing: 0.04em; line-height: 1; color: var(--gray-500); }
-/* 묶음 이름 없는 메뉴(팬 — action-center 「팬 메뉴 재구성」): 머리 줄 대신 위 여백만 */
-.sb-plain { padding-top: 8px; }
 .sb-group-t { overflow: hidden; white-space: nowrap; opacity: var(--lbl-op); transition: opacity var(--tr-dur) ease var(--tr-delay); }
 .sb-group::after { content: ""; position: absolute; top: 50%; left: 8px; right: 8px; height: 1px; background: var(--gray-200); opacity: var(--col-op); transition: opacity var(--tr-dur) ease var(--tr-delay); }
 .sb-nav ul { display: flex; flex-direction: column; gap: 2px; }
@@ -164,6 +172,74 @@ img.sb-avatar { object-fit: cover; } /* 프로필 사진·기본 얼굴 — 동�
   html[data-collapsed="1"] .sb-nav .sb-sub { display: none; }
 }
 .sb-avatar { display: grid; place-items: center; flex: none; width: var(--avatar-sb); height: var(--avatar-sb); border-radius: var(--r-pill); background: var(--primary-50); color: var(--brand-ink); font-size: var(--fs-caption); font-weight: var(--fw-btn); line-height: 1; }
+/* ---------- 묶음 사이 구분선 · 맨 아래 설정 칸 (2026-12-12 시안 fan-sidebar-follow-20261212 A — 묶음 이름 대신) ---------- */
+.sb-nav:not(.sb-foot) > :first-child { padding-top: 8px; }
+.sb-hr { height: 1px; margin: 8px; border: 0; background: var(--gray-200); }
+/* 설정 칸 — 사이드바 맨 아래 고정(메뉴·구역은 그 위에서 스크롤). 칸 모양은 메뉴 칸(.sb-nav a) 그대로 */
+.sb-nav.sb-foot { flex: none; overflow: visible; padding: 8px; border-top: 1px solid var(--gray-200); }
+
+/* ---------- 팔로우한 크리에이터 구역 (sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, 시안 A fs.css) ---------- */
+/* 제목 줄 — 묶음 이름 줄 모양(회색 12) + 오른쪽 꺾쇠. 제목 글자는 목록 화면 링크 */
+.sb-group.fz-head { justify-content: space-between; margin-top: 0; }
+.sb-group.fz-head::after { display: none; }
+.sb-nav a.fz-t { display: inline; height: auto; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
+.sb-nav a.fz-t:hover { background: none; color: var(--gray-900); }
+.sb-nav a.fz-t[aria-current="page"] { background: none; color: var(--brand-ink); }
+.sb-nav a.fz-t::after { content: none; }
+/* 꺾쇠 — 보이는 32, 누르는 칸 44(덧칸). 접힌 사이드바(64)에서는 숨는다 */
+.fz-tog { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; margin-right: -8px; padding: 0; border: 0; border-radius: var(--r-nav); background: none; color: var(--gray-600); cursor: pointer; opacity: var(--lbl-op); }
+.fz-tog::before { content: ""; position: absolute; inset: -6px; }
+.fz-tog:hover { background: var(--gray-100); color: var(--gray-900); }
+.fz-tog:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fz-tog .ico { width: 16px; height: 16px; }
+/* 크리에이터 줄 — 사진 28(계정 사진 자리와 같은 --avatar-sb, 접힘 64 에서 가운데) + 이름 한 줄 말줄임 */
+.sb-nav a.fz-row { gap: var(--space-2); padding: 0 var(--prof-px); }
+.sb-nav a.fz-row .sb-label { text-overflow: ellipsis; }
+.fz-av { width: var(--avatar-sb); height: var(--avatar-sb); font-size: var(--fs-caption); box-shadow: inset 0 0 0 1px var(--divider); }
+/* 「더보기」/「접기」 — 메뉴 칸과 같은 모양의 버튼 */
+.sb-nav button.fz-more { position: relative; display: flex; align-items: center; gap: var(--nav-gap-in); width: 100%; height: var(--nav-item-h); padding: 0 var(--nav-px); border: 0; border-radius: var(--r-nav); background: none; font: inherit; font-size: var(--fs-navitem); font-weight: var(--fw-nav); line-height: 1; color: var(--gray-600); text-align: left; cursor: pointer; }
+.sb-nav button.fz-more:hover { background: var(--gray-100); color: var(--gray-900); }
+.sb-nav button.fz-more .ico { flex: none; width: var(--nav-icon); height: var(--nav-icon); }
+.sb-nav a:focus-visible, .sb-nav button.fz-more:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* 닫힘(브라우저에 기억 — INV-FZ4): 목록을 숨긴다. 접힌 사이드바(64)에서는 닫혀 있어도 사진 줄이 보인다 */
+html[data-follow-closed="1"] .fz-list { display: none; }
+@media (min-width: 769px) {
+  html[data-follow-closed="1"][data-collapsed="1"] .fz-list { display: flex; }
+  .sb-nav button.fz-more::after { content: attr(data-tip); position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 8px; padding: 8px 16px; border-radius: var(--r-nav); background: var(--gray-900); color: var(--white); font-size: var(--fs-caption); line-height: 1; white-space: nowrap; z-index: 70; pointer-events: none; opacity: 0; visibility: hidden; }
+  html[data-collapsed="1"] .sb-nav button.fz-more:hover::after, html[data-collapsed="1"] .sb-nav button.fz-more:focus-visible::after { opacity: 1; visibility: visible; }
+  html[data-collapsed="1"] .fz-tog { display: none; }
+  /* 접힘(64)에서는 제목 글자 링크도 숨겨 키보드 초점이 보이지 않는 칸에 가지 않게(닫힌 서랍은 .sidebar 의 visibility 를 그대로 물려받는다) */
+  html[data-collapsed="1"] .sb-nav a.fz-t { visibility: hidden; }
+}
+
+/* ---------- 상단 바 검색칸 자동완성 (sidebar-follow-autocomplete INV-CQ, 시안 A fs.css 「자동완성 목록」) ---------- */
+/* 목록 폭: 검색칸(--bar-search 약 205)이 시안(--col-auth 480 까지)보다 좁아 이름이 잘리므로 목록만 시안 폭까지 넓힌다 — 좁은 화면에서는 화면 반 */
+.ab-ac { position: absolute; top: calc(100% + var(--space-2)); left: 0; width: max(100%, min(var(--col-auth), 50vw)); z-index: 60; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); box-shadow: var(--float); }
+.ab-ac ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.ab-ac-msg { margin: 0; padding: var(--space-3); color: var(--sub); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.ab-ac-opt { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--r-nav); color: var(--gray-900); cursor: pointer; }
+.ab-ac-opt:hover { background: var(--gray-100); }
+.ab-ac-opt[aria-selected="true"] { background: var(--surface-selected); box-shadow: inset 0 0 0 2px var(--btn-fill-edge); }
+.ab-ac-av { width: 32px; height: 32px; font-size: var(--fs-small); box-shadow: inset 0 0 0 1px var(--divider); }
+.ab-ac-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ab-ac-n { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--fs-body); line-height: 1.4; }
+.ab-ac-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-ac-mark { flex: none; }
+.ab-ac-n b, .ab-ac-s b { font-weight: var(--fw-bold); color: var(--gray-900); }
+.ab-ac-s { overflow: hidden; color: var(--sub); font-size: var(--fs-small); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.ab-ac-s:empty { display: none; }
+.ab-ac-all { min-height: 52px; margin-top: var(--space-1); border-top: 1px solid var(--divider); border-radius: 0 0 var(--r-nav) var(--r-nav); }
+.ab-ac-all .ab-ac-n { overflow-wrap: anywhere; }
+.ab-ac-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--gray-100); color: var(--gray-900); }
+.ab-ac-ico .ico { width: 18px; height: 18px; }
+/* 불러오는 중 — 뼈대 줄 셋 */
+.ab-ac-sk { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); }
+.ab-ac-sk i { display: block; border-radius: var(--r-nav); background: var(--gray-100); }
+.ab-ac-sk i:first-child { flex: none; width: 32px; height: 32px; border-radius: var(--r-pill); }
+.ab-ac-sk i:last-child { width: 40%; height: 14px; }
+.ab-ac-sk:nth-child(2) i:last-child { width: 56%; }
+.ab-ac-sk:nth-child(3) i:last-child { width: 32%; }
+
 /* 768 이하: 상단 바 아래 서랍(화면 폭 전체) */
 .sb-scrim { display: none; }
 @media (max-width: 768px) {
@@ -179,6 +255,17 @@ img.sb-avatar { object-fit: cover; } /* 프로필 사진·기본 얼굴 — 동�
   .app-bar { gap: var(--space-2); }
   .ab-search, .ab-info, .ab-name, .ab-chev { display: none; }
   .ab-search-btn { display: grid; }
+  /* 돋보기를 누르면 상단 바 한 줄이 검색 줄(← · 입력칸 · ✕)로 바뀐다(2026-12-12 시안 A) — 다른 상단 바 요소와 서랍은 숨는다 */
+  .app-bar.is-search > :not(.ab-search) { display: none; }
+  .app-bar.is-search .ab-search { display: block; flex: 1; margin-left: 0; }
+  .app-bar.is-search .ab-sform { padding-left: var(--space-2); }
+  .app-bar.is-search .ab-sico { display: none; }
+  html:has(.app-bar.is-search) .sidebar, html:has(.app-bar.is-search) .sb-scrim { visibility: hidden; }
+  .ab-sback { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--gray-900); cursor: pointer; }
+  .ab-sback::before { content: ""; position: absolute; inset: -4px; }
+  .ab-sback .ico { width: 20px; height: 20px; }
+  /* 목록은 상단 바 아래 좌우 16 띄운 카드, 화면 아래까지 길면 카드 안에서 스크롤 */
+  .app-bar.is-search .ab-ac { position: fixed; top: var(--topbar-h); left: var(--space-4); right: var(--space-4); width: auto; max-height: calc(100dvh - var(--topbar-h) - var(--space-4)); overflow-y: auto; }
   .sb-info { display: grid; flex: none; padding: var(--space-3) var(--space-4) var(--space-6); border-top: 1px solid var(--gray-200); }
   .sb-info a { display: flex; align-items: center; min-height: 44px; color: var(--gray-600); font-size: var(--fs-navitem); text-decoration: none; }
   .sidebar { --w: 100vw; transform: translateX(-100%); visibility: hidden; transition: transform var(--dur-w) ease, visibility 0s linear var(--dur-w); }

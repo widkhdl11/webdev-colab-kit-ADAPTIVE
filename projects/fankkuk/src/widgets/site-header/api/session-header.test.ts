@@ -20,16 +20,71 @@ describe("readSiteHeader — 팬 사이드바", () => {
   it("선물 목록은 읽지 않고 처리할 일 수만 넘긴다(주문번호·크리에이터 이름이 브라우저로 가지 않는다)", async () => {
     const { client, called } = recordingClient();
     const props = await readSiteHeader(client, FAN, "/");
-    expect(called.sort()).toEqual(["fan_profile", "my_action_items"]);
+    // my_follow_zone: 사이드바 「팔로우한 크리에이터」 구역(sidebar-follow-autocomplete INV-FZ7)
+    expect(called.sort()).toEqual(["fan_profile", "my_action_items", "my_follow_zone"]);
     // viewerId: 상단 바가 다른 계정의 폼 임시 저장을 지우는 데만 쓴다(session-login INV-L20) — 본인 ID 뿐이다
-    expect(props).toEqual({ role: "fan", current: "/", nickname: "별빛", actionCount: 0, viewerId: FAN.userId, photoUrl: null });
+    expect(props).toEqual({ role: "fan", current: "/", nickname: "별빛", actionCount: 0, viewerId: FAN.userId, photoUrl: null, follows: { status: "ok", items: [] } });
   });
 
   it("화면이 처리할 일을 이미 읽었으면 다시 읽지 않고 그 줄 수를 쓴다", async () => {
     const { client, called } = recordingClient();
     const props = await readSiteHeader(client, FAN, "/", [{}, {}]);
-    expect(called).toEqual(["fan_profile"]);
+    expect(called.sort()).toEqual(["fan_profile", "my_follow_zone"]);
     expect(props).toMatchObject({ actionCount: 2 });
+  });
+});
+
+describe("readSiteHeader — 팔로우한 크리에이터 구역 (sidebar-follow-autocomplete INV-FZ7·FZ8)", () => {
+  const zoneRow = (i: number, gift: number) => ({
+    id: `00000000-0000-4000-b000-00000000000${i}`,
+    name: `크리${i}`,
+    handle: `cr${i}`,
+    photo_path: null,
+    face_tone: "var(--face-1)",
+    gift_count: gift,
+    last_gift_at: gift > 0 ? "2026-12-01T00:00:00Z" : null,
+    followed_at: "2026-11-01T00:00:00Z",
+  });
+  function zoneClient(rows: unknown[] | "error") {
+    const rpc = (name: string) =>
+      Promise.resolve(
+        name === "my_follow_zone"
+          ? rows === "error"
+            ? { data: null, error: { message: "down" } }
+            : { data: rows, error: null }
+          : { data: [], error: null },
+      );
+    return { rpc } as never;
+  }
+
+  it("INV-FZ7: 브라우저로 가는 줄에는 id·이름·주소·사진·색만 — 선물 횟수·시각·팔로우 시각(순서 근거)은 없다", async () => {
+    const props = await readSiteHeader(zoneClient([zoneRow(1, 4), zoneRow(2, 0)]), FAN, "/", []);
+    const follows = (props as unknown as { follows: { status: string; items: object[] } }).follows;
+    expect(follows.status).toBe("ok");
+    for (const it of follows.items) expect(Object.keys(it).sort()).toEqual(["faceTone", "href", "id", "name", "photoUrl"]);
+    expect(JSON.stringify(follows)).not.toMatch(/gift|followed|2026-1/);
+  });
+
+  it("INV-FZ8 ②: 선물한 사람(위 3명 자리)은 DB 순서 그대로 맨 위", async () => {
+    const rows = [zoneRow(1, 5), zoneRow(2, 2), zoneRow(3, 1), ...[4, 5, 6, 7, 8].map((i) => zoneRow(i, 0))];
+    for (let n = 0; n < 5; n++) {
+      const props = await readSiteHeader(zoneClient(rows), FAN, "/", []);
+      const names = (props as unknown as { follows: { items: { name: string }[] } }).follows.items.map((i) => i.name);
+      expect(names.slice(0, 3)).toEqual(["크리1", "크리2", "크리3"]);
+      expect([...names].sort()).toEqual(rows.map((r) => r.name).sort());
+    }
+  });
+
+  it("크리에이터 사이드바는 아직 구역을 읽지 않는다 — 구성 시안을 고른 뒤(2026-12-12 사용자 범위 변경)", async () => {
+    const { client, called } = recordingClient();
+    const props = await readSiteHeader(client, { userId: "cr-1", role: "creator", nickname: "꿀단지" } as Viewer, "/", []);
+    expect(called).not.toContain("my_follow_zone");
+    expect(props).not.toHaveProperty("follows");
+  });
+
+  it("INV-FZ7 (실패경로): 구역 읽기가 실패해도 머리는 그려지고 구역만 실패 상태(빈 목록 0명과 다르다)", async () => {
+    const props = await readSiteHeader(zoneClient("error"), FAN, "/", []);
+    expect(props).toMatchObject({ role: "fan", follows: { status: "error" } });
   });
 });
 

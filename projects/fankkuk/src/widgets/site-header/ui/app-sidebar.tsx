@@ -12,14 +12,21 @@ import {
   BADGE_SPEECH,
   currentMenuItem,
   type AppBadge,
-  type AppMenuGroup,
+  type AppMenu,
+  type AppMenuItem,
 } from "../model/app-menu";
+import type { FollowZone } from "../model/follow-zone";
+import { AppBarSearch } from "./app-bar-search";
 import { Icon } from "./app-icons";
+import { FollowZoneSection } from "./follow-zone";
 
 // 로그인 후 틀 — 왼쪽 앱 사이드바(화면 높이 전체, 맨 위 로고 · 접기 — design-rules 00절 기존 디자인) + 그 오른쪽 상단 바(높이 64 — 로그인 전 상단 바와 같은 높이·배치).
 // 2026-12-09 사용자 「메뉴바를 사이드바랑 디자인 맞춰라. 기존디자인으로. 상단바는 그 움직임에 맞춰서 움직이도록」:
 // 769 이상은 로고·접기가 사이드바 위에 있고 상단 바는 사이드바 폭만큼 오른쪽에서 시작해 접고 펼 때 같이 움직인다.
-// 상단 바: 크리에이터 검색 · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 768 이하는 상단 바가 화면 폭 전체(☰ · 로고)이고 그 아래 서랍.
+// 상단 바: 크리에이터 검색(치는 동안 자동완성 — app-bar-search.tsx) · 공지사항·팬꾹 소개·고객센터 · 계정(이름 → 계정 메뉴·로그아웃). 768 이하는 상단 바가 화면 폭 전체(☰ · 로고)이고 그 아래 서랍,
+// 돋보기를 누르면 상단 바 한 줄이 검색 줄로 바뀐다(2026-12-12 시안 fan-sidebar-follow-20261212 A).
+// 팬 사이드바: 메뉴 묶음(사이 구분선) · 구분선 · 「팔로우한 크리에이터」 구역(follow-zone.tsx) · 맨 아래 고정 설정 칸(2026-12-12 카드 fankkuk-20261212-3-d1).
+// 크리에이터 사이드바는 묶음 머리 줄 넷 그대로이고 구역이 없다 — 구성을 새로 짠 시안을 고른 뒤에 바꾼다(2026-12-12 사용자 범위 변경).
 // 사이드바 펼침 240 / 접힘 64 — 본문을 가리지 않고 그 폭만큼 민다(body 왼쪽 여백, site-header.css).
 // 접힘 여부는 localStorage "sidebar-collapsed"(저장값 우선, 없으면 펼침). 첫 그림이 깜빡이지 않게
 // app/layout.tsx 의 짧은 스크립트가 그리기 전에 <html data-collapsed> 를 먼저 단다. `[` 키로 접고 편다.
@@ -32,13 +39,15 @@ function narrowNow(): boolean {
 
 export type AppSidebarProps = {
   role: "fan" | "creator";
-  groups: readonly AppMenuGroup[];
+  menu: AppMenu;
   current?: string;
   nickname: string;
   /** 계정 칸 동그란 사진 — 없으면 기본 얼굴(고양이 실루엣) */
   photoUrl?: string | null;
   /** 메뉴 칸 옆 숫자 — 0 이면 붙이지 않는다 */
   counts: Partial<Record<AppBadge, number>>;
+  /** 「팔로우한 크리에이터」 구역 — 서버가 정한 순서 그대로 그린다. 없으면 구역 없음(크리에이터 — 시안 고른 뒤) */
+  follows?: FollowZone;
 };
 
 /** 사이트 안내 — 로그인 전 상단 바와 같은 주소·이름(site-header.tsx SITE_NAV 의 뒤 셋) */
@@ -50,21 +59,24 @@ const INFO_LINKS = [
 
 export function AppSidebar({
   role,
-  groups,
+  menu,
   current,
   nickname,
   photoUrl = null,
   counts,
+  follows,
 }: AppSidebarProps) {
   const [collapsed, setCollapsedState] = useState(false);
   const [open, setOpenState] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const openRef = useRef<HTMLButtonElement>(null);
   const markRef = useRef<HTMLButtonElement>(null);
   const foldRef = useRef<HTMLButtonElement>(null);
   const [narrow, setNarrow] = useState(false);
   const accountRef = useRef<HTMLDetailsElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
   const roleLabel = role === "fan" ? "팬" : "크리에이터";
-  const here = currentMenuItem(groups, current);
+  const here = currentMenuItem(menu, current);
 
   const setCollapsed = useCallback((v: boolean) => {
     setCollapsedState(v);
@@ -98,6 +110,16 @@ export function AppSidebar({
       document.documentElement.getAttribute("data-collapsed") === "1",
     );
   }, []);
+
+  // 휴대폰 검색 줄이 열린 채 넓은 폭으로 바뀌면 닫는다(넓은 폭은 늘 검색칸이 보인다)
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onResize = () => {
+      if (!narrowNow()) setSearchOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [searchOpen]);
 
   // 서랍이 열린 채 넓은 폭으로 바뀌면 닫는다. 서랍이 떠 있는 동안 뒤 페이지가 스크롤되지 않게
   useEffect(() => {
@@ -175,7 +197,7 @@ export function AppSidebar({
 
   return (
     <>
-      <header className="app-bar">
+      <header className={searchOpen ? "app-bar is-search" : "app-bar"}>
         <button
           ref={openRef}
           className="icon-btn ab-menu"
@@ -191,20 +213,14 @@ export function AppSidebar({
           <LogoMark size={28} />
           팬꾹
         </Link>
-        {/* 크리에이터 찾기는 이 검색칸이 맡는다(사이드바 칸은 없앴다). 빈 채로 보내면 찾기 목록 전체 */}
-        <form className="ab-search" role="search" action="/creators">
-          <Icon name="search" />
-          <label className="sr-only" htmlFor="app-bar-q">
-            크리에이터 검색
-          </label>
-          <input
-            id="app-bar-q"
-            type="search"
-            name="q"
-            placeholder="크리에이터 검색"
-            autoComplete="off"
-          />
-        </form>
+        {/* 크리에이터 찾기는 이 검색칸이 맡는다(사이드바 칸은 없앴다). 빈 채로 보내면 찾기 목록 전체. 치는 동안 자동완성(INV-CQ9 — 로그인 뒤 상단 바에만) */}
+        <AppBarSearch
+          mobileOpen={searchOpen}
+          onMobileClose={() => {
+            setSearchOpen(false);
+            searchBtnRef.current?.focus();
+          }}
+        />
         {/* 사이트 안내 세 메뉴는 로그인 뒤에도 남긴다(2026-12-09 사용자). 768 이하는 서랍 맨 아래로.
             배치는 로그인 전 상단 바 그대로 — 검색칸이 「크리에이터 찾기·선물 보내기」 자리, 그 뒤 안내 메뉴, 오른쪽 끝 계정(2026-12-09 사용자 「로그인 후에 크리에이터 찾기·선물 보내기를 검색칸으로」) */}
         <nav className="ab-info" aria-label="팬꾹 안내">
@@ -219,13 +235,19 @@ export function AppSidebar({
           ))}
         </nav>
         <div className="ab-right">
-          <Link
+          {/* 768 이하: 상단 바 한 줄을 검색 줄로 바꾼다(옛: /creators 링크) */}
+          <button
+            ref={searchBtnRef}
             className="icon-btn ab-search-btn"
-            href="/creators"
+            type="button"
             aria-label="크리에이터 검색"
+            onClick={() => {
+              if (open) setOpen(false);
+              setSearchOpen(true);
+            }}
           >
             <Icon name="search" />
-          </Link>
+          </button>
           <details className="ab-acct" ref={accountRef}>
             <summary aria-label={`${nickname}님 계정 메뉴`}>
               {photoUrl ? (
@@ -299,94 +321,70 @@ export function AppSidebar({
           </button>
         </div>
         <nav className="sb-nav" aria-label={`${roleLabel} 메뉴`}>
-          {groups.map((g, gi) => {
-            const gid = `sb-g${gi}`;
-            // 묶음 이름이 없으면(팬 메뉴 — 묶음 하나) 머리 줄 없이 칸만. 목록 이름은 바깥 nav 의 「팬 메뉴」가 맡는다
-            return (
-              <div
-                key={`${gi}-${g.label}`}
-                className={g.label ? undefined : "sb-plain"}
-              >
-                {g.label ? (
-                  <p className="sb-group" id={gid}>
-                    <span className="sb-group-t">{g.label}</span>
-                  </p>
-                ) : null}
-                <ul aria-labelledby={g.label ? gid : undefined}>
-                  {g.items.map((it) => {
-                    const n = it.badge ? (counts[it.badge] ?? 0) : 0;
-                    return (
-                      <li key={it.label}>
-                        <Link
-                          href={it.href}
-                          data-tip={it.label}
-                          aria-current={here === it ? "page" : undefined}
-                          onClick={() => {
-                            if (open) setOpen(false);
-                            scrollTopIfHome(it.href);
-                          }}
-                        >
-                          <Icon name={it.icon} />
-                          <span className="sb-label">{it.label}</span>
-                          {n > 0 ? (
-                            <>
-                              {/* 역할 없는 span 의 aria-label 은 낭독기가 대부분 읽지 않는다 — 숫자는 숨기고 뜻을 sr-only 로 */}
-                              <span className="badge" aria-hidden="true">
-                                {n}
-                              </span>
-                              {/* 칸 이름과 뜻 사이를 끊어 읽게 쉼표 — 「지금 할 일, 3건」 */}
-                              <span className="sr-only">
-                                {it.badge
-                                  ? `, ${BADGE_SPEECH[it.badge](n)}`
-                                  : null}
-                              </span>
-                            </>
-                          ) : null}
-                        </Link>
-                        {it.sub ? (
-                          // 하위 줄은 늘 펼쳐 둔다(design-rules 11절). 접힘(64)에서는 css 가 숨기고 부모 아이콘만 남긴다
-                          <ul
-                            className="sb-sub"
-                            aria-label={`${it.label} 방식`}
-                          >
-                            {it.sub.map((sub) =>
-                              "soon" in sub ? (
-                                <li key={sub.label}>
-                                  <span className="sb-soon">
-                                    <span className="sb-label">
-                                      {sub.label}
-                                    </span>
-                                    {/* 낭독기가 「합포장준비 중」으로 붙여 읽지 않게 */}
-                                    <span className="sr-only">, </span>
-                                    <span className="sb-soon-tag">준비 중</span>
-                                  </span>
-                                </li>
-                              ) : (
-                                <li key={sub.label}>
-                                  <Link
-                                    href={sub.href}
-                                    data-tip={sub.label}
-                                    onClick={() => {
-                                      if (open) setOpen(false);
-                                    }}
-                                  >
-                                    <span className="sb-label">
-                                      {sub.label}
-                                    </span>
-                                  </Link>
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
+          {/* 팬: 묶음 이름 없이 묶음 사이 구분선(2026-12-12 시안 A — 목록 이름은 바깥 nav 의 「팬 메뉴」가 맡는다).
+              크리에이터: 묶음 머리 줄 그대로(구성은 시안 고른 뒤 — 2026-12-12 사용자). label 이 빈 글자면 머리 없는 단독 칸(「내 팬꾹」) */}
+          {menu.groups.map((g, gi) => (
+            <div
+              key={`${gi}-${g.label ?? ""}`}
+              className={g.label === "" ? "sb-plain" : undefined}
+            >
+              {g.label ? (
+                <p className="sb-group" id={`sb-g${gi}`}>
+                  <span className="sb-group-t">{g.label}</span>
+                </p>
+              ) : g.label === undefined && gi > 0 ? (
+                <hr className="sb-hr" />
+              ) : null}
+              <ul aria-labelledby={g.label ? `sb-g${gi}` : undefined}>
+                {g.items.map((it) => (
+                  <li key={it.label}>
+                    <MenuLink
+                      it={it}
+                      here={here}
+                      count={it.badge ? (counts[it.badge] ?? 0) : 0}
+                      onNavigate={() => {
+                        if (open) setOpen(false);
+                        scrollTopIfHome(it.href);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {/* 팔로우 구역은 팬 사이드바만(크리에이터는 시안 고른 뒤 — 2026-12-12 사용자) */}
+          {follows ? (
+            <>
+              <hr className="sb-hr" />
+              <FollowZoneSection
+                follows={follows}
+                current={here === null ? current : undefined}
+                onNavigate={() => {
+                  if (open) setOpen(false);
+                }}
+              />
+            </>
+          ) : null}
         </nav>
+        {/* 설정 칸은 맨 아래 고정(2026-12-12 시안 A — 팬만, 크리에이터는 foot 이 비어 있다) */}
+        {menu.foot.length > 0 ? (
+          <nav className="sb-nav sb-foot" aria-label="설정">
+            <ul>
+              {menu.foot.map((it) => (
+                <li key={it.label}>
+                  <MenuLink
+                    it={it}
+                    here={here}
+                    count={0}
+                    onNavigate={() => {
+                      if (open) setOpen(false);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
         {/* 768 이하 서랍 맨 아래 — 상단 바의 안내 세 메뉴가 들어갈 자리가 없어 여기로 */}
         <nav className="sb-info" aria-label="팬꾹 안내">
           {INFO_LINKS.map((it) => (
@@ -409,6 +407,67 @@ export function AppSidebar({
           openRef.current?.focus();
         }}
       />
+    </>
+  );
+}
+
+/** 메뉴 칸 하나 — 아이콘 · 이름 · 숫자 뱃지(0 이면 없음). 하위 줄은 늘 펼쳐 둔다(design-rules 11절). 접힘(64)에서는 css 가 하위 줄을 숨기고 부모 아이콘만 남긴다 */
+function MenuLink({
+  it,
+  here,
+  count,
+  onNavigate,
+}: {
+  it: AppMenuItem;
+  here: AppMenuItem | null;
+  count: number;
+  onNavigate: () => void;
+}) {
+  return (
+    <>
+      <Link
+        href={it.href}
+        data-tip={it.label}
+        aria-current={here === it ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        <Icon name={it.icon} />
+        <span className="sb-label">{it.label}</span>
+        {count > 0 ? (
+          <>
+            {/* 역할 없는 span 의 aria-label 은 낭독기가 대부분 읽지 않는다 — 숫자는 숨기고 뜻을 sr-only 로 */}
+            <span className="badge" aria-hidden="true">
+              {count}
+            </span>
+            {/* 칸 이름과 뜻 사이를 끊어 읽게 쉼표 — 「지금 할 일, 3건」 */}
+            <span className="sr-only">
+              {it.badge ? `, ${BADGE_SPEECH[it.badge](count)}` : null}
+            </span>
+          </>
+        ) : null}
+      </Link>
+      {it.sub ? (
+        <ul className="sb-sub" aria-label={`${it.label} 방식`}>
+          {it.sub.map((sub) =>
+            "soon" in sub ? (
+              <li key={sub.label}>
+                <span className="sb-soon">
+                  <span className="sb-label">{sub.label}</span>
+                  {/* 낭독기가 「합포장준비 중」으로 붙여 읽지 않게 */}
+                  <span className="sr-only">, </span>
+                  <span className="sb-soon-tag">준비 중</span>
+                </span>
+              </li>
+            ) : (
+              <li key={sub.label}>
+                <Link href={sub.href} data-tip={sub.label} onClick={onNavigate}>
+                  <span className="sb-label">{sub.label}</span>
+                </Link>
+              </li>
+            ),
+          )}
+        </ul>
+      ) : null}
     </>
   );
 }
