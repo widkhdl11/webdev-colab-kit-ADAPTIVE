@@ -150,9 +150,9 @@ describe("INV-FF2: 반환 칸 셋 · 시행 전에는 사진 경로 빈 값", ()
     for (const r of rows) expect(Object.keys(r).sort()).toEqual(["id", "nickname", "photo_path"]);
   });
 
-  // 이 시험은 지금 시각으로 부르는 공개 함수를 본다 — 시행일(FAN_PROFILE_VISIBLE_FROM) 뒤에는 「경로가 나온다」를 보는 시험이 된다.
+  // 이 시험은 지금 시각으로 부르는 공개 함수를 본다 — 시행일(FAN_PROFILE_VISIBLE_FROM, 2026-12-12) 뒤인 지금은 「경로가 나온다」를 본다.
   // 시행 전후 경계 자체는 바로 아래 기준 시각 주입 시험이 날짜와 상관없이 본다.
-  it("INV-FF2 (S20b, 실패경로): 로그인한 크리에이터가 직접 불러도 지금이 시행 전이면 사진 경로는 빈 값", async () => {
+  it("INV-FF2 (S20b): 로그인한 크리에이터가 직접 부르면 지금 시각 기준 — 시행 전이면 빈 값, 시행일부터 사진 경로", async () => {
     follow(FAN(1), MOMO);
     psql(`update public.profiles set fan_photo_path = '${PHOTO}' where id = '${FAN(1)}'`);
     const momo = await signedInClient("momo_creator");

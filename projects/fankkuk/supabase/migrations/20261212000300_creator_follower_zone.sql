@@ -4,7 +4,8 @@
 -- 크리에이터 쪽에서 팔로워를 찾는 읽기 — 기본 키(fan_id, creator_id)는 팬 쪽에서만 빠르다.
 create index if not exists follows_creator_id_idx on public.follows (creator_id);
 
--- 팬 프로필(사진)이 팔로우한 크리에이터에게 보이기 시작하는 때 — 개인정보처리방침 새 판 시행일(카드 d3, 2026-12-12 결정).
+-- 팬 프로필(사진)이 팔로우한 크리에이터에게 보이기 시작하는 때 — 개인정보처리방침 2026-12-12 판 시행일(카드 d3, 2026-12-12 결정).
+-- 처음 값은 2027-01-11 이었고, 2026-12-12 사용자 「바로 시행」으로 공지 당일 서울 0시로 당겼다(운영 적용 전이라 이 파일을 고쳤다).
 -- 앱 상수 FAN_PROFILE_VISIBLE_FROM(src/entities/fan/model/fan-profile-visibility.ts)과 같아야 한다 — 통합 시험이 맞대어 본다.
 create or replace function public.fan_profile_visible_from()
 returns timestamptz
@@ -12,7 +13,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select timestamptz '2027-01-11 00:00:00+09';
+  select timestamptz '2026-12-12 00:00:00+09';
 $$;
 
 -- 크리에이터 한 명의 구역 줄 — 기준 시각을 받아서 시험이 시행 전후를 볼 수 있다. 로그인 키로는 부를 수 없다(아래 revoke).

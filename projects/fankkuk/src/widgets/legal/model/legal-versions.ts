@@ -28,14 +28,16 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 //   사용자 「법적으로 정해져있거나 미리 공지하지 않으면 문제될 수 있는것만 1주뒤에」 — 우리 방침이 약속한 예고 기간이라 지킨다. — 선물함에서 받을 팬으로 선택되지 않은 신청의 주소를 마감 때가 아니라 첫 상자 도착이나
 //   상자를 보내겠다고 한 때 + 7일에 삭제한다(revgift-box INV-GB7 Q23, 사용자 「그렇게한다」 2026-12-09). 보유 기간이 늘어 공지한다(다시 동의받지 않음 — 수집 항목·목적은 그대로).
 //   2026-12-05 판(시행 2026-12-12 ~ 2027-01-07)에는 가입한 회원이 있어 ARCHIVE 에 굳혀 두었다. 운영 DB 변경(20261209000300)은 시행일 뒤에 적용한다.
-// 개인정보처리방침 2026-12-12 판(공지 2026-12-12, 시행 2027-01-11) — 팬이 팔로우한 크리에이터에게 그 팬의 닉네임·프로필 사진·배경 사진·자기소개·가입일을 표시한다
+// 개인정보처리방침 2026-12-12 판(공지 2026-12-12, 시행 2026-12-12 — 공지 당일 바로 시행) — 팬이 팔로우한 크리에이터에게 그 팬의 닉네임·프로필 사진·배경 사진·자기소개·가입일을 표시한다
 //   (2026-12-12 사용자 「어 보여줘. 가릴 이유가 없잖아.」, 이메일·휴대폰 번호·아이디·주소·실명은 표시하지 않음). 수집 항목에 「팬 프로필」을 더했다(이미 저장하던 값 — 빈칸 메움).
-//   보이는 범위가 넓어져 불리한 변경으로 보고 30일 전 공지(방침 13조). 수집 항목·목적이 새로 생기지 않아 다시 동의받지 않는다. 12-09 판과 합치지 않고 따로 공지한다(카드 d3).
-//   시행일은 아래 CURRENT.privacy.effectiveDate 다. 공지일이 밀리면 팬 사진 공개 날짜(src/entities/fan/model/fan-profile-visibility.ts 와 DB 함수 fan_profile_visible_from) 도 같은 날로 같이 바꾼다 — 둘이 다르면 시행 전에 사진이 열린다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
-//   2026-12-09 판(시행 2027-01-08 ~ 2027-01-10)은 ARCHIVE 에 굳혀 두었다.
+//   처음에는 보이는 범위가 넓어져 불리한 변경으로 보고 30일 전 공지(방침 13조, 시행 2027-01-11)로 잡았으나, 2026-12-12 사용자 「아직 초기니까 그냥 바로 시행해 회원도 몇 없다」·「바로 시행」으로
+//   공지 당일 시행으로 당겼다. 수집 항목·목적이 새로 생기지 않아 다시 동의받지 않는다. 12-09 판과 합치지 않고 따로 공지한다(카드 d3).
+//   시행일은 아래 CURRENT.privacy.effectiveDate 다. 시행일을 바꾸면 팬 사진 공개 날짜(src/entities/fan/model/fan-profile-visibility.ts 와 DB 함수 fan_profile_visible_from) 도 같은 날로 같이 바꾼다 — 둘이 다르면 시행 전에 사진이 열린다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
+//   2026-12-09 판(시행 예정 2027-01-08)은 시행되지 않는다 — 그 내용(선물함 주소 보유 기간)을 12-12 판이 담아 먼저 시행한다. 공지한 글이라 시행일 글자 그대로 ARCHIVE 에 굳혀 두었고,
+//   더 새 판이 이미 시행 중이라 판 상태는 「이전 버전」이다(versionStatuses).
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
-  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2027-01-11" },
+  privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-12" },
   refund: { version: "2026-10-17", effectiveDate: "2026-10-24" },
 };
 
@@ -54,7 +56,8 @@ export const effectiveText = (v: LegalVersion) => (v.effectiveDate.trim() === ""
 
 /**
  * 판의 상태 — 오늘(서울 날짜) 기준. 시행일이 지난 판 가운데 가장 최근 판이 now(지금 시행 중), 시행일이 아직 안 된 판은 upcoming(시행 예정),
- * 그보다 옛 판은 past(이전 버전). 시행일이 비어 있는 판(출시 전 기재)은 시행일이 지난 판으로 친다.
+ * 그보다 옛 판은 past(이전 버전) — 시행일이 아직 안 됐어도 더 새 판이 이미 시행 중이면 past 다(그 판은 시행되지 않는다. 예: 개인정보처리방침 12-09 판).
+ * 시행일이 비어 있는 판(출시 전 기재)은 시행일이 지난 판으로 친다.
  * 새 판은 공지한 날부터 기본 주소(지금 글)에 보이지만(관례), 효력은 시행일부터라 이 상태로 따로 표시한다(2026-12-12 사용자 「응 고쳐」).
  */
 export type VersionStatus = "now" | "upcoming" | "past";
@@ -73,9 +76,9 @@ export const seoulToday = (now: Date = new Date()): string => seoulDate.format(n
 export function versionStatuses(versions: readonly LegalVersion[], today: string): VersionStatus[] {
   let nowTaken = false;
   return versions.map((v) => {
+    if (nowTaken) return "past";
     const d = v.effectiveDate.trim();
     if (d !== "" && d > today) return "upcoming";
-    if (nowTaken) return "past";
     nowTaken = true;
     return "now";
   });
