@@ -2,11 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { FaceAvatar } from "@/shared/ui/face-avatar";
-import { FOLLOW_ZONE_VISIBLE, type FanZone } from "../model/follow-zone";
+import { fanZoneShown, zoneSlice, type FanZone } from "../model/follow-zone";
 import { Icon } from "./app-icons";
-import { useStableOrder, useZoneClosed } from "./follow-zone";
+import { useStableOrder, useZoneClosed, ZoneMoreRow } from "./follow-zone";
 
 // 크리에이터 사이드바 「나를 팔로우한 팬」 구역(스펙 sidebar-follow-autocomplete INV-FF2~FF6, UX 명세 signed-in-shell 2단계 상태표, 시안 CA-3).
 // 팬 구역(follow-zone.tsx)과 같은 틀 — 제목 줄 + 꺾쇠(닫기·열기, 같은 저장 키) · 앞 5명 · 「더보기」(최대 10명) · 같은 화면 순서 유지.
@@ -40,9 +39,11 @@ export function FanZoneSection({
   const pathname = usePathname();
   const items = useStableOrder(fans.status === "ok" ? { items: fans.items } : null, pathname);
   // 펼쳐도 FOLLOW_ZONE_MAX 명까지(DB 도 그만큼만 돌려준다 — INV-FF4). 「전체 보기」 줄은 없다
-  const shown = items ? items.slice(0, more ? FOLLOW_ZONE_MAX : FOLLOW_ZONE_VISIBLE) : [];
-  const hasMore = items !== null && items.length > FOLLOW_ZONE_VISIBLE;
+  const { shown, hasMore } = zoneSlice(items, more);
   const hasList = items !== null && (items.length > 0 || pageHref !== null);
+
+  // 0명이고 공개 페이지가 없으면 그릴 줄이 없다 — 구역을 그리지 않는다(앞 구분선은 app-sidebar 가 fanZoneShown 으로 함께 접는다, INV-FF4)
+  if (!fanZoneShown(fans, pageHref)) return null;
 
   return (
     <div className="fz">
@@ -77,14 +78,7 @@ export function FanZoneSection({
               </li>
             ))
           )}
-          {hasMore ? (
-            <li>
-              <button className="fz-more" type="button" aria-expanded={more} data-tip={more ? "접기" : "더보기"} onClick={() => setMore(!more)}>
-                <Icon name={more ? "chevron-up" : "chevron-down"} />
-                <span className="sb-label">{more ? "접기" : "더보기"}</span>
-              </button>
-            </li>
-          ) : null}
+          {hasMore ? <ZoneMoreRow more={more} onToggle={() => setMore(!more)} /> : null}
         </ul>
       ) : null}
     </div>

@@ -16,7 +16,12 @@ export default async function Page() {
   const { supabase, viewer } = await loadSession();
   if (viewer?.role === "creator") redirect(CREATOR_MY_HOME);
   if (viewer?.role !== "fan") redirect("/login?next=/me/profile");
-  const [profile, header] = await Promise.all([readFanProfile(supabase, viewer.userId), readSiteHeader(supabase, viewer, "/me/profile")]);
+  // 한 번 읽어 상단 바 계정 사진에도 넘긴다(fan_profile 을 두 번 부르지 않는다 — actions 를 넘기는 방식과 같다)
+  const profileRead = readFanProfile(supabase, viewer.userId);
+  const [profile, header] = await Promise.all([
+    profileRead,
+    readSiteHeader(supabase, viewer, "/me/profile", undefined, profileRead.catch(() => null)),
+  ]);
   if (!profile) throw new Error("팬 프로필을 읽지 못했다");
   return (
     <>

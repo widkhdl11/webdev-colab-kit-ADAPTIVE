@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { followZoneShown, keepFollowOrder, sameIdSet, type FollowZoneItem } from "./follow-zone";
+import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
+import { fanZoneShown, FOLLOW_ZONE_VISIBLE, followZoneShown, keepFollowOrder, sameIdSet, zoneSlice, type FollowZoneItem } from "./follow-zone";
 
 // INV-FZ8 ②: 같은 화면(같은 경로)에서 다시 그려지면 아래쪽 순서를 직전대로, 경로·사람이 바뀌면 받은 순서.
 const item = (id: string): FollowZoneItem => ({ id, name: id, href: `/c/${id}`, photoUrl: null, faceTone: "t1" });
@@ -59,5 +60,24 @@ describe("followZoneShown (INV-FZ3 · FZ7)", () => {
     expect(followZoneShown({ status: "ok", fixed: 0, items: [] })).toBe(false);
     expect(followZoneShown({ status: "ok", fixed: 0, items: [item("a")] })).toBe(true);
     expect(followZoneShown({ status: "error" })).toBe(true);
+  });
+});
+
+describe("fanZoneShown (INV-FF4 · FF6)", () => {
+  it("0명이고 공개 페이지가 없을 때만 그리지 않는다 — 0명이어도 공개 페이지가 있으면 복사 줄, 읽기 실패는 제목 줄", () => {
+    expect(fanZoneShown({ status: "ok", items: [] }, null)).toBe(false);
+    expect(fanZoneShown({ status: "ok", items: [] }, "/haru")).toBe(true);
+    expect(fanZoneShown({ status: "ok", items: [{ id: "f", name: "f", photoUrl: null }] }, null)).toBe(true);
+    expect(fanZoneShown({ status: "error" }, null)).toBe(true);
+  });
+});
+
+describe("zoneSlice (INV-FZ3 · FF4)", () => {
+  const many = Array.from({ length: FOLLOW_ZONE_MAX + 3 }, (_, i) => i);
+  it("앞 FOLLOW_ZONE_VISIBLE 명, 펼치면 FOLLOW_ZONE_MAX 명까지 — 더 있을 때만 「더보기」", () => {
+    expect(zoneSlice(many, false)).toEqual({ shown: many.slice(0, FOLLOW_ZONE_VISIBLE), hasMore: true });
+    expect(zoneSlice(many, true).shown).toHaveLength(FOLLOW_ZONE_MAX);
+    expect(zoneSlice(many.slice(0, FOLLOW_ZONE_VISIBLE), false).hasMore).toBe(false);
+    expect(zoneSlice(null, true)).toEqual({ shown: [], hasMore: false });
   });
 });

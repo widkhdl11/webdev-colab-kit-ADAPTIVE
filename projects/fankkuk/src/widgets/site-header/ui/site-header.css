@@ -231,7 +231,7 @@ html[data-follow-closed="1"] .fz-list { display: none; }
   /* 접힘(64): 구역 제목 줄은 줄째 접는다 — 글자만 숨기면 구분선과 첫 사진 사이에 빈 줄이 남는다(CA-3 「빈 줄 없음」, 팬·크리에이터 구역 같은 원인).
      제목 글자 링크도 함께 빠지므로 키보드 초점이 보이지 않는 칸에 가지 않는다(닫힌 서랍은 .sidebar 의 visibility 를 그대로 물려받는다) */
   html[data-collapsed="1"] .sb-nav .fz-head { display: none; }
-  /* 접힘(64)에서 구역에 그릴 것이 없으면(크리에이터 구역 읽기 실패 · 0명이고 공개 페이지 없음 — 제목 줄뿐) 그 앞 구분선도 접어 구분선 둘이 붙지 않게 */
+  /* 접힘(64)에서 구역에 그릴 것이 없으면(크리에이터 구역 읽기 실패 — 제목 줄뿐) 그 앞 구분선도 접어 구분선 둘이 붙지 않게 */
   html[data-collapsed="1"] .sb-nav .sb-hr:has(+ .fz > .fz-head:only-child) { display: none; }
   /* 접힘(64): 팬 줄은 사진만 — 올리면 닉네임 말풍선(메뉴 칸과 같은 모양). 복사 결과 줄은 접힘에서 숨긴다 */
   .sb-nav .fz-fan::after { content: attr(data-tip); position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 8px; padding: 8px 16px; border-radius: var(--r-nav); background: var(--gray-900); color: var(--white); font-size: var(--fs-caption); line-height: 1; white-space: nowrap; z-index: 70; pointer-events: none; opacity: 0; visibility: hidden; }

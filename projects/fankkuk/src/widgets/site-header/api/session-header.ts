@@ -6,7 +6,7 @@ import { FOLLOW_TOP_COUNT, sidebarFollowOrder } from "@/entities/creator/model/f
 import { creatorPhotoUrl } from "@/entities/creator/model/link-images";
 import { readFanProfile } from "@/entities/fan/api/read-fan-profile";
 import { readMyFollowerFans } from "@/entities/fan/api/read-my-follower-fans";
-import { fanImageUrl } from "@/entities/fan/model/fan-profile";
+import { fanImageUrl, type FanProfile } from "@/entities/fan/model/fan-profile";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { homePathOf } from "@/entities/session/model/home-path";
@@ -25,18 +25,20 @@ import type { SiteHeaderProps } from "../ui/site-header";
  * 사이드바 숫자와 본문이 같은 결과의 줄 수가 되게 한다(action-center INV-J2 · 크리에이터는 INV-J6). 안 넘기면 같은 읽기 함수를 여기서 한 번 부른다.
  * 팬은 팬 처리할 일 읽기(my_action_items), 크리에이터는 크리에이터 처리할 일 읽기(my_creator_action_items) — 승인 요청만 따로 세는 숫자는 없다.
  * 읽기가 실패했으면(null) 뱃지만 빼고 헤더는 그린다 — 숫자 하나 때문에 화면 전체가 실패하지 않게.
+ * 팬 프로필을 이미 읽는 화면(프로필 수정)은 그 결과를 fanProfile 로 넘긴다 — 같은 읽기를 두 번 하지 않는다. 안 넘기면 여기서 읽고, 실패하면 기본 얼굴.
  */
 export async function readSiteHeader(
   client: Pick<SupabaseClient, "rpc">,
   viewer: Viewer | null,
   current?: string,
   actions?: readonly unknown[] | null | PromiseLike<readonly unknown[] | null>,
+  fanProfile?: FanProfile | null | PromiseLike<FanProfile | null>,
 ): Promise<SiteHeaderProps> {
   // 계정 칸의 동그란 사진 — 본인 프로필 사진, 없거나 못 읽으면 null(기본 얼굴을 그린다)
   if (viewer?.role === "fan") {
     const [actionItems, profile, follows] = await Promise.all([
       actions === undefined ? readActionItemsOrNull(client) : actions,
-      readFanProfile(client, viewer.userId).catch(() => null),
+      fanProfile === undefined ? readFanProfile(client, viewer.userId).catch(() => null) : fanProfile,
       readFollowZone(client),
     ]);
     const photoUrl = photoUrlOf(profile?.photoPath ?? null, fanImageUrl);

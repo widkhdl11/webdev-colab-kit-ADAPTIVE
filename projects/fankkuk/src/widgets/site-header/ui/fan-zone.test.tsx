@@ -120,10 +120,10 @@ describe("INV-FF4: 앞 5명 + 더보기(최대 10명), 0명이면 「내 팬꾹 
     expect(status()?.textContent).toBe("링크를 복사하지 못했습니다.");
   });
 
-  it("INV-FF4 (실패경로): 공개 페이지가 없으면 0명이어도 복사 줄이 없다(복사할 주소가 없다)", () => {
+  it("INV-FF4 (실패경로): 0명이고 공개 페이지가 없으면 구역을 그리지 않는다 — 복사할 주소가 없고, 제목 줄만 남기면 읽기 실패 모양과 같아진다", () => {
     render({ status: "ok", items: [] }, null);
-    expect(host.querySelector(".fz-list button")).toBeNull();
-    expect(host.querySelector(".fz-t")?.textContent).toBe("나를 팔로우한 팬");
+    expect(host.querySelector(".fz")).toBeNull();
+    expect(host.textContent).toBe("");
   });
 });
 

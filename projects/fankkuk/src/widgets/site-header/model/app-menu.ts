@@ -77,7 +77,7 @@ export type AppMenu = {
 
 /**
  * 「크리에이터 찾기」 칸 — 두 사이드바 모두 큰 메뉴 「홈」 바로 아래(2026-12-12 사용자 「두 사이드바에 모두 크리에이터 찾기도 만들어줘. 홈 아래에」).
- * 이름·주소는 로그인 전 상단 바(SITE_NAV)와 같고, 그림은 팬 「팔로우한 크리에이터」 구역 0명 줄과 같은 돋보기. 크리에이터 상세 화면도 머리에 /creators 를 넘겨 이 칸이 켜진다.
+ * 이름·주소는 로그인 전 상단 바(SITE_NAV)와 같고, 그림은 상단 바 검색과 같은 돋보기. 크리에이터 상세 화면도 머리에 /creators 를 넘겨 이 칸이 켜진다.
  */
 const FIND_CREATORS: AppMenuItem = { href: "/creators", label: "크리에이터 찾기", icon: "search" };
 
@@ -230,7 +230,7 @@ export const ACCOUNT_MENU: Record<"fan" | "creator", readonly { label: string; h
 /**
  * 지금 화면에 해당하는 메뉴 칸 하나 — 주소(또는 also 의 주소)가 current 와 글자 그대로 같은 첫 칸(위 묶음 → 맨 아래 칸 순서). 하위 줄은 고르지 않는다(부모가 켜진다).
  * 「#」 붙은 칸(승인 내역 = /creator/requests#done)은 current 와 같을 수 없어 고르지 않는다 — 한 화면에서 두 칸이 동시에 켜지지 않게.
- * 팔로우 목록 화면(FOLLOWING_HREF)은 메뉴 칸이 없어 null — 그때는 구역 제목이 현재 표시를 받는다.
+ * 팔로우 목록 화면(FOLLOWING_HREF)은 팬 메뉴에는 칸이 없어 null — 팬은 구역 제목이 현재 표시를 받는다. 크리에이터 메뉴에는 「팔로우한 크리에이터」 칸이 있어 그 칸이 켜진다.
  */
 export function currentMenuItem(menu: AppMenu, current: string | undefined): AppMenuItem | null {
   if (!current) return null;

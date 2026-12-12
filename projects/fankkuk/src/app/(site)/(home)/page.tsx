@@ -135,7 +135,7 @@ async function readCreatorOwnLook(supabase: SupabaseClient, storageBase: string,
 async function readMineHome(supabase: SupabaseClient, viewer: MemberViewer, storageBase: string, ownId: Promise<string | null>): Promise<MineHome> {
   if (viewer.role === "fan") {
     const [profile, actions, gifts, received] = await Promise.all([
-      readFanProfile(supabase, viewer.userId),
+      orNull(readFanProfile(supabase, viewer.userId), "팬 프로필"),
       readActionItemsOrNull(supabase),
       orNull(readMyGiftViews(supabase), "보낸 선물"),
       readReceivedRevgiftsOrNull(supabase),

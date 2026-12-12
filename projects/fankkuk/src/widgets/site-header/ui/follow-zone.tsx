@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
-import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, followZoneShown, keepFollowOrder, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
+import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, followZoneShown, keepFollowOrder, zoneSlice, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
 import { Icon } from "./app-icons";
 
 // 사이드바 「팔로우한 크리에이터」 구역(스펙 sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, UX 명세 signed-in-shell 상태표, 시안 mockups/fan-sidebar-follow-20261212 A).
@@ -39,8 +38,7 @@ export function FollowZoneSection({
   const here = current === FOLLOWING_HREF;
   const items = useStableOrder(follows.status === "ok" ? follows : null, pathname);
   // 펼쳐도 FOLLOW_ZONE_MAX 명까지(서버도 그만큼만 읽는다 — INV-FZ3). 전원은 구역 제목 링크(팔로우 목록 화면)로 — 「전체 보기」 줄은 따로 두지 않는다
-  const shown = items ? items.slice(0, more ? FOLLOW_ZONE_MAX : FOLLOW_ZONE_VISIBLE) : [];
-  const hasMore = items !== null && items.length > FOLLOW_ZONE_VISIBLE;
+  const { shown, hasMore } = zoneSlice(items, more);
 
   // 0명 — 큰 메뉴의 「크리에이터 찾기」 줄이 같은 일을 하므로 구역을 그리지 않는다(INV-FZ3)
   if (!followZoneShown(follows)) return null;
@@ -77,14 +75,7 @@ export function FollowZoneSection({
               </Link>
             </li>
           ))}
-          {hasMore ? (
-            <li>
-              <button className="fz-more" type="button" aria-expanded={more} data-tip={more ? "접기" : "더보기"} onClick={() => setMore(!more)}>
-                <Icon name={more ? "chevron-up" : "chevron-down"} />
-                <span className="sb-label">{more ? "접기" : "더보기"}</span>
-              </button>
-            </li>
-          ) : null}
+          {hasMore ? <ZoneMoreRow more={more} onToggle={() => setMore(!more)} /> : null}
         </ul>
       ) : (
         // 읽기 실패: 펼침에서는 제목 줄이 목록 화면으로 가는 길이고, 접힘(64)에서는 제목이 숨으므로 하트 하나를 둔다(CSS 가 접힘에서만 보인다)
@@ -98,6 +89,18 @@ export function FollowZoneSection({
         </ul>
       )}
     </div>
+  );
+}
+
+/** 「더보기」/「접기」 줄 — 메뉴 칸과 같은 모양의 버튼. 같은 자리에서 펼치고 접는다(INV-FZ3 · FF4, 팬·크리에이터 구역이 같이 쓴다) */
+export function ZoneMoreRow({ more, onToggle }: { more: boolean; onToggle: () => void }) {
+  return (
+    <li>
+      <button className="fz-more" type="button" aria-expanded={more} data-tip={more ? "접기" : "더보기"} onClick={onToggle}>
+        <Icon name={more ? "chevron-up" : "chevron-down"} />
+        <span className="sb-label">{more ? "접기" : "더보기"}</span>
+      </button>
+    </li>
   );
 }
 

@@ -24,6 +24,18 @@ afterEach(() => {
   host.remove();
 });
 
+describe("INV-FF4: 크리에이터 팔로워 0명 · 공개 페이지 없음", () => {
+  it("구역과 그 앞 구분선이 없다 — 큰 메뉴 다음은 바로 다음 묶음", () => {
+    act(() =>
+      root.render(<AppSidebar role="creator" menu={creatorAppMenu(null)} current="/creator" nickname="하루" counts={{}} fans={{ status: "ok", items: [] }} pageHref={null} />),
+    );
+    expect(host.querySelector(".fz")).toBeNull();
+    const big = host.querySelector(".sb-nav .sb-big")!;
+    expect(big.nextElementSibling?.firstElementChild?.tagName).toBe("HR");
+    expect(host.querySelectorAll(".sb-nav hr.sb-hr + hr.sb-hr, .sb-nav > hr.sb-hr")).toHaveLength(0);
+  });
+});
+
 describe("INV-FZ3: 팬 팔로우 0명", () => {
   it("(S12) 팔로우 0명이면 「팔로우한 크리에이터」 구역과 그 앞 구분선이 없고, 「크리에이터 찾기」는 큰 메뉴 줄 하나뿐", () => {
     act(() => root.render(<AppSidebar role="fan" menu={FAN_APP_MENU} current="/" nickname="별빛" counts={{}} follows={{ status: "ok", fixed: 0, items: [] }} />));

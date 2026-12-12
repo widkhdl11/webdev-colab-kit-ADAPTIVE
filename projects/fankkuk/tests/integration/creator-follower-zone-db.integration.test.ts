@@ -52,7 +52,7 @@ type Row = { id: string; nickname: string; photo_path: string | null };
 function rowsAt(creatorId: string, at: string): Row[] {
   const out = psql(
     `select string_agg(r.id::text || '|' || r.nickname || '|' || coalesce(r.photo_path, ''), chr(10) order by r.ord)
-     from public.follower_fans_rows('${creatorId}', '${at}'::timestamptz) with ordinality as r(id, nickname, photo_path, ord)`,
+     from public.follower_fans_rows('${creatorId}', '${at}'::timestamptz) as r`,
   );
   return out
     ? out.split("\n").map((l) => {

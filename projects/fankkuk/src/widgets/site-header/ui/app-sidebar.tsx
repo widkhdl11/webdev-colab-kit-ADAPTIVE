@@ -15,7 +15,7 @@ import {
   type AppMenu,
   type AppMenuItem,
 } from "../model/app-menu";
-import { followZoneShown, type FanZone, type FollowZone } from "../model/follow-zone";
+import { fanZoneShown, followZoneShown, type FanZone, type FollowZone } from "../model/follow-zone";
 import { AppBarSearch } from "./app-bar-search";
 import { Icon } from "./app-icons";
 import { FanZoneSection } from "./fan-zone";
@@ -221,7 +221,7 @@ export function AppSidebar({
           <LogoMark size={28} />
           팬꾹
         </Link>
-        {/* 크리에이터 찾기는 이 검색칸이 맡는다(사이드바 칸은 없앴다). 빈 채로 보내면 찾기 목록 전체. 치는 동안 자동완성(INV-CQ9 — 로그인 뒤 상단 바에만) */}
+        {/* 이름으로 바로 찾는 검색칸 — 빈 채로 보내면 찾기 목록 전체. 치는 동안 자동완성(INV-CQ9 — 로그인 뒤 상단 바에만). 사이드바 큰 메뉴에도 「크리에이터 찾기」 칸이 있다(2026-12-12) */}
         <AppBarSearch
           mobileOpen={searchOpen}
           onMobileClose={() => {
@@ -357,7 +357,8 @@ export function AppSidebar({
                 </ul>
               </div>
               {/* CA-3: 큰 메뉴 바로 아래 구분선 + 「나를 팔로우한 팬」 구역 — 다음 묶음은 자기 구분선으로 시작한다 */}
-              {gi === 0 && fans ? (
+              {/* 팔로워 0명이고 공개 페이지가 없으면 구분선까지 접는다(INV-FF4) */}
+              {gi === 0 && fans && fanZoneShown(fans, pageHref) ? (
                 <>
                   <hr className="sb-hr" />
                   <FanZoneSection
