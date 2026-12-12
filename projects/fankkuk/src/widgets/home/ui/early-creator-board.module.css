@@ -177,7 +177,8 @@
   --chip-on-cover-line: color-mix(in srgb, var(--ink) 10%, transparent);
   --chip-on-cover-ink: var(--ink);
 }
-.ec .ecTags :global(.ctag) {
+/* .ecTags 를 두 번 — 공용 활동 유형 태그(.e3.activity, 「버추얼」 연회색 면)와 우선순위가 같아 면만 그쪽이 이겨 흰 글자가 흰 면에 묻혔다(2026-12-12) */
+.ec .ecTags.ecTags :global(.ctag) {
   border-color: transparent;
   background: var(--chip-on-cover);
   color: var(--chip-on-cover-ink);
@@ -185,7 +186,7 @@
   -webkit-backdrop-filter: var(--bar-blur);
   backdrop-filter: var(--bar-blur);
 }
-.ec .ecTags :global(.ctag):hover { background: var(--chip-on-cover); }
+.ec .ecTags.ecTags :global(.ctag):hover { background: var(--chip-on-cover); }
 
 /* 남은 자리 칸 — 빈 자리라 점선(9-10의 5). 누르는 단추는 없다(머리 「내 팬꾹 만들기」와 같은 일) */
 .slot {
