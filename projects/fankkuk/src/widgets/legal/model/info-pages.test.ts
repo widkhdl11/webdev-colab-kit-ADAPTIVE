@@ -147,7 +147,8 @@ describe("안내·법정 페이지 공통", () => {
     ]);
     expect(pv.sections.filter((s) => s.frequent).map((s) => s.id)).toEqual(["collect", "retention", "safety", "rights"]);
     const boxSizes = (id: string) => pv.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.kind === "rows" ? [b.rows.length] : []));
-    expect(boxSizes("collect")).toEqual([3, 3, 3, 2, 2, 2]);
+    // 2026-12-12 판 「팬 프로필」 줄을 둘째 상자(이벤트·소식 다음, 크리에이터 정보 앞)에 더해 4줄
+    expect(boxSizes("collect")).toEqual([3, 4, 3, 2, 2, 2]);
     // 2026-11-08 「선물함 신청 시 입력한 받을 주소」 줄을 더해 첫 상자가 7줄(팬 등록 주소 없앰 — address-protection INV-P17)
     // 2026-11-09 「배송 조회 결과」(원본 90일) 줄을 더했다가, 같은 날 원본을 저장하지 않기로 해(delivery-status INV-DS10) 다시 빼서 첫 상자가 7줄
     // 2026-12-02 「역조공을 받는 팬의 주소」 줄을 뺐다(옛 역조공 흐름 닫힘 — 선물함 주소 줄이 그 자리를 맡는다) → 첫 상자 6줄
