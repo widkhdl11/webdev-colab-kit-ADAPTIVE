@@ -123,19 +123,19 @@ export async function uploadVersioned<F>(storage: Storage, webp: Buffer, u: Vers
 }
 
 /**
- * 한 폴더에서 `{prefix}{판}{tail}.webp` 꼴 가운데 판이 keepFrom 보다 작은 파일과 alsoRemove 를 지운다.
- * tail 은 판 뒤에 붙는 이름 꼴(정규식 원문)이다 — 안 넘기면 `{prefix}{판}.webp` 만 본다. 팬 사진은 무작위 글자 꼴(과 옛 꼴)을 넘긴다.
+ * 한 폴더에서 `{prefix}{판}{suffixPattern}.webp` 꼴 가운데 판이 keepFrom 보다 작은 파일과 alsoRemove 를 지운다.
+ * suffixPattern 은 판 뒤에 붙는 이름 꼴(정규식 원문)이다 — 안 넘기면 `{prefix}{판}.webp` 만 본다.
  * 붙은 판보다 작은 판은 다시 쓰일 일이 없다. keepFrom 이상(다른 요청이 올리는 중일 수 있는 판)은 건드리지 않는다.
  * 지우지 못하면 기록만 남긴다 — 다음 저장·지우기 때 같은 목록에 다시 걸려 지워진다.
  */
 export async function sweepOlderVersions(
   storage: Storage,
   bucket: string,
-  o: { folder: string; prefix: string; keepFrom: number; alsoRemove?: unknown; tail?: string },
+  o: { folder: string; prefix: string; keepFrom: number; alsoRemove?: unknown; suffixPattern?: string },
 ): Promise<void> {
   const doomed = new Set<string>();
   if (typeof o.alsoRemove === "string" && o.alsoRemove !== "") doomed.add(o.alsoRemove);
-  const shape = new RegExp(`^${o.prefix.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")}([1-9][0-9]{0,8})${o.tail ?? ""}\\.webp$`);
+  const shape = new RegExp(`^${o.prefix.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")}([1-9][0-9]{0,8})${o.suffixPattern ?? ""}\\.webp$`);
   const listed = await storage.from(bucket).list(o.folder, { search: o.prefix, limit: 1000 });
   if (listed.error) {
     console.error(`${bucket}: 남은 파일 목록을 읽지 못했다`, o.folder);

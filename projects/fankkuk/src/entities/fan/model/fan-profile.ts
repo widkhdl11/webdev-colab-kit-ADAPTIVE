@@ -17,13 +17,32 @@ export const FAN_IMAGE_PREFIX: Record<FanImageKind, string> = { photo: "p-", bac
 /**
  * 파일 이름의 무작위 글자 — 암호학적 난수 16바이트(128비트)를 소문자 16진수 32자로(my-account INV-A14 · S14c).
  * 팬 id 와 판 번호를 알아도 주소를 만들 수 없게 한다. 만드는 곳은 서버 저장 경로(save-fan-image) 하나, DB 는 꼴만 본다.
+ * 경로 꼴의 정본은 이 파일이다. 같은 꼴을 따로 적은 곳이 둘 있다(언어가 달라 가져다 쓸 수 없다) — 고치면 같이 고친다:
+ *   supabase/migrations/20261212000500_fan_image_random_name.sql(set_fan_image_named · move_fan_image_path) · scripts/move-fan-photo-names.mjs
  */
 export const FAN_IMAGE_TOKEN_SHAPE = "[0-9a-f]{32}";
 
-// 옛 꼴({판}.webp, 무작위 없음)도 받는다 — 이름 옮기기 스크립트(scripts/move-fan-photo-names.mjs)가 돌기 전까지 있는 사진을 그대로 보이게(S14d 「화면 사진은 그대로」)
+/**
+ * 판 번호 뒤에 붙는 이름 꼴(정규식 원문) — 무작위 글자, 또는 없음(옛 꼴 {판}.webp).
+ * 옛 꼴은 이름 옮기기 스크립트가 돌기 전까지 있는 사진이다 — 화면은 그대로 보이고(S14d 「화면 사진은 그대로」) 저장 뒤 정리는 옛 꼴도 지운다.
+ */
+export const FAN_IMAGE_NAME_SUFFIX = `(?:-${FAN_IMAGE_TOKEN_SHAPE})?`;
+
+const TOKEN_ONLY = new RegExp(`^${FAN_IMAGE_TOKEN_SHAPE}$`);
+
+/** 무작위 글자 꼴인가 — 소문자 16진수 32자 */
+export function isFanImageToken(token: string): boolean {
+  return TOKEN_ONLY.test(token);
+}
+
+/** 새로 저장할 파일 경로 — {계정 ID}/p-{판}-{무작위}.webp · {계정 ID}/bg-{판}-{무작위}.webp */
+export function fanImagePath(ownerId: string, kind: FanImageKind, version: number, token: string): string {
+  return `${ownerId}/${FAN_IMAGE_PREFIX[kind]}${version}-${token}.webp`;
+}
+
 const PATH_SHAPE: Record<FanImageKind, RegExp> = {
-  photo: new RegExp(`^[0-9a-f-]{36}/p-[1-9][0-9]{0,8}(?:-${FAN_IMAGE_TOKEN_SHAPE})?\\.webp$`),
-  background: new RegExp(`^[0-9a-f-]{36}/bg-[1-9][0-9]{0,8}(?:-${FAN_IMAGE_TOKEN_SHAPE})?\\.webp$`),
+  photo: new RegExp(`^[0-9a-f-]{36}/p-[1-9][0-9]{0,8}${FAN_IMAGE_NAME_SUFFIX}\\.webp$`),
+  background: new RegExp(`^[0-9a-f-]{36}/bg-[1-9][0-9]{0,8}${FAN_IMAGE_NAME_SUFFIX}\\.webp$`),
 };
 
 function pathOrNull(v: unknown, kind: FanImageKind): string | null {

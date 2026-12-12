@@ -5,6 +5,8 @@
 --
 -- 새 꼴: {팬 계정 id}/p-{판}-{무작위}.webp · {팬 계정 id}/bg-{판}-{무작위}.webp
 --   무작위 = 암호학적 난수 16바이트(128비트)를 소문자 16진수 32자로. 앱이 만들고 DB 는 꼴만 본다.
+--   경로 꼴의 정본은 앱의 src/entities/fan/model/fan-profile.ts(FAN_IMAGE_TOKEN_SHAPE · fanImagePath)다. 이 파일과 scripts/move-fan-photo-names.mjs 는
+--   같은 꼴을 따로 적는다 — 정본을 고치면 같이 고친다(이미 적용된 이 파일은 고치지 않고 새 마이그레이션으로).
 
 -- 판을 붙인다 — set_fan_image 와 같고, 경로에 무작위 글자가 들어간다. p_version 이 null 이면 사진을 뗀다(p_token 은 보지 않는다).
 -- 돌려주는 값은 그전 경로(앱이 옛 파일을 지운다).

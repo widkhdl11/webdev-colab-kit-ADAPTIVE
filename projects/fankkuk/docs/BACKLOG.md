@@ -6,6 +6,7 @@
 - 하네스 개선은 여기가 아니라 docs/references/harness-backlog.md.
 
 ## 미결
+- (12-12 req-fankkuk-20261212-5 보안 리뷰 낮음) 운영에서 앱 배포·팬 사진 이름 옮기기 스크립트가 끝난 뒤, 새 마이그레이션으로 옛 함수 `set_fan_image` 본문만 거부하게 바꾼다(함수는 그대로 둠). 절차: docs/ops/fan-photo-rename.md 「마지막 단계」.
 
 - [ ] **「나를 팔로우한 팬」 구역 접힘 64 에서 팬 줄 닉네임 말풍선이 키보드로는 안 뜸** (2026-12-12, ui-reviewer 낮음) — 팬 줄이 누를 수 없는 칸이라 초점이 가지 않는다 · 팬별 화면 링크(INV-FF5)를 붙일 때 같이
 - [ ] **팬 사진 저장 통합 시험 INV-A14 셋이 내려받은 파일을 그림으로 못 읽음** (2026-12-12) — 「Input buffer contains unsupported image format」. fan_profile 을 안 부르는 경로라 d4 와 무관, 원인(12-12 req-5 I2 중 확인): 서버가 Node Buffer 를 그대로 올리면 저장된 파일이 깨진다 — 44바이트 webp 가 54바이트로, 깨진 자리마다 EF BF BD(글자로 한 번 읽었다가 다시 쓴 흔적). 공개 주소로 받아도 같아 내려받기가 아니라 올리기 문제다. 같은 바이트를 Blob 으로 올리면 그대로 저장된다. 공용 올리기(shared/api/storage/versioned-upload put)가 Buffer 를 넘기므로 크리에이터 사진도 같다 — 로컬 저장소 서버만인지 운영도인지 미확인 · 다음 통합 시험 정리 때

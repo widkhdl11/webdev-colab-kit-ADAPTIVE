@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { FAN_IMAGE_PREFIX, FAN_IMAGE_TOKEN_SHAPE, FAN_PHOTO_BUCKET, type FanImageKind } from "@/entities/fan/model/fan-profile";
+import { FAN_IMAGE_NAME_SUFFIX, FAN_IMAGE_PREFIX, FAN_PHOTO_BUCKET, fanImagePath, isFanImageToken, type FanImageKind } from "@/entities/fan/model/fan-profile";
 import type { Viewer } from "@/entities/session/model/viewer";
 import { PHOTO_SQUARE_SIDE } from "@/shared/lib/image/photo-limits";
 import { PHOTO_PROBLEM_MESSAGE } from "@/shared/lib/image/photo-problem";
@@ -27,10 +27,6 @@ export type FanImageDeps = { admin: Pick<SupabaseClient, "rpc" | "storage">; vie
 export function newFanImageToken(): string {
   return randomBytes(16).toString("hex");
 }
-const TOKEN_ONLY = new RegExp(`^${FAN_IMAGE_TOKEN_SHAPE}$`);
-
-/** 판 뒤에 붙는 이름 꼴 — 무작위 글자. 옛 꼴(무작위 없음)도 지울 대상으로 본다(옮기기 전에 남은 옛 파일) */
-const SWEEP_TAIL = `(?:-${FAN_IMAGE_TOKEN_SHAPE})?`;
 
 type FanImageFailure = { ok: false; status: 400 | 401 | 403 | 409; message: string };
 export type FanImageResult = { ok: true; path: string | null } | FanImageFailure;
@@ -65,9 +61,12 @@ async function nextVersion(deps: FanImageDeps, userId: string, kind: FanImageKin
   return nextSchema.parse(next.data);
 }
 
-/** 그 사람 폴더에서 keepFrom 보다 작은 판의 파일(과 DB 가 돌려준 옛 경로)을 지운다. 실패는 기록만 — 다음에 다시 걸린다. */
+/**
+ * 그 사람 폴더에서 keepFrom 보다 작은 판의 파일(과 DB 가 돌려준 옛 경로)을 지운다. 실패는 기록만 — 다음에 다시 걸린다.
+ * 판 뒤 이름 꼴은 무작위 글자 꼴과 옛 꼴(무작위 없음) 둘 다 — 이름 옮기기 전에 남은 옛 파일도 함께 지운다.
+ */
 function sweep(deps: FanImageDeps, userId: string, kind: FanImageKind, keepFrom: number, oldPath: unknown): Promise<void> {
-  return sweepOlderVersions(deps.admin.storage, FAN_PHOTO_BUCKET, { folder: userId, prefix: FAN_IMAGE_PREFIX[kind], keepFrom, alsoRemove: oldPath, tail: SWEEP_TAIL });
+  return sweepOlderVersions(deps.admin.storage, FAN_PHOTO_BUCKET, { folder: userId, prefix: FAN_IMAGE_PREFIX[kind], keepFrom, alsoRemove: oldPath, suffixPattern: FAN_IMAGE_NAME_SUFFIX });
 }
 
 export async function saveFanImage(deps: FanImageDeps, kind: FanImageKind, file: Blob | null): Promise<FanImageResult> {
@@ -80,7 +79,7 @@ export async function saveFanImage(deps: FanImageDeps, kind: FanImageKind, file:
   // 파일 자리는 세션의 계정 ID 로 정한다 — 본인 파일만 바뀐다
   const userId = deps.viewer!.userId;
   const token = (deps.token ?? newFanImageToken)();
-  if (!TOKEN_ONLY.test(token)) throw new Error(`${LABEL[kind]} 파일 이름을 만들지 못했다`);
+  if (!isFanImageToken(token)) throw new Error(`${LABEL[kind]} 파일 이름을 만들지 못했다`);
   const r = await uploadVersioned<FanImageFailure>(deps.admin.storage, processed.webp, {
     bucket: FAN_PHOTO_BUCKET,
     label: LABEL[kind],
@@ -88,7 +87,7 @@ export async function saveFanImage(deps: FanImageDeps, kind: FanImageKind, file:
       const version = await nextVersion(deps, userId, kind);
       return version === null ? null : { ownerId: userId, version };
     },
-    pathOf: (ownerId, version) => `${ownerId}/${FAN_IMAGE_PREFIX[kind]}${version}-${token}.webp`,
+    pathOf: (ownerId, version) => fanImagePath(ownerId, kind, version, token),
     attach: (version) => deps.admin.rpc("set_fan_image_named", { p_profile_id: userId, p_kind: kind, p_version: version, p_token: token }),
     busy: BUSY,
     noOwner: NO_FAN,
