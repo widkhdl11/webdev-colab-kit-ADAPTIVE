@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: () => {}, push }) }));
 
-import { SUGGEST_DEBOUNCE_MS, type SuggestLine } from "@/entities/creator/model/creator-suggest";
+import { SUGGEST_CACHE_TTL_MS, SUGGEST_DEBOUNCE_MS, SUGGEST_LIMIT, type SuggestLine } from "@/entities/creator/model/creator-suggest";
 import type { SuggestFetcher } from "../model/use-creator-suggest";
 import { AppBarSearch } from "./app-bar-search";
 
@@ -22,6 +22,7 @@ const line = (id: string, name: string, extra: Partial<SuggestLine> = {}): Sugge
   faceTone: "var(--face-1)",
   alias: "",
   tags: [],
+  platform: "",
   verified: false,
   ...extra,
 });
@@ -149,6 +150,92 @@ describe("INV-CQ7: 늦게 온 응답은 버린다", () => {
     expect(host.textContent).toContain("찾는 중입니다");
     expect(host.querySelector('[role="listbox"]')!.getAttribute("aria-busy")).toBe("true");
     expect(optionTexts()).toEqual([]);
+  });
+});
+
+describe("INV-CQ10: 받은 결과로 바로 보여 주기", () => {
+  it("INV-CQ10: 「하」 결과가 상한보다 적으면 「하루」는 기다리지 않고 그 안에서 거른 결과를 바로 보이고, 서버를 다시 부르지 않는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => [line("a", "하루"), line("b", "하늘"), line("c", "하양", { platform: "하루tv" })]);
+    render(fetcher);
+    type("하");
+    await settle();
+    type("하루");
+    expect(host.textContent).not.toContain("찾는 중입니다");
+    expect(optionTexts()).toEqual(["하루", "하양", "‘하루’ 검색"]);
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("INV-CQ10 (실패경로): 「하」 결과가 상한만큼이면 거르지 않고 「찾는 중」 뒤 서버에 다시 묻는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async () => Array.from({ length: SUGGEST_LIMIT }, (_, i) => line(`f${i}`, `하${i}`)));
+    render(fetcher);
+    type("하");
+    await settle();
+    type("하루");
+    expect(host.textContent).toContain("찾는 중입니다");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[1]![0]).toBe("하루");
+  });
+
+  it("INV-CQ10: 「하루」→「달」→「하루」로 돌아오면 받아 둔 「하루」 결과를 바로 보이고 다시 부르지 않는다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async (q) => [line(q, q === "하루" ? "하루" : "달무리")]);
+    render(fetcher);
+    type("하루");
+    await settle();
+    type("달");
+    await settle();
+    type("하루");
+    expect(optionTexts()[0]).toContain("하루");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("INV-CQ10: 결과가 상한만큼 꽉 찬 검색어(좁힐 수 없는 결과)도 돌아오면 받아 둔 결과를 바로 보인다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async (q) =>
+      q === "하" ? Array.from({ length: SUGGEST_LIMIT }, (_, i) => line(`f${i}`, `하${i}`)) : [line("d", "달무리")],
+    );
+    render(fetcher);
+    type("하");
+    await settle();
+    type("달");
+    await settle();
+    type("하");
+    expect(host.textContent).not.toContain("찾는 중입니다");
+    expect(optionTexts()).toHaveLength(SUGGEST_LIMIT + 1);
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("INV-CQ10 (실패경로): 받아 둔 지 SUGGEST_CACHE_TTL_MS 가 지나면 쓰지 않고 다시 부른다", async () => {
+    const fetcher = vi.fn<SuggestFetcher>(async (q) => [line(q, q === "하루" ? "하루" : "달무리")]);
+    render(fetcher);
+    type("하루");
+    await settle();
+    type("달");
+    await settle(SUGGEST_CACHE_TTL_MS);
+    type("하루");
+    expect(host.textContent).toContain("찾는 중입니다");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it("INV-CQ10 (실패경로): 읽기 실패는 기억하지 않는다 — 같은 검색어로 돌아오면 다시 부른다", async () => {
+    let fail = true;
+    const fetcher = vi.fn<SuggestFetcher>(async (q) => {
+      if (q === "하루" && fail) throw new Error("x");
+      return [line(q, q)];
+    });
+    render(fetcher);
+    type("하루");
+    await settle();
+    fail = false;
+    type("달");
+    await settle();
+    type("하루");
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(optionTexts()[0]).toContain("하루");
   });
 });
 

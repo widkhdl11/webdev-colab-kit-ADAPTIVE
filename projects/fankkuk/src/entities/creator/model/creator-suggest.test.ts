@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  narrowSuggestions,
   subLineKind,
+  SUGGEST_CACHE_TTL_MS,
   queryMatchRange,
   SUGGEST_DEBOUNCE_MS,
   SUGGEST_LIMIT,
@@ -9,11 +11,12 @@ import {
   suggestLineOf,
   suggestQueryOf,
   suggestQueryReady,
+  type SuggestLine,
 } from "./creator-suggest";
 
 describe("INV-CQ6: 자동완성 실무 값 넷", () => {
-  it("INV-CQ6: 결과 8 · 최소 1자 · 입력 지연 250ms · 검색어 50자(찾기 화면 q 자르기와 같은 값)", () => {
-    expect([SUGGEST_LIMIT, SUGGEST_MIN_CHARS, SUGGEST_DEBOUNCE_MS, SUGGEST_QUERY_MAX]).toEqual([8, 1, 250, 50]);
+  it("INV-CQ6: 결과 8 · 최소 1자 · 입력 지연 150ms · 검색어 50자(찾기 화면 q 자르기와 같은 값)", () => {
+    expect([SUGGEST_LIMIT, SUGGEST_MIN_CHARS, SUGGEST_DEBOUNCE_MS, SUGGEST_QUERY_MAX]).toEqual([8, 1, 150, 50]);
   });
 });
 
@@ -49,7 +52,7 @@ describe("INV-CQ5: 브라우저로 보내는 줄", () => {
       { id: "00000000-0000-4000-b000-000000000001", name: "하루", handle: "haru", photoPath: null, faceTone: "var(--face-1)", alias: "haru", tags: ["노래"], platform: "치지직", verified: true },
       "https://x.supabase.co",
     );
-    expect(Object.keys(line).sort()).toEqual(["alias", "faceTone", "href", "id", "name", "photoUrl", "tags", "verified"]);
+    expect(Object.keys(line).sort()).toEqual(["alias", "faceTone", "href", "id", "name", "photoUrl", "platform", "tags", "verified"]);
     expect(line.href).toBe("/haru");
   });
 });
@@ -70,5 +73,40 @@ describe("자동완성 작은 줄 — 로마자 이름 / 태그 / 없음", () =>
   });
   it("로마자로 맞지 않고 태그가 있으면 태그", () => {
     expect(subLineKind(base, "노래")).toBe("tags");
+  });
+});
+
+describe("INV-CQ10: 받은 결과 안에서 바로 거르기", () => {
+  const l = (id: string, name: string, extra: Partial<SuggestLine> = {}): SuggestLine => ({
+    id, name, href: `/${id}`, photoUrl: null, faceTone: "var(--face-1)", alias: "", tags: [], platform: "", verified: false, ...extra,
+  });
+  const prev = [l("a", "하루"), l("b", "하늘", { alias: "haneul" }), l("c", "하양", { tags: ["하루일기"] }), l("d", "하다", { platform: "하루tv" })];
+
+  it("INV-CQ10: 앞 검색어를 이어 친 검색어면 받은 순서 그대로, 이름·로마자 이름·태그·플랫폼 중 하나에 맞는 줄만", () => {
+    expect(narrowSuggestions("하", prev, "하루")!.map((c) => c.id)).toEqual(["a", "c", "d"]);
+    expect(narrowSuggestions("ha", [l("b", "하늘", { alias: "HaNeul" })], "Ha Ne")!.map((c) => c.id)).toEqual(["b"]);
+  });
+
+  it("INV-CQ10: 칸 경계를 넘는 일치도 서버와 같이 본다 — 이름 「하」 + 로마자 이름 「루」 를 이어 「하루」", () => {
+    expect(narrowSuggestions("하", [l("x", "하", { alias: "루" }), l("y", "하")], "하루")!.map((c) => c.id)).toEqual(["x"]);
+  });
+
+  it("INV-CQ10: 하나도 안 맞으면 빈 목록(서버를 다시 부르지 않고 결과 없음)", () => {
+    expect(narrowSuggestions("하", prev, "하루하루")).toEqual([]);
+  });
+
+  it("INV-CQ10 (실패경로): 받은 결과가 상한만큼이면 그 밖에 맞는 사람이 있을 수 있어 거르지 않는다(null)", () => {
+    const full = Array.from({ length: SUGGEST_LIMIT }, (_, i) => l(`f${i}`, `하${i}`));
+    expect(narrowSuggestions("하", full, "하0")).toBeNull();
+    expect(narrowSuggestions("하", full.slice(1), "하1")!.map((c) => c.id)).toEqual(["f1"]);
+  });
+
+  it("INV-CQ10 (실패경로): 앞 검색어를 이어 친 것이 아니면(다른 글자·지운 경우) 거르지 않는다(null)", () => {
+    expect(narrowSuggestions("하", prev, "달")).toBeNull();
+    expect(narrowSuggestions("하루", prev, "하")).toBeNull();
+  });
+
+  it("INV-CQ10: 받아 둔 결과를 쓰는 시간은 1분 — 값은 상수 하나", () => {
+    expect(SUGGEST_CACHE_TTL_MS).toBe(60_000);
   });
 });

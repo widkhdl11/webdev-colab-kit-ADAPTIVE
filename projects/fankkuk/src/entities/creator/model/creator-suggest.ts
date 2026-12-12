@@ -1,16 +1,20 @@
 // 상단 바 검색칸 크리에이터 자동완성의 값(스펙 sidebar-follow-autocomplete INV-CQ3·CQ6). 시험은 이 상수를 부른다.
 import { z } from "zod";
+import { matchesCreatorQuery, normalizeSearchText } from "./creator-card";
 import { creatorPagePath } from "./creator-handle";
 import { creatorPhotoUrl } from "./link-images";
 
-// 결과를 거르는 규칙과 순서는 DB 자동완성 함수(suggest_creators)가 찾기 목록 읽기 결과로 정한다 — 여기서는 다시 거르지 않는다.
+// 결과를 거르는 규칙과 순서는 DB 자동완성 함수(suggest_creators)가 찾기 목록 읽기 결과로 정한다.
+// 화면이 직접 거르는 것은 이미 받은 결과 안에서 이어 친 검색어로 좁힐 때뿐이다(narrowSuggestions, INV-CQ10) — 같은 규칙(matchesCreatorQuery, INV-CQ2 대조 시험)이라 결과가 서버와 같다.
 
 /** 결과 상한 — 그 아래 「‘q’ 검색」 줄은 따로(INV-CQ6 ①). DB 함수도 같은 값으로 자른다 */
 export const SUGGEST_LIMIT = 8;
 /** 부르는 최소 글자 수 — 공백을 뺀 길이(INV-CQ6 ②) */
 export const SUGGEST_MIN_CHARS = 1;
 /** 마지막 입력 뒤 이만큼 더 입력이 없을 때 부른다(INV-CQ6 ③) */
-export const SUGGEST_DEBOUNCE_MS = 250;
+export const SUGGEST_DEBOUNCE_MS = 150;
+/** 받아 둔 결과를 다시 쓰는 시간 — 지나면 서버에 다시 묻는다(INV-CQ10) */
+export const SUGGEST_CACHE_TTL_MS = 60_000;
 /** 검색어 상한 — 크리에이터 찾기 화면이 주소의 q 를 자르는 길이와 같다(INV-CQ3, INV-CQ6 ④) */
 export const SUGGEST_QUERY_MAX = 50;
 
@@ -69,6 +73,8 @@ export const suggestLineSchema = z.object({
   faceTone: z.string(),
   alias: z.string(),
   tags: z.array(z.string()),
+  /** 방송 플랫폼 — 화면에 쓰지 않고, 받은 결과 안에서 거를 때 검색 규칙이 본다(INV-CQ10) */
+  platform: z.string(),
   verified: z.boolean(),
 });
 export type SuggestLine = z.infer<typeof suggestLineSchema>;
@@ -83,8 +89,25 @@ export function suggestLineOf(s: CreatorSuggestion, storageBase: string): Sugges
     faceTone: s.faceTone,
     alias: s.alias,
     tags: [...s.tags],
+    platform: s.platform,
     verified: s.verified,
   };
+}
+
+/** 검색어를 기억할 때 쓰는 열쇠 — 서버가 보는 모양(공백 빼고 소문자)이 같으면 결과도 같다 */
+export function suggestCacheKey(query: string): string {
+  return normalizeSearchText(query);
+}
+
+/**
+ * 앞 검색어(prevQuery)로 받은 결과 안에서 지금 검색어(query)의 결과를 바로 만든다(INV-CQ10).
+ * 지금 검색어가 앞 검색어를 이어 친 것이고(공백 빼고 소문자로 앞 검색어를 품는다) 받은 결과가 상한보다 적을 때만 —
+ * 그러면 지금 검색어에 맞는 사람은 모두 받은 결과 안에 있고, 순서도 서버 순서 그대로다. 아니면 null(서버에 묻는다).
+ */
+export function narrowSuggestions(prevQuery: string, prevItems: readonly SuggestLine[], query: string): SuggestLine[] | null {
+  const prev = normalizeSearchText(prevQuery);
+  if (!prev || prevItems.length >= SUGGEST_LIMIT || !normalizeSearchText(query).includes(prev)) return null;
+  return prevItems.filter((c) => matchesCreatorQuery(c, query));
 }
 
 /**

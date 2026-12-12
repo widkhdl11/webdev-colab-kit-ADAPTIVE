@@ -74,7 +74,8 @@ export function verifiedFirst<T extends Pick<CreatorCard, "verified">>(cards: re
   return [...cards.filter((c) => c.verified), ...cards.filter((c) => !c.verified)];
 }
 
-function normalize(text: string): string {
+/** 검색 규칙이 비교하는 모양 — 공백을 모두 빼고 소문자로. 자동완성의 받은 결과 거르기·기억 열쇠도 같은 함수를 쓴다(INV-CQ10) */
+export function normalizeSearchText(text: string): string {
   return text.toLowerCase().replace(/\s+/g, "");
 }
 
@@ -86,7 +87,7 @@ export type CreatorSearchFields = Pick<CreatorCard, "name" | "platform"> & Parti
  * 크리에이터 찾기와 선물 보내기의 크리에이터 고르기가 같은 규칙을 쓴다.
  */
 export function matchesCreatorQuery(card: CreatorSearchFields, query: string): boolean {
-  const q = normalize(query);
+  const q = normalizeSearchText(query);
   if (!q) return true;
-  return normalize([card.name, card.alias, ...(card.tags ?? []), card.platform].filter(Boolean).join(" ")).includes(q);
+  return normalizeSearchText([card.name, card.alias, ...(card.tags ?? []), card.platform].filter(Boolean).join(" ")).includes(q);
 }
