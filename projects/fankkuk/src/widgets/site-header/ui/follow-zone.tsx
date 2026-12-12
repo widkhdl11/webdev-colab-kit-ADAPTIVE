@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
 import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, keepFollowOrder, type FollowOrderMemory, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
 import { Icon } from "./app-icons";
 
 // 사이드바 「팔로우한 크리에이터」 구역(스펙 sidebar-follow-autocomplete INV-FZ3·FZ4·FZ7, UX 명세 signed-in-shell 상태표, 시안 mockups/fan-sidebar-follow-20261212 A).
-// 제목 줄 = 목록 화면 링크 + 오른쪽 꺾쇠(구역 닫기·열기). 줄 = 사진 28 + 이름. 앞 5명, 더 있으면 그 자리 「더보기」/「접기」(기억하지 않는다).
+// 제목 줄 = 목록 화면 링크 + 오른쪽 꺾쇠(구역 닫기·열기). 줄 = 사진 28 + 이름. 앞 5명, 더 있으면 그 자리 「더보기」/「접기」(펼쳐도 최대 10명, 기억하지 않는다).
 // 0명이면 「크리에이터 찾기」 한 줄, 읽기 실패면 제목 줄만(접힘 64 에서는 제목이 숨으므로 목록 화면으로 가는 하트 하나).
 // 순서: 서버가 섞어 보낸 순서를 그린다 — 여기서 섞지 않는다. 다만 같은 화면(같은 경로)에서 다시 그려질 때(router.refresh — 팔로우·선물 취소 버튼 등)
 // 서버가 새로 섞은 값이 와도, 사람이 같으면 아래쪽은 직전에 그린 순서를 지킨다. 위 고정 칸(fixed)은 늘 서버 순서(INV-FZ8 ②).
@@ -54,7 +55,8 @@ export function FollowZoneSection({
 
   const here = current === FOLLOWING_HREF;
   const items = useStableOrder(follows, pathname);
-  const shown = items ? (more ? items : items.slice(0, FOLLOW_ZONE_VISIBLE)) : [];
+  // 펼쳐도 FOLLOW_ZONE_MAX 명까지(서버도 그만큼만 읽는다 — INV-FZ3). 전원은 구역 제목 링크(팔로우 목록 화면)로 — 「전체 보기」 줄은 따로 두지 않는다
+  const shown = items ? items.slice(0, more ? FOLLOW_ZONE_MAX : FOLLOW_ZONE_VISIBLE) : [];
   const hasMore = items !== null && items.length > FOLLOW_ZONE_VISIBLE;
 
   return (

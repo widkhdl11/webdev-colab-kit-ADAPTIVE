@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
+import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { FOLLOWING_HREF } from "../model/app-menu";
 import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
 import { FollowZoneSection } from "./follow-zone";
@@ -49,6 +50,14 @@ describe("INV-FZ3: 앞 5명 + 그 자리 더보기/접기", () => {
     expect([more.textContent, more.getAttribute("aria-expanded")]).toEqual(["접기", "true"]);
     click(more);
     expect(rowNames()).toHaveLength(5);
+  });
+
+  it("INV-FZ3 (실패경로): 서버가 상한보다 많이 보내도 펼친 줄은 FOLLOW_ZONE_MAX 명까지 — 「전체 보기」 줄은 없고 전원은 제목 링크(목록 화면)로", () => {
+    render({ status: "ok", fixed: 0, items: people(FOLLOW_ZONE_MAX + 2) });
+    click(host.querySelector(".fz-more"));
+    expect(rowNames()).toEqual(people(FOLLOW_ZONE_MAX).map((p) => p.name));
+    expect(host.querySelectorAll(".fz-list a")).toHaveLength(FOLLOW_ZONE_MAX);
+    expect(host.querySelector(".fz-t")?.getAttribute("href")).toBe(FOLLOWING_HREF);
   });
 
   it("INV-FZ3 (실패경로): 정확히 5명이면 「더보기」가 없다", () => {

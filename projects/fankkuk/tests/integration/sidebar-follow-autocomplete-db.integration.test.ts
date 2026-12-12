@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { matchesCreatorQuery } from "@/entities/creator/model/creator-card";
 import { CASE_CARD, CREATOR_QUERY_CASES } from "@/entities/creator/model/creator-query-cases";
 import { SUGGEST_LIMIT, SUGGEST_QUERY_MAX } from "@/entities/creator/model/creator-suggest";
-import { FOLLOW_TOP_COUNT } from "@/entities/creator/model/follow-order";
+import { FOLLOW_TOP_COUNT, FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { anonClient, deleteTestOrders, psql, signedInClient, TEST_ITEM_KINDS } from "./helpers";
 
-// 사이드바 팔로우 구역 · 상단 바 자동완성 DB 함수(스펙 sidebar-follow-autocomplete INV-CQ1~CQ5 · FZ1 · FZ2 · FZ8 · SM1).
+// 사이드바 팔로우 구역 · 상단 바 자동완성 DB 함수(스펙 sidebar-follow-autocomplete INV-CQ1~CQ5 · FZ1 · FZ2 · FZ3 · FZ8 · SM1).
 // 로컬 DB(supabase_db_fankkuk)에만 붙는다. 시험이 바꾸는 것: 팬 달토끼의 팔로우·시험 주문(끝나면 지움), 시드 크리에이터 「나무」의 검색 칸(끝나면 되돌림).
 
 const FAN_ID = "00000000-0000-4000-a000-000000000002"; // 달토끼 — 시드 팔로우 없음
@@ -226,6 +226,54 @@ describe("INV-FZ8 · FZ2: 세는 선물과 순서, 팔로우 목록 화면과 �
   });
 });
 
+describe("INV-FZ3: 구역은 최대 FOLLOW_ZONE_MAX 명까지만 돌려준다 — 목록 화면은 전원", () => {
+  const extra = FOLLOW_ZONE_MAX + 2;
+  let ids: string[] = [];
+  beforeAll(() => {
+    clearFan();
+    // 공개 조건을 통과하는 크리에이터 FOLLOW_ZONE_MAX + 2 명을 팔로우하고, 그중 넷에게 선물(4 · 3 · 2 · 1번)
+    ids = psql(
+      `select string_agg(id::text, chr(44) order by id) from (select c.id from public.creators c
+        where c.name is not null and c.withdrawn_at is null and not public.account_suspended(c.profile_id) and not public.creator_verification_sanctioned(c.id)
+        order by c.id limit ${extra}) x`,
+    ).split(",");
+    expect(ids).toHaveLength(extra);
+    ids.forEach((id, i) => follow(id, `${i + 1} days`));
+    [4, 3, 2, 1].forEach((n, k) => {
+      for (let j = 0; j < n; j += 1) order(ids[k]!, "registered", { registeredAgo: `${k + 1} days` });
+    });
+  });
+  afterAll(clearFan);
+
+  it("INV-FZ3 (S9b, 실패경로): 팔로우 FOLLOW_ZONE_MAX + 2 명이면 구역 함수는 FOLLOW_ZONE_MAX 행 — 위 FOLLOW_TOP_COUNT 명은 선물 많이 보낸 순으로 늘 들어 있다", async () => {
+    const fan = await signedInClient(FAN_LOGIN);
+    for (let round = 0; round < 3; round += 1) {
+      const { data, error } = await fan.rpc("my_follow_zone");
+      expect(error).toBeNull();
+      const zone = (data as { id: string }[]).map((r) => r.id);
+      expect(zone).toHaveLength(FOLLOW_ZONE_MAX);
+      expect(new Set(zone).size).toBe(FOLLOW_ZONE_MAX);
+      expect(zone.slice(0, FOLLOW_TOP_COUNT)).toEqual(ids.slice(0, FOLLOW_TOP_COUNT));
+      expect(zone.every((id) => ids.includes(id))).toBe(true);
+    }
+  });
+
+  it("INV-FZ3 · FZ2: 팔로우 목록 화면 함수는 상한 없이 전원 — 구역의 사람은 그 일부이고 위 FOLLOW_TOP_COUNT 명이 같다", async () => {
+    const fan = await signedInClient(FAN_LOGIN);
+    const list = ((await fan.rpc("my_following_creators")).data as { id: string }[]).map((r) => r.id);
+    const zone = ((await fan.rpc("my_follow_zone")).data as { id: string }[]).map((r) => r.id);
+    expect(list).toHaveLength(extra);
+    expect(zone.every((id) => list.includes(id))).toBe(true);
+    expect(list.slice(0, FOLLOW_TOP_COUNT)).toEqual(zone.slice(0, FOLLOW_TOP_COUNT));
+  });
+
+  it("INV-FZ1 (실패경로): 정렬된 전원을 내는 내부 함수는 로그인 키로 부를 수 없다(남의 팬 id 를 넣는 길이 없다)", async () => {
+    const fan = await signedInClient(FAN_LOGIN);
+    const { error } = await fan.rpc("follow_zone_rows", { p_fan: "00000000-0000-4000-a000-000000000001" });
+    expect(error).not.toBeNull();
+  });
+});
+
 describe("INV-SM1: 마이그레이션은 더하기만 한다", () => {
   const sql = readFileSync(new URL("../../supabase/migrations/20261212000200_sidebar_follow_autocomplete.sql", import.meta.url), "utf8")
     .replace(/--.*$/gm, "");
@@ -236,8 +284,8 @@ describe("INV-SM1: 마이그레이션은 더하기만 한다", () => {
     expect(sql).not.toMatch(/\bdelete\s+from\b/i);
   });
 
-  it("INV-SM1 (실패경로): 다시 만드는 함수는 이 기능의 새 함수 넷뿐 — 기존 함수(찾기 목록·팔로우 목록 등)를 다시 정의하지 않는다", () => {
+  it("INV-SM1 (실패경로): 다시 만드는 함수는 이 기능의 새 함수 다섯뿐 — 기존 함수(찾기 목록·팔로우 목록 등)를 다시 정의하지 않는다", () => {
     const defined = [...sql.matchAll(/create\s+or\s+replace\s+function\s+public\.(\w+)/gi)].map((m) => m[1]!.toLowerCase()).sort();
-    expect(defined).toEqual(["follow_gift_counted", "my_follow_zone", "my_following_creators", "suggest_creators"]);
+    expect(defined).toEqual(["follow_gift_counted", "follow_zone_rows", "my_follow_zone", "my_following_creators", "suggest_creators"]);
   });
 });
