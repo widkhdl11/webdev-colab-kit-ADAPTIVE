@@ -10,12 +10,28 @@ import type { PhotoProblem } from "./photo-problem";
 
 export type Reencode = { kind: "square"; side: number } | { kind: "fit"; longSide: number } | { kind: "exact"; width: number; height: number };
 
-export type ReencodeResult = { ok: true; webp: Buffer } | { ok: false; problem: PhotoProblem };
+export type ReencodeResult = { ok: true; webp: Buffer<ArrayBuffer> } | { ok: false; problem: PhotoProblem };
 
 /** 받는 파일 — 크기 상한과 열어 본 형식(sharp 의 format 이름). 기본은 사진 상한(10MB · jpeg·png·webp). */
 export type ReencodeAccept = { maxBytes: number; formats: readonly string[] };
 
 const PHOTO_ACCEPT_FORMATS: ReencodeAccept = { maxBytes: PHOTO_MAX_BYTES, formats: PHOTO_FORMATS };
+
+/**
+ * 보통 ArrayBuffer 위의 바이트로 바꾼다 — 이미 그렇다면 그대로.
+ * sharp 의 WebAssembly 판(그 컴퓨터용 네이티브 판이 설치되지 않았을 때 쓰인다)은 결과를 SharedArrayBuffer 위의 Buffer 로 준다.
+ * Node 의 fetch 는 그런 본문을 바이트로 보지 않고 글자로 바꿔 보내서 저장소에 깨진 파일이 남는다(2026-12-12 로컬에서 44바이트 → 54바이트, 깨진 자리마다 EF BF BD).
+ */
+export function ownedBytes(buf: Buffer): Buffer<ArrayBuffer> {
+  if (onPlainArrayBuffer(buf)) return buf;
+  const copy = new ArrayBuffer(buf.byteLength);
+  new Uint8Array(copy).set(buf);
+  return Buffer.from(copy);
+}
+
+function onPlainArrayBuffer(buf: Buffer): buf is Buffer<ArrayBuffer> {
+  return buf.buffer instanceof ArrayBuffer;
+}
 
 export async function reencodePhoto(bytes: Uint8Array, size: Reencode, accept: ReencodeAccept = PHOTO_ACCEPT_FORMATS): Promise<ReencodeResult> {
   if (bytes.byteLength === 0) return { ok: false, problem: "empty" };
@@ -33,7 +49,7 @@ export async function reencodePhoto(bytes: Uint8Array, size: Reencode, accept: R
         : size.kind === "exact"
           ? turned.resize(size.width, size.height, { fit: "fill" })
           : turned.resize(size.longSide, size.longSide, { fit: "inside", withoutEnlargement: true });
-    return { ok: true, webp: await sized.webp({ quality: 82 }).toBuffer() };
+    return { ok: true, webp: ownedBytes(await sized.webp({ quality: 82 }).toBuffer()) };
   } catch {
     return { ok: false, problem: "unreadable" };
   }
