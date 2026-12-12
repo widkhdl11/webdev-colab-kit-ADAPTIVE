@@ -1,6 +1,9 @@
 /* 팬 사이드바 팔로우 구역 · 검색 자동완성 시안 (req-fankkuk-20261212-2, I1)
    주소 뒤 값:
      v=now|a|b|c        지금 운영 모습 / 시안 A·B·C
+     v=ca|cb|cc         크리에이터 새 메뉴 시안(2026-12-12): ca 기록을 아래 작은 줄로 · cb 받기/보내기 접는 묶음 · cc 「선물 기록」 허브
+     flag=1             「다른 크리에이터에게 선물」 플래그를 켠 모습(기본은 꺼짐 = 숨김)
+     hub=1              cc 에서 「선물 기록」 화면을 연 모습(주 화면 칸)
      role=fan|creator   보는 사람
      f=0|2|many         팔로우한 크리에이터 수(0명 · 2명 · 17명)
      more=1             팔로우 구역 「더보기」 펼친 모습
@@ -13,8 +16,12 @@
    이름·주소는 모두 임시 값이다. 화면 아래 진회색 띠는 시안을 바꿔 보는 도구이고 화면 디자인이 아니다. */
 (() => {
   const P = new URLSearchParams(location.search);
-  const V = ["now", "a", "b", "c"].includes(P.get("v")) ? P.get("v") : "a";
-  const role = P.get("role") === "creator" ? "creator" : "fan";
+  const V0 = ["now", "a", "b", "c", "ca", "cb", "cc"].includes(P.get("v")) ? P.get("v") : "a";
+  const CV = ["ca", "cb", "cc"].includes(V0) ? V0 : ""; // 크리에이터 새 시안은 팬 시안 A 뼈대(검색·구역 규칙 그대로)에 메뉴 구성만 다르다
+  const V = CV ? "a" : V0;
+  const role = CV || P.get("role") === "creator" ? "creator" : "fan";
+  const flagOn = P.get("flag") === "1";
+  const hubOn = CV === "cc" && P.get("hub") === "1";
   const fSel = ["0", "2", "many"].includes(P.get("f")) ? P.get("f") : "many";
   const sPre = ["idle", "results", "empty", "loading", "kbd"].includes(P.get("s")) ? P.get("s") : "";
   const root = document.documentElement;
@@ -22,6 +29,7 @@
   if (pnl) root.classList.add("pnl");
   if (P.get("bare") === "1" || P.get("shot") === "1") root.classList.add("bare");
   root.dataset.v = V;
+  if (CV) root.dataset.cv = CV;
   if (P.get("col") === "1") root.dataset.collapsed = "1";
   if (P.get("drawer") === "1") root.dataset.open = "1";
 
@@ -64,10 +72,13 @@
     pedit: { l: "프로필 수정", i: "user-round" }, acct: { l: "계정 설정", i: "settings" },
     mypage: { l: "내 팬꾹", i: "circle-user-round" }, prog: { l: "선물 현황", i: "truck" }, appr: { l: "승인 내역", i: "list-checks" }, boxes: { l: "받은 선물", i: "package" },
     log: { l: "열람 기록", i: "eye" }, tofans: { l: "팬에게 보내기", i: "package-plus" }, hist: { l: "보낸 내역", i: "history" }, cset: { l: "내 팬꾹 설정", i: "user-round" },
+    c2c: { l: "다른 크리에이터에게 선물", i: "gift" }, rec: { l: "선물 기록", i: "history" },
     giftbox: { l: "선물함", i: "package" }, set: { l: "설정", i: "settings" },
   };
-  const row = (k) => { const it = M[k]; return `<li><a href="#" data-tip="${it.l}"${it.cur ? ' aria-current="page"' : ""}>${ico(it.i)}<span class="sb-label">${it.l}</span>${it.b ? `<span class="badge"><span aria-hidden="true">${it.b}</span><span class="sr-only">${it.b}건</span></span>` : ""}</a></li>`; };
-  const ul = (ks) => `<ul>${ks.map(row).join("")}</ul>`;
+  const isCur = (k) => (k === "home" ? !hubOn : k === "rec" ? hubOn : !!M[k].cur);
+  const row = (k) => { const it = M[k]; return `<li><a href="#" data-tip="${it.l}"${isCur(k) ? ' aria-current="page"' : ""}>${ico(it.i)}<span class="sb-label">${it.l}</span>${it.b ? `<span class="badge"><span aria-hidden="true">${it.b}</span><span class="sr-only">${it.b}건</span></span>` : ""}</a></li>`; };
+  const ul = (ks, cls = "") => `<ul${cls ? ` class="${cls}"` : ""}>${ks.map(row).join("")}</ul>`;
+  const c2c = flagOn ? ["c2c"] : []; // 플래그가 꺼지면 줄이 없다(지금과 같음). 켜지면 「팬에게 보내기」 바로 아래
   const grp = (label, ks) => `<div class="sb-group"><span class="sb-group-t">${label}</span></div>${ul(ks)}`;
   const hr = () => "<hr>";
 
@@ -97,6 +108,9 @@
         ? grp("기본", ["home", "todo"]) + grp("보내기", ["send", "sent", "follow"]) + grp("받기", ["recv"]) + grp("설정", ["pedit", "acct"])
         : ul(["mypage"]) + grp("기본", ["home", "prog", "todo"]) + grp("받기", ["appr", "boxes", "log"]) + grp("보내기", ["tofans", "follow", "hist"]) + grp("설정", ["cset", "acct"]);
     }
+    if (CV === "ca") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "log", "hist"], "sub"), hr(), zone()].join("");
+    if (CV === "cb") return [ul(["mypage", "home", "prog", "todo"], "big"), hr(), acc("recv", "받기", "package", ["appr", "boxes", "log"]), acc("send", "보내기", "package-plus", ["tofans", ...c2c, "hist"]), hr(), zone()].join("");
+    if (CV === "cc") return [ul(["mypage", "home", "todo", "boxes", "tofans", ...c2c, "rec"], "big"), hr(), zone()].join("");
     if (V === "a") {
       return fan
         ? [ul(["home", "todo", "send", "sent", "recv"]), hr(), zone()].join("")
@@ -134,7 +148,9 @@
         <button class="gAcct" type="button" aria-label="하나님 계정 메뉴"><span class="sb-avatar" aria-hidden="true">하</span><span class="nm">하나님</span></button></div>
     </header>
     <div id="sbHost" style="display:contents">${sidebarHtml()}</div>
-    <main class="hm"><h1>홈</h1><div class="mine"></div><div class="row3"><i></i><i></i><i></i></div></main>`;
+    ${hubOn
+      ? `<main class="hm"><h1>선물 기록</h1><ul class="hub">${[["선물 현황", "보낸 선물이 어디쯤 가고 있는지 봅니다"], ["승인 내역", "승인하거나 거절한 요청을 봅니다"], ["열람 기록", "내 선물함과 선물을 열어 본 기록입니다"], ["보낸 내역", "팬과 크리에이터에게 보낸 선물입니다"]].map(([t, d]) => `<li><a href="#"><b>${t}</b><span>${d}</span></a></li>`).join("")}</ul></main>`
+      : `<main class="hm"><h1>홈</h1><div class="mine"></div><div class="row3"><i></i><i></i><i></i></div></main>`}`;
 
   const host = document.getElementById("sbHost");
   const menuBtn = document.getElementById("menuBtn");
@@ -258,12 +274,14 @@
   syncMenuBtn();
 
   /* ── 시안 도구 띠 ── */
-  const link = (o) => { const p = new URLSearchParams({ v: V, role, f: fSel, ...(state.more ? { more: "1" } : {}), ...(state.zoneClosed ? { zone: "0" } : {}), ...(root.dataset.collapsed === "1" ? { col: "1" } : {}), ...(sPre ? { s: sPre } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
+  const link = (o) => { const p = new URLSearchParams({ v: CV || V0, role, f: fSel, ...(flagOn ? { flag: "1" } : {}), ...(hubOn ? { hub: "1" } : {}), ...(state.acc.size ? { acc: [...state.acc].join(",") } : {}), ...(state.more ? { more: "1" } : {}), ...(state.zoneClosed ? { zone: "0" } : {}), ...(root.dataset.collapsed === "1" ? { col: "1" } : {}), ...(sPre ? { s: sPre } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
   const grpL = (title, items) => `<span class="grp"><span>${title}</span>${items.map(([l, o, cur]) => `<a href="${link(o)}" aria-current="${!!cur}">${l}</a>`).join("")}</span>`;
   const colOn = root.dataset.collapsed === "1";
   app.insertAdjacentHTML("beforeend", `<nav class="tool" aria-label="시안 전환(시안 도구)">
-    ${grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
-    ${grpL("보는 사람", [["팬", { role: "fan" }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
+    ${role === "creator"
+      ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
+      : grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
+    ${grpL("보는 사람", [["팬", { role: "fan", ...(CV ? { v: "a" } : {}) }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
     ${grpL("팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], ["17명", { f: "many" }, fSel === "many"]])}
     ${grpL("팔로우 구역", [["열림", { zone: "" }, !state.zoneClosed], ["닫힘", { zone: "0" }, state.zoneClosed]])}
     ${grpL("더보기", [["접힘", { more: "" }, !state.more], ["펼침", { more: "1" }, state.more]])}

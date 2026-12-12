@@ -185,3 +185,15 @@ html.pnl .sb-fold, html.pnl .sb-close { display: none; }
 .fz-tog svg { width: 16px; height: 16px; }
 html[data-collapsed="1"] .fz-tog { display: none; }
 html:not([data-collapsed="1"]) .fz-closed { display: none !important; }
+
+/* ── 크리에이터 새 메뉴 시안(ca·cb·cc, 2026-12-12) — 값은 토큰만 ── */
+/* ca·cb·cc: 큰 메뉴는 진한 글자·굵게, 아래로 내린 기록 줄은 지금 사이드바 글자 그대로(연하게) */
+[data-cv] .sb-nav ul.big a:not([aria-current="page"]) { color: var(--gray-900); font-weight: var(--fw-btn); }
+[data-cv] .sb-nav ul.big a:not([aria-current="page"]):hover { background: var(--gray-100); }
+/* cc: 「선물 기록」 화면 — 네 칸이 한 줄씩 */
+.hub { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.hub a { display: grid; gap: var(--space-1); min-height: var(--hit); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); color: var(--ink); text-decoration: none; }
+.hub a:hover { background: var(--gray-100); }
+.hub a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hub b { font-size: var(--fs-body); font-weight: var(--fw-btn); }
+.hub span { color: var(--sub); font-size: var(--fs-small); }
