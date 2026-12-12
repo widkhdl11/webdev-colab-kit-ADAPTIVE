@@ -1,48 +1,56 @@
 import { describe, expect, it } from "vitest";
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
-import { fanZoneShown, FOLLOW_ZONE_VISIBLE, followZoneShown, keepFollowOrder, sameIdSet, zoneSlice, type FollowZoneItem } from "./follow-zone";
+import { FOLLOW_ZONE_VISIBLE, followZoneShown, keepFollowOrder, sameIdSet, zoneSlice, type FollowZoneItem } from "./follow-zone";
 
-// INV-FZ8 ②: 같은 화면(같은 경로)에서 다시 그려지면 아래쪽 순서를 직전대로, 경로·사람이 바뀌면 받은 순서.
+// INV-FZ8 ② · FF3 (개정 2026-12-12 카드 d2 「A」·d3 「1」, S22): 새로 불러오기 전까지 직전에 그린 구역을 지킨다.
 const item = (id: string): FollowZoneItem => ({ id, name: id, href: `/c/${id}`, photoUrl: null, faceTone: "t1" });
 const list = (...ids: string[]) => ids.map(item);
 const ids = (xs: readonly FollowZoneItem[]) => xs.map((x) => x.id);
+const drawn = (fixed: number, ...xs: string[]) => ({ items: list(...xs), fixed });
+/** 상한(FOLLOW_ZONE_MAX)을 채운 목록 — 앞 글자 + 번호 */
+const full = (p: string) => Array.from({ length: FOLLOW_ZONE_MAX }, (_, i) => `${p}${i}`);
 
-describe("INV-FZ8 ②: 같은 화면 순서 유지 — keepFollowOrder", () => {
-  it("직전 기억이 없으면 받은 순서 그대로, 기억은 아래쪽 id", () => {
-    const r = keepFollowOrder(list("a", "b", "c", "d"), 1, "/home", null);
+describe("INV-FZ8 ②: 직전에 그린 구역 유지 — keepFollowOrder", () => {
+  it("직전 기억이 없으면(페이지를 새로 불러옴) 받은 값 그대로, 기억은 그린 값", () => {
+    const r = keepFollowOrder(list("a", "b", "c", "d"), 1, null);
     expect(ids(r.items)).toEqual(["a", "b", "c", "d"]);
-    expect(r.memory).toEqual({ pathname: "/home", rest: ["b", "c", "d"] });
+    expect(ids(r.memory.items)).toEqual(["a", "b", "c", "d"]);
+    expect(r.memory.fixed).toBe(1);
   });
 
-  it("같은 경로 · 같은 사람이면 서버가 새로 섞어도 아래쪽은 직전 순서", () => {
-    const prev = { pathname: "/home", rest: ["b", "c", "d"] };
-    const r = keepFollowOrder(list("a", "d", "b", "c"), 1, "/home", prev);
+  it("같은 사람이면 서버가 새로 섞어도 아래쪽은 직전 순서 — 경로와 상관없다(다른 화면으로 옮겨도)", () => {
+    const r = keepFollowOrder(list("a", "d", "b", "c"), 1, drawn(1, "a", "b", "c", "d"));
     expect(ids(r.items)).toEqual(["a", "b", "c", "d"]);
-    expect(r.memory.rest).toEqual(["b", "c", "d"]);
+    expect(ids(r.memory.items)).toEqual(["a", "b", "c", "d"]);
   });
 
-  it("위 fixed 줄은 늘 받은 순서(기억과 상관없이)", () => {
-    const prev = { pathname: "/home", rest: ["c", "d"] };
-    const r = keepFollowOrder(list("b", "a", "d", "c"), 2, "/home", prev);
+  it("같은 사람이면 이름·사진은 받은 값(직전 순서만 지킨다)", () => {
+    const fresh = list("a", "b").map((x) => ({ ...x, name: `${x.id}-새` }));
+    expect(keepFollowOrder(fresh, 0, drawn(0, "b", "a")).items.map((x) => x.name)).toEqual(["b-새", "a-새"]);
+  });
+
+  it("위 fixed 줄은 아래쪽 사람이 같으면 받은 순서(선물 취소가 바로 보인다)", () => {
+    const r = keepFollowOrder(list("b", "a", "d", "c"), 2, drawn(2, "a", "b", "c", "d"));
     expect(ids(r.items)).toEqual(["b", "a", "c", "d"]);
   });
 
-  it("경로가 바뀌면 받은 순서", () => {
-    const prev = { pathname: "/home", rest: ["b", "c", "d"] };
-    const r = keepFollowOrder(list("a", "d", "b", "c"), 1, "/gifts", prev);
-    expect(ids(r.items)).toEqual(["a", "d", "b", "c"]);
-    expect(r.memory).toEqual({ pathname: "/gifts", rest: ["d", "b", "c"] });
+  it("상한을 채운 목록끼리 사람이 다르면(DB 가 상한 밖에서 다른 사람을 골라 옴) 직전에 그린 줄 그대로", () => {
+    const prev = drawn(1, ...full("a"));
+    const r = keepFollowOrder(list(...full("b")), 1, prev);
+    expect(ids(r.items)).toEqual(full("a"));
+    expect(r.memory).toBe(prev);
   });
 
-  it("같은 경로라도 아래쪽 사람이 달라지면(팔로우 취소·추가) 받은 순서", () => {
-    const prev = { pathname: "/home", rest: ["b", "c", "d"] };
-    expect(ids(keepFollowOrder(list("a", "c", "b"), 1, "/home", prev).items)).toEqual(["a", "c", "b"]);
-    expect(ids(keepFollowOrder(list("a", "e", "d", "c", "b"), 1, "/home", prev).items)).toEqual(["a", "e", "d", "c", "b"]);
+  it("상한 아래에서 아래쪽 사람이 달라지면(팔로우 끊기·더하기) 받은 값", () => {
+    const prev = drawn(1, "a", "b", "c", "d");
+    expect(ids(keepFollowOrder(list("a", "c", "b"), 1, prev).items)).toEqual(["a", "c", "b"]);
+    expect(ids(keepFollowOrder(list("a", "e", "d", "c", "b"), 1, prev).items)).toEqual(["a", "e", "d", "c", "b"]);
+    expect(ids(keepFollowOrder(list("a", "e", "c", "b"), 1, prev).items)).toEqual(["a", "e", "c", "b"]);
   });
 
-  it("같은 수인데 사람이 바뀐 경우(하나 빠지고 하나 들어옴)도 받은 순서", () => {
-    const prev = { pathname: "/home", rest: ["b", "c", "d"] };
-    expect(ids(keepFollowOrder(list("a", "e", "c", "b"), 1, "/home", prev).items)).toEqual(["a", "e", "c", "b"]);
+  it("직전이 상한 아래였다가 상한을 채운 값이 오면(팔로워가 늘어남) 받은 값", () => {
+    const r = keepFollowOrder(list(...full("b")), 0, drawn(0, "a", "b"));
+    expect(ids(r.items)).toEqual(full("b"));
   });
 });
 
@@ -60,15 +68,6 @@ describe("followZoneShown (INV-FZ3 · FZ7)", () => {
     expect(followZoneShown({ status: "ok", fixed: 0, items: [] })).toBe(false);
     expect(followZoneShown({ status: "ok", fixed: 0, items: [item("a")] })).toBe(true);
     expect(followZoneShown({ status: "error" })).toBe(true);
-  });
-});
-
-describe("fanZoneShown (INV-FF4 · FF6)", () => {
-  it("0명이고 공개 페이지가 없을 때만 그리지 않는다 — 0명이어도 공개 페이지가 있으면 복사 줄, 읽기 실패는 제목 줄", () => {
-    expect(fanZoneShown({ status: "ok", items: [] }, null)).toBe(false);
-    expect(fanZoneShown({ status: "ok", items: [] }, "/haru")).toBe(true);
-    expect(fanZoneShown({ status: "ok", items: [{ id: "f", name: "f", photoUrl: null }] }, null)).toBe(true);
-    expect(fanZoneShown({ status: "error" }, null)).toBe(true);
   });
 });
 

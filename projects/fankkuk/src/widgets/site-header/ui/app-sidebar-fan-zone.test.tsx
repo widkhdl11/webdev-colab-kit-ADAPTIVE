@@ -9,7 +9,7 @@ import { AppSidebar } from "./app-sidebar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// 크리에이터 사이드바 CA-3 의 「나를 팔로우한 팬」 구역 자리(스펙 sidebar-follow-autocomplete INV-FZ5 · FF1, UX 명세 signed-in-shell 크리에이터 메뉴 CA-3).
+// 크리에이터 사이드바 CA-3 의 「나를 팔로우한 팬」 구역 자리(스펙 sidebar-follow-autocomplete INV-FZ5 · FF1 · creator-fan-profile INV-CP6, UX 명세 signed-in-shell 크리에이터 메뉴 CA-3).
 
 let host: HTMLDivElement;
 let root: Root;
@@ -24,15 +24,17 @@ afterEach(() => {
   host.remove();
 });
 
-describe("INV-FF4: 크리에이터 팔로워 0명 · 공개 페이지 없음", () => {
-  it("구역과 그 앞 구분선이 없다 — 큰 메뉴 다음은 바로 다음 묶음", () => {
+describe("INV-CP6: 크리에이터 팔로워 0명 · 공개 페이지 없음", () => {
+  it("INV-CP6 (S8): 구역은 구분선 다음에 그대로 있고 「전체 보기」 줄이 팔로워 전체 목록으로 간다 — 구분선이 둘 붙지 않는다", () => {
     act(() =>
       root.render(<AppSidebar role="creator" menu={creatorAppMenu(null)} current="/creator" nickname="하루" counts={{}} fans={{ status: "ok", items: [] }} pageHref={null} />),
     );
-    expect(host.querySelector(".fz")).toBeNull();
-    const big = host.querySelector(".sb-nav .sb-big")!;
-    expect(big.nextElementSibling?.firstElementChild?.tagName).toBe("HR");
-    expect(host.querySelectorAll(".sb-nav hr.sb-hr + hr.sb-hr, .sb-nav > hr.sb-hr")).toHaveLength(0);
+    const zone = host.querySelector(".sb-nav > .fz")!;
+    expect(zone).not.toBeNull();
+    expect(zone.previousElementSibling?.tagName).toBe("HR");
+    const all = [...zone.querySelectorAll("a")].find((a) => a.textContent === "전체 보기");
+    expect(all?.getAttribute("href")).toBe("/creator/fans");
+    expect(host.querySelectorAll(".sb-nav hr.sb-hr + hr.sb-hr, .sb-nav > hr.sb-hr + hr.sb-hr")).toHaveLength(0);
   });
 });
 

@@ -3,7 +3,7 @@ import type { AppIcon } from "../model/app-menu";
 
 // lucide 선 아이콘(시안 v18 의 <symbol> 그대로). 색은 글자색을 따라간다.
 
-const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "chevrons-up-down" | "menu" | "chevron-down" | "chevron-up" | "arrow-left" | "link", ReactNode> = {
+const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "chevrons-up-down" | "menu" | "chevron-down" | "chevron-up" | "arrow-left" | "link" | "layout-grid", ReactNode> = {
   house: (
     <>
       <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
@@ -184,6 +184,15 @@ const PATHS: Record<AppIcon | "panel-left-open" | "panel-left-close" | "x" | "ch
     <>
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
       <path data-duo="" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  // 「나를 팔로우한 팬」 구역의 「전체 보기」(시안 creator-fan-page-20261212 의 grid)
+  "layout-grid": (
+    <>
+      <rect data-duo="" x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
     </>
   ),
 };

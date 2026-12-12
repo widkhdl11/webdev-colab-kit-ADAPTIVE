@@ -6,6 +6,11 @@ basis: 68583c2a5ef2
 
 # 배포 기록 — fankkuk
 
+## 2026-12-12 — 쌓인 로컬 커밋 전체(사이드바 팔로우 구역·「나를 팔로우한 팬」·fan_profile 본인만·팬 사진 무작위 이름·사진 복사 고침·다른 세션 커밋)
+
+- 순서: 사용자가 운영 DB 에 20261212000200 → 000300 → 000400 → 000500 적용, 확인 SQL 여섯 줄 true → review 107절(basis ee8cb554c264) → 사용자 「다 true 다 푸쉬해」 → `git push origin main`(937807ff..08c8659e, 사인오프 검사 통과) → Vercel `-xqne` success.
+- 남은 일: 사용자가 운영에서 팬 사진 이름 옮기는 스크립트(docs/ops/fan-photo-rename.md) 실행 · 운영 사이드바 화면 확인(사용자).
+
 ## 2026-12-12 — 개인정보처리방침 12-12 판 바로 시행 · 세 곳 더함 · 보안 안내 문장 · 시행되지 않은 판 표시
 
 - 순서: code-reviewer(높음 1·중간 1 고침) → review 106절(basis ae5bdd206ccb) → 사용자 「응 추천대로」 → 작업 폴더에서 origin/main 위에 `src/widgets/legal` 여섯 파일만 얹어 `git push origin HEAD:main`(ba96c33b..937807ff, push 전 사인오프 검사 통과) → Vercel `-xqne` success(빌드 대기 포함 약 25분).

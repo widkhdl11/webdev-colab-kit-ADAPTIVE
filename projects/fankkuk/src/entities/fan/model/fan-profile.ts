@@ -45,7 +45,8 @@ const PATH_SHAPE: Record<FanImageKind, RegExp> = {
   background: new RegExp(`^[0-9a-f-]{36}/bg-[1-9][0-9]{0,8}${FAN_IMAGE_NAME_SUFFIX}\\.webp$`),
 };
 
-function pathOrNull(v: unknown, kind: FanImageKind): string | null {
+/** 저장 경로가 그 종류(사진·배경)의 꼴이면 그대로, 아니면 null — 읽기 경계마다 같은 검사를 쓴다(creator-fan-profile INV-CP5) */
+export function fanImagePathOrNull(v: unknown, kind: FanImageKind): string | null {
   return typeof v === "string" && PATH_SHAPE[kind].test(v) ? v : null;
 }
 
@@ -56,8 +57,8 @@ export function toFanProfile(row: unknown): FanProfile | null {
   if (typeof r.nickname !== "string") return null;
   return {
     nickname: r.nickname,
-    photoPath: pathOrNull(r.photo_path, "photo"),
-    bgPath: pathOrNull(r.bg_path, "background"),
+    photoPath: fanImagePathOrNull(r.photo_path, "photo"),
+    bgPath: fanImagePathOrNull(r.bg_path, "background"),
     intro: typeof r.intro === "string" ? r.intro : "",
   };
 }

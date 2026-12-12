@@ -15,7 +15,7 @@ import {
   type AppMenu,
   type AppMenuItem,
 } from "../model/app-menu";
-import { fanZoneShown, followZoneShown, type FanZone, type FollowZone } from "../model/follow-zone";
+import { followZoneShown, type FanZone, type FollowZone } from "../model/follow-zone";
 import { AppBarSearch } from "./app-bar-search";
 import { Icon } from "./app-icons";
 import { FanZoneSection } from "./fan-zone";
@@ -54,6 +54,8 @@ export type AppSidebarProps = {
   fans?: FanZone;
   /** 「나를 팔로우한 팬」 0명일 때 복사할 내 팬꾹 경로 — 공개 페이지가 없으면 null */
   pageHref?: string | null;
+  /** 로그인한 계정 id — 직전에 그린 구역 기억의 키(다른 계정 목록이 실리지 않게, INV-FZ1 · FZ6). 없으면 기억을 쓰지 않는다 */
+  viewerId?: string;
 };
 
 /** 사이트 안내 — 로그인 전 상단 바와 같은 주소·이름(site-header.tsx SITE_NAV 의 뒤 셋) */
@@ -73,6 +75,7 @@ export function AppSidebar({
   follows,
   fans,
   pageHref = null,
+  viewerId,
 }: AppSidebarProps) {
   const [collapsed, setCollapsedState] = useState(false);
   const [open, setOpenState] = useState(false);
@@ -357,14 +360,19 @@ export function AppSidebar({
                 </ul>
               </div>
               {/* CA-3: 큰 메뉴 바로 아래 구분선 + 「나를 팔로우한 팬」 구역 — 다음 묶음은 자기 구분선으로 시작한다 */}
-              {/* 팔로워 0명이고 공개 페이지가 없으면 구분선까지 접는다(INV-FF4) */}
-              {gi === 0 && fans && fanZoneShown(fans, pageHref) ? (
+              {/* 「전체 보기」가 늘 있어 팔로워 0명이어도 구역을 그린다(creator-fan-profile INV-CP6) */}
+              {gi === 0 && fans ? (
                 <>
                   <hr className="sb-hr" />
                   <FanZoneSection
                     fans={fans}
                     pageHref={pageHref}
+                    viewerId={viewerId}
                     railed={!narrow && collapsed}
+                    current={current}
+                    onNavigate={() => {
+                      if (open) setOpen(false);
+                    }}
                   />
                 </>
               ) : null}
@@ -377,6 +385,7 @@ export function AppSidebar({
               <hr className="sb-hr" />
               <FollowZoneSection
                 follows={follows}
+                viewerId={viewerId}
                 railed={!narrow && collapsed}
                 current={here === null ? current : undefined}
                 onNavigate={() => {

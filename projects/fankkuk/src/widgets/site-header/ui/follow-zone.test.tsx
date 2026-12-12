@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () =
 import { FOLLOW_ZONE_MAX } from "@/entities/creator/model/follow-order";
 import { FOLLOWING_HREF } from "../model/app-menu";
 import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, FOLLOW_ZONE_VISIBLE, type FollowZone, type FollowZoneItem } from "../model/follow-zone";
-import { FollowZoneSection } from "./follow-zone";
+import { FollowZoneSection, forgetStableOrders } from "./follow-zone";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,13 +19,35 @@ const people = (n: number): FollowZoneItem[] =>
 
 let host: HTMLDivElement;
 let root: Root;
+let viewer: string | undefined = "fan-1";
 function render(follows: FollowZone, current?: string) {
-  act(() => root.render(<FollowZoneSection follows={follows} current={current} onNavigate={() => {}} />));
+  act(() => root.render(<FollowZoneSection follows={follows} current={current} onNavigate={() => {}} viewerId={viewer} />));
 }
+/** 브라우저 저장소 셋(localStorage · sessionStorage · 쿠키)에 구역 사람이 남지 않았는지 — 닫힘 키("1")만 허용 */
+function expectNothingStored(names: string[]) {
+  const dump = [
+    ...Object.keys(localStorage).map((k) => `${k}=${localStorage.getItem(k)}`),
+    ...Object.keys(sessionStorage).map((k) => `${k}=${sessionStorage.getItem(k)}`),
+    document.cookie,
+  ].join("\n");
+  for (const n of names) expect(dump).not.toContain(n);
+  expect(Object.keys(sessionStorage)).toEqual([]);
+  expect(document.cookie).toBe("");
+}
+
 const rowNames = () => [...host.querySelectorAll(".fz-row .sb-label")].map((e) => e.textContent);
 const click = (el: Element | null) => act(() => (el as HTMLElement).click());
 
+/** 새로 고침 없이 다른 화면으로 옮긴 것처럼 — 사이드바를 내렸다가 새로 올린다(모듈 메모리는 남는다) */
+function remount() {
+  act(() => root.unmount());
+  root = createRoot(host);
+}
+
 beforeEach(() => {
+  forgetStableOrders();
+  viewer = "fan-1";
+  sessionStorage.clear();
   pathname = "/";
   localStorage.clear();
   document.documentElement.removeAttribute(FOLLOW_ZONE_CLOSED_ATTR);
@@ -151,11 +173,53 @@ describe("INV-FZ8 ②: 같은 화면에서 다시 그려도 순서가 그대로"
     expect(shownAll()).toEqual(first);
   });
 
-  it("INV-FZ8 ②: 경로가 바뀌면 받은 새 순서로 그린다(페이지 이동마다 섞기)", () => {
+  it("INV-FZ8 ② (S22): 다른 화면으로 옮겨 사이드바가 새로 그려져도 사람이 같으면 직전 순서", () => {
     render(zone([0, 1, 2, 3, 4, 5, 6]));
+    const first = shownAll();
+    remount();
     pathname = "/gifts";
     render(zone([0, 1, 6, 5, 4, 3, 2]));
+    expect(shownAll()).toEqual(first);
+  });
+
+  it("INV-FZ8 ② (S22): 페이지를 새로 불러오면(기억 없음) 받은 새 순서", () => {
+    render(zone([0, 1, 2, 3, 4, 5, 6]));
+    remount();
+    forgetStableOrders();
+    render(zone([0, 1, 6, 5, 4, 3, 2]));
     expect(shownAll()).toEqual([0, 1, 6, 5, 4, 3, 2].map((i) => p[i]!.name));
+  });
+
+  it("INV-FF6 · FZ4: 직전에 그린 구역은 브라우저 저장소(localStorage · sessionStorage · 쿠키)에 남지 않는다", () => {
+    render(zone([0, 1, 2, 3, 4, 5, 6]));
+    render(zone([0, 1, 6, 5, 4, 3, 2]));
+    click(host.querySelector(".fz-tog"));
+    expectNothingStored([...p.map((x) => x.name), ...p.map((x) => x.id)]);
+  });
+
+  it("INV-FZ8 ② (S22): 상한을 채운 목록인데 서버가 다른 사람을 골라 와도(화면 이동 뒤) 직전에 그린 사람들 그대로", () => {
+    const a = people(2 * FOLLOW_ZONE_MAX);
+    render({ status: "ok", fixed: 0, items: a.slice(0, FOLLOW_ZONE_MAX) });
+    const first = shownAll();
+    remount();
+    pathname = "/gifts";
+    render({ status: "ok", fixed: 0, items: a.slice(FOLLOW_ZONE_MAX) });
+    expect(shownAll()).toEqual(first);
+  });
+
+  it("INV-FZ1 · FZ6 (실패경로): 다른 계정으로 로그인하면 앞 사람이 그린 구역을 쓰지 않고 서버 값", () => {
+    const a = people(2 * FOLLOW_ZONE_MAX);
+    render({ status: "ok", fixed: 0, items: a.slice(0, FOLLOW_ZONE_MAX) });
+    remount();
+    viewer = "fan-2";
+    render({ status: "ok", fixed: 0, items: a.slice(FOLLOW_ZONE_MAX) });
+    expect(shownAll()).toEqual(a.slice(FOLLOW_ZONE_MAX).map((x) => x.name));
+  });
+
+  it("INV-FZ7: 읽기 실패는 직전 값이 있어도 읽기 실패 모양(제목 줄만)", () => {
+    render(zone([0, 1, 2, 3, 4, 5, 6]));
+    render({ status: "error" });
+    expect(rowNames()).toEqual([]);
   });
 
   it("INV-FZ8 ②: 위 고정 칸(선물한 사람)은 같은 경로에서도 늘 서버 순서 — 선물 취소로 바뀌면 바로 반영", () => {

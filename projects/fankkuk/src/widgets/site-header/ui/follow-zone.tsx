@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { FOLLOWING_HREF } from "../model/app-menu";
 import { FOLLOW_ZONE_CLOSED_ATTR, FOLLOW_ZONE_CLOSED_KEY, followZoneShown, keepFollowOrder, zoneSlice, type FollowOrderMemory, type FollowZone } from "../model/follow-zone";
@@ -23,6 +22,7 @@ export function FollowZoneSection({
   railed = false,
   current,
   onNavigate,
+  viewerId,
 }: {
   follows: FollowZone;
   /** 사이드바가 접힘(64)인지 — 접힘에서는 이름 말풍선(data-tip)이 있으므로 브라우저 기본 말풍선(title)을 달지 않는다(둘이 겹친다) */
@@ -30,13 +30,14 @@ export function FollowZoneSection({
   current?: string;
   /** 줄을 눌렀을 때(서랍 닫기 등) */
   onNavigate: () => void;
+  /** 로그인한 계정 id — 직전에 그린 구역 기억의 키(다른 계정 목록이 실리지 않게, INV-FZ1 · FZ6). 없으면 기억을 쓰지 않는다 */
+  viewerId?: string;
 }) {
   const [closed, setClosed] = useZoneClosed();
   const [more, setMore] = useState(false);
-  const pathname = usePathname();
 
   const here = current === FOLLOWING_HREF;
-  const items = useStableOrder(follows.status === "ok" ? follows : null, pathname);
+  const items = useStableOrder(follows.status === "ok" ? follows : null, "following", viewerId);
   // 펼쳐도 FOLLOW_ZONE_MAX 명까지(서버도 그만큼만 읽는다 — INV-FZ3). 전원은 구역 제목 링크(팔로우 목록 화면)로 — 「전체 보기」 줄은 따로 두지 않는다
   const { shown, hasMore } = zoneSlice(items, more);
 
@@ -127,15 +128,34 @@ export function useZoneClosed(): readonly [boolean, (v: boolean) => void] {
   return [closed, setClosed] as const;
 }
 
-/** 순서 판단은 model 의 keepFollowOrder(순수 함수) — 여기서는 직전에 그린 순서를 ref 에 기억만 한다. 읽기 실패(null)면 null */
-export function useStableOrder<T extends { id: string }>(zone: { fixed?: number; items: readonly T[] } | null, pathname: string): readonly T[] | null {
-  const last = useRef<FollowOrderMemory | null>(null);
-  const result = zone ? keepFollowOrder(zone.items, zone.fixed ?? 0, pathname, last.current) : null;
-  const memoryPath = result?.memory.pathname ?? null;
-  // 배열은 그릴 때마다 새로 만들어지므로 내용을 이은 글자로 바뀜을 본다
-  const memoryKey = result ? result.memory.rest.join(",") : "";
+/**
+ * 계정·구역별 직전에 그린 구역 줄 — 모듈 변수라 새로 고침 없는 화면 이동으로 사이드바가 다시 그려져도 남고,
+ * 페이지를 새로 불러오면 비어 서버 값을 쓴다(INV-FZ8 ② · FF3, S22). 브라우저 저장소에는 넣지 않는다(INV-FF6).
+ * 키에 계정 id 를 넣는다 — 다른 계정으로 로그인하면 앞 사람의 목록이 그 사람 화면에 실리지 않게(INV-FZ1 · FZ6).
+ */
+const lastDrawn = new Map<string, FollowOrderMemory<{ id: string }>>();
+export type StableOrderZone = "following" | "fans";
+
+/** 시험용 — 페이지를 새로 불러온 상태(기억 없음)로 되돌린다 */
+export function forgetStableOrders(): void {
+  lastDrawn.clear();
+}
+
+/**
+ * 순서 판단은 model 의 keepFollowOrder(순수 함수) — 여기서는 직전에 그린 값을 계정·구역별로 기억만 한다.
+ * 읽기 실패(null)면 null(INV-FZ7 · FF6 모양 그대로, 기억도 지우지 않는다). 계정 id 를 모르면 기억을 쓰지 않는다.
+ */
+export function useStableOrder<T extends { id: string }>(
+  zone: { fixed?: number; items: readonly T[] } | null,
+  which: StableOrderZone,
+  viewerId: string | undefined,
+): readonly T[] | null {
+  const key = viewerId ? `${which}:${viewerId}` : null;
+  const prev = key ? ((lastDrawn.get(key) as FollowOrderMemory<T> | undefined) ?? null) : null;
+  const result = zone ? keepFollowOrder(zone.items, zone.fixed ?? 0, prev) : null;
+  const memory = result?.memory ?? null;
   useEffect(() => {
-    last.current = memoryPath === null ? null : { pathname: memoryPath, rest: memoryKey ? memoryKey.split(",") : [] };
-  }, [memoryPath, memoryKey]);
+    if (key && memory) lastDrawn.set(key, memory);
+  }, [key, memory]);
   return result ? result.items : null;
 }

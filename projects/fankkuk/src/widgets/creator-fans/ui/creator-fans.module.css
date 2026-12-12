@@ -1,0 +1,67 @@
+/* 크리에이터가 보는 팬 공개 프로필 · 팔로워 전체 목록 (스펙 creator-fan-profile, 승인 시안 docs/design/mockups/creator-fan-page-20261212 — cf.css 가 값의 정본).
+   팬 프로필 배치·크기는 크리에이터 상세 페이지(src/widgets/creator-profile/ui/creator-profile.module.css)의 .cover · .col · .head · .id · .photo · .name · .metaLine · .intro 값 그대로이고,
+   버튼 칸·팬 수·태그·선물함은 뺐다(시안 notes 「뺀 것」). 값은 토큰만. design-prompt 2-2 · 3 · 6-4 · 6-6 · 9-2 · 16-3. */
+
+/* ---------- 팬 공개 프로필 = 배경 면 + 걸친 흰 카드 ---------- */
+.app { --inner: var(--space-8); --row: var(--space-16); width: 100%; min-width: 0; padding-bottom: var(--section-gap); background: radial-gradient(70% 420px at 50% 300px, var(--sky-glow), transparent 72%) no-repeat; }
+.cover { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2 / 1; max-height: 520px; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
+@media (min-width: 1024px) { .cover { aspect-ratio: 2.8 / 1; } }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.col { container-type: inline-size; min-width: 0; max-width: calc(var(--col-profile) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+/* 가장자리 = 1px --divider 하나, 그림자 없음(design-rules 50절 · design-prompt 16-3) */
+.head { --name-fs: var(--fs-page); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: calc(-1 * var(--row)); padding: var(--inner); border: 1px solid var(--divider); border-radius: var(--r-card); background: var(--white); }
+.id { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: var(--space-6); min-width: 0; }
+.photo:global(.face) { position: relative; box-sizing: border-box; width: 128px; height: 128px; margin: calc(-1 * var(--space-10) - var(--inner)) 0 0; border: 6px solid var(--white); box-shadow: none; object-fit: cover; }
+/* 글 묶음 최소 높이 = 위 여백 + 이름 줄 + 가입일 줄 + 소개 2줄 — 소개가 없어도 카드가 납작한 띠가 되지 않는다(상세 페이지 .idText 계산에서 태그 줄만 뺌) */
+.idText { min-width: 0; min-height: calc(var(--space-4) + 1.35 * var(--name-fs) + var(--space-1) + 1.6 * var(--fs-small) + var(--space-4) + 2 * 1.6 * var(--fs-body)); padding-top: var(--space-4); }
+.name { min-width: 0; font-size: var(--name-fs); font-weight: var(--fw-bold); line-height: 1.35; letter-spacing: var(--ls-title); overflow-wrap: anywhere; }
+.metaLine { margin-top: var(--space-1); color: var(--sub); font-size: var(--fs-small); font-weight: var(--fw-btn); line-height: 1.6; }
+.intro { margin-top: var(--space-4); color: var(--sub); font-size: var(--fs-body); font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+@container (max-width: 719px) {
+  .id { grid-template-columns: minmax(0, 1fr); }
+  .head { --inner: var(--space-4); --name-fs: var(--fs-card); margin-top: calc(-1 * var(--space-8)); }
+  .photo:global(.face) { width: 96px; height: 96px; margin: calc(-1 * var(--space-8) - var(--inner)) 0 0; }
+  .idText { min-height: 0; }
+}
+
+/* ---------- 팔로워 전체 목록(관리형 목록 — 본문 틀 list 880 안) ---------- */
+.list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-6); }
+.list > * { min-width: 0; }
+.lhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.lhead h1 { font-size: var(--fs-page); font-weight: var(--fw-bold); line-height: 1.3; letter-spacing: var(--ls-title); }
+.count { color: var(--sub); font-size: var(--fs-body); }
+.lctl { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.fld { position: relative; display: flex; align-items: center; flex: 1 1 var(--col-aside); min-width: 0; height: var(--field-h); border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); color: var(--sub); }
+.fld:focus-within { box-shadow: 0 0 0 var(--field-ring) var(--field-focus); }
+.fld svg { flex: none; width: 18px; height: 18px; margin-left: var(--space-4); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fld input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--space-4) 0 var(--space-2); border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-body); }
+.fld input::placeholder { color: var(--sub); opacity: 1; }
+.fld input::-webkit-search-cancel-button { display: none; }
+.sel { flex: 0 0 auto; height: var(--field-h); padding: 0 var(--space-4); border: 0; border-radius: var(--r-btn); background: var(--white); box-shadow: var(--field); color: var(--ink); font: inherit; font-size: var(--fs-body); }
+.sel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.res { display: grid; gap: var(--space-4); }
+.box { min-width: 0; overflow: hidden; border-radius: var(--r-card); background: var(--white); box-shadow: var(--hair), var(--shadow); }
+.flist { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.frow { display: flex; align-items: center; gap: var(--space-4); min-height: calc(var(--field-h) + var(--space-4)); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--divider); color: var(--ink); text-decoration: none; }
+.flist li:first-child .frow { border-top: 0; }
+.frow:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) { .frow:hover { background: var(--surface-hover); } }
+.av:global(.face) { flex: none; width: var(--field-h); height: var(--field-h); border-radius: var(--r-pill); object-fit: cover; background: var(--face-default); box-shadow: var(--face-ring); }
+.n { flex: 1; min-width: 0; overflow: hidden; font-size: var(--fs-body); font-weight: var(--fw-btn); text-overflow: ellipsis; white-space: nowrap; }
+.go { flex: none; width: 18px; height: 18px; color: var(--sub); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.empty { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-16) var(--space-4); text-align: center; }
+.empty h2 { font-size: var(--fs-card); font-weight: var(--fw-bold); overflow-wrap: anywhere; }
+.note { color: var(--sub); font-size: var(--fs-small); }
+/* 결과가 없을 때는 알림 칸이 문서에만 있고(낭독기가 미리 알아야 읽는다) 자리를 차지하지 않는다 */
+.note:empty { margin-top: calc(-1 * var(--space-4)); }
+.pg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1); }
+.pgb { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); padding: 0 var(--space-2); border-radius: var(--r-btn); color: var(--ink); font-size: var(--fs-small); font-weight: var(--fw-btn); text-decoration: none; }
+.pgb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { a.pgb:hover { background: var(--surface-hover); } }
+.pgb[aria-current="page"] { background: var(--ink); color: var(--white); }
+.pgb[aria-disabled="true"] { color: var(--disabled-ink); }
+.gap { min-width: var(--space-6); text-align: center; color: var(--sub); }
+@media (max-width: 768px) {
+  .list { gap: var(--space-4); }
+  .hideSm { display: none; }
+}

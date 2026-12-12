@@ -22,14 +22,6 @@ export function followZoneShown(zone: FollowZone): boolean {
   return zone.status !== "ok" || zone.items.length > 0;
 }
 
-/**
- * 「나를 팔로우한 팬」 구역을 그릴지 — 팔로워 0명이고 공개 페이지가 없으면(복사할 주소가 없어 그릴 줄이 없다) 구분선까지 접는다(INV-FF4).
- * 제목 줄만 남기면 읽기 실패 모양(INV-FF6)과 같아진다 — 팬 구역 0명과 같은 까닭(2026-12-12 code-reviewer).
- */
-export function fanZoneShown(zone: FanZone, pageHref: string | null): boolean {
-  return zone.status !== "ok" || zone.items.length > 0 || pageHref !== null;
-}
-
 /** 구역에 지금 그릴 줄 — 앞 FOLLOW_ZONE_VISIBLE 명, 펼치면 FOLLOW_ZONE_MAX 명까지. 더 있으면 「더보기」/「접기」 줄(INV-FZ3 · FF4) */
 export function zoneSlice<T>(items: readonly T[] | null, more: boolean): { shown: readonly T[]; hasMore: boolean } {
   if (!items) return { shown: [], hasMore: false };
@@ -39,48 +31,58 @@ export function zoneSlice<T>(items: readonly T[] | null, more: boolean): { shown
 /**
  * 구역 값 — 읽기 실패(error)는 제목 줄만 그리고, 0명이면 구역을 그리지 않는다(INV-FZ7 · FZ3).
  * fixed: 맨 위에 서버 순서로 고정된 줄 수(선물한 사람 앞 3명까지, INV-FZ8 ②) — 그 아래는 서버가 섞은 순서이고,
- * 같은 화면(같은 경로)에서 다시 그려질 때는 화면이 직전에 그린 순서를 지킨다(follow-zone.tsx). 선물 횟수 자체는 싣지 않는다.
+ * 다시 그려질 때는(다른 화면으로 옮겨도) 화면이 직전에 그린 순서를 지킨다(follow-zone.tsx). 선물 횟수 자체는 싣지 않는다.
  */
 export type FollowZone = { status: "ok"; fixed: number; items: readonly FollowZoneItem[] } | { status: "error" };
 
 /**
  * 크리에이터 사이드바 「나를 팔로우한 팬」 줄 하나 — 닉네임과 사진 주소뿐(sidebar-follow-autocomplete INV-FF2).
- * 사진은 공개 시행일 전이면 DB 가 비워 보내고, 그때 화면은 기본 그림을 그린다. 팬 페이지 주소는 없다(줄을 누를 수 없다 — INV-FF5).
+ * 사진은 공개 시행일 전이면 DB 가 비워 보내고, 그때 화면은 기본 그림을 그린다.
+ * 줄을 누르면 그 팬의 공개 프로필 화면(/creator/fans/{id})으로 간다 — 주소는 화면이 id 로 만든다(INV-FF5 개정 · creator-fan-profile INV-CP6).
  */
 export type FanZoneItem = { id: string; name: string; photoUrl: string | null };
 
 /**
  * 「나를 팔로우한 팬」 구역 값 — 읽기 실패(error)는 0명과 다르게 그린다(INV-FF6).
- * 위 몇 명이 선물 순으로 고정인지 싣지 않는다(DB 가 선물 횟수를 넘기지 않는다) — 같은 화면 순서는 목록 전체를 지킨다(INV-FF3).
+ * 위 몇 명이 선물 순으로 고정인지 싣지 않는다(DB 가 선물 횟수를 넘기지 않는다) — 직전 순서는 목록 전체를 지킨다(INV-FF3).
  */
 export type FanZone = { status: "ok"; items: readonly FanZoneItem[] } | { status: "error" };
 
-/** 화면이 직전에 그린 아래쪽 순서 — 어느 경로에서 어떤 id 순서로 그렸는지 */
-export type FollowOrderMemory = { pathname: string; rest: readonly string[] };
+/**
+ * 화면이 직전에 그린 구역 줄(그린 그대로 — id·이름·사진 주소)과 위 고정 줄 수.
+ * 브라우저 메모리에만 둔다 — 저장소(localStorage·sessionStorage·쿠키)에는 넣지 않는다(INV-FF6 · FZ4).
+ */
+export type FollowOrderMemory<T> = { items: readonly T[]; fixed: number };
 
 /**
- * 같은 화면(같은 경로)에서 다시 그려질 때 아래쪽(fixed 다음) 순서를 직전에 그린 대로 지킨다(INV-FZ8 ②).
- * 경로가 바뀌었거나 아래쪽 사람이 달라졌으면(더해지거나 빠짐) 받은 순서를 쓴다. 위 fixed 줄은 늘 받은 순서.
- * 돌려주는 memory 는 이번에 그린 아래쪽 순서 — 화면은 그린 뒤 이 값을 다음 판단용으로 기억만 한다.
+ * 새로 불러오기 전까지 직전에 그린 구역을 지킨다(INV-FZ8 ② · FF3, 2026-12-12 카드 d2 「A」·d3 「1」).
+ * - 기억이 없으면(페이지를 새로 불러옴) 받은 값.
+ * - 아래쪽(fixed 다음) 사람이 같으면 아래쪽은 직전 순서, 위 fixed 줄은 받은 순서(선물 취소가 바로 보인다).
+ * - 상한(FOLLOW_ZONE_MAX)을 채운 목록끼리인데 사람이 다르면 — DB 가 상한 밖에서 다른 사람을 골라 왔으므로 직전에 그린 줄 그대로.
+ *   팬 줄을 누른 뒤 그 팬이 구역에서 빠지지 않게. 그사이 팔로우를 끊거나 탈퇴·정지된 사람은 새로 불러올 때 빠진다.
+ * - 상한 아래(전원이 온 목록)에서 사람이 바뀌면(팔로우 끊기·더하기) 받은 값.
+ * 돌려주는 memory 는 이번에 그린 값 — 화면은 그린 뒤 이것을 다음 판단용으로 기억만 한다.
  */
 export function keepFollowOrder<T extends { id: string }>(
   items: readonly T[],
   fixed: number,
-  pathname: string,
-  prev: FollowOrderMemory | null,
-): { items: readonly T[]; memory: FollowOrderMemory } {
+  prev: FollowOrderMemory<T> | null,
+): { items: readonly T[]; memory: FollowOrderMemory<T> } {
+  if (!prev) return { items, memory: { items, fixed } };
   const top = items.slice(0, fixed);
   const rest = items.slice(fixed);
-  const restIds = rest.map((r) => r.id);
-  if (prev && prev.pathname === pathname && sameIdSet(prev.rest, restIds)) {
+  const prevRest = prev.items.slice(prev.fixed).map((r) => r.id);
+  if (sameIdSet(prevRest, rest.map((r) => r.id))) {
     const byId = new Map(rest.map((r) => [r.id, r] as const));
-    const kept = prev.rest.flatMap((id) => {
+    const kept = prevRest.flatMap((id) => {
       const r = byId.get(id);
       return r ? [r] : [];
     });
-    return { items: [...top, ...kept], memory: { pathname, rest: prev.rest } };
+    const drawn = [...top, ...kept];
+    return { items: drawn, memory: { items: drawn, fixed } };
   }
-  return { items, memory: { pathname, rest: restIds } };
+  if (items.length >= FOLLOW_ZONE_MAX && prev.items.length >= FOLLOW_ZONE_MAX) return { items: prev.items, memory: prev };
+  return { items, memory: { items, fixed } };
 }
 
 /** 두 id 목록이 순서와 상관없이 같은 사람들인지(중복 없는 id 기준) */

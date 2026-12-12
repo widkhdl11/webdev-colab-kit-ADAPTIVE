@@ -349,11 +349,20 @@ describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 
 
   it("INV-A14 (실패경로): 다음 판이 아닌 번호로 붙이면(그 사이 다른 요청이 바꿈) 40001, 경로·판 그대로", async () => {
     await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)));
-    const stale = await adminClient().rpc("set_fan_image", { p_profile_id: BYEOL, p_kind: "photo", p_version: 1 });
+    const stale = await adminClient().rpc("set_fan_image_named", { p_profile_id: BYEOL, p_kind: "photo", p_version: 1, p_token: T });
     expect(stale.error?.code).toBe("40001");
-    const skip = await adminClient().rpc("set_fan_image", { p_profile_id: BYEOL, p_kind: "photo", p_version: 5 });
+    const skip = await adminClient().rpc("set_fan_image_named", { p_profile_id: BYEOL, p_kind: "photo", p_version: 5, p_token: T });
     expect(skip.error?.code).toBe("40001");
     expect([colOf(BYEOL, "fan_photo_path"), colOf(BYEOL, "fan_photo_version")]).toEqual([`${BYEOL}/p-1-${T}.webp`, "1"]);
+  });
+
+  it("INV-A14 S14e (실패경로): 옛 이름을 붙이는 함수 set_fan_image 는 서버 키로 불러도 거부(0A000), 경로·판 그대로", async () => {
+    const before = [colOf(BYEOL, "fan_photo_path"), colOf(BYEOL, "fan_photo_version")];
+    const old = await adminClient().rpc("set_fan_image", { p_profile_id: BYEOL, p_kind: "photo", p_version: Number(before[1]) + 1 });
+    expect(old.error?.code).toBe("0A000");
+    const detach = await adminClient().rpc("set_fan_image", { p_profile_id: BYEOL, p_kind: "photo", p_version: null });
+    expect(detach.error?.code).toBe("0A000");
+    expect([colOf(BYEOL, "fan_photo_path"), colOf(BYEOL, "fan_photo_version")]).toEqual(before);
   });
 
   it("INV-A14 S14b (실패경로): 11MB 파일·이미지가 아닌 파일은 400, 저장 없음", async () => {

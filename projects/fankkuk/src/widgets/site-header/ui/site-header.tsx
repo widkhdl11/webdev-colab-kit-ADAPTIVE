@@ -208,6 +208,7 @@ function SiteHeaderView(props: SiteHeaderProps) {
         photoUrl={props.photoUrl ?? null}
         counts={{ actions: props.actionCount }}
         follows={props.follows ?? NO_FOLLOW_ZONE}
+        viewerId={props.viewerId}
       />
     );
   }
@@ -221,6 +222,7 @@ function SiteHeaderView(props: SiteHeaderProps) {
       counts={{ actions: props.actionCount }}
       fans={props.fans ?? NO_FAN_ZONE}
       pageHref={props.myPageHref ?? null}
+      viewerId={props.viewerId}
     />
   );
 }
