@@ -65,7 +65,8 @@ export const effectiveText = (v: LegalVersion) => (v.effectiveDate.trim() === ""
 export type VersionStatus = "now" | "upcoming" | "past";
 
 /** current = 기본 주소(?v= 없음)로 보이는 최신 판 · viewed = 지금 보고 있는 판. */
-export type VersionLink = { version: string; effective: string; current: boolean; viewed: boolean; status: VersionStatus; href: string };
+/** neverInForce = 시행일이 오기 전에 더 새 판이 먼저 시행돼 한 번도 시행되지 않은 판(예: 개인정보처리방침 12-09 판). */
+export type VersionLink = { version: string; effective: string; current: boolean; viewed: boolean; status: VersionStatus; neverInForce: boolean; href: string };
 
 export type ResolvedLegal = { doc: LegalDoc; version: LegalVersion; current: boolean; status: VersionStatus; history: readonly VersionLink[] };
 
@@ -86,6 +87,18 @@ export function versionStatuses(versions: readonly LegalVersion[], today: string
   });
 }
 
+/** 최신이 앞인 판 목록에서, 더 새 판의 시행일이 이 판의 시행일보다 늦지 않으면 이 판은 한 번도 시행되지 않는다. */
+export function neverInForceFlags(versions: readonly LegalVersion[]): boolean[] {
+  return versions.map((v, i) => {
+    const d = v.effectiveDate.trim();
+    if (d === "") return false;
+    return versions.slice(0, i).some((n) => {
+      const nd = n.effectiveDate.trim();
+      return nd !== "" && nd <= d;
+    });
+  });
+}
+
 /**
  * 주소의 ?v= 값으로 볼 버전을 고른다. 값이 없거나 지금 버전이면 지금 글, 지난 버전이면 그때 글, 모르는 값이면 null(404).
  * 고른 버전과 시행일은 글 맨 위 사실 칸에 붙인다. today(서울 날짜)로 판마다 상태를 붙인다.
@@ -103,21 +116,24 @@ export function resolveLegal(
   if (asked !== undefined && asked !== current.version && old === undefined) return null;
   const version = old ?? current;
   const statuses = versionStatuses([current, ...archive], today);
+  const unused = neverInForceFlags([current, ...archive]);
   const history: VersionLink[] = [
-    { version: current.version, effective: effectiveText(current), current: true, viewed: old === undefined, status: statuses[0]!, href: path },
+    { version: current.version, effective: effectiveText(current), current: true, viewed: old === undefined, status: statuses[0]!, neverInForce: unused[0]!, href: path },
     ...archive.map((a, i) => ({
       version: a.version,
       effective: effectiveText(a),
       current: false,
       viewed: a === old,
       status: statuses[i + 1]!,
+      neverInForce: unused[i + 1]!,
       href: `${path}?v=${encodeURIComponent(a.version)}`,
     })),
   ];
   const base = old?.doc ?? currentDoc;
   const doc: LegalDoc = {
     ...base,
-    facts: [["버전", version.version], ["시행일", effectiveText(version)], ...base.facts.filter(([k]) => k !== "시행일" && k !== "버전")],
+    // 한 번도 시행되지 않은 판은 시행일 옆에 그 사실을 붙인다 — 미래 시행일과 「이전 버전」 알림이 앞뒤가 안 맞아 보이지 않게(2026-12-12 code-reviewer 지적).
+    facts: [["버전", version.version], ["시행일", history.find((h) => h.viewed)!.neverInForce ? `${effectiveText(version)} (시행되지 않음)` : effectiveText(version)], ...base.facts.filter(([k]) => k !== "시행일" && k !== "버전")],
   };
   return { doc, version, current: old === undefined, status: history.find((h) => h.viewed)!.status, history };
 }

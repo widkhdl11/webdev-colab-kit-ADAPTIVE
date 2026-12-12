@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TO_FILL, type LegalDoc } from "./legal-doc";
-import { CURRENT, resolveLegal, type ArchivedDoc } from "./legal-versions";
+import { CURRENT, neverInForceFlags, resolveLegal, type ArchivedDoc } from "./legal-versions";
 import { LINK_GRACE_DAYS, VERIFICATION_TRIES } from "@/entities/creator/model/creator-verification";
 import { termsDoc } from "./terms-doc";
 
@@ -137,7 +137,8 @@ describe("개인정보처리방침 2026-12-12 판 — 팔로우한 크리에이�
       ["2026-12-05", "2026-12-12", false],
       ["2026-11-11", "2026-12-03", false],
     ]);
-    expect(r.doc.facts).toContainEqual(["시행일", "2027-01-08"]);
+    expect(r.doc.facts).toContainEqual(["시행일", "2027-01-08 (시행되지 않음)"]);
+    expect(r.history.map((h) => h.neverInForce)).toEqual([false, true, true, false]); // 12-05 판은 시행일 12-12 에 12-12 판이 같은 날 시행됐다
     const old = JSON.stringify(r.doc);
     expect(old).toContain("승인 요청, 크리에이터를 팔로우한 팬 목록 및 선물함 신청 정보에는 닉네임만 표시합니다.");
     expect(old).toContain("크리에이터를 팔로우한 팬 목록 제공(팬의 닉네임만 표시)");
@@ -177,5 +178,27 @@ describe("판 상태(versionStatuses) — 시행일이 지난 가장 최근 판�
     const { seoulToday } = await import("./legal-versions");
     expect(seoulToday(new Date("2026-12-11T14:59:59Z"))).toBe("2026-12-11");
     expect(seoulToday(new Date("2026-12-11T15:00:00Z"))).toBe("2026-12-12");
+  });
+});
+
+describe("한 번도 시행되지 않은 판(neverInForceFlags)", () => {
+  it("더 새 판의 시행일이 같거나 빠르면 시행되지 않은 판, 늦으면 시행된 판 — 같은 날이 경계", () => {
+    expect(
+      neverInForceFlags([
+        { version: "c", effectiveDate: "2026-12-12" },
+        { version: "b-same", effectiveDate: "2026-12-12" },
+        { version: "b-later", effectiveDate: "2027-01-08" },
+        { version: "a-earlier", effectiveDate: "2026-12-11" },
+      ]),
+    ).toEqual([false, true, true, false]);
+  });
+  it("(실패경로) 시행일이 빈 판은 시행되지 않았다고 단정하지 않고, 빈 시행일인 새 판은 옛 판을 밀어내지 않는다", () => {
+    expect(
+      neverInForceFlags([
+        { version: "new", effectiveDate: "" },
+        { version: "old", effectiveDate: "2026-12-03" },
+        { version: "blank", effectiveDate: " " },
+      ]),
+    ).toEqual([false, false, false]);
   });
 });

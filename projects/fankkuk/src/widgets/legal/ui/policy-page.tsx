@@ -69,7 +69,7 @@ export function PolicyPage({ kind, doc, history }: Props) {
           </p>
         ) : pastVersion ? (
           <p className={s.past} role="note" data-notice="past">
-            이전 버전입니다. 현재 시행 중인 내용은 <Link href={inForce?.href ?? "/"}>{inForce?.current ? "최신 버전" : `버전 ${inForce?.version ?? ""}`}</Link>에서 확인해 주세요.
+            {viewed?.neverInForce ? "시행되지 않은 버전입니다. 시행일 전에 더 새 버전이 먼저 시행됐습니다." : "이전 버전입니다."} 현재 시행 중인 내용은 <Link href={inForce?.href ?? "/"}>{inForce?.current ? "최신 버전" : `버전 ${inForce?.version ?? ""}`}</Link>에서 확인해 주세요.
           </p>
         ) : null
       }
@@ -85,7 +85,10 @@ export function PolicyPage({ kind, doc, history }: Props) {
                   <Link href={v.href} aria-current={v.viewed ? "page" : undefined}>
                     버전 {v.version}
                   </Link>{" "}
-                  <span className={d.sub}>· 시행일 {v.effective}</span>
+                  <span className={d.sub}>
+                    · 시행일 {v.effective}
+                    {v.neverInForce ? " · 시행되지 않음" : ""}
+                  </span>
                 </span>
                 {v.status === "now" ? <span className={s.nowTag}>지금 시행 중</span> : v.status === "upcoming" ? <span className={s.soonTag}>시행 예정</span> : null}
               </li>
