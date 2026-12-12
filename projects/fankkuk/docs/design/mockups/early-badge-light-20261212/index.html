@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초기 크리에이터 카드 배지 — 지금 / 바꿀 안</title>
+<style>
+/* 값은 src/shared/ui/tokens.css 에서 옮김(미리보기 서버가 mockups 폴더만 서빙해서 직접 연결 불가) */
+:root{
+  --font:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Segoe UI","Malgun Gothic",sans-serif;
+  --ink:#1f2937; --sub:#4b5563; --white:#fff; --background:#f6fafd; --border:#dbe6ee;
+  --overlay-dark:rgb(17 24 39 / 0.72); --cover-default:#e6ecf3;
+  --r-card:16px; --r-pill:9999px; --tag-h:24px; --fs-badge:12px; --fw-bold:700; --fw-title:700;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-8:32px;
+  --bar-blur:saturate(1.6) blur(16px);
+  --chip-dark:color-mix(in srgb,var(--overlay-dark) 90%,transparent); --chip-dark-line:color-mix(in srgb,var(--white) 18%,transparent);
+  /* 안: 밝은 반투명 배지 — 흰 82% + 진한 글자, 옅은 테두리 */
+  --chip-light:color-mix(in srgb,var(--white) 82%,transparent); --chip-light-line:rgb(31 41 55 / 0.10);
+}
+*{box-sizing:border-box} body{margin:0;padding:var(--space-8);font-family:var(--font);color:var(--ink);background:var(--background)}
+h1{font-size:22px;margin:0 0 var(--space-2)} p.lead{margin:0 0 var(--space-8);color:var(--sub);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--space-8);max-width:1100px}
+.col h2{font-size:16px;margin:0 0 var(--space-1)} .col p{margin:0 0 var(--space-3);font-size:14px;color:var(--sub)}
+.stack{display:grid;gap:var(--space-4)}
+.ec{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:space-between;gap:var(--space-8);min-height:176px;padding:var(--space-4);border-radius:var(--r-card);background:var(--cover-default) url(bg-img.webp) center/cover no-repeat;color:var(--ink)}
+.ec.photo{background:linear-gradient(135deg,#c98a8a,#8c7fb5 55%,#5f7fd6);color:var(--white)}
+.ec.photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--overlay-dark) 0,transparent 72%)}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--tag-h);padding:0 var(--space-3);border-radius:var(--r-pill);font-size:var(--fs-badge);font-weight:var(--fw-bold);-webkit-backdrop-filter:var(--bar-blur);backdrop-filter:var(--bar-blur)}
+.dark .chip{background:var(--chip-dark);color:var(--white);box-shadow:inset 0 0 0 1px var(--chip-dark-line)}
+.light .chip{background:var(--chip-light);color:var(--ink);box-shadow:inset 0 0 0 1px var(--chip-light-line)}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.fol{color:var(--ink);font-size:16px;width:36px;height:36px;border-radius:50%;background:var(--white);display:grid;place-items:center;box-shadow:inset 0 0 0 1px #6b7280}
+.bot{display:flex;align-items:center;gap:var(--space-3)}
+.face{width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px var(--white);object-fit:cover}
+.ec.photo .name{color:var(--white)}
+.name{color:inherit;font-size:16px;font-weight:var(--fw-title);margin:0 0 var(--space-1)}
+.tags{display:flex;gap:var(--space-1);flex-wrap:wrap}
+.cap{font-size:12px;color:var(--sub);margin-top:var(--space-1)}
+</style>
+</head>
+<body>
+<h1>초기 크리에이터 카드 — 배지 색</h1>
+<p class="lead">사진을 올리지 않은 크리에이터는 새 기본 배경(연한 선물 상자) 위에 배지가 놓입니다. 사진을 올린 카드는 두 안 모두 지금처럼 짙은 배지입니다.</p>
+<div class="grid">
+  <section class="col">
+    <h2>A. 지금</h2><p>짙은 반투명 배지 · 흰 글자</p>
+    <div class="stack">
+      <article class="ec dark">
+        <div class="top"><span class="chip">초기 크리에이터</span><span class="fol" aria-hidden="true">♡</span></div>
+        <div class="bot"><img class="face" src="cat-silhouette.webp" alt=""><div><p class="name">새벽달</p><div class="tags"><span class="chip"><i class="dot" style="background:#ff0033"></i>유튜브</span><span class="chip"><i class="dot" style="background:#d62976"></i>인스타그램</span></div></div></div>
+      </article>
+      <article class="ec photo dark">
+        <div class="top"><span class="chip">초기 크리에이터</span><span class="fol" aria-hidden="true">♡</span></div>
+        <div class="bot"><img class="face" src="cat-silhouette.webp" alt=""><div><p class="name">하루</p><div class="tags"><span class="chip"><i class="dot" style="background:#00d564"></i>치지직</span><span class="chip">버추얼</span></div></div></div>
+      </article>
+      <p class="cap">아래: 사진을 올린 카드(사진 자리는 그라데이션으로 대신)</p>
+    </div>
+  </section>
+  <section class="col">
+    <h2>B. 추천 — 기본 배경에서만 밝은 배지</h2><p>흰 반투명 배지 · 진한 글자 · 옅은 테두리</p>
+    <div class="stack">
+      <article class="ec light">
+        <div class="top"><span class="chip">초기 크리에이터</span><span class="fol" aria-hidden="true">♡</span></div>
+        <div class="bot"><img class="face" src="cat-silhouette.webp" alt=""><div><p class="name">새벽달</p><div class="tags"><span class="chip"><i class="dot" style="background:#ff0033"></i>유튜브</span><span class="chip"><i class="dot" style="background:#d62976"></i>인스타그램</span></div></div></div>
+      </article>
+      <article class="ec photo dark">
+        <div class="top"><span class="chip">초기 크리에이터</span><span class="fol" aria-hidden="true">♡</span></div>
+        <div class="bot"><img class="face" src="cat-silhouette.webp" alt=""><div><p class="name">하루</p><div class="tags"><span class="chip"><i class="dot" style="background:#00d564"></i>치지직</span><span class="chip">버추얼</span></div></div></div>
+      </article>
+      <p class="cap">아래: 사진을 올린 카드는 그대로</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>
