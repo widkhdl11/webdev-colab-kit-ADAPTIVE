@@ -197,3 +197,8 @@ html:not([data-collapsed="1"]) .fz-closed { display: none !important; }
 .hub a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hub b { font-size: var(--fs-body); font-weight: var(--fw-btn); }
 .hub span { color: var(--sub); font-size: var(--fs-small); }
+/* CA-2: 받은 선물·팬에게 보내기 아래에 들여 쓴 줄 — 연한 글자(기록 줄과 같음), 접힘 64 에서는 들여쓰기 없음 */
+[data-cv] .sb-nav ul.big li.ind { margin-left: var(--space-4); }
+[data-cv] .sb-nav ul.big li.ind a:not([aria-current="page"]) { color: var(--gray-600); font-weight: var(--fw-nav); }
+[data-cv] .sb-nav ul.big li.ind a:not([aria-current="page"]):hover { color: var(--gray-900); }
+html[data-collapsed="1"][data-cv] .sb-nav ul.big li.ind { margin-left: 0; }

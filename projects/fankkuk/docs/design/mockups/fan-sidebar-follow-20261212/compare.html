@@ -37,10 +37,11 @@ const f = pick("f", ["0", "2", "many"], "many");
 const more = q.get("more") === "1";
 const col = q.get("col") === "1";
 const flag = q.get("flag") === "1";
+const setCa = q.get("set") === "ca"; // 크리에이터: CA 와 아래쪽 변형 둘만 나란히
 const accOpen = q.get("acc") === "recv,send";
 const s = pick("s", ["idle", "results", "empty", "loading", "kbd"], "");
 const m = pick("m", ["pc", "drawer", "msearch"], "pc");
-const link = (o) => { const p = new URLSearchParams({ role, f, m, ...(more ? { more: "1" } : {}), ...(col ? { col: "1" } : {}), ...(flag ? { flag: "1" } : {}), ...(accOpen ? { acc: "recv,send" } : {}), ...(s ? { s } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
+const link = (o) => { const p = new URLSearchParams({ ...(setCa ? { set: "ca" } : {}), role, f, m, ...(more ? { more: "1" } : {}), ...(col ? { col: "1" } : {}), ...(flag ? { flag: "1" } : {}), ...(accOpen ? { acc: "recv,send" } : {}), ...(s ? { s } : {}), ...o }); [...p].forEach(([k, v]) => v === "" && p.delete(k)); return "?" + p; };
 const V_FAN = [
   ["now", "지금", "운영 중인 메뉴입니다. 묶음 이름 넷과 메뉴 여덟 칸이고, 「팔로우한 크리에이터」는 링크 한 줄입니다."],
   ["a", "A. 메뉴 아래에 다섯 명", "메뉴 다섯 줄과 구분선 아래에 팔로우한 크리에이터 다섯 명. 「더보기」는 그 자리에서 펼칩니다. 설정은 아래에 고정합니다."],
@@ -55,7 +56,11 @@ const V_CRE = [
 ];
 const FANCAP = " 구역은 「나를 팔로우한 팬」입니다. 위 세 명은 선물을 많이 보낸 순서, 그 아래는 섞은 순서이고, 더보기는 열 명까지 펼친 뒤 「전체 보기」로 이어집니다(전체 목록 화면은 새 화면 필요). 팬이 없으면 「내 팬꾹 링크 복사」 한 줄이 나옵니다.";
 if (role === "creator") V_CRE.slice(1).forEach((v) => (v[2] += FANCAP));
-const V = role === "creator" ? V_CRE : V_FAN;
+V_CRE.splice(2, 0,
+  ["ca1", "CA-1. 기록 셋 + 사람 목록은 구역 아래", "나누는 기준: 항목의 성격 — 지난 내역은 기록 줄, 사람 목록은 사람 구역 쪽. 큰 메뉴는 CA 와 같습니다. 기록 세 줄은 승인 내역(받은 쪽) → 보낸 내역(보낸 쪽) → 열람 기록(가장 드물게 보는 것) 순입니다. 「팔로우한 크리에이터」는 기록이 아니라 사람 목록이라 「나를 팔로우한 팬」 구역 바로 아래 한 줄로 옮겼습니다. 없어지는 칸은 없습니다. 「다른 크리에이터에게 선물」은 꺼져 있으면 숨기고, 켜지면 「팬에게 보내기」 아래에 들어갑니다."],
+  ["ca2", "CA-2. 선물 방향으로 붙임", "나누는 기준: 선물이 오가는 방향 — 받는 쪽 기록은 「받은 선물」 아래, 보내는 쪽은 「팬에게 보내기」 아래에 들여 씁니다. 승인 내역은 받은 선물 아래, 보낸 내역·팔로우한 크리에이터는 팬에게 보내기 아래, 열람 기록은 방향이 없어 맨 아래에 남깁니다. 없어지는 칸은 없습니다. 「다른 크리에이터에게 선물」은 꺼져 있으면 숨기고, 켜지면 팬에게 보내기 아래 줄들 다음에 들어갑니다."],
+);
+const V = role === "creator" ? (setCa ? V_CRE.filter((v) => ["ca", "ca1", "ca2"].includes(v[0])) : V_CRE.filter((v) => !["ca1", "ca2"].includes(v[0]))) : V_FAN;
 const params = (v) => {
   const p = new URLSearchParams({ v, role, f, bare: "1", ...(more ? { more: "1" } : {}), ...(col ? { col: "1" } : {}), ...(flag && role === "creator" ? { flag: "1" } : {}), ...(accOpen && v === "cb" ? { acc: "recv,send" } : {}) });
   if (m === "pc") { p.set("pnl", "1"); if (s) p.set("s", s); }
@@ -70,10 +75,10 @@ document.getElementById("root").innerHTML = `
     ${gl("보는 사람", [["팬", { role: "fan" }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
     ${gl(role === "creator" ? "팔로우한 팬" : "팔로우", [["0명", { f: "0", more: "" }, f === "0"], ["2명", { f: "2", more: "" }, f === "2"], [role === "creator" ? "수천 명" : "17명", { f: "many" }, f === "many"]])}
     ${m === "drawer" || m === "pc" ? gl("더보기", [["접힘", { more: "" }, !more], ["펼침", { more: "1" }, more]]) : ""}
-    ${role === "creator" ? gl("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flag], ["켜짐", { flag: "1" }, flag]]) + gl("CB 묶음", [["접힘", { acc: "" }, !accOpen], ["펼침", { acc: "recv,send" }, accOpen]]) : ""}
+    ${role === "creator" ? gl("보기", [["지금·CA·CB·CC", { set: "" }, !setCa], ["CA 세 변형", { set: "ca" }, setCa]]) + gl("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flag], ["켜짐", { flag: "1" }, flag]]) + gl("CB 묶음", [["접힘", { acc: "" }, !accOpen], ["펼침", { acc: "recv,send" }, accOpen]]) : ""}
     ${m === "pc" ? gl("사이드바", [["펼침 240", { col: "" }, !col], ["접힘 64", { col: "1" }, col]]) : ""}
     ${m !== "drawer" ? gl("검색", [...(m === "pc" ? [["없음", { s: "" }, !s]] : []), ["입력 전", { s: "idle" }, s === "idle"], ["결과", { s: "results" }, s === "results"], ["결과 없음", { s: "empty" }, s === "empty"], ["불러오는 중", { s: "loading" }, s === "loading"], ["키보드", { s: "kbd" }, s === "kbd"]]) : ""}</nav>
-  <div class="cols">${V.map(([v, t, d]) => `<section class="col"><div class="colHead"><b>${t}</b><p>${d}</p><a href="index.html?${params(v).toString().replace("&bare=1", "").replace("&pnl=1", "")}">이 시안 크게 보기</a></div>
+  <div class="cols"${setCa && role === "creator" ? ' style="grid-template-columns: repeat(3, minmax(0, 1fr))"' : ""}>${V.map(([v, t, d]) => `<section class="col"><div class="colHead"><b>${t}</b><p>${d}</p><a href="index.html?${params(v).toString().replace("&bare=1", "").replace("&pnl=1", "")}">이 시안 크게 보기</a></div>
     <iframe title="${t} · ${role === "fan" ? "팬" : "크리에이터"}" src="index.html?${params(v)}"></iframe></section>`).join("")}</div>`;
 </script>
 </body>

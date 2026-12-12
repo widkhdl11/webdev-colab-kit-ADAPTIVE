@@ -2,6 +2,7 @@
    주소 뒤 값:
      v=now|a|b|c        지금 운영 모습 / 시안 A·B·C
      v=ca|cb|cc         크리에이터 새 메뉴 시안(2026-12-12): ca 기록을 아래 작은 줄로 · cb 받기/보내기 접는 묶음 · cc 「선물 기록」 허브
+     v=ca1|ca2          CA 의 아래쪽 줄을 다시 짠 변형: ca1 성격으로 나눔(기록 셋 + 팔로우한 크리에이터는 구역 아래) · ca2 선물 방향으로 붙임
      flag=1             「다른 크리에이터에게 선물」 플래그를 켠 모습(기본은 꺼짐 = 숨김)
      hub=1              cc 에서 「선물 기록」 화면을 연 모습(주 화면 칸)
      role=fan|creator   보는 사람
@@ -16,8 +17,8 @@
    이름·주소는 모두 임시 값이다. 화면 아래 진회색 띠는 시안을 바꿔 보는 도구이고 화면 디자인이 아니다. */
 (() => {
   const P = new URLSearchParams(location.search);
-  const V0 = ["now", "a", "b", "c", "ca", "cb", "cc"].includes(P.get("v")) ? P.get("v") : "a";
-  const CV = ["ca", "cb", "cc"].includes(V0) ? V0 : ""; // 크리에이터 새 시안은 팬 시안 A 뼈대(검색·구역 규칙 그대로)에 메뉴 구성만 다르다
+  const V0 = ["now", "a", "b", "c", "ca", "ca1", "ca2", "cb", "cc"].includes(P.get("v")) ? P.get("v") : "a";
+  const CV = ["ca", "ca1", "ca2", "cb", "cc"].includes(V0) ? V0 : ""; // 크리에이터 새 시안은 팬 시안 A 뼈대(검색·구역 규칙 그대로)에 메뉴 구성만 다르다
   const V = CV ? "a" : V0;
   const role = CV || P.get("role") === "creator" ? "creator" : "fan";
   const flagOn = P.get("flag") === "1";
@@ -76,8 +77,8 @@
     giftbox: { l: "선물함", i: "package" }, set: { l: "설정", i: "settings" },
   };
   const isCur = (k) => (k === "home" ? !hubOn : k === "rec" ? hubOn : !!M[k].cur);
-  const row = (k) => { const it = M[k]; return `<li><a href="#" data-tip="${it.l}"${isCur(k) ? ' aria-current="page"' : ""}>${ico(it.i)}<span class="sb-label">${it.l}</span>${it.b ? `<span class="badge"><span aria-hidden="true">${it.b}</span><span class="sr-only">${it.b}건</span></span>` : ""}</a></li>`; };
-  const ul = (ks, cls = "") => `<ul${cls ? ` class="${cls}"` : ""}>${ks.map(row).join("")}</ul>`;
+  const row = (k, ind) => { const it = M[k]; return `<li${ind ? ' class="ind"' : ""}><a href="#" data-tip="${it.l}"${isCur(k) ? ' aria-current="page"' : ""}>${ico(it.i)}<span class="sb-label">${it.l}</span>${it.b ? `<span class="badge"><span aria-hidden="true">${it.b}</span><span class="sr-only">${it.b}건</span></span>` : ""}</a></li>`; };
+  const ul = (ks, cls = "") => `<ul${cls ? ` class="${cls}"` : ""}>${ks.map((k) => (k.endsWith(":i") ? row(k.slice(0, -2), true) : row(k))).join("")}</ul>`;
   const c2c = flagOn ? ["c2c"] : []; // 플래그가 꺼지면 줄이 없다(지금과 같음). 켜지면 「팬에게 보내기」 바로 아래
   const grp = (label, ks) => `<div class="sb-group"><span class="sb-group-t">${label}</span></div>${ul(ks)}`;
   const hr = () => "<hr>";
@@ -112,7 +113,7 @@
       ? `<li class="fz-more"><button class="more" type="button" data-act="more" aria-expanded="${state.more}" data-tip="${state.more ? "접기" : "더보기"}">${ico(state.more ? "up" : "down")}<span class="sb-label">${state.more ? "접기" : "더보기"}</span></button></li>` : "";
     return head + (grid ? `<div id="fzList"${state.zoneClosed ? ' class="fz-closed"' : ""}><ul class="fz-grid">${items}</ul><ul>${more}</ul></div>` : `<ul id="fzList"${state.zoneClosed ? ' class="fz-closed"' : ""}>${items}${more}</ul>`);
   }
-  const acc = (key, label, icon, ks) => { const o = state.acc.has(key); return `<div class="acc"><button class="acc-h" type="button" data-act="acc" data-key="${key}" aria-expanded="${o}" aria-controls="acc-${key}" data-tip="${label}">${ico(icon)}<span class="sb-label">${label}</span>${ico(o ? "up" : "down", "chev")}</button><ul id="acc-${key}"${o ? "" : " hidden"}>${ks.map(row).join("")}</ul></div>`; };
+  const acc = (key, label, icon, ks) => { const o = state.acc.has(key); return `<div class="acc"><button class="acc-h" type="button" data-act="acc" data-key="${key}" aria-expanded="${o}" aria-controls="acc-${key}" data-tip="${label}">${ico(icon)}<span class="sb-label">${label}</span>${ico(o ? "up" : "down", "chev")}</button><ul id="acc-${key}"${o ? "" : " hidden"}>${ks.map((k) => row(k)).join("")}</ul></div>`; };
   const iconRow = (ks) => `<ul class="ir">${ks.map((k) => { const it = M[k]; return `<li><a href="#" aria-label="${it.l}${it.b ? ` ${it.b}건` : ""}" title="${it.l}" data-tip="${it.l}"${it.cur ? ' aria-current="page"' : ""}>${ico(it.i)}${it.b ? `<span class="badge" aria-hidden="true">${it.b}</span>` : ""}</a></li>`; }).join("")}</ul>`;
   const foot = (ks) => `<div class="sb-foot"><ul>${ks.map((k) => `<li><a href="#" data-tip="${M[k].l}">${ico(M[k].i)}<span class="sb-label">${M[k].l}</span></a></li>`).join("")}</ul></div>`;
 
@@ -124,6 +125,8 @@
         ? grp("기본", ["home", "todo"]) + grp("보내기", ["send", "sent", "follow"]) + grp("받기", ["recv"]) + grp("설정", ["pedit", "acct"])
         : ul(["mypage"]) + grp("기본", ["home", "prog", "todo"]) + grp("받기", ["appr", "boxes", "log"]) + grp("보내기", ["tofans", "follow", "hist"]) + grp("설정", ["cset", "acct"]);
     }
+    if (CV === "ca1") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "hist", "log"], "sub"), hr(), zone(), ul(["follow"], "sub")].join("");
+    if (CV === "ca2") return [ul(["mypage", "home", "prog", "todo", "boxes", "appr:i", "tofans", "hist:i", "follow:i", ...c2c], "big"), hr(), ul(["log"], "sub"), hr(), zone()].join("");
     if (CV === "ca") return [ul(["mypage", "home", "prog", "todo", "boxes", "tofans", ...c2c], "big"), hr(), ul(["appr", "log", "hist", "follow"], "sub"), hr(), zone()].join("");
     if (CV === "cb") return [ul(["mypage", "home", "prog", "todo"], "big"), hr(), acc("recv", "받기", "package", ["appr", "boxes", "log"]), acc("send", "보내기", "package-plus", ["tofans", ...c2c, "follow", "hist"]), hr(), zone()].join("");
     if (CV === "cc") return [ul(["mypage", "home", "todo", "boxes", "tofans", ...c2c, "rec"], "big"), hr(), zone()].join("");
@@ -295,7 +298,7 @@
   const colOn = root.dataset.collapsed === "1";
   app.insertAdjacentHTML("beforeend", `<nav class="tool" aria-label="시안 전환(시안 도구)">
     ${role === "creator"
-      ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
+      ? grpL("시안", [["지금", { v: "now", role: "creator" }, V0 === "now"], ["CA", { v: "ca" }, CV === "ca"], ["CA-1", { v: "ca1" }, CV === "ca1"], ["CA-2", { v: "ca2" }, CV === "ca2"], ["CB", { v: "cb" }, CV === "cb"], ["CC", { v: "cc" }, CV === "cc"]]) + grpL("다른 크리에이터에게 선물", [["꺼짐", { flag: "" }, !flagOn], ["켜짐", { flag: "1" }, flagOn]]) + (CV === "cb" ? grpL("접는 묶음", [["접힘", { acc: "" }, !state.acc.size], ["펼침", { acc: "recv,send" }, state.acc.size > 0]]) : "") + (CV === "cc" ? grpL("화면", [["홈", { hub: "" }, !hubOn], ["선물 기록", { hub: "1" }, hubOn]]) : "")
       : grpL("시안", [["지금", { v: "now" }, V === "now"], ["A", { v: "a" }, V === "a"], ["B", { v: "b" }, V === "b"], ["C", { v: "c" }, V === "c"]])}
     ${grpL("보는 사람", [["팬", { role: "fan", ...(CV ? { v: "a" } : {}) }, role === "fan"], ["크리에이터", { role: "creator" }, role === "creator"]])}
     ${grpL(CV ? "팔로우한 팬" : "팔로우", [["0명", { f: "0", more: "" }, fSel === "0"], ["2명", { f: "2", more: "" }, fSel === "2"], [CV ? "수천 명" : "17명", { f: "many" }, fSel === "many"]])}
