@@ -4,9 +4,12 @@
    위: 인사 + 수 세 칸, 아래: 목록 전체 폭(880 안에서 두 칸으로 나누면 수 칸 이름이 두 줄로 깨진다). 수 칸은 반투명 흰 카드(바로가기 타일과 같은 --glass) */
 .mine { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 /* 2026-12-10 재디자인 2안 「사진 위 글자형」(시안 home-redesign-20261210, design-rules 「메인 세 구역 재디자인」) —
-   배경 사진이 판 전체(PC 높이 최소 296), 아래쪽 짙은 덮개(--overlay-dark) 위에 얼굴 96 · 인사(흰 글자) · 수 세 칸(흰 칸).
+   배경 사진이 판 전체(비율은 아래 .hero), 아래쪽 짙은 덮개(--overlay-dark) 위에 얼굴 96 · 인사(흰 글자) · 수 세 칸(흰 칸).
    배경이 없으면 크리에이터 카드와 같은 기본 배너(회색 고양이 그림) 위에 덮개 없이 밝은 글자. */
-.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 296px; padding: var(--space-8); overflow: hidden; border-radius: var(--r-panel); color: var(--white); }
+/* 판 비율은 크리에이터 상세 배경 칸과 같다(2026-12-12 사용자 「상세페이지 이미지 비율」) — 1024 미만 2:1(모바일 구역) · 이상 2.8:1(PC 구역), creator-profile.module.css .cover · creator-link INV-E9.
+   전에는 높이 최소 296 에 폭은 본문 폭이라 1440 에서 2.97:1 · 1024 에서 2.49:1 로 사진 위아래가 잘렸다. 글이 넘치면 판이 늘어난다(aspect-ratio 의 최소 높이 auto) */
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 2 / 1; padding: var(--space-8); overflow: hidden; border-radius: var(--r-panel); color: var(--white); }
+@media (min-width: 1024px) { .hero { aspect-ratio: 2.8 / 1; } } /* member-home.tsx WIDE_MEDIA 와 같은 경계 — 사진이 PC 구역으로 바뀌는 폭에서 판 비율도 바뀐다 */
 .bg { position: absolute; inset: 0; z-index: -2; background: var(--cover-default) var(--cover-default-art) center / cover no-repeat; }
 .bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* 덮개는 판 높이의 비율이 아니라 글 묶음(.mineHi) 뒤에 깐다 — 인사가 몇 줄로 늘어도 글자는 늘 짙은 덮개 위(흰 글자 4.5:1). 묶음 위 64px 만 옅어진다(12-10 ui-reviewer) */
@@ -49,7 +52,7 @@
 /* 휴대폰 폭 — 사진은 모바일 배경 비율 2:1 그대로 위(크리에이터가 올린 모바일 구역이 잘리지 않게), 얼굴·인사·수 세 칸은 그 아래 짙은 면.
    배경이 없으면 2:1 기본 배너 면 아래 흰 판 + 진한 글자 */
 @media (max-width: 767.98px) {
-  .hero { display: block; min-height: 0; padding: 0; background: var(--gray-900); }
+  .hero { display: block; aspect-ratio: auto; padding: 0; background: var(--gray-900); } /* 사진 칸(.bg)만 2:1, 글은 그 아래 */
   .bg { position: relative; inset: auto; z-index: auto; aspect-ratio: 2 / 1; }
   .hero[data-bg="on"] .mineHi::before { display: none; } /* 휴대폰은 글이 사진 아래 짙은 면에 있어 덮개가 필요 없다 */
   .hero[data-bg="on"] .bg::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(to top, var(--gray-900), transparent); }
