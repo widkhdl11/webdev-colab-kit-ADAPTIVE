@@ -9,6 +9,7 @@ import { CreatorPhoto } from "@/entities/creator/ui/creator-photo";
 import { ChannelVerifiedMark } from "@/entities/creator/ui/channel-badge-icon";
 import { CreatorTag } from "@/entities/creator/ui/creator-tag";
 import { FOLLOWING_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
+import { KeepParens } from "@/shared/ui/keep-tail";
 import { FollowButton } from "@/features/creator-follow/ui/follow-button";
 import s from "./my-following.module.css";
 
@@ -46,7 +47,7 @@ export function MyFollowingPanel({
         <h1 className="ph-title" ref={headingRef} tabIndex={-1}>
           팔로우한 크리에이터
         </h1>
-        <p className="ph-desc">{FOLLOWING_NICKNAME_NOTICE}</p>
+        <p className="ph-desc"><KeepParens text={FOLLOWING_NICKNAME_NOTICE} /></p>
       </header>
       <div className={s.grid}>
         <div className={s.list}>

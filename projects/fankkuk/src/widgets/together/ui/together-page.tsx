@@ -5,6 +5,7 @@ import { dotDate, monthDayText } from "@/entities/gift-reply/model/reply";
 import { SPECIAL_MOMENT_TEXT } from "@/entities/together/model/special-moment";
 import { ALL_GIFTS_PATH } from "@/entities/together/model/together-path";
 import { FOLLOW_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
+import { KeepParens } from "@/shared/ui/keep-tail";
 import { FollowThenSend } from "@/features/creator-follow/ui/follow-then-send";
 import { GiftSendWait } from "@/features/creator-follow/ui/gift-ready-wait";
 import { FanBoxReplies } from "@/features/gift-reply/ui/fan-box-replies";
@@ -47,7 +48,7 @@ function SendSpot({ props }: { props: TogetherPageProps }) {
       <div className={s["ann-btn"]}>
         {/* needs_follow 는 인증 완료일 때만 온다 — 인증 전은 unverified 가 먼저 갈린다(sendOnLinkPage) */}
         <FollowThenSend creatorId={summary.creatorId} creatorName={summary.creatorName} signedIn={signedIn} className="btn btn--block" receiverVerified />
-        {signedIn ? <p className="hint">{FOLLOW_NICKNAME_NOTICE}</p> : null}
+        {signedIn ? <p className="hint"><KeepParens text={FOLLOW_NICKNAME_NOTICE} /></p> : null}
       </div>
     );
   }

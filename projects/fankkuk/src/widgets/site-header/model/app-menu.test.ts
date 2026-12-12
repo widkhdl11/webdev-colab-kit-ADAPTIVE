@@ -15,8 +15,8 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
     // 「다른 크리에이터에게 선물」은 크리에이터끼리 선물이 열려 있을 때만, 팬에게 보내기 바로 아래(2026-11-11 사용자가 닫음 — creator-gift-open)
     expect(groupLabels(CREATOR_APP_MENU)).toEqual([
       CREATOR_TO_CREATOR_GIFT_OPEN
-        ? ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"]
-        : ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기"],
+        ? ["홈", "크리에이터 찾기", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"]
+        : ["홈", "크리에이터 찾기", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기"],
       ["팔로우한 크리에이터"],
       ["승인 내역", "보낸 내역", "열람 기록"],
     ]);
@@ -36,6 +36,7 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
     expect(pairs).toEqual(
       expect.arrayContaining([
         ["홈", "/"],
+        ["크리에이터 찾기", "/creators"],
         ["선물 현황", "/creator/progress"],
         ["지금 할 일", "/creator/actions"],
         ["승인 내역", "/creator/requests#done"],
@@ -48,10 +49,10 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
         ["계정 설정", "/creator/settings"],
       ]),
     );
-    expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 12 : 11);
+    expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 13 : 12);
   });
 
-  it("「다른 크리에이터에게 선물」을 켜면(플래그를 주입) 큰 메뉴 7번째 — 팬에게 보내기 바로 아래, 다른 칸 순서는 그대로", async () => {
+  it("「다른 크리에이터에게 선물」을 켜면(플래그를 주입) 큰 메뉴 8번째 — 팬에게 보내기 바로 아래, 다른 칸 순서는 그대로", async () => {
     vi.resetModules();
     vi.doMock("@/features/creator-follow/model/creator-gift-open", async (importOriginal) => ({
       ...(await importOriginal<typeof import("@/features/creator-follow/model/creator-gift-open")>()),
@@ -60,13 +61,13 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
     try {
       const on = await import("./app-menu");
       expect(groupLabels(on.CREATOR_APP_MENU)).toEqual([
-        ["홈", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"],
+        ["홈", "크리에이터 찾기", "선물 현황", "지금 할 일", "받은 선물", "팬에게 보내기", "다른 크리에이터에게 선물"],
         ["팔로우한 크리에이터"],
         ["승인 내역", "보낸 내역", "열람 기록"],
       ]);
-      expect(on.CREATOR_APP_MENU.groups[0]!.items[5]!.href).toBe("/gifts/new");
-      // 내 팬꾹이 있으면 맨 위에 붙어 7번째가 된다
-      expect(on.creatorAppMenu("/haru").groups[0]!.items.map((i) => i.label).indexOf("다른 크리에이터에게 선물")).toBe(6);
+      expect(on.CREATOR_APP_MENU.groups[0]!.items[6]!.href).toBe("/gifts/new");
+      // 내 팬꾹이 있으면 맨 위에 붙어 8번째가 된다
+      expect(on.creatorAppMenu("/haru").groups[0]!.items.map((i) => i.label).indexOf("다른 크리에이터에게 선물")).toBe(7);
     } finally {
       vi.doUnmock("@/features/creator-follow/model/creator-gift-open");
       vi.resetModules();
@@ -160,14 +161,14 @@ describe("이름 메뉴 — 팬은 로그아웃만, 크리에이터는 알림 �
 });
 
 describe("팬 메뉴 — 시안 A(2026-12-12 카드 fankkuk-20261212-3-d1, INV-J2)", () => {
-  it("묶음 이름 없이 홈 · 지금 할 일 · 선물 보내기 · 보낸 선물 · 받은 선물(12-10 칸 순서 그대로), 맨 아래 프로필 수정 · 계정 설정", () => {
-    expect(groupLabels(FAN_APP_MENU)).toEqual([["홈", "지금 할 일", "선물 보내기", "보낸 선물", "받은 선물"]]);
+  it("묶음 이름 없이 홈 · 크리에이터 찾기(2026-12-12 홈 바로 아래) · 지금 할 일 · 선물 보내기 · 보낸 선물 · 받은 선물, 맨 아래 프로필 수정 · 계정 설정", () => {
+    expect(groupLabels(FAN_APP_MENU)).toEqual([["홈", "크리에이터 찾기", "지금 할 일", "선물 보내기", "보낸 선물", "받은 선물"]]);
     expect(FAN_APP_MENU.foot.map((i) => i.label)).toEqual(["프로필 수정", "계정 설정"]);
     expect(FAN_APP_MENU.groups[0]!.items[0]!.href).toBe("/");
-    // 「크리에이터 찾기」·「문의」는 상단 바(검색칸·고객센터)로(2026-12-09), 「물품 보관소」는 그 화면을 만들 때 들어간다,
-    // 「팔로우한 크리에이터」는 메뉴 아래 구역 제목(2026-12-12)
+    // 「문의」는 상단 바(고객센터)로(2026-12-09), 「물품 보관소」는 그 화면을 만들 때 들어간다,
+    // 「팔로우한 크리에이터」는 메뉴 아래 구역 제목(2026-12-12). 「크리에이터 찾기」는 2026-12-12 홈 아래로 돌아왔다(아래 describe)
     const labels = allItems(FAN_APP_MENU).map((i) => i.label);
-    for (const gone of ["크리에이터 찾기", "문의", "물품 보관소", "팔로우한 크리에이터"]) expect(labels).not.toContain(gone);
+    for (const gone of ["문의", "물품 보관소", "팔로우한 크리에이터"]) expect(labels).not.toContain(gone);
     expect(currentMenuItem(FAN_APP_MENU, FOLLOWING_HREF)).toBeNull();
   });
 
@@ -206,5 +207,29 @@ describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d
   it("(실패경로) 공개 페이지가 없으면(null) 칸이 없다 — 나머지 메뉴는 그대로", () => {
     expect(creatorAppMenu(null)).toEqual(CREATOR_APP_MENU);
     expect(allItems(creatorAppMenu(null)).some((i) => i.label === "내 팬꾹")).toBe(false);
+  });
+});
+
+describe("크리에이터 찾기 칸 — 두 사이드바 모두 홈 바로 아래 (2026-12-12 사용자 「두 사이드바에 모두 크리에이터 찾기도 만들어줘. 홈 아래에」)", () => {
+  for (const [who, menu] of [
+    ["팬", FAN_APP_MENU],
+    ["크리에이터", CREATOR_APP_MENU],
+    ["크리에이터(내 팬꾹 있음)", creatorAppMenu("/haru")],
+  ] as const) {
+    it(`${who}: 큰 메뉴에서 「홈」 바로 다음 칸이 「크리에이터 찾기」(/creators, 돋보기 아이콘 — 팔로우 구역 0명 줄과 같은 이름·그림)`, () => {
+      const first = menu.groups[0]!.items;
+      const home = first.findIndex((i) => i.label === "홈");
+      expect(home).toBeGreaterThanOrEqual(0);
+      expect(first[home + 1]).toMatchObject({ href: "/creators", label: "크리에이터 찾기", icon: "search" });
+      expect(allItems(menu).filter((i) => i.href === "/creators")).toHaveLength(1);
+    });
+
+    it(`${who}: /creators 와 그 아래 화면(크리에이터 상세 — 머리에 /creators 를 넘긴다)에서 이 칸이 켜진다`, () => {
+      expect(currentMenuItem(menu, "/creators")?.label).toBe("크리에이터 찾기");
+    });
+  }
+
+  it("(실패경로) 크리에이터의 「내 팬꾹」은 그대로 맨 위 — 크리에이터 찾기가 그 위로 가지 않는다", () => {
+    expect(creatorAppMenu("/haru").groups[0]!.items.slice(0, 3).map((i) => i.label)).toEqual(["내 팬꾹", "홈", "크리에이터 찾기"]);
   });
 });

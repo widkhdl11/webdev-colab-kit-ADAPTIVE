@@ -75,13 +75,19 @@ export type AppMenu = {
   foot: readonly AppMenuItem[];
 };
 
+/**
+ * 「크리에이터 찾기」 칸 — 두 사이드바 모두 큰 메뉴 「홈」 바로 아래(2026-12-12 사용자 「두 사이드바에 모두 크리에이터 찾기도 만들어줘. 홈 아래에」).
+ * 이름·주소는 로그인 전 상단 바(SITE_NAV)와 같고, 그림은 팬 「팔로우한 크리에이터」 구역 0명 줄과 같은 돋보기. 크리에이터 상세 화면도 머리에 /creators 를 넘겨 이 칸이 켜진다.
+ */
+const FIND_CREATORS: AppMenuItem = { href: "/creators", label: "크리에이터 찾기", icon: "search" };
+
 /** 팔로우 목록 화면 — 사이드바에서는 구역 제목이 이 주소로 간다 */
 export const FOLLOWING_HREF = "/me/following";
 
 /**
  * 팬 메뉴 — 홈 · 지금 할 일(숫자 뱃지, 처리할 일 읽기 결과의 줄 수, INV-J2) · 선물 보내기 · 보낸 선물 · 받은 선물, 맨 아래 프로필 수정 · 계정 설정.
  * 칸 순서는 12-10 카드 fankkuk-20261210-1-d1 「묶음 넷 + 설정 올림」 그대로이고 묶음 이름만 없다(2026-12-12). 설정 두 칸은 그때 아래 이름 메뉴에서 올라왔다(이름 메뉴는 로그아웃만).
- * 2026-12-09(DECISIONS 로그인 뒤 화면 틀): 「크리에이터 찾기」는 상단 바 검색칸이 맡아 뺐고, 「문의」는 상단 바 「고객센터」와 같은 화면이라 뺐다.
+ * 2026-12-09(DECISIONS 로그인 뒤 화면 틀): 「크리에이터 찾기」는 상단 바 검색칸이 맡아 뺐다가 2026-12-12 사용자 요청으로 홈 바로 아래에 돌아왔다(검색칸은 그대로). 「문의」는 상단 바 「고객센터」와 같은 화면이라 뺐다.
  * 「물품 보관소」는 그 화면(design-rules 20절)을 만들 때 받은 선물 다음에 들어간다.
  */
 export const FAN_APP_MENU: AppMenu = {
@@ -89,6 +95,7 @@ export const FAN_APP_MENU: AppMenu = {
     {
       items: [
         { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
+        FIND_CREATORS,
         {
           href: ACTION_CENTER_HREF,
           label: "지금 할 일",
@@ -123,7 +130,7 @@ export const CREATOR_SENT_HREFS = {
  * 크리에이터 메뉴 — 시안 CA-3(2026-12-12 사용자 선택, mockups/fan-sidebar-follow-20261212 index.html?v=ca3, notes.md 「CA-3」).
  * 나누는 기준은 사람과 기록: 매일 쓰는 큰 메뉴(진한 글자·굵게) / 사람 — 「팔로우한 크리에이터」 한 줄 / 지난 기록 — 소분류 「선물 기록」 / 맨 아래 고정 설정.
  * 묶음 이름 넷(기본·받기·보내기·설정)은 없앴다. 칸 이름·주소는 그대로이고 자리만 옮겼다(열네 항목 누락 0 — notes.md 표).
- * 큰 메뉴와 「팔로우한 크리에이터」 사이(구분선 바로 아래)는 나중에 「나를 팔로우한 팬」 구역이 들어갈 자리다 — 팬 공개 범위 개정 승인 전이라 지금은 비워 둔다.
+ * 큰 메뉴와 「팔로우한 크리에이터」 사이(구분선 바로 아래)는 「나를 팔로우한 팬」 구역(ui/fan-zone.tsx — 2026-12-12 카드 d3).
  */
 export const CREATOR_APP_MENU: AppMenu = {
   groups: [
@@ -131,6 +138,7 @@ export const CREATOR_APP_MENU: AppMenu = {
       big: true,
       items: [
         { href: SIGNED_IN_HOME, label: "홈", icon: "house" },
+        FIND_CREATORS,
         // 선물 현황은 읽기 전용 목록이라 숫자가 없다. 지금 할 일 숫자는 크리에이터 처리할 일 읽기의 줄 수(action-center INV-J6)
         { href: CREATOR_GIFT_PROGRESS_HREF, label: "선물 현황", icon: "truck" },
         {
@@ -160,7 +168,7 @@ export const CREATOR_APP_MENU: AppMenu = {
       ],
     },
     {
-      // (이 묶음 앞 구분선 바로 아래가 나중의 「나를 팔로우한 팬」 구역 자리)
+      // (이 묶음 앞에 「나를 팔로우한 팬」 구역이 있다 — app-sidebar.tsx)
       // 크리에이터끼리 선물은 둘 중 한쪽이 팔로우해야 보낸다(creators_follow_either_way) — 팔로우 목록은 팬과 같은 화면(2026-10-22 사용자)
       items: [{ href: FOLLOWING_HREF, label: "팔로우한 크리에이터", icon: "heart" }],
     },

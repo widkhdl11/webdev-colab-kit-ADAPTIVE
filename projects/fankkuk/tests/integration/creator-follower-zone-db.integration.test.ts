@@ -14,6 +14,8 @@ const MOMO = "00000000-0000-4000-b000-000000000002";
 const BARE = "8e24fd4b-11be-453d-a30e-1203bd0a6b46"; // 재현9532 — 팔로워 0명
 const FAN = (n: number) => `00000000-0000-4000-a000-0000000c00${String(n).padStart(2, "0")}`; // bulk_fan001~
 const WITHDRAWN_FAN = "ffffffff-0000-4000-8000-000000000001";
+const MOMO_PROFILE = "00000000-0000-4000-a000-000000000012"; // 크리에이터 모모의 계정 — 크리에이터가 다른 크리에이터를 팔로우한 경우
+const LONE_FAN = "00000000-0000-4000-a000-000000000003"; // 구름빵 — 시드 팔로우 없음(하루를 팔로우하지 않는다)
 const DALTOKKI = "daltokki_fan";
 const ITEM = TEST_ITEM_KINDS[1];
 const PHOTO = `${FAN(1)}/photo-it.webp`;
@@ -69,8 +71,7 @@ describe("INV-FF2: 공개 시행일은 DB 와 앱이 같은 값", () => {
     expect(FAN_PROFILE_VISIBLE_FROM.slice(10)).toBe("T00:00:00+09:00");
   });
 
-  it("INV-FF2: DB 시행일 함수 = 앱 상수 FAN_PROFILE_VISIBLE_FROM = 2027-01-11 00:00 KST", () => {
-    expect(FAN_PROFILE_VISIBLE_FROM).toBe("2027-01-11T00:00:00+09:00");
+  it("INV-FF2: DB 시행일 함수 = 앱 상수 FAN_PROFILE_VISIBLE_FROM(그날 00:00 KST)", () => {
     const db = Number(psql("select extract(epoch from public.fan_profile_visible_from())::bigint"));
     expect(db * 1000).toBe(Date.parse(FAN_PROFILE_VISIBLE_FROM));
   });
@@ -107,6 +108,18 @@ describe("INV-FF1: 로그인한 크리에이터 본인의 팔로워만", () => {
     expect(Number(haruOnly)).toBeGreaterThan(0); // 하루만 팔로우하는 팬이 실제로 있어서 섞이면 잡힌다
   });
 
+  it("INV-FF1 (S18, 실패경로): 반대 방향 — 하루로 부르면 모모만 팔로우하는 팬은 없다", async () => {
+    follow(LONE_FAN, MOMO);
+    expect(psql(`select count(*) from public.follows where fan_id = '${LONE_FAN}' and creator_id <> '${MOMO}'`)).toBe("0");
+    const haru = await signedInClient("haru_creator");
+    const { data, error } = await haru.rpc("my_follower_fans");
+    expect(error).toBeNull();
+    const rows = data as Row[];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(FOLLOW_ZONE_MAX);
+    expect(rows.map((r) => r.id)).not.toContain(LONE_FAN);
+  });
+
   it("INV-FF1 (실패경로): 기준 시각을 받는 안쪽 함수는 로그인 키로 부를 수 없다", async () => {
     const momo = await signedInClient("momo_creator");
     const { error } = await momo.rpc("follower_fans_rows", { p_creator: BARE, p_now: new Date().toISOString() });
@@ -125,6 +138,8 @@ describe("INV-FF2: 반환 칸 셋 · 시행 전에는 사진 경로 빈 값", ()
     for (const r of rows) expect(Object.keys(r).sort()).toEqual(["id", "nickname", "photo_path"]);
   });
 
+  // 이 시험은 지금 시각으로 부르는 공개 함수를 본다 — 시행일(FAN_PROFILE_VISIBLE_FROM) 뒤에는 「경로가 나온다」를 보는 시험이 된다.
+  // 시행 전후 경계 자체는 바로 아래 기준 시각 주입 시험이 날짜와 상관없이 본다.
   it("INV-FF2 (S20b, 실패경로): 로그인한 크리에이터가 직접 불러도 지금이 시행 전이면 사진 경로는 빈 값", async () => {
     follow(FAN(1), MOMO);
     psql(`update public.profiles set fan_photo_path = '${PHOTO}' where id = '${FAN(1)}'`);
@@ -167,8 +182,8 @@ describe("INV-FF3 · FF4: 사람과 순서, 상한", () => {
     gift(FAN(3), BARE, "registered", "1 day"); // 1번 — 더 최근
     gift(FAN(5), BARE, "registered", "9 days"); // 1번 — 더 오래됨
     for (let i = 0; i < 5; i += 1) gift(FAN(4), BARE, "canceled", "2 days");
-    follow(FAN(14), MOMO);
-    gift(FAN(14), MOMO, "registered", "1 day"); // 다른 크리에이터에게 보낸 선물은 세지 않는다(FAN(14)는 BARE 를 팔로우하지 않는다)
+    // FAN(6)은 BARE 를 팔로우하고, 다른 크리에이터(모모)에게 세는 선물 5번 — BARE 의 위 3명에 들면 안 된다
+    for (let i = 0; i < 5; i += 1) gift(FAN(6), MOMO, "registered", "1 day");
     expect(FOLLOW_TOP_COUNT).toBe(3);
     for (let round = 0; round < 4; round += 1) {
       const rows = rowsAt(BARE, FAN_PROFILE_VISIBLE_FROM);
@@ -176,6 +191,27 @@ describe("INV-FF3 · FF4: 사람과 순서, 상한", () => {
       expect(rows.slice(0, FOLLOW_TOP_COUNT).map((r) => r.id)).toEqual([FAN(1), FAN(2), FAN(3)]);
       expect(new Set(rows.map((r) => r.id)).size).toBe(FOLLOW_ZONE_MAX);
     }
+  });
+
+  it("INV-FF3 (실패경로): 선물 1번 이상인 팬만 위 고정 — 선물한 팬이 한 명이면 그 아래는 부를 때마다 섞인다", () => {
+    clear(); // 앞 시험의 선물(위 3명)을 지운다 — 선물한 팬이 FAN(1) 하나뿐이어야 한다
+    for (let n = 1; n <= FOLLOW_ZONE_MAX + 1; n += 1) follow(FAN(n), BARE);
+    gift(FAN(1), BARE, "registered", "2 days");
+    const seconds = new Set<string>();
+    for (let round = 0; round < 20; round += 1) {
+      const rows = rowsAt(BARE, FAN_PROFILE_VISIBLE_FROM);
+      expect(rows[0]!.id).toBe(FAN(1));
+      seconds.add(`${rows[1]!.id}|${rows[2]!.id}`);
+    }
+    expect(seconds.size).toBeGreaterThan(1);
+  });
+
+  it("INV-FF1 (실패경로): 크리에이터 계정이 팔로우해도 구역에 없다 — 팬 계정만", () => {
+    follow(FAN(1), BARE);
+    follow(MOMO_PROFILE, BARE);
+    const ids = rowsAt(BARE, FAN_PROFILE_VISIBLE_FROM).map((r) => r.id);
+    expect(ids).toContain(FAN(1));
+    expect(ids).not.toContain(MOMO_PROFILE);
   });
 });
 

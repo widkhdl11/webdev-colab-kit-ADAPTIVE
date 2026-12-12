@@ -13,6 +13,7 @@ import { SENDER_REFUSAL_MESSAGE } from "@/features/gift-register/model/sender-ru
 import { PaymentStep } from "@/features/checkout/ui/payment-step";
 import { sendGiftPhoto } from "@/features/gift-photo/api/send-gift-photo";
 import { FOLLOW_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
+import { KeepParens } from "@/shared/ui/keep-tail";
 import { FollowThenSend } from "@/features/creator-follow/ui/follow-then-send";
 import {
   RegisterForm,
@@ -128,7 +129,7 @@ export function GiftRegisterPage({
           <div className={s["follow-first"]} role="status">
             <p className={s["follow-text"]}>
               <strong>{followFirst.name}님</strong>에게 선물을 보내려면 먼저 팔로우해 주세요.
-              <span>{FOLLOW_NICKNAME_NOTICE}</span>
+              <span><KeepParens text={FOLLOW_NICKNAME_NOTICE} /></span>
             </p>
             <FollowThenSend
               creatorId={followFirst.id}

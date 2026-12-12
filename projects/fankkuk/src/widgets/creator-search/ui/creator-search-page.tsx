@@ -26,6 +26,7 @@ import {
   type FollowMode,
 } from "@/features/creator-follow/ui/follow-button";
 import { FOLLOW_NICKNAME_NOTICE } from "@/features/creator-follow/model/follow-notice";
+import { KeepParens } from "@/shared/ui/keep-tail";
 import s from "./creator-search.module.css";
 
 // 크리에이터 찾기. 시안: docs/design/mockups/site/v18/creators.html (design-rules 00절) · 태그 아이콘·색 v9-pages/tags-b.html (카드 d46)
@@ -175,7 +176,7 @@ export function CreatorSearchPage({
           {count}
         </p>
         {followMode === "save" ? (
-          <p className={s.hint}>{FOLLOW_NICKNAME_NOTICE}</p>
+          <p className={s.hint}><KeepParens text={FOLLOW_NICKNAME_NOTICE} /></p>
         ) : null}
         {/* 걸러진 카드는 지우지 않고 숨긴다 — 지우면 팔로우 버튼이 사라지며 누른 상태·저장 중 표시를 잃는다 */}
         {/* data-card-stack: 칸이 좁아 한 열로 쌓이면 카드가 사진 없는 배너를 낮춘다(creator-card-head.module.css) */}
