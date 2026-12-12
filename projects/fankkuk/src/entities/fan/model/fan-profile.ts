@@ -11,12 +11,19 @@ export const FAN_PHOTO_BUCKET = "fan-photos";
 /** 자기소개 최대 글자 수(코드 포인트) — DB 표 제약·함수와 같은 값. */
 export const FAN_INTRO_MAX = 100;
 
-/** 파일 이름 앞머리 — {계정 ID}/p-{판}.webp · {계정 ID}/bg-{판}.webp */
+/** 파일 이름 앞머리 — {계정 ID}/p-{판}-{무작위}.webp · {계정 ID}/bg-{판}-{무작위}.webp */
 export const FAN_IMAGE_PREFIX: Record<FanImageKind, string> = { photo: "p-", background: "bg-" };
 
+/**
+ * 파일 이름의 무작위 글자 — 암호학적 난수 16바이트(128비트)를 소문자 16진수 32자로(my-account INV-A14 · S14c).
+ * 팬 id 와 판 번호를 알아도 주소를 만들 수 없게 한다. 만드는 곳은 서버 저장 경로(save-fan-image) 하나, DB 는 꼴만 본다.
+ */
+export const FAN_IMAGE_TOKEN_SHAPE = "[0-9a-f]{32}";
+
+// 옛 꼴({판}.webp, 무작위 없음)도 받는다 — 이름 옮기기 스크립트(scripts/move-fan-photo-names.mjs)가 돌기 전까지 있는 사진을 그대로 보이게(S14d 「화면 사진은 그대로」)
 const PATH_SHAPE: Record<FanImageKind, RegExp> = {
-  photo: /^[0-9a-f-]{36}\/p-[1-9][0-9]{0,8}\.webp$/,
-  background: /^[0-9a-f-]{36}\/bg-[1-9][0-9]{0,8}\.webp$/,
+  photo: new RegExp(`^[0-9a-f-]{36}/p-[1-9][0-9]{0,8}(?:-${FAN_IMAGE_TOKEN_SHAPE})?\\.webp$`),
+  background: new RegExp(`^[0-9a-f-]{36}/bg-[1-9][0-9]{0,8}(?:-${FAN_IMAGE_TOKEN_SHAPE})?\\.webp$`),
 };
 
 function pathOrNull(v: unknown, kind: FanImageKind): string | null {

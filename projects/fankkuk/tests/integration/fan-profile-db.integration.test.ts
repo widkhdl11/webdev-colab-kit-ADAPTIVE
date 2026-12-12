@@ -13,6 +13,8 @@ const BYEOL = SEED.fanId;
 const DAL = SEED.otherFanId;
 const HARU = SEED.creatorProfileId;
 const BUCKET = FAN_PHOTO_BUCKET;
+/** 저장 경로의 무작위 글자 — 시험 고정값(16진수 32자) */
+const T = "0123456789abcdef0123456789abcdef";
 
 const fanViewer = (userId: string) => ({ userId, role: "fan" as const });
 const blob = (buf: Buffer, type = "image/jpeg") => new Blob([new Uint8Array(buf)], { type });
@@ -199,7 +201,7 @@ describe("INV-A13: 팬 프로필은 그 팬 본인만 읽고, 네 칸뿐이다",
   async function seedByeol(): Promise<void> {
     const byeol = await signedInClient("byeolbit_fan");
     expect((await byeol.rpc("update_my_fan_profile", { p_intro: "밤마다 방송 챙겨 보는 사람" })).error).toBeNull();
-    expect(await saveFanImage({ admin: adminClient(), viewer: fanViewer(BYEOL) }, "photo", blob(await photoWithGps(400, 400)))).toMatchObject({ ok: true });
+    expect(await saveFanImage({ admin: adminClient(), viewer: fanViewer(BYEOL), token: () => T }, "photo", blob(await photoWithGps(400, 400)))).toMatchObject({ ok: true });
   }
 
   it("INV-A13 S13: 별빛 본인은 자기 닉네임·사진·배경·소개를 읽는다 — 화면 쪽 읽기 함수도 같은 네 칸", async () => {
@@ -207,8 +209,8 @@ describe("INV-A13: 팬 프로필은 그 팬 본인만 읽고, 네 칸뿐이다",
     const byeol = await signedInClient("byeolbit_fan");
     const { data, error } = await byeol.rpc("fan_profile", { p_profile_id: BYEOL });
     expect(error).toBeNull();
-    expect(data).toEqual([{ nickname: "별빛", photo_path: `${BYEOL}/p-1.webp`, bg_path: null, intro: "밤마다 방송 챙겨 보는 사람" }]);
-    expect(await readFanProfile(byeol, BYEOL)).toEqual({ nickname: "별빛", photoPath: `${BYEOL}/p-1.webp`, bgPath: null, intro: "밤마다 방송 챙겨 보는 사람" });
+    expect(data).toEqual([{ nickname: "별빛", photo_path: `${BYEOL}/p-1-${T}.webp`, bg_path: null, intro: "밤마다 방송 챙겨 보는 사람" }]);
+    expect(await readFanProfile(byeol, BYEOL)).toEqual({ nickname: "별빛", photoPath: `${BYEOL}/p-1-${T}.webp`, bgPath: null, intro: "밤마다 방송 챙겨 보는 사람" });
   });
 
   it("INV-A13 S13b (실패경로): 로그인 안 함·달토끼(팬)·하루(크리에이터)·직원이 별빛 프로필을 읽으면 권한 오류로 거부된다", async () => {
@@ -255,38 +257,39 @@ describe("INV-A13: 팬 프로필은 그 팬 본인만 읽고, 네 칸뿐이다",
 });
 
 describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 키로만 쓴다", () => {
-  const deps = () => ({ admin: adminClient(), viewer: fanViewer(BYEOL) });
+  // 시험은 무작위 글자를 고정한다(경로를 맞대어 보려고) — 실제 무작위는 아래 S14c 시험이 따로 본다
+  const deps = () => ({ admin: adminClient(), viewer: fanViewer(BYEOL), token: () => T });
 
   it("INV-A14 S14: 위치 정보가 든 JPG 는 사진 정보 없는 512×512 webp 로 저장되고, 공개 주소로 누구나 연다", async () => {
     const input = await photoWithGps();
     expect((await sharp(input).metadata()).exif).toBeDefined();
-    expect(await saveFanImage(deps(), "photo", blob(input))).toEqual({ ok: true, path: `${BYEOL}/p-1.webp` });
-    expect(colOf(BYEOL, "fan_photo_path")).toBe(`${BYEOL}/p-1.webp`);
-    expect(await storedNames(BYEOL)).toEqual(["p-1.webp"]);
-    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/p-1.webp`);
+    expect(await saveFanImage(deps(), "photo", blob(input))).toEqual({ ok: true, path: `${BYEOL}/p-1-${T}.webp` });
+    expect(colOf(BYEOL, "fan_photo_path")).toBe(`${BYEOL}/p-1-${T}.webp`);
+    expect(await storedNames(BYEOL)).toEqual([`p-1-${T}.webp`]);
+    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/p-1-${T}.webp`);
     const file = Buffer.from(await dl.data!.arrayBuffer());
     const meta = await sharp(file).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(["webp", 512, 512]);
     expect([meta.exif, meta.icc, meta.xmp]).toEqual([undefined, undefined, undefined]);
     expect(file.includes(Buffer.from("FankkukFanCam"))).toBe(false);
-    const pub = await fetch(`${process.env.FK_TEST_API_URL}/storage/v1/object/public/${BUCKET}/${BYEOL}/p-1.webp`);
+    const pub = await fetch(`${process.env.FK_TEST_API_URL}/storage/v1/object/public/${BUCKET}/${BYEOL}/p-1-${T}.webp`);
     expect(pub.status).toBe(200);
   });
 
   it("INV-A14 S14: 배경 사진은 긴 변 1280 으로 줄여 저장된다(비율 그대로)", async () => {
-    expect(await saveFanImage(deps(), "background", blob(await photoWithGps(2000, 1000)))).toEqual({ ok: true, path: `${BYEOL}/bg-1.webp` });
-    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/bg-1.webp`);
+    expect(await saveFanImage(deps(), "background", blob(await photoWithGps(2000, 1000)))).toEqual({ ok: true, path: `${BYEOL}/bg-1-${T}.webp` });
+    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/bg-1-${T}.webp`);
     const meta = await sharp(Buffer.from(await dl.data!.arrayBuffer())).metadata();
     expect([meta.format, meta.width, meta.height]).toEqual(["webp", 1280, 640]);
     expect([meta.exif, meta.icc, meta.xmp]).toEqual([undefined, undefined, undefined]);
-    expect(colOf(BYEOL, "fan_bg_path")).toBe(`${BYEOL}/bg-1.webp`);
+    expect(colOf(BYEOL, "fan_bg_path")).toBe(`${BYEOL}/bg-1-${T}.webp`);
   });
 
   it("INV-A14 S14: 사진을 바꾸면 판 값이 바뀌고 옛 파일은 저장소에 없다 — 지우면 파일도 없다", async () => {
     await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300, "#f00")));
-    expect(await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300, "#0f0")))).toEqual({ ok: true, path: `${BYEOL}/p-2.webp` });
-    expect(await storedNames(BYEOL)).toEqual(["p-2.webp"]);
-    const old = await fetch(`${process.env.FK_TEST_API_URL}/storage/v1/object/public/${BUCKET}/${BYEOL}/p-1.webp`);
+    expect(await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300, "#0f0")))).toEqual({ ok: true, path: `${BYEOL}/p-2-${T}.webp` });
+    expect(await storedNames(BYEOL)).toEqual([`p-2-${T}.webp`]);
+    const old = await fetch(`${process.env.FK_TEST_API_URL}/storage/v1/object/public/${BUCKET}/${BYEOL}/p-1-${T}.webp`);
     expect(old.status).not.toBe(200);
     expect(await removeFanImage(deps(), "photo")).toEqual({ ok: true, path: null });
     expect(await storedNames(BYEOL)).toEqual([]);
@@ -297,27 +300,27 @@ describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 
 
   it("INV-A14 (실패경로): 다음 판 자리에 붙지 못한 파일이 남아 있으면 — 방금 생긴 것은 409(건드리지 않음), 오래된 것은 지우고 다시 올려 붙인다", async () => {
     const leftover = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#fff" } }).webp().toBuffer();
-    expect((await adminClient().storage.from(BUCKET).upload(`${BYEOL}/p-1.webp`, leftover, { contentType: "image/webp" })).error).toBeNull();
+    expect((await adminClient().storage.from(BUCKET).upload(`${BYEOL}/p-1-${T}.webp`, leftover, { contentType: "image/webp" })).error).toBeNull();
     const fresh = await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)));
     expect(fresh).toEqual({ ok: false, status: 409, message: "다른 화면에서 사진 변경을 진행 중입니다. 잠시 후 다시 시도해 주세요." });
-    expect([colOf(BYEOL, "fan_photo_version"), await storedNames(BYEOL)]).toEqual(["0", ["p-1.webp"]]);
+    expect([colOf(BYEOL, "fan_photo_version"), await storedNames(BYEOL)]).toEqual(["0", [`p-1-${T}.webp`]]);
     // 10분 뒤 — 남은 파일로 보고 치운 뒤 같은 판으로 다시 올려 붙인다
     const later = await saveFanImage({ ...deps(), now: () => Date.now() + 10 * 60_000 }, "photo", blob(await photoWithGps(300, 300)));
-    expect(later).toEqual({ ok: true, path: `${BYEOL}/p-1.webp` });
-    expect(colOf(BYEOL, "fan_photo_path")).toBe(`${BYEOL}/p-1.webp`);
-    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/p-1.webp`);
+    expect(later).toEqual({ ok: true, path: `${BYEOL}/p-1-${T}.webp` });
+    expect(colOf(BYEOL, "fan_photo_path")).toBe(`${BYEOL}/p-1-${T}.webp`);
+    const dl = await adminClient().storage.from(BUCKET).download(`${BYEOL}/p-1-${T}.webp`);
     expect((await sharp(Buffer.from(await dl.data!.arrayBuffer())).metadata()).width).toBe(512);
   });
 
   it("INV-A14: 지난번에 못 지운 옛 파일은 다음 저장 때 지워진다 — 붙은 판보다 작은 판은 남지 않는다", async () => {
     await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)));
     await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)));
-    // 옛 파일 지우기가 실패해 p-1 이 남은 상태를 만든다
+    // 옛 파일 지우기가 실패해 p-1 이 남은 상태를 만든다 — 무작위 글자가 없는 옛 꼴(옮기기 전에 남은 파일)도 같이 지워지는지 본다
     const stale = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#fff" } }).webp().toBuffer();
     await adminClient().storage.from(BUCKET).upload(`${BYEOL}/p-1.webp`, stale, { contentType: "image/webp" });
-    expect(await storedNames(BYEOL)).toEqual(["p-1.webp", "p-2.webp"]);
-    expect(await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)))).toEqual({ ok: true, path: `${BYEOL}/p-3.webp` });
-    expect(await storedNames(BYEOL)).toEqual(["p-3.webp"]);
+    expect(await storedNames(BYEOL)).toEqual(["p-1.webp", `p-2-${T}.webp`]);
+    expect(await saveFanImage(deps(), "photo", blob(await photoWithGps(300, 300)))).toEqual({ ok: true, path: `${BYEOL}/p-3-${T}.webp` });
+    expect(await storedNames(BYEOL)).toEqual([`p-3-${T}.webp`]);
   });
 
   it("INV-A14 S14b (실패경로): 별빛·달토끼·로그인 안 함이 화면 쪽 키로 저장소에 바로 올리거나 덮어쓰거나 지우면 거부된다", async () => {
@@ -325,13 +328,13 @@ describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 
     const webp = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#fff" } }).webp().toBuffer();
     const byeol = await signedInClient("byeolbit_fan");
     const dal = await signedInClient("daltokki_fan");
-    expect((await byeol.storage.from(BUCKET).upload(`${BYEOL}/p-9.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
-    expect((await anonClient().storage.from(BUCKET).upload(`${BYEOL}/p-8.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
-    expect((await dal.storage.from(BUCKET).upload(`${BYEOL}/p-1.webp`, webp, { contentType: "image/webp", upsert: true })).error).not.toBeNull();
-    expect((await dal.storage.from(BUCKET).update(`${BYEOL}/p-1.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
-    await dal.storage.from(BUCKET).remove([`${BYEOL}/p-1.webp`]);
-    await byeol.storage.from(BUCKET).remove([`${BYEOL}/p-1.webp`]);
-    expect(await storedNames(BYEOL)).toEqual(["p-1.webp"]);
+    expect((await byeol.storage.from(BUCKET).upload(`${BYEOL}/p-9-${T}.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
+    expect((await anonClient().storage.from(BUCKET).upload(`${BYEOL}/p-8-${T}.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
+    expect((await dal.storage.from(BUCKET).upload(`${BYEOL}/p-1-${T}.webp`, webp, { contentType: "image/webp", upsert: true })).error).not.toBeNull();
+    expect((await dal.storage.from(BUCKET).update(`${BYEOL}/p-1-${T}.webp`, webp, { contentType: "image/webp" })).error).not.toBeNull();
+    await dal.storage.from(BUCKET).remove([`${BYEOL}/p-1-${T}.webp`]);
+    await byeol.storage.from(BUCKET).remove([`${BYEOL}/p-1-${T}.webp`]);
+    expect(await storedNames(BYEOL)).toEqual([`p-1-${T}.webp`]);
     // 화면 쪽 키의 저장소 쓰기 정책이 하나도 없다
     expect(psql(`select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and (coalesce(qual, '') || coalesce(with_check, '')) like '%fan-photos%'`)).toBe("0");
   });
@@ -350,7 +353,7 @@ describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 
     expect(stale.error?.code).toBe("40001");
     const skip = await adminClient().rpc("set_fan_image", { p_profile_id: BYEOL, p_kind: "photo", p_version: 5 });
     expect(skip.error?.code).toBe("40001");
-    expect([colOf(BYEOL, "fan_photo_path"), colOf(BYEOL, "fan_photo_version")]).toEqual([`${BYEOL}/p-1.webp`, "1"]);
+    expect([colOf(BYEOL, "fan_photo_path"), colOf(BYEOL, "fan_photo_version")]).toEqual([`${BYEOL}/p-1-${T}.webp`, "1"]);
   });
 
   it("INV-A14 S14b (실패경로): 11MB 파일·이미지가 아닌 파일은 400, 저장 없음", async () => {
@@ -359,6 +362,40 @@ describe("INV-A14: 사진은 서버가 다시 그려 공개 저장소에 서버 
     expect(await saveFanImage(deps(), "background", blob(Buffer.from("not an image at all"), "image/png"))).toMatchObject({ ok: false, status: 400 });
     expect(await storedNames(BYEOL)).toEqual([]);
     expect([colOf(BYEOL, "fan_photo_version"), colOf(BYEOL, "fan_bg_version")]).toEqual(["0", "0"]);
+  });
+
+  it("INV-A14 S14c (실패경로): 옛 꼴 주소로는 열리지 않고, 화면 쪽 키로 폴더 목록을 보면 비며, 저장된 이름에 32자 무작위 글자가 있다", async () => {
+    const real = { admin: adminClient(), viewer: fanViewer(BYEOL) };
+    const photo = await saveFanImage(real, "photo", blob(await photoWithGps(300, 300)));
+    const bg = await saveFanImage(real, "background", blob(await photoWithGps(600, 300)));
+    expect(photo.ok && bg.ok).toBe(true);
+    const names = await storedNames(BYEOL);
+    expect(names).toHaveLength(2);
+    for (const n of names) expect(n).toMatch(/^(p|bg)-1-[0-9a-f]{32}\.webp$/);
+    const photoPath = (photo as { path: string }).path;
+    expect(colOf(BYEOL, "fan_photo_path")).toBe(photoPath);
+    // 새 주소는 열리고, 팬 id 와 판 번호로 만든 옛 꼴 주소는 열리지 않는다
+    const base = `${process.env.FK_TEST_API_URL}/storage/v1/object/public/${BUCKET}`;
+    expect((await fetch(`${base}/${photoPath}`)).status).toBe(200);
+    for (const guess of [`${BYEOL}/p-1.webp`, `${BYEOL}/bg-1.webp`]) expect((await fetch(`${base}/${guess}`)).status).not.toBe(200);
+    // 화면 쪽 키(로그인 안 함·남·본인)로 폴더 목록을 보면 비거나 거부
+    const byeol = await signedInClient("byeolbit_fan");
+    const dal = await signedInClient("daltokki_fan");
+    for (const c of [anonClient(), dal, byeol]) {
+      const listed = await c.storage.from(BUCKET).list(BYEOL);
+      expect(listed.error !== null || (listed.data ?? []).length === 0).toBe(true);
+    }
+  });
+
+  it("INV-A14 S14b (실패경로): 무작위 이름으로 붙이는 DB 함수도 화면 쪽 키로 부를 수 없고, 무작위 글자 꼴이 아니면 22023", async () => {
+    const byeol = await signedInClient("byeolbit_fan");
+    const args = { p_profile_id: BYEOL, p_kind: "photo", p_version: 1, p_token: T };
+    expect((await byeol.rpc("set_fan_image_named", args)).error?.code).toBe("42501");
+    expect((await anonClient().rpc("set_fan_image_named", args)).error?.code).toBe("42501");
+    for (const bad of [null, "short", T.toUpperCase(), `${T}/../x`]) {
+      expect((await adminClient().rpc("set_fan_image_named", { ...args, p_token: bad })).error?.code).toBe("22023");
+    }
+    expect(colOf(BYEOL, "fan_photo_version")).toBe("0");
   });
 
   it("INV-A14 (실패경로): 크리에이터 계정은 팬 사진을 올리지 못한다 — 저장소·DB 에 닿지 않는다", async () => {

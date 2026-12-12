@@ -30,6 +30,15 @@ describe("INV-A14: 공개 저장소 주소", () => {
     expect(fanImageUrl("http://x", `${ID}/bg-1.webp`)).toBe(`http://x/storage/v1/object/public/fan-photos/${ID}/bg-1.webp`);
   });
 
+  it("INV-A14 · S14c: 무작위 글자(16진수 32자)가 붙은 새 꼴도 주소로 만든다 — 옮기기 전 옛 꼴과 함께", () => {
+    const tok = "0123456789abcdef0123456789abcdef";
+    expect(fanImageUrl("http://x", `${ID}/p-3-${tok}.webp`)).toBe(`http://x/storage/v1/object/public/fan-photos/${ID}/p-3-${tok}.webp`);
+    expect(fanImageUrl("http://x", `${ID}/bg-1-${tok}.webp`)).not.toBeNull();
+    for (const bad of [`${ID}/p-3-${tok.slice(1)}.webp`, `${ID}/p-3-${tok.toUpperCase()}.webp`, `${ID}/p-3-${tok}x.webp`, `${ID}/p--${tok}.webp`]) {
+      expect(fanImageUrl("http://x", bad)).toBeNull();
+    }
+  });
+
   it("INV-A14 (실패경로): 다른 꼴·빈 값은 주소를 만들지 않는다", () => {
     for (const bad of [null, "", `${ID}/1.webp`, `${ID}/p-0.webp`, `${ID}/p-1.png`, "x/../p-1.webp", `${ID}/p-1.webp?x=1`]) {
       expect(fanImageUrl("http://x", bad)).toBeNull();
