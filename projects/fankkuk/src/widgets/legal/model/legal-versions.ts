@@ -35,6 +35,8 @@ export type ArchivedDoc = LegalVersion & { doc: LegalDoc };
 //   시행일은 아래 CURRENT.privacy.effectiveDate 다. 시행일을 바꾸면 팬 사진 공개 날짜(src/entities/fan/model/fan-profile-visibility.ts 와 DB 함수 fan_profile_visible_from) 도 같은 날로 같이 바꾼다 — 둘이 다르면 시행 전에 사진이 열린다(버전 이름 TERMS_VERSIONS.privacy 는 판을 가리키는 이름이라 그대로 둬도 된다).
 //   2026-12-09 판(시행 예정 2027-01-08)은 시행되지 않는다 — 그 내용(선물함 주소 보유 기간)을 12-12 판이 담아 먼저 시행한다. 공지한 글이라 시행일 글자 그대로 ARCHIVE 에 굳혀 두었고,
 //   더 새 판이 이미 시행 중이라 판 상태는 「이전 버전」이다(versionStatuses).
+//   같은 날 공개 범위 점검(req-fankkuk-20261212-5 I4)에서 이미 하던 일인데 방침에 없던 세 곳을 이 판에 합쳤다(사용자 「한번만 더 검토하고 넣어」·「추천대로」 — 새 판을 내지 않음):
+//   크리에이터 생일·기념일 수집·공개, 선물함 명세서의 팬별 「제주」·「도서」 할증 여부, 운영자 화면의 크리에이터 휴대폰 가린 번호·대표 열람. 새로 모으는 정보가 없어 다시 동의받지 않는다.
 export const CURRENT: Readonly<Record<VersionedKind, LegalVersion>> = {
   terms: { version: TERMS_VERSIONS.service, effectiveDate: "2026-12-12" },
   privacy: { version: TERMS_VERSIONS.privacy, effectiveDate: "2026-12-12" },
