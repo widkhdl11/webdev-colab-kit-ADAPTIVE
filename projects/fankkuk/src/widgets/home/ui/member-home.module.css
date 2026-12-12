@@ -5,7 +5,7 @@
 .mine { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 /* 2026-12-10 재디자인 2안 「사진 위 글자형」(시안 home-redesign-20261210, design-rules 「메인 세 구역 재디자인」) —
    배경 사진이 판 전체(비율은 아래 .hero), 아래쪽 짙은 덮개(--overlay-dark) 위에 얼굴 96 · 인사(흰 글자) · 수 세 칸(흰 칸).
-   배경이 없으면 크리에이터 카드와 같은 기본 배너(회색 고양이 그림) 위에 덮개 없이 밝은 글자. */
+   배경이 없으면 크리에이터 카드와 같은 기본 배너(밝은 선물 상자 그림) 위에 덮개 없이 진한 글자(--cover-default-ink). */
 /* 판 비율은 크리에이터 상세 배경 칸과 같다(2026-12-12 사용자 「상세페이지 이미지 비율」) — 1024 미만 2:1(모바일 구역) · 이상 2.8:1(PC 구역), creator-profile.module.css .cover · creator-link INV-E9.
    전에는 높이 최소 296 에 폭은 본문 폭이라 1440 에서 2.97:1 · 1024 에서 2.49:1 로 사진 위아래가 잘렸다. 글이 넘치면 판이 늘어난다(aspect-ratio 의 최소 높이 auto) */
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; aspect-ratio: 2 / 1; padding: var(--space-8); overflow: clip; border-radius: var(--r-panel); color: var(--white); }
