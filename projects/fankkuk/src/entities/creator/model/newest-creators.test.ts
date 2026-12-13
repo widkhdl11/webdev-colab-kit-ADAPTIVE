@@ -20,16 +20,16 @@ const card = (id: string, verified = true): CreatorCard => ({
 
 describe("newestFirst", () => {
   it("최근에 들어온 크리에이터가 앞에 온다", () => {
-    expect(newestFirst([card("a"), card("b"), card("c")], 4).map((c) => c.id)).toEqual(["c", "b", "a"]);
+    expect(newestFirst([card("a"), card("b"), card("c")], 4, null).map((c) => c.id)).toEqual(["c", "b", "a"]);
   });
 
   it("앞 limit 명만 — 가장 오래된 사람이 빠진다", () => {
-    expect(newestFirst([card("a"), card("b"), card("c"), card("d"), card("e")], 4).map((c) => c.id)).toEqual(["e", "d", "c", "b"]);
+    expect(newestFirst([card("a"), card("b"), card("c"), card("d"), card("e")], 4, null).map((c) => c.id)).toEqual(["e", "d", "c", "b"]);
   });
 
   it("받은 목록을 바꾸지 않는다", () => {
     const list = [card("a"), card("b")];
-    newestFirst(list, 4);
+    newestFirst(list, 4, ["a", "b"]);
     expect(list.map((c) => c.id)).toEqual(["a", "b"]);
   });
 
@@ -44,7 +44,8 @@ describe("newestFirst", () => {
     expect(newestFirst([card("a"), card("x"), card("b")], 4, ["a", "hidden", "b"]).map((c) => c.id)).toEqual(["b", "a", "x"]);
   });
 
-  it("(실패경로) 가입 순서를 못 읽었으면(null) 받은 목록을 뒤집는 옛 순서", () => {
+  it("(실패경로) 가입 순서를 못 읽었으면(null) · 비어 있으면([]) 받은 목록을 뒤집는 옛 순서", () => {
     expect(newestFirst([card("a"), card("b"), card("c")], 4, null).map((c) => c.id)).toEqual(["c", "b", "a"]);
+    expect(newestFirst([card("a"), card("b"), card("c")], 4, []).map((c) => c.id)).toEqual(["c", "b", "a"]);
   });
 });
