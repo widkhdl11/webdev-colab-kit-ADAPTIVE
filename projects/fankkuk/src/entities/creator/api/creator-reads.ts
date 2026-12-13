@@ -101,13 +101,19 @@ export async function readCreatorCards(
  * 못 읽으면 null — 줄 순서 하나 때문에 홈이 실패하지 않게(옛 순서로 그린다).
  */
 export async function readCreatorJoinOrder(client: Pick<SupabaseClient, "rpc">): Promise<string[] | null> {
-  const { data, error } = await client.rpc("list_creators");
-  const parsed = z.array(z.object({ id: z.guid() })).safeParse(data);
-  if (error || !parsed.success) {
-    console.error(`크리에이터 가입 순서를 읽지 못했다: ${error?.code ?? "모양이 다름"}`);
+  try {
+    const { data, error } = await client.rpc("list_creators");
+    const parsed = z.array(z.object({ id: z.guid() })).safeParse(data);
+    if (error || !parsed.success) {
+      console.error(`크리에이터 가입 순서를 읽지 못했다: ${error?.code ?? "모양이 다름"}`);
+      return null;
+    }
+    return parsed.data.map((r) => r.id);
+  } catch (e) {
+    // 요청 자체가 실패해도(연결 끊김 등) 홈을 깨지 않는다
+    console.error(e instanceof Error ? e.message : "크리에이터 가입 순서를 읽지 못했다");
     return null;
   }
-  return parsed.data.map((r) => r.id);
 }
 
 /**

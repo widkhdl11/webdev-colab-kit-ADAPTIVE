@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readCreatorCards, readMyPublicPageHref, readSuggestDirectory } from "./creator-reads";
+import { readCreatorCards, readCreatorJoinOrder, readMyPublicPageHref, readSuggestDirectory } from "./creator-reads";
 
 const ROW = {
   id: "00000000-0000-4000-b000-000000000001",
@@ -196,5 +196,29 @@ describe("자동완성용 찾기 목록 전체 읽기 (sidebar-follow-autocomple
   it("INV-CQ11 (실패경로): 읽기 오류는 던진다(빈 목록으로 바꾸지 않는다 — INV-CQ8)", async () => {
     const client = { rpc: () => ({ select: () => ({ range: async () => ({ data: null, error: { code: "42501" } }) }) }) } as never;
     await expect(readSuggestDirectory(client, 5)).rejects.toThrow();
+  });
+});
+
+// 메인 「신규 크리에이터」 줄 순서(2026-12-13) — 가입 순 목록의 ID 만 꺼낸다. 어떤 실패든 null 이라 홈은 옛 순서로 그린다
+describe("readCreatorJoinOrder", () => {
+  const A = "00000000-0000-4000-b000-00000000000a";
+  const B = "00000000-0000-4000-b000-00000000000b";
+  it("list_creators 가 준 순서 그대로 ID 만", async () => {
+    const calls: string[] = [];
+    const client = { rpc: async (fn: string) => (calls.push(fn), { data: [{ id: A, name: "가" }, { id: B, name: "나" }], error: null }) };
+    expect(await readCreatorJoinOrder(client as never)).toEqual([A, B]);
+    expect(calls).toEqual(["list_creators"]);
+  });
+  it("(실패경로) 오류 · 모양이 다름 · 요청 자체 실패는 모두 null — 던지지 않는다", async () => {
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      expect(await readCreatorJoinOrder({ rpc: async () => ({ data: null, error: { code: "42501" } }) } as never)).toBeNull();
+      expect(await readCreatorJoinOrder({ rpc: async () => ({ data: [{ id: "x" }], error: null }) } as never)).toBeNull();
+      expect(await readCreatorJoinOrder({ rpc: async () => undefined } as never)).toBeNull();
+      expect(await readCreatorJoinOrder({ rpc: async () => { throw new Error("끊김"); } } as never)).toBeNull();
+    } finally {
+      console.error = quiet;
+    }
   });
 });
