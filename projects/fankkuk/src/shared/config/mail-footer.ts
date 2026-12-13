@@ -5,13 +5,14 @@
 // 줄은 링크 조각으로 돌려준다 — HTML판에서는 「계정 설정」「1:1 문의」가 눌리는 링크, 텍스트판에서는 그 줄 아래 주소(shared/api/mail/compose).
 
 import type { MailLine } from "@/shared/api/mail/compose";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 
 export type MailAudience = "fan" | "creator";
 
 /** 이메일 알림을 켜고 끄는 곳 — 팬은 계정 설정, 크리에이터는 알림 설정 */
 export const MAIL_NOTIFY_SETTINGS_PATH: Readonly<Record<MailAudience, string>> = { fan: "/me", creator: "/creator/account" };
-/** 고객센터의 1:1 문의 칸 */
-export const MAIL_INQUIRY_PATH = "/support#inquiry-title";
+/** 1:1 문의 화면(2026-12-13 고객센터 안 칸에서 옮김) */
+export const MAIL_INQUIRY_PATH = INQUIRY_PAGE_PATH;
 
 /** 텍스트판으로 읽었을 때의 문장 — 시험·문서 대조용 */
 export const MAIL_SETTINGS_LINE = "이메일 알림은 계정 설정에서 변경할 수 있습니다.";

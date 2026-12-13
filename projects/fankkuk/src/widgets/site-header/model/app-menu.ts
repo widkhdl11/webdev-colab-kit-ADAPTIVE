@@ -1,3 +1,4 @@
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { ACTION_CENTER_HREF } from "@/entities/action-item/model/action-items";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { CREATOR_GIFT_PROGRESS_HREF } from "@/entities/gift-progress/model/progress-href";
@@ -80,6 +81,8 @@ export type AppMenu = {
  * 이름·주소는 로그인 전 상단 바(SITE_NAV)와 같고, 그림은 상단 바 검색과 같은 돋보기. 크리에이터 상세 화면도 머리에 /creators 를 넘겨 이 칸이 켜진다.
  */
 const FIND_CREATORS: AppMenuItem = { href: "/creators", label: "크리에이터 찾기", icon: "search" };
+/** 맨 아래 칸 「계정 설정」 바로 아래(팬·크리에이터 같음) — 1:1 문의 화면(2026-12-13 req-fankkuk-20261213-1, UX 명세 support-inquiry) */
+const INQUIRY_ITEM: AppMenuItem = { href: INQUIRY_PAGE_PATH, label: "문의", icon: "message-circle" };
 
 /** 팔로우 목록 화면 — 사이드바에서는 구역 제목이 이 주소로 간다 */
 export const FOLLOWING_HREF = "/me/following";
@@ -111,6 +114,7 @@ export const FAN_APP_MENU: AppMenu = {
   foot: [
     { href: FAN_PROFILE_EDIT, label: "프로필 수정", icon: "user-round" },
     { href: FAN_ACCOUNT_SETTINGS, label: "계정 설정", icon: "settings" },
+    INQUIRY_ITEM,
   ],
 };
 
@@ -194,6 +198,7 @@ export const CREATOR_APP_MENU: AppMenu = {
     { href: CREATOR_PROFILE_EDIT, label: "내 팬꾹 설정", icon: "user-round" },
     // 옛 「상세 설정」 — 2026-11-13 「계정 설정」으로 이름을 바꿈(주소 그대로)
     { href: CREATOR_SETTINGS, label: "계정 설정", icon: "settings" },
+    INQUIRY_ITEM,
   ],
 };
 

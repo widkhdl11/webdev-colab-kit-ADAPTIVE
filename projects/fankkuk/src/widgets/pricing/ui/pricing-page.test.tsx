@@ -173,7 +173,7 @@ describe("요금 안내", () => {
   it("나가는 링크", () => {
     draw();
     const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    for (const h of ["/creator/revgift-boxes/new", "/guide/creator#revgift", "/refund", "/support#inquiry-title", "/creators", "#measure"]) {
+    for (const h of ["/creator/revgift-boxes/new", "/guide/creator#revgift", "/refund", "/support/inquiry", "/creators", "#measure"]) {
       expect([h, hrefs.includes(h)]).toEqual([h, true]);
     }
   });

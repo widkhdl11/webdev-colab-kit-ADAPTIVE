@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { passwordMatches, type AccountPasswordDeps } from "@/entities/session/api/account-password";
 import { PASSWORD_LOCKED_MESSAGE } from "@/entities/session/api/password-attempts";
 import { CURRENT_PASSWORD_EMPTY, CURRENT_PASSWORD_WRONG } from "@/entities/session/model/password-rule";
@@ -30,7 +31,7 @@ export const FAN_OPEN_WORK_LINKS: readonly WithdrawLink[] = [
   { href: "/gifts", label: "보낸 선물" },
   { href: "/me/revgifts", label: "받은 선물" },
 ];
-export const SUPPORT_LINKS: readonly WithdrawLink[] = [{ href: "/support", label: "1:1 문의" }];
+export const SUPPORT_LINKS: readonly WithdrawLink[] = [{ href: INQUIRY_PAGE_PATH, label: "1:1 문의" }];
 
 export type WithdrawSelfDeps = AccountPasswordDeps & {
   viewer: Viewer | null;

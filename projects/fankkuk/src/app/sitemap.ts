@@ -27,6 +27,7 @@ const PUBLIC_PATHS = [
   "/report",
   "/security",
   "/support",
+  "/support/inquiry",
   "/signup",
   "/terms",
   "/privacy",

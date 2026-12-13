@@ -168,7 +168,7 @@ describe("안내·법정 페이지 공통", () => {
     expect([last.id, last.closing]).toEqual(["more", true]);
     expect(last.links).toEqual([
       ["이용약관", "/terms"],
-      ["1:1 문의", "/support"],
+      ["1:1 문의", "/support/inquiry"],
     ]);
     expect(g.sections.filter((s) => s.closing).map((s) => s.id)).toEqual(["more"]);
   });

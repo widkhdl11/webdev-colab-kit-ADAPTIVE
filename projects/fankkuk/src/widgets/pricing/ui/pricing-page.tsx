@@ -8,7 +8,7 @@ import type { PublicSendPrices } from "@/entities/revgift-box/api/read-public-se
 import { BOX_PAY_DUE_DAYS } from "@/entities/revgift-box/model/box-rules";
 import { CHOSEN_TIERS, estimateKrw, TIER_NAME, TIER_RULE } from "@/entities/revgift-box/model/box-tiers";
 import { formatWon } from "@/shared/lib/format/won";
-import { MAIL_INQUIRY_PATH } from "@/shared/config/mail-footer";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { SERVICE_PERIOD } from "@/shared/config/site-copy";
 import { PricingFold } from "./pricing-fold";
 import s from "./pricing.module.css";
@@ -252,7 +252,7 @@ export function PricingPage({ prices, send }: { prices: PublicPriceTable; send: 
             <br />
             기한 안에 결제하지 않으면 상자를 반송하며 환불 금액은 없습니다. 실측 구간이 더 낮아도 차액은 환불하지 않습니다.
           </p>
-          <Link className={s.textLink} href={MAIL_INQUIRY_PATH}>
+          <Link className={s.textLink} href={INQUIRY_PAGE_PATH}>
             {OVERSIZE_CONDITION_TEXT} 상자 문의
           </Link>
         </div>
@@ -283,7 +283,7 @@ export function PricingPage({ prices, send }: { prices: PublicPriceTable; send: 
               <Link className={s.textLink} href="/refund">
                 취소·환불 규정
               </Link>
-              <Link className={s.textLink} href={MAIL_INQUIRY_PATH}>
+              <Link className={s.textLink} href={INQUIRY_PAGE_PATH}>
                 1:1 문의
               </Link>
             </div>

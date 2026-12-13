@@ -31,14 +31,8 @@
 .band { margin-top: var(--space-16); padding: var(--space-12) 0; background: linear-gradient(180deg, var(--primary-50), var(--tint)); box-shadow: inset 0 1px 0 var(--tint-line), inset 0 -1px 0 var(--tint-line); }
 .col { max-width: var(--prose-max); }
 .band :global(.sec-head) { margin-bottom: var(--space-6); }
-/* 로그인 전 「로그인하고 문의하기」는 글자 폭(휴대폰만 폭 전체) — 양식 안 보내기 버튼은 그대로 */
+/* 「1:1 문의하기」는 글자 폭(휴대폰만 폭 전체) — 2026-12-13 양식은 문의 화면으로 옮김 */
 .col > :global(a.btn--block) { width: auto; }
-
-/* 내 문의 — 양식 아래 48 */
-.mine { margin-top: var(--space-12); }
-.page .mine h3 { margin-bottom: var(--space-4); font-size: var(--fs-card); line-height: 1.4; }
-.mine-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.mine-reply { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
 
 /* 운영 시간·연락처 — 흰 카드 한 장(23-1절 면 효과)에 칸 사이 세로선, 767 이하 위아래 줄 */
 .fact { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0; border-radius: var(--r-card); background: var(--card-fx); box-shadow: var(--hair), var(--card-shadow); }

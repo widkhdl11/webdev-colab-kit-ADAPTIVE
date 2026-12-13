@@ -1,3 +1,4 @@
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import Link from "next/link";
 import { ReportForm } from "@/features/report-mail/ui/report-form";
 import { NO_ADDRESS_ASK } from "@/shared/config/site-copy";
@@ -30,7 +31,7 @@ export function ReportPage() {
           </div>
           {/* 회원 안내는 양식 밖 한 줄 — 버튼 가까이는 받는 이메일 하나만(S10-2, 2026-11-21) */}
           <p className={`t-meta ${s.after}`}>
-            회원은 <Link href="/support">고객센터의 1:1 문의</Link>도 이용할 수 있습니다.
+            회원은 <Link href={INQUIRY_PAGE_PATH}>1:1 문의</Link>도 이용할 수 있습니다.
           </p>
         </div>
       </section>

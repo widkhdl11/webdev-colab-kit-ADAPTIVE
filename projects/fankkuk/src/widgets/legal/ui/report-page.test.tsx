@@ -39,8 +39,8 @@ describe("신고·문의 버튼 둘레(S10-2)", () => {
 
   it("첨부 안내는 내용 칸 아래, 회원 1:1 문의는 양식 밖 한 줄", () => {
     expect(host.querySelector("#r-body-hint")?.textContent).toMatch(/^최대 1,000자 · 파일은 이메일 앱에서 첨부할 수 있습니다$/);
-    const support = [...host.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/support")!;
+    const support = [...host.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/support/inquiry")!;
     expect(support.closest("form")).toBeNull();
-    expect(support.parentElement?.textContent).toBe("회원은 고객센터의 1:1 문의도 이용할 수 있습니다.");
+    expect(support.parentElement?.textContent).toBe("회원은 1:1 문의도 이용할 수 있습니다.");
   });
 });

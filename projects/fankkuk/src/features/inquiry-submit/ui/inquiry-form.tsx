@@ -1,5 +1,6 @@
 "use client";
 
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -69,9 +70,9 @@ export function InquiryForm({ signedIn, restricted = false }: { signedIn: boolea
   }
 
   if (!signedIn) {
-    // 로그인한 뒤 고객센터로 돌아온다 — 로그인 링크에는 경로만 싣는다(session-login INV-L13)
+    // 로그인한 뒤 1:1 문의 화면으로 돌아온다 — 로그인 링크에는 경로만 싣는다(session-login INV-L13)
     return (
-      <Link className="btn btn--block" href="/login?next=/support">
+      <Link className="btn btn--block" href={`/login?next=${INQUIRY_PAGE_PATH}`}>
         로그인하고 문의하기
       </Link>
     );

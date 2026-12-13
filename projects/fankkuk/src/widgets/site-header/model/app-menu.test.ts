@@ -47,9 +47,10 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
         ["보낸 내역", CREATOR_SENT_HREFS.fans],
         ["내 팬꾹 설정", "/creator/profile"],
         ["계정 설정", "/creator/settings"],
+        ["문의", "/support/inquiry"],
       ]),
     );
-    expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 13 : 12);
+    expect(pairs).toHaveLength(CREATOR_TO_CREATOR_GIFT_OPEN ? 14 : 13);
   });
 
   it("「다른 크리에이터에게 선물」을 켜면(플래그를 주입) 큰 메뉴 8번째 — 팬에게 보내기 바로 아래, 다른 칸 순서는 그대로", async () => {
@@ -83,6 +84,7 @@ describe("크리에이터 메뉴 — 시안 CA-3 (2026-12-12 사용자 선택)",
     expect(CREATOR_APP_MENU.foot.map((i) => [i.label, i.href, i.icon])).toEqual([
       ["내 팬꾹 설정", "/creator/profile", "user-round"],
       ["계정 설정", "/creator/settings", "settings"],
+      ["문의", "/support/inquiry", "message-circle"],
     ]);
     const all = allItems(CREATOR_APP_MENU);
     expect(all.some((i) => i.label === "주소 관리" || i.href.includes("#address"))).toBe(false);
@@ -163,12 +165,16 @@ describe("이름 메뉴 — 팬은 로그아웃만, 크리에이터는 알림 �
 describe("팬 메뉴 — 시안 A(2026-12-12 카드 fankkuk-20261212-3-d1, INV-J2)", () => {
   it("묶음 이름 없이 홈 · 크리에이터 찾기(2026-12-12 홈 바로 아래) · 지금 할 일 · 선물 보내기 · 보낸 선물 · 받은 선물, 맨 아래 프로필 수정 · 계정 설정", () => {
     expect(groupLabels(FAN_APP_MENU)).toEqual([["홈", "크리에이터 찾기", "지금 할 일", "선물 보내기", "보낸 선물", "받은 선물"]]);
-    expect(FAN_APP_MENU.foot.map((i) => i.label)).toEqual(["프로필 수정", "계정 설정"]);
+    expect(FAN_APP_MENU.foot.map((i) => i.label)).toEqual(["프로필 수정", "계정 설정", "문의"]);
+    // 2026-12-13 「문의」는 계정 설정 바로 아래(req-fankkuk-20261213-1, UX 명세 support-inquiry)
+    expect(FAN_APP_MENU.foot[2]).toEqual({ href: "/support/inquiry", label: "문의", icon: "message-circle" });
     expect(FAN_APP_MENU.groups[0]!.items[0]!.href).toBe("/");
-    // 「문의」는 상단 바(고객센터)로(2026-12-09), 「물품 보관소」는 그 화면을 만들 때 들어간다,
+    // 위 묶음에는 「문의」가 없다 — 2026-12-13 부터 맨 아래 칸에만(위 단언). 「물품 보관소」는 그 화면을 만들 때 들어간다,
     // 「팔로우한 크리에이터」는 메뉴 아래 구역 제목(2026-12-12). 「크리에이터 찾기」는 2026-12-12 홈 아래로 돌아왔다(아래 describe)
+    const groupItemLabels = FAN_APP_MENU.groups.flatMap((g) => g.items).map((i) => i.label);
+    expect(groupItemLabels).not.toContain("문의");
     const labels = allItems(FAN_APP_MENU).map((i) => i.label);
-    for (const gone of ["문의", "물품 보관소", "팔로우한 크리에이터"]) expect(labels).not.toContain(gone);
+    for (const gone of ["물품 보관소", "팔로우한 크리에이터"]) expect(labels).not.toContain(gone);
     expect(currentMenuItem(FAN_APP_MENU, FOLLOWING_HREF)).toBeNull();
   });
 
@@ -200,6 +206,7 @@ describe("내 팬꾹 칸 (옛 「내 페이지」, DECISIONS 2026-11-17 카드 d
     expect(menu.foot.map((i) => [i.label, i.href])).toEqual([
       ["내 팬꾹 설정", "/creator/profile"],
       ["계정 설정", "/creator/settings"],
+      ["문의", "/support/inquiry"],
     ]);
     expect(currentMenuItem(creatorAppMenu("/haru"), "/haru")?.label).toBe("내 팬꾹");
   });

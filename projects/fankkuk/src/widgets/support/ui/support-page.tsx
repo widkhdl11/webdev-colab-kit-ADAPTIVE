@@ -1,23 +1,21 @@
 "use client";
 
-import { statusTagClass } from "@/shared/ui/status-tone";
-import { useRef, useState, type KeyboardEvent } from "react";
-import { INQUIRY_KIND_LABELS } from "@/entities/inquiry/model/inquiry-kind";
-import type { MyInquiry } from "@/entities/inquiry/model/my-inquiry";
+import Link from "next/link";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { PARCEL_TIER_GUIDE, personalIntakeNotice } from "@/entities/parcel/model/size-tier";
 import { PRICED_TIERS, type PublicPriceTable } from "@/entities/payment/model/price-table";
-import { InquiryForm } from "@/features/inquiry-submit/ui/inquiry-form";
-import { formatDateTime } from "@/shared/lib/format/datetime";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { PROMISE } from "@/shared/config/site-copy";
 import { SITE_INFO } from "@/shared/config/site-info";
 import s from "./support.module.css";
 
 // 고객센터. 시안: docs/design/mockups/part7-v4-20261101/index.html 「문의」 바꾼 뒤(design-rules 36절) · 그 전 배치 part7-2026-10-22/support.html(28절, UX 명세 docs/ux/pages/support.md)
 // 머리 → 자주 묻는 질문(탭 줄 880, 펼친 답 680) → 1:1 문의(화면 폭 하늘 띠 안 680 한 기둥) → 연락처 사실 한 줄.
-// 1:1 문의: 로그인하지 않았으면 칸 없이 로그인 버튼 하나, 로그인했으면 실제로 접수한다(결정 d25).
-// 양식 아래 「내 문의」는 자주 묻는 질문과 같은 펼치는 줄로 보인다(쓴 사람 본인 것만 — DB 가 거른다).
+// 1:1 문의: 2026-12-13 양식·「내 문의」를 문의 전용 화면 /support/inquiry 로 옮겼다(UX 명세 support-inquiry, req-fankkuk-20261213-1).
+// 이 띠에는 제목·안내 한 줄·「1:1 문의하기」 버튼 하나만 남는다(로그인 전·후·제한 모두 같다).
+// 옛 위치(#inquiry-title·#mine-title — 이미 나간 메일, 검수받은 알림톡 버튼)로 열리면 문의 화면으로 바꿔치기한다.
 // 요금 답변의 숫자는 결제와 같은 DB 요금표(서버 page 가 읽어 넘긴다)를, 구간 기준은 size-tier 를 읽는다.
 
 type Faq = { q: string; a: string };
@@ -126,60 +124,25 @@ function Chevron() {
   );
 }
 
-function MyInquiries({ inquiries }: { inquiries: readonly MyInquiry[] }) {
-  return (
-    <section className={s.mine} aria-labelledby="mine-title">
-      <h3 id="mine-title">내 문의</h3>
-      {inquiries.length === 0 ? (
-        <p className="t-meta center">등록한 문의가 없습니다.</p>
-      ) : (
-        <div className="acc">
-          {inquiries.map((q) => (
-            <details key={q.id} name="my-inquiry">
-              <summary>
-                <span className="q">
-                  <b>{q.title}</b>
-                </span>
-                {q.status === "answered" ? <span className={statusTagClass("success")}>답변 완료</span> : <span className={statusTagClass("warn")}>답변 대기</span>}
-                <Chevron />
-              </summary>
-              <div className="ans">
-                <p className="t-meta">
-                  {INQUIRY_KIND_LABELS[q.kind]}
-                  {q.orderNo && ` · 주문번호 ${q.orderNo}`} · {formatDateTime(q.createdAt)}
-                </p>
-                <p className={s["mine-text"]}>{q.body}</p>
-                {q.status === "answered" && q.answer !== null ? (
-                  <div className={s["mine-reply"]}>
-                    <p className="t-strong">팬꾹의 답변{q.answeredAt && ` · ${formatDateTime(q.answeredAt)}`}</p>
-                    <p className={s["mine-text"]}>{q.answer}</p>
-                  </div>
-                ) : (
-                  <p className="t-meta">답변 대기 중입니다. 접수 순서대로 답변합니다.</p>
-                )}
-              </div>
-            </details>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
+/** 옛 위치 조각 — 문의 칸이 이 화면에 있던 때의 주소(2026-12-13 전) */
+const LEGACY_INQUIRY_HASHES: readonly string[] = ["#inquiry-title", "#mine-title"];
 
 export function SupportPage({
   prices,
-  signedIn,
-  myInquiries,
-  inquiryRestricted,
+  navigate = (path) => window.location.replace(path),
 }: {
   prices: PublicPriceTable;
-  signedIn: boolean;
-  myInquiries: readonly MyInquiry[];
-  inquiryRestricted: boolean;
+  /** 옛 위치에서 문의 화면으로 보낼 때 — 뒤로 가기에 고객센터가 끼지 않게 바꿔치기(시험은 가짜를 넣는다) */
+  navigate?: (path: string) => void;
 }) {
   const categories = categoriesFor(prices);
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // 주소의 # 뒤는 서버에 오지 않으므로 브라우저에서 본다
+  useEffect(() => {
+    if (LEGACY_INQUIRY_HASHES.includes(window.location.hash)) navigate(INQUIRY_PAGE_PATH);
+  }, [navigate]);
 
   // 화살표로 옆 탭을 고르고 포커스도 옮긴다(시안 site.js 와 같은 동작).
   const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -259,18 +222,17 @@ export function SupportPage({
         </div>
       </section>
 
-      <section className={s.band} aria-labelledby="inquiry-title">
+      {/* id 는 옛 위치(inquiry-title)와 다르게 — 옛 주소는 이 띠가 아니라 문의 화면으로 간다 */}
+      <section className={s.band} aria-labelledby="support-inquiry-title">
         <div className="pub-inner">
           <div className={s.col}>
             <div className="sec-head">
-              <h2 id="inquiry-title">1:1 문의</h2>
-              {/* 「내 문의」는 로그인해야 보이므로 로그인 전에는 뒷문장을 뺀다 */}
-              <p className="t-lead t-desc">
-                문의는 접수 순서대로 답변합니다.{signedIn && " 답변은 ‘내 문의’에서 확인해 주세요."}
-              </p>
+              <h2 id="support-inquiry-title">1:1 문의</h2>
+              <p className="t-lead t-desc">문의는 접수 순서대로 답변합니다.</p>
             </div>
-            <InquiryForm signedIn={signedIn} restricted={inquiryRestricted} />
-            {signedIn && <MyInquiries inquiries={myInquiries} />}
+            <Link className="btn btn--block" href={INQUIRY_PAGE_PATH}>
+              1:1 문의하기
+            </Link>
           </div>
         </div>
       </section>

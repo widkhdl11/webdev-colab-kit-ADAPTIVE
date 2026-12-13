@@ -1,4 +1,5 @@
 import { giftDetailHref } from "@/entities/action-item/model/action-items";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { NOTIFICATION_POLICY, type NotificationAudience, type NotificationKind } from "@/entities/notification/model/delivery-policy";
 import { CREATOR_ACTION_CENTER_HREF } from "@/entities/action-item/model/creator-action-items";
 import { CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
@@ -142,8 +143,8 @@ const SEE_LINK = "로그인 후 위 링크에서 확인해 주세요.";
 /** 역조공 주문번호(RG-…)인가 — 역조공 상자 도착 알림은 보낸 크리에이터의 「보낸 역조공」 화면으로 잇는다 */
 const REVGIFT_ORDER_NO = /^RG-/;
 
-/** 고객센터의 「내 문의」 칸 — 답변은 여기서 보인다(INV-N25) */
-const MY_INQUIRIES_PATH = "/support#mine-title";
+/** 1:1 문의 화면 — 답변은 그 화면의 「내 문의」에서 보인다(INV-N25). 2026-12-13 고객센터 안 칸에서 옮김 */
+const MY_INQUIRIES_PATH = INQUIRY_PAGE_PATH;
 
 /** 금액 — 「12,000원」 */
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;

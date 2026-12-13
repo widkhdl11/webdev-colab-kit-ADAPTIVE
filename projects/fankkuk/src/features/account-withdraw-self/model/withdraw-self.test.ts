@@ -193,7 +193,7 @@ describe("INV-A17 S17c·S17d: 거부 조건(INV-A15)에 걸리면 아무것도 �
   it("INV-A17 S17d (실패경로): 크리에이터에게 진행 중인 주문(55000)이면 409 — 1:1 문의 링크", async () => {
     const { deps, calls } = fakes({ role: "creator", rpcError: { code: "55000" } });
     expect(await withdrawSelf(deps, body)).toEqual({ ok: false, status: 409, message: MESSAGE_CREATOR_OPEN_WORK, links: SUPPORT_LINKS });
-    expect(SUPPORT_LINKS.map((l) => l.href)).toEqual(["/support"]);
+    expect(SUPPORT_LINKS.map((l) => l.href)).toEqual(["/support/inquiry"]);
     expect(calls).not.toContain("endSession");
   });
 

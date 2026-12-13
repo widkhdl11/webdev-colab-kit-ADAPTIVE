@@ -176,7 +176,7 @@ describe("알림 링크 (INV-N9)", () => {
     const TODO_KINDS: readonly string[] = ["revgift_offer", "box_no_code"];
     // 문의 답변은 고객센터 「내 문의」 칸(INV-N25), 채널 인증 안내는 프로필 채널 탭의 인증 칸(INV-N26) — 둘 다 고정 주소(값이 들어가는 자리가 없다)
     const FIXED: ReadonlyMap<string, [string, string, string]> = new Map([
-      ["inquiry_reply", ["/support", "", "#mine-title"]],
+      ["inquiry_reply", ["/support/inquiry", "", ""]],
       ["channel_verify", ["/creator/profile", "?tab=channel", "#verify"]],
     ]);
     for (const [kind, url] of paths) {
@@ -396,7 +396,7 @@ describe("알림 링크 (INV-N9)", () => {
   it("INV-N6 (2026-12-03): 모든 메일이 같은 끝 줄 — 알림 설정 안내·링크 뒤에 1:1 문의가 마지막, 「꼭 가는 알림」 안내는 없다(이메일을 끄면 꼭 가는 알림도 메일로 가지 않는다)", () => {
     for (const kind of SENDABLE) {
       const lines = buildNotificationBody(inputFor(kind)).text.split("\n");
-      expect([kind, lines.slice(-5)[0], lines.slice(-2)]).toEqual([kind, "이메일 알림은 계정 설정에서 변경할 수 있습니다.", ["궁금한 점은 1:1 문의로 남겨 주세요.", `${ORIGIN}/support#inquiry-title`]]);
+      expect([kind, lines.slice(-5)[0], lines.slice(-2)]).toEqual([kind, "이메일 알림은 계정 설정에서 변경할 수 있습니다.", ["궁금한 점은 1:1 문의로 남겨 주세요.", `${ORIGIN}/support/inquiry`]]);
       expect([kind, lines.join("\n").includes("수신 설정과 관계없이")]).toEqual([kind, false]);
     }
   });
@@ -659,7 +659,7 @@ describe("2026-12-09 새 알림 넷 (INV-N23~N26)", () => {
     expect(b.text.split("\n").slice(0, 5)).toEqual(["안녕하세요, 하루님.", "", "1:1 문의에 답변이 등록되었습니다", "", "답변은 로그인 후 확인해 주세요."]);
     expect([b.subject, b.text, b.html].join("\n")).not.toMatch(/환불 문의|환불해 드렸습니다|FC-7K3M9/);
     expect(b.buttonLabel).toBe("답변 보기");
-    expect(b.link).toBe(`${ORIGIN}/support#mine-title`);
+    expect(b.link).toBe(`${ORIGIN}/support/inquiry`);
     expect(isMustDeliver("inquiry_reply")).toBe(true);
     const creator = buildNotificationBody({ ...inputFor("inquiry_reply"), recipientIsCreator: true });
     expect(creator.text.split("\n").slice(-4)[0]).toBe(`${ORIGIN}/creator/account`);

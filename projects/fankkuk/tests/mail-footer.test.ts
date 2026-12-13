@@ -9,7 +9,7 @@ describe("메일 끝 안내", () => {
   it("알림 설정 주소는 팬 계정 설정·크리에이터 알림 설정과 같다", () => {
     expect(MAIL_NOTIFY_SETTINGS_PATH.fan).toBe(FAN_ACCOUNT_SETTINGS);
     expect(MAIL_NOTIFY_SETTINGS_PATH.creator).toBe(CREATOR_ACCOUNT);
-    expect(MAIL_INQUIRY_PATH).toBe("/support#inquiry-title");
+    expect(MAIL_INQUIRY_PATH).toBe("/support/inquiry");
   });
 
   it("텍스트판: 설정 줄 뒤에 1:1 문의가 마지막 — 설정 줄을 빼면 문의만", () => {
@@ -20,15 +20,15 @@ describe("메일 끝 안내", () => {
         "https://fankkuk.com/creator/account",
         "",
         "궁금한 점은 1:1 문의로 남겨 주세요.",
-        "https://fankkuk.com/support#inquiry-title",
+        "https://fankkuk.com/support/inquiry",
       ].join("\n"),
     );
-    expect(mailText(mailFooterLines(o, "fan", { settings: false }))).toBe(["궁금한 점은 1:1 문의로 남겨 주세요.", "https://fankkuk.com/support#inquiry-title"].join("\n"));
+    expect(mailText(mailFooterLines(o, "fan", { settings: false }))).toBe(["궁금한 점은 1:1 문의로 남겨 주세요.", "https://fankkuk.com/support/inquiry"].join("\n"));
   });
 
   it("HTML판: 「계정 설정」「1:1 문의」가 눌리는 링크다", () => {
     const html = mailHtml(mailFooterLines("https://fankkuk.com", "fan"));
     expect(html).toMatch(/이메일 알림은 <a href="https:\/\/fankkuk\.com\/me"[^>]*>계정 설정<\/a>에서 변경할 수 있습니다\./);
-    expect(html).toMatch(/궁금한 점은 <a href="https:\/\/fankkuk\.com\/support#inquiry-title"[^>]*>1:1 문의<\/a>로 남겨 주세요\./);
+    expect(html).toMatch(/궁금한 점은 <a href="https:\/\/fankkuk\.com\/support\/inquiry"[^>]*>1:1 문의<\/a>로 남겨 주세요\./);
   });
 });

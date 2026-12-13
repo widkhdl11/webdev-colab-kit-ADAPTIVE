@@ -1,3 +1,4 @@
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
@@ -254,7 +255,7 @@ export function guideFanDoc(prices: PublicPriceTable): LegalDoc {
         closing: true,
         links: [
           ["이용약관", "/terms"],
-          ["1:1 문의", "/support"],
+          ["1:1 문의", INQUIRY_PAGE_PATH],
         ],
         blocks: [
           {

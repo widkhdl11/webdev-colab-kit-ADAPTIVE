@@ -38,7 +38,7 @@ https://fankkuk.com
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 가입 환영 메일 — 크리에이터(채널 만들기 전이라 닉네임 없음)
@@ -62,7 +62,7 @@ https://fankkuk.com
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 이메일 변경 안내 — 예전 주소로
@@ -79,7 +79,7 @@ https://fankkuk.com/support#inquiry-title
 본인이 변경하지 않았다면 이 메일에 회신해 주세요.
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ## 운영자 메일
@@ -139,7 +139,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 승인 요청 `approval_request` — 보낸 팬 여럿 (꼭 가는 알림)
@@ -167,7 +167,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 승인 재알림 `approval_reminder` — 3일째 (꼭 가는 알림)
@@ -195,7 +195,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 승인 재알림 `approval_reminder` — 6일째 (꼭 가는 알림)
@@ -223,7 +223,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 출고 `shipped`
@@ -249,7 +249,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 출고 `shipped` — 역조공을 보낸 크리에이터
@@ -273,7 +273,7 @@ https://fankkuk.com/creator/revgifts
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 출고 `shipped` — 발송 묶음 전에 생긴 줄(상자 수 없음)
@@ -299,7 +299,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 추적기 보관 `hold`
@@ -326,7 +326,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 돌려보낼 상자 `hold_fan`
@@ -352,7 +352,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 도착하지 않은 상자 `box_missing` (꼭 가는 알림)
@@ -381,7 +381,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 거절 뒤 남은 상자 `gift_pending_box`
@@ -409,7 +409,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 선물이 전해지지 못함 `gift_undelivered`
@@ -436,7 +436,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 선물이 전해지지 못함 `gift_undelivered` — 7일 반려
@@ -463,7 +463,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 추가 결제 요청 `difference_due` (꼭 가는 알림)
@@ -493,7 +493,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 결제 취소 `payment_canceled`
@@ -520,7 +520,7 @@ https://fankkuk.com/gifts/new
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 추가 결제 취소 `difference_canceled`
@@ -548,7 +548,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 답장 `gift_reply`
@@ -572,7 +572,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 크리에이터 확인 `creator_check` (꼭 가는 알림)
@@ -599,7 +599,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 6자리 없는 상자 `box_no_code`
@@ -624,7 +624,7 @@ https://fankkuk.com/gifts/FC-7K3M9#todo
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 팬에게 보낸 선물 받기 `revgift_offer` (꼭 가는 알림)
@@ -646,7 +646,7 @@ https://fankkuk.com/gifts/FC-7K3M9#todo
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 반송 주소 확인 `return_address` (꼭 가는 알림)
@@ -673,7 +673,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 반송 주소 확인 `return_address_reminder` (꼭 가는 알림)
@@ -700,7 +700,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 하루 묶음 `status_digest` (꼭 가는 알림)
@@ -727,7 +727,7 @@ https://fankkuk.com/creator/actions
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 결제 완료 `payment_done` (꼭 가는 알림)
@@ -756,7 +756,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 크리에이터가 승인함 `gift_approved`
@@ -782,7 +782,7 @@ https://fankkuk.com/gifts/FC-7K3M9
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 1:1 문의 답변 `inquiry_reply` (꼭 가는 알림)
@@ -797,13 +797,13 @@ https://fankkuk.com/support#inquiry-title
 답변은 로그인 후 확인해 주세요.
 
 답변 보기
-https://fankkuk.com/support#mine-title
+https://fankkuk.com/support/inquiry
 
 이메일 알림은 계정 설정에서 변경할 수 있습니다.
 https://fankkuk.com/me
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 1:1 문의 답변 `inquiry_reply` — 받는 사람이 크리에이터 (꼭 가는 알림)
@@ -818,13 +818,13 @@ https://fankkuk.com/support#inquiry-title
 답변은 로그인 후 확인해 주세요.
 
 답변 보기
-https://fankkuk.com/support#mine-title
+https://fankkuk.com/support/inquiry
 
 이메일 알림은 계정 설정에서 변경할 수 있습니다.
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```
 
 ### 채널 인증 안내 `channel_verify` (꼭 가는 알림)
@@ -846,5 +846,5 @@ https://fankkuk.com/creator/profile?tab=channel#verify
 https://fankkuk.com/creator/account
 
 궁금한 점은 1:1 문의로 남겨 주세요.
-https://fankkuk.com/support#inquiry-title
+https://fankkuk.com/support/inquiry
 ```

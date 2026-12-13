@@ -13,7 +13,7 @@ const base: MailContent = {
   facts: [{ label: "주문번호", value: "FC-7K3M9" }],
   action: { text: "선물 보기", href: `${ORIGIN}/gifts/FC-7K3M9` },
   notes: ["작은 안내입니다."],
-  footer: [["궁금한 점은 ", { text: "1:1 문의", href: `${ORIGIN}/support#inquiry-title` }, "로 남겨 주세요."]],
+  footer: [["궁금한 점은 ", { text: "1:1 문의", href: `${ORIGIN}/support/inquiry` }, "로 남겨 주세요."]],
 };
 const html = (m: Partial<MailContent> = {}) => renderMailHtml({ ...base, ...m }, { assetOrigin: ORIGIN });
 const visibleText = (h: string) => h.replace(/<head>[\s\S]*?<\/head>/, "").replace(/<[^>]+>/g, "\n");
@@ -43,7 +43,7 @@ describe("메일 공통 양식 (design-rules 52절)", () => {
       "작은 안내입니다.",
       "",
       "궁금한 점은 1:1 문의로 남겨 주세요.",
-      `${ORIGIN}/support#inquiry-title`,
+      `${ORIGIN}/support/inquiry`,
     ]);
   });
 
