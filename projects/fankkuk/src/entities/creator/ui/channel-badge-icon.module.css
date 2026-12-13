@@ -1,7 +1,10 @@
 /* 확인된 채널 표시 — 링크 페이지 채널 아이콘(누르는 자리 44×44 — 바깥 여백 -6 으로 줄 높이는 32 그대로, 아이콘 20) · 함께한 시간 인증 표시(「채널 인증 완료」 뱃지와 같은 성공 색) */
 .link { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -6px; border-radius: var(--r-btn-sm); }
 .link:hover { background: var(--gray-100); }
-.mark { display: inline-grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--success-soft); color: var(--success); }
+.mark { display: inline-grid; place-items: center; flex: 0 0 auto; width: var(--verified-mark); height: var(--verified-mark); border-radius: var(--r-pill); background: var(--success-soft); color: var(--success); }
+.mark svg { width: var(--verified-check); height: var(--verified-check); } /* 크기는 자리마다 따로 정하지 않는다 — 토큰 하나(2026-12-13) */
+/* 체크 10 에서 공용 선 두께(--icon-stroke 1.75, 24 기준)를 따르면 실제 선이 0.7px 로 번진다 — 이 자리만 그림의 원래 두께 3(10 에서 1.25px). 공용 규칙(icon-duotone.css, 점수 0,2,1)보다 높은 점수로 */
+:root .mark svg[data-icon], :root .mark svg[data-icon] * { stroke-width: 3; }
 
 /* 2026-11-22 누름 반응(design-prompt 12-1·12-9, tokens.md 「누름」) — 채널 아이콘 링크는 아이콘 버튼 모양이라 누르는 동안 98%(글자 링크가 아니다). 움직임 줄이기면 같은 선택자로 끈다 */
 .link { transition: transform var(--dur-press) var(--ease-out); }

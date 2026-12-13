@@ -252,6 +252,8 @@
   --group-h: 32px;
   --prof-h: 56px;
   --mark: 28px;
+  --verified-mark: 16px; /* 이름 옆 채널 인증 표시(체크 원) — 모든 자리 하나의 크기(2026-12-13 사용자 「크리에이터 확인 마크 크기 크지 않게해라」, 전: 기본 24 · 카드·프로필 20) */
+  --verified-check: 10px; /* 그 원 안 체크 그림 */
   --avatar-sb: 28px;
   --r-nav: 8px;
   --menu-w: 192px;

@@ -161,8 +161,7 @@
 .ecName { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin: 0; font-size: var(--fs-body); font-weight: var(--fw-title); line-height: 24px; white-space: nowrap; }
 .ecName a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; text-decoration: none; }
 .ecName a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.ecMark { flex: none; width: 20px; height: 20px; }
-.ecMark svg { width: 14px; height: 14px; }
+.ecMark { flex: none; } /* 크기는 공용 표시 토큰(--verified-mark) — 2026-12-13 */
 .ecTags { min-width: 0; }
 /* 카드 면(사진·기본 배너) 위의 배지 — 흰 알약은 사진 위에서 가장 밝은 면이 돼 쨍하다(2026-12-11 사용자 「태그뱃지랑 초기크리에이터 뱃지 … 너무 쨍하지 않나」).
    짙은 반투명 + 뒤 흐림 + 흰 글자(ui-design-procedure M-20·M-24), 흰 원은 누르는 팔로우에만 남겨 배지와 버튼 모양을 가른다(C-42). 값은 기존 토큰을 섞는다 */

@@ -36,9 +36,8 @@
   padding-top: var(--space-4);
 }
 .nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-/* 이름 옆 인증 표시 — 찾기 카드·추천 카드와 같은 원(20)에 체크(14) */
-.verifiedMark { flex: none; width: 20px; height: 20px; }
-.verifiedMark svg { width: 14px; height: 14px; }
+/* 이름 옆 인증 표시 — 크기는 공용 표시 토큰(--verified-mark) 그대로, 찾기 카드·추천 카드와 같다(2026-12-13 — 전: 20 · 체크 14) */
+.verifiedMark { flex: none; }
 .name { min-width: 0; font-size: var(--name-fs); line-height: 1.35; overflow-wrap: anywhere; }
 .channel { margin: 0; }
 /* 팬 수·기념일: 이름 바로 아래 14/600 보조 글자 + 16 아이콘 */
@@ -192,11 +191,10 @@
 .otherFace:global(.face) { flex: none; width: 56px; height: 56px; box-shadow: var(--face-ring); font-weight: var(--fw-btn); }
 .otherWho { display: grid; gap: var(--space-1); min-width: 0; }
 .otherWho b { font-size: var(--fs-body); font-weight: var(--fw-btn); line-height: 1.4; overflow-wrap: anywhere; }
-/* 이름 + 확인 체크(INV-V22 ①) — 이름은 줄바꿈되고 체크는 줄지 않는다. 체크는 카드 목록과 같은 20 원 · 체크 14 */
+/* 이름 + 확인 체크(INV-V22 ①) — 이름은 줄바꿈되고 체크는 줄지 않는다. 체크 크기는 공용 표시 토큰(--verified-mark, 2026-12-13) */
 .otherName { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.otherMark { flex: none; }
 .otherName b { min-width: 0; }
-.otherMark { width: 20px; height: 20px; }
-.otherMark svg { width: 14px; height: 14px; }
 .otherTags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
 @container page (max-width: 1199px) {
