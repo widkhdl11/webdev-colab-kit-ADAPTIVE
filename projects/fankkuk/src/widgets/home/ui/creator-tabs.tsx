@@ -22,8 +22,9 @@ type Row = { key: RowKey; label: string; title: string; row: ReactNode };
 export function CreatorsSlot({ className, more, follow, newest }: { className: string; more: More; follow: ReactNode | null; newest: ReactNode | null }) {
   // 처음 그릴 때의 값을 기억한다 — 새로고침으로 넘겨받는 줄이 바뀌어도 이 부품은 같은 자리에 남아 값이 유지된다
   const [tabbedAtLoad] = useState(follow !== null && newest !== null);
-  // 처음에는 팔로우 탭(시안 mockup.js). 좌우 화살표로 옮겨 가고, 고른 탭만 Tab 순서에 남는다(보낸 선물 탭과 같은 키보드 동작)
-  const [selected, setSelected] = useState<RowKey>(follow !== null ? "follow" : "newest");
+  // 처음에는 신규 탭(2026-12-13 사용자 「그 섹션 기본을 신규 크리에이터로 해줘」 — 전: 팔로우 탭, 시안 mockup.js). 탭 순서(팔로우·신규)는 그대로.
+  // 좌우 화살표로 옮겨 가고, 고른 탭만 Tab 순서에 남는다(보낸 선물 탭과 같은 키보드 동작)
+  const [selected, setSelected] = useState<RowKey>(newest !== null ? "newest" : "follow");
   const buttons = useRef<Partial<Record<RowKey, HTMLButtonElement | null>>>({});
 
   const rows: Row[] = [];

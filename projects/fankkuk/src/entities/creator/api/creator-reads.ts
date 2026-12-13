@@ -95,6 +95,22 @@ export async function readCreatorCards(
 }
 
 /**
+ * 크리에이터 가입 순서(오래된 것부터)의 ID — 메인 「신규 크리에이터」 줄 순서(newestFirst)에만 쓴다.
+ * list_creators 는 가입 순(creator_rows 의 created_at, id)으로 온다. 찾기 목록(find_creators)은 인증된 사람이 앞이라 가입 순을 되살릴 수 없다.
+ * list_creators 에는 팔로우한 숨김 크리에이터·본인이 더 있을 수 있지만, 순서만 빌리고 줄에 넣을 사람은 찾기 목록이 정한다.
+ * 못 읽으면 null — 줄 순서 하나 때문에 홈이 실패하지 않게(옛 순서로 그린다).
+ */
+export async function readCreatorJoinOrder(client: Pick<SupabaseClient, "rpc">): Promise<string[] | null> {
+  const { data, error } = await client.rpc("list_creators");
+  const parsed = z.array(z.object({ id: z.guid() })).safeParse(data);
+  if (error || !parsed.success) {
+    console.error(`크리에이터 가입 순서를 읽지 못했다: ${error?.code ?? "모양이 다름"}`);
+    return null;
+  }
+  return parsed.data.map((r) => r.id);
+}
+
+/**
  * 한 크리에이터를 뺀 목록의 앞 limit 명(list_other_creators — list_creators 와 같은 노출 조건·같은 순서).
  * 선물 링크 페이지 아래 「이런 크리에이터도 있어요」 줄 — 목록 전체를 읽지 않는다. followedIds 는 이미 읽은 팔로우 목록(손님은 빈 배열).
  */

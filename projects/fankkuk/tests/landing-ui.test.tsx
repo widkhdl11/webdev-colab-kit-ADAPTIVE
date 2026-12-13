@@ -273,16 +273,16 @@ describe("크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, �
   });
   const panel = (key: string) => host.querySelector<HTMLElement>(`#creators-panel-${key}`)!;
 
-  it("팔로우가 있으면 제목 「크리에이터」 + 탭 팔로우·신규 — 처음은 팔로우가 골라져 있고 팔로우한 카드만 보인다", () => {
+  it("팔로우가 있으면 제목 「크리에이터」 + 탭 팔로우·신규 — 처음은 신규가 골라져 있고 신규 카드만 보인다(2026-12-13 사용자 「기본을 신규 크리에이터로」)", () => {
     drawTabs({ cards: followedCards, looks: {} });
     expect(host.querySelector("#creators-title")!.textContent).toBe("크리에이터");
     expect(host.querySelector("#newest-title")).toBeNull();
     expect(tabs().map((t) => [t.textContent, t.getAttribute("aria-selected"), t.tabIndex])).toEqual([
-      ["팔로우", "true", 0],
-      ["신규", "false", -1],
+      ["팔로우", "false", -1],
+      ["신규", "true", 0],
     ]);
-    expect(panel("follow").hidden).toBe(false);
-    expect(panel("newest").hidden).toBe(true);
+    expect(panel("follow").hidden).toBe(true);
+    expect(panel("newest").hidden).toBe(false);
     expect(panel("follow").querySelectorAll("li")).toHaveLength(2);
     expect(panel("follow").textContent).toContain("크리31");
     expect(panel("newest").querySelectorAll("li")).toHaveLength(3);
@@ -293,18 +293,18 @@ describe("크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, �
     expect(host.querySelector('[aria-labelledby="creators-title"] a.more-link')!.getAttribute("href")).toBe("/creators");
   });
 
-  it("「신규」를 누르면 신규 줄로 바뀌고, 좌우 화살표로 옮겨 가면 고른 탭에 초점이 간다", () => {
+  it("「팔로우」를 누르면 팔로우 줄로 바뀌고, 좌우 화살표로 옮겨 가면 고른 탭에 초점이 간다", () => {
     drawTabs({ cards: followedCards, looks: {} });
-    act(() => tabs()[1]!.click());
-    expect(panel("follow").hidden).toBe(true);
-    expect(panel("newest").hidden).toBe(false);
-    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true"]);
-    act(() => {
-      tabs()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    });
-    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
-    expect(document.activeElement).toBe(tabs()[0]);
+    act(() => tabs()[0]!.click());
     expect(panel("follow").hidden).toBe(false);
+    expect(panel("newest").hidden).toBe(true);
+    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    act(() => {
+      tabs()[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    expect(document.activeElement).toBe(tabs()[1]);
+    expect(panel("newest").hidden).toBe(false);
   });
 
   it("follow-none: 로그인했어도 팔로우가 0명이면 탭 없이 「신규 크리에이터」 제목만 — 손님(null)도 같다", () => {
@@ -337,6 +337,7 @@ describe("크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, �
 
   it("「팔로우」 탭에서 취소한 카드가 새로고침 뒤 빠지면 초점이 고른 탭으로, 마지막 한 명이면 탭이 걷히고 구역 제목으로 — 페이지 맨 앞으로 가지 않는다", () => {
     drawTabs({ cards: followedCards, looks: {} });
+    act(() => tabs()[0]!.click()); // 처음은 신규 탭이라 팔로우 탭을 먼저 연다
     const first = panel("follow").querySelector<HTMLButtonElement>("li button")!;
     act(() => first.focus());
     drawTabs({ cards: followedCards.slice(1), looks: {} });
@@ -349,6 +350,7 @@ describe("크리에이터 구역 탭 — 3단계 요소 6(home.md 요소 4·6, �
 
   it("(실패경로) 초점이 이미 구역 밖 다른 곳에 가 있으면 카드가 빠져도 초점을 가져오지 않는다", () => {
     drawTabs({ cards: followedCards, looks: {} });
+    act(() => tabs()[0]!.click());
     act(() => panel("follow").querySelector<HTMLButtonElement>("li button")!.focus());
     const outside = document.createElement("button");
     document.body.append(outside);

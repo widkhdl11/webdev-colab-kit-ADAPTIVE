@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readActionItemsOrNull } from "@/entities/action-item/api/read-action-items";
 import { readPublicBannersOrNull } from "@/entities/banner/api/read-banners";
-import { readCreatorCards, readCreatorLooks, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
+import { readCreatorCards, readCreatorJoinOrder, readCreatorLooks, readCreatorSearchLooks, readOwnCreatorId } from "@/entities/creator/api/creator-reads";
 import { readMyCreatorSettings } from "@/entities/creator/api/my-creator-settings";
 import { toCardLooks, type CardLook } from "@/entities/creator/model/card-look";
 import type { CreatorCard } from "@/entities/creator/model/creator-card";
@@ -197,15 +197,17 @@ export default async function Page() {
   // 「신규 크리에이터」 카드의 팔로우 버튼(2026-12-08 사용자 「당연히 넣어야지」) — 로그인 전은 로그인으로 보내는 「팔로우」
   // 초기 크리에이터 판(home.md 요소 5) — 누구나 읽는 판 읽기(revgift-box INV-GB24)가 한도·찬 자리 수·ID 순서만 준다. 카드는 위의 찾기 목록에서 그 순서로 고른다.
   // 큰 배너 — 로그인 뒤 홈과 같은 공개 읽기·같은 넓은 넘김 칸(banners 스펙 「메인(로그인 전·후 같음)」, 2026-12-09 사용자 「로그인전, 팬, 크리에이터 모두 똑같은 배너」)
-  const [prices, creators, looks, noticeRows, board, banners] = await Promise.all([
+  // 「신규 크리에이터」 순서는 가입 순(2026-12-13) — 찾기 목록은 인증된 사람이 앞이라 가입 순서를 따로 같이 읽는다
+  const [prices, creators, joinOrder, looks, noticeRows, board, banners] = await Promise.all([
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: viewer !== null, forSearch: true }),
+    readCreatorJoinOrder(supabase),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     EARLY_BOARD_ON ? orNull(readEarlyBoard(supabase), "초기 크리에이터 판") : Promise.resolve(null),
     readPublicBannersOrNull(supabase, storageBase, "main"),
   ]);
-  const newest = newestFirst(creators, SCROLL_ROW_MAX);
+  const newest = newestFirst(creators, SCROLL_ROW_MAX, joinOrder);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
   return (
     <>
@@ -234,10 +236,11 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
   // 상단 바는 본문 할 일 읽기가 끝나기를 기다렸다 따로 묻지 않고 같이 묻는다 — 할 일 결과는 같은 것을 넘긴다(action-center INV-J2·J6)
   const ownIdRead = viewer.role === "creator" ? readOwnCreatorId(supabase) : Promise.resolve(null);
   const mineRead = readMineHome(supabase, viewer, storageBase, ownIdRead);
-  const [mine, prices, creators, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus, header] = await Promise.all([
+  const [mine, prices, creators, joinOrder, looks, noticeRows, banners, ownCreatorId, board, followed, earlyStatus, header] = await Promise.all([
     mineRead,
     readPublicPrices(supabase),
     readCreatorCards(supabase, { signedIn: true, forSearch: true }),
+    readCreatorJoinOrder(supabase),
     readCreatorSearchLooks(supabase),
     readNotices(supabase),
     readPublicBannersOrNull(supabase, storageBase, "main"),
@@ -248,7 +251,7 @@ async function SignedInHome({ supabase, viewer, storageBase }: { supabase: Supab
     viewer.role === "creator" ? orNull(readMyEarlyStatus(supabase), "초기 크리에이터 상태") : Promise.resolve(null),
     readSiteHeader(supabase, viewer, "/", mineRead.then((m) => m.actions)),
   ]);
-  const newest = newestFirst(creators, SCROLL_ROW_MAX);
+  const newest = newestFirst(creators, SCROLL_ROW_MAX, joinOrder);
   const earlyCards = board ? earlyBoardCards(board.ids, creators) : [];
   const canSend = giftSendOpenFor(viewer);
   const followMode = followModeOf(viewer);
