@@ -1,5 +1,6 @@
 "use client";
 
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import Link from "next/link";
 import { creatorPagePath } from "@/entities/creator/model/creator-handle";
 import { useId, useState, type ReactNode } from "react";
@@ -229,7 +230,7 @@ export function CreatorSearchPage({
             <p className="t-desc">
               검색어와 선택한 태그를 확인해 주세요.
             </p>
-            <Link className="btn btn--line" href="/support">
+            <Link className="btn btn--line" href={INQUIRY_PAGE_PATH}>
               크리에이터 초대 문의
             </Link>
           </div>

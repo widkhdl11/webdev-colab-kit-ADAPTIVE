@@ -1,4 +1,5 @@
 import { FAN_TODO_TITLE, type ActionItem } from "@/entities/action-item/model/action-items";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { TodoBox, TodoTask } from "@/entities/action-item/ui/todo-box";
 import { PARCEL_TIER_GUIDE } from "@/entities/parcel/model/size-tier";
 import { Suspense } from "react";
@@ -70,7 +71,7 @@ function Task({ item, clientKey, now, address }: { item: ActionItem; clientKey: 
             <FindMyBox surface="tint" box={{ target: { kind: "box", id: item.boxId }, label: item.boxLabel, name: `${item.boxLabel} · ${tier} 상자` }} />
             <div className={s.alt}>
               <NotSentButton orderNo={item.orderNo} focusAfterIds={FOCUS_AFTER_IDS} />
-              <a className={s.textlink} href="/support">
+              <a className={s.textlink} href={INQUIRY_PAGE_PATH}>
                 1:1 문의하기
               </a>
             </div>

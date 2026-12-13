@@ -287,7 +287,7 @@ describe("상태마다 카드가 바뀐다", () => {
     render(base, [row({ status: "rejected", reasonCode: "link_not_found", remainingCount: 0 })]);
     expect(headText()).toBe("본인 채널 인증신청 마감");
     expect(card().querySelector('[role="alert"]')!.textContent).toContain("이 채널로는 더 요청할 수 없습니다. 1:1 문의를 이용해 주세요.");
-    expect([...card().querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toContainEqual(["1:1 문의", "/support"]);
+    expect([...card().querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toContainEqual(["1:1 문의", "/support/inquiry"]);
     expect(steps()).toHaveLength(2);
     expect(card().textContent).not.toMatch(/남은|[0-9]+ *(번|회)/);
   });

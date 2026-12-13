@@ -1,5 +1,6 @@
 "use client";
 
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -197,7 +198,7 @@ export function FindSentBox({
       </form>
       <div className={d.help}>
         <p>송장번호를 모르시나요?</p>
-        <Link className="btn btn--line" href="/support">
+        <Link className="btn btn--line" href={INQUIRY_PAGE_PATH}>
           1:1 문의
         </Link>
       </div>

@@ -147,7 +147,7 @@ describe("INV-W10·J4 (C-1): 미도착 상자 확인 칸 — 찾기 양식 / 「
     const btn = [...(task?.querySelectorAll("button") ?? [])].find((b) => b.textContent === "아직 보내지 않음");
     expect(btn).toBeDefined();
     const link = [...(task?.querySelectorAll("a") ?? [])].find((a) => a.textContent === "1:1 문의하기");
-    expect(link?.getAttribute("href")).toBe("/support");
+    expect(link?.getAttribute("href")).toBe("/support/inquiry");
   });
 
   it("INV-W10: 누르면 기존 기록 처리를 그 주문번호로 부르고, 끝나면 다시 읽는다(줄은 원천 상태로 사라진다)", async () => {

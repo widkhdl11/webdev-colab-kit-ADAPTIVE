@@ -290,7 +290,7 @@ describe("B-7: 맨 아래 「1:1 문의하기」", () => {
       const links = [...host.querySelectorAll("main a")];
       const last = links[links.length - 1];
       expect(last?.textContent).toBe("1:1 문의하기");
-      expect(last?.getAttribute("href")).toBe("/support");
+      expect(last?.getAttribute("href")).toBe("/support/inquiry");
     },
   );
 });

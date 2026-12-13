@@ -1,5 +1,6 @@
 "use client";
 
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -352,7 +353,7 @@ export function VerificationPanel({ state, rows, loginId }: Props) {
       <>
         {panel.stage === "locked" ? (
           <div>
-            <Link className="btn btn--line btn--sm" href="/support">
+            <Link className="btn btn--line btn--sm" href={INQUIRY_PAGE_PATH}>
               1:1 문의
             </Link>
           </div>

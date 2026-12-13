@@ -1,4 +1,5 @@
 import { statusTagClass } from "@/shared/ui/status-tone";
+import { INQUIRY_PAGE_PATH } from "@/shared/config/inquiry-page";
 import { DIFFERENCE_DEADLINE_DAYS } from "@/entities/payment/config/difference-deadline";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -554,7 +555,7 @@ export function GiftStatusPage({
 
         {/* 문제를 알릴 입구(B-7) — 모든 상태에서 맨 아래 같은 자리. 잘못 이어진 상자 등은 1:1 문의로 처리한다 */}
         <p className={s.bottomlink}>
-          <Link className={s.textlink} href="/support">
+          <Link className={s.textlink} href={INQUIRY_PAGE_PATH}>
             1:1 문의하기
           </Link>
         </p>
