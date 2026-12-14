@@ -55,7 +55,6 @@ export function BoxInvoiceSection({
   notice,
   now,
   deliverySource,
-  autoPay = false,
 }: {
   boxId: string;
   boxName: string;
@@ -67,8 +66,6 @@ export function BoxInvoiceSection({
   now: string;
   /** DB 의 단계 설정값(delivery-status INV-DS11) */
   deliverySource: DeliveryStatusSource;
-  /** 「지금 할 일」 명세서 카드에서 왔으면 결제 수단 칸을 연 채로(INV-GB26) */
-  autoPay?: boolean;
 }) {
   // INV-GB18 2026-12-05: 결제 기한은 반송 시각과 같은 하나다. 「결제 기한 지남」은 기한이 지났지만 결제 승인 중이라 반송을 미룬 선물함뿐이고, 이때 새 결제는 DB 가 거부한다 — 버튼을 두지 않는다
   // 기한이 지났는데 예약 작업이 아직 돌지 않아 결제 요청으로 남은 동안에도 버튼을 두지 않는다 — 눌러도 DB 가 거부한다(코드 리뷰 2026-12-05)
@@ -144,7 +141,7 @@ export function BoxInvoiceSection({
           {invoice.paying || notice === "in_progress" ? (
             <p role="status">결제를 확인하고 있습니다. 잠시 뒤 새로고침해 주세요.</p>
           ) : (
-            <BoxPayButton boxId={boxId} boxName={boxName} clientKey={clientKey} autoStart={autoPay && notice === null} />
+            <BoxPayButton boxId={boxId} boxName={boxName} clientKey={clientKey} canAutoStart={notice === null} />
           )}
         </div>
       ) : null}

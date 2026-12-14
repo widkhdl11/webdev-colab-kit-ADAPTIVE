@@ -33,7 +33,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ [
     readMyAddressStatus(supabase).catch(() => null),
     readBoxCards(supabase).catch(() => []),
   ]);
-  const header = await readSiteHeader(supabase, viewer, CREATOR_ACTION_CENTER_HREF, items);
+  // 사이드바 숫자도 본문과 같은 두 읽기 결과로 센다(INV-J6)
+  const header = await readSiteHeader(supabase, viewer, CREATOR_ACTION_CENTER_HREF, items, undefined, boxCards);
   return (
     <>
       <SiteHeader {...header} />

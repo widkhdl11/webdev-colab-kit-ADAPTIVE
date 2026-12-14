@@ -92,7 +92,7 @@ end $function$;
 
 
 -- ── ② 일반 입고 — 20261021000003 본문 그대로, 보류 기록에 선반을 요구하지 않는다 · 빈 선반은 null ──
-CREATE OR REPLACE FUNCTION public.office_scan_inbound(p_barcode text, p_code text, p_carrier text DEFAULT NULL::text, p_sender_name text DEFAULT NULL::text, p_shelf text DEFAULT NULL::text, p_look text DEFAULT NULL::text, p_tier parcel_tier DEFAULT NULL::parcel_tier, p_phone_last4 text DEFAULT NULL::text)
+CREATE OR REPLACE FUNCTION public.office_scan_inbound(p_barcode text, p_code text, p_carrier text DEFAULT NULL::text, p_sender_name text DEFAULT NULL::text, p_shelf text DEFAULT NULL::text, p_look text DEFAULT NULL::text, p_tier public.parcel_tier DEFAULT NULL::public.parcel_tier, p_phone_last4 text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER

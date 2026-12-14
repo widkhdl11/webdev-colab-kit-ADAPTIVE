@@ -27,6 +27,7 @@ import { tierName } from "@/entities/parcel/model/size-tier";
 import type { BoxCard } from "@/entities/revgift-box/api/box-reads";
 import { FindMyBox } from "@/features/box-waybill/ui/find-my-box";
 import { BoxCards } from "@/features/revgift-box-manage/ui/box-cards";
+import { creatorActionCount } from "@/features/creator-action-items/model/action-count";
 import type { SentBoxCandidate } from "@/features/box-waybill/ui/find-sent-box";
 import { FindSentBoxButton } from "@/features/box-waybill/ui/find-sent-box-button";
 import { BluetoothWindow, boxPlace, CancelChoiceButton, choiceText, signalThing } from "@/features/creator-check/ui/bluetooth-window";
@@ -333,7 +334,7 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
       <header className="page-head">
         <div className="ph-row">
           <h1 className="ph-title">
-            지금 할 일{items.length + boxCards.length > 0 ? <span className="ph-count">{items.length + boxCards.length}건</span> : null}
+            지금 할 일{creatorActionCount(items, boxCards) > 0 ? <span className="ph-count">{creatorActionCount(items, boxCards)}건</span> : null}
           </h1>
         </div>
       </header>

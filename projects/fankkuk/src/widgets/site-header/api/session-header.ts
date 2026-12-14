@@ -10,6 +10,7 @@ import { fanImageUrl, type FanProfile } from "@/entities/fan/model/fan-profile";
 import { readPublicStorageBase } from "@/shared/api/supabase/detached";
 import { readCreatorActionItemsOrNull } from "@/features/creator-action-items/api/read-creator-action-items";
 import { readBoxCards } from "@/entities/revgift-box/api/box-reads";
+import { creatorActionCount } from "@/features/creator-action-items/model/action-count";
 import { homePathOf } from "@/entities/session/model/home-path";
 import { readPageViewer, viewerOwnName, type Viewer } from "@/entities/session/model/viewer";
 import { createRequestSupabase } from "@/shared/api/supabase/server";
@@ -34,6 +35,7 @@ export async function readSiteHeader(
   current?: string,
   actions?: readonly unknown[] | null | PromiseLike<readonly unknown[] | null>,
   fanProfile?: FanProfile | null | PromiseLike<FanProfile | null>,
+  boxCards?: readonly unknown[] | PromiseLike<readonly unknown[]>,
 ): Promise<SiteHeaderProps> {
   // 계정 칸의 동그란 사진 — 본인 프로필 사진, 없거나 못 읽으면 null(기본 얼굴을 그린다)
   if (viewer?.role === "fan") {
@@ -46,17 +48,17 @@ export async function readSiteHeader(
     return { role: "fan", current, nickname: viewerOwnName(viewer), actionCount: actionItems?.length ?? 0, viewerId: viewer.userId, photoUrl, follows };
   }
   if (viewer?.role === "creator") {
-    // 선물함 카드(확인 필요·취소한 선물함 상자·명세서 결제 — revgift-box INV-GB26)도 「지금 할 일」 본문 맨 위에 있으니 숫자에 더한다. 못 읽으면 0장으로 센다
-    const [items, bar, fans, boxCards] = await Promise.all([
+    // 선물함 카드(확인 필요·취소한 선물함 상자·명세서 결제 — revgift-box INV-GB26)도 「지금 할 일」 본문 맨 위에 있으니 숫자에 더한다. 못 읽으면 0장으로 센다. 본문이 선물함 카드를 그리는 화면은 그 읽기 결과를 boxCards 로 넘긴다 — 숫자와 본문이 같은 결과(INV-J6)
+    const [items, bar, fans, cards] = await Promise.all([
       actions === undefined ? readCreatorActionItemsOrNull(client) : actions,
       readMyCreatorBar(client),
       readFanZone(client),
-      readBoxCards(client).catch((): readonly unknown[] => []),
+      boxCards === undefined ? readBoxCards(client).catch((): readonly unknown[] => []) : boxCards,
     ]);
     // 채널을 만들기 전(닉네임 없음)이면 본인 로그인 아이디(signup INV-U21 — 본인만 보는 자리)
     // 「내 팬꾹」 칸(옛 「내 페이지」)(카드 d6) — 공개로 열리는 본인 페이지가 있을 때만
     const photoUrl = photoUrlOf(bar.photoPath, creatorPhotoUrl);
-    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: items ? items.length + boxCards.length : 0, viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl, fans };
+    return { role: "creator", current, nickname: viewerOwnName(viewer), actionCount: creatorActionCount(items, cards), viewerId: viewer.userId, myPageHref: bar.pageHref, photoUrl, fans };
   }
   return { role: "guest", current };
 }

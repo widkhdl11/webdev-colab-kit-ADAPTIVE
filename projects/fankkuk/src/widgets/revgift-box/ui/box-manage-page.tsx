@@ -24,11 +24,8 @@ export function BoxManagePage({
   officeAddress,
   senderName,
   step,
-  autoPay = false,
 }: {
   box: MyBox;
-  /** 「지금 할 일」 명세서 카드의 「결제하기」로 왔음(?pay=1) — 결제 수단 칸을 연 채로(revgift-box INV-GB26) */
-  autoPay?: boolean;
   /** 「pick」이면 상자 선택의 「이전 단계」 — 마감한 선물함에서 보낼 팬 정하기를 다시 그린다(INV-GB8b ①) */
   step?: "pick";
   /** DB 가 준 팬꾹 주소(admin-console INV-K19). 6자리를 받은 적 없으면 null */
@@ -78,7 +75,7 @@ export function BoxManagePage({
             <p>{box.status === "returning" ? "팬꾹에 온 물건은 큰 상자를 보낸 주소로 착불 반송합니다." : "팬꾹에 온 물건은 큰 상자를 보낸 주소로 착불 반송했습니다."}</p>
           </section>
         ) : box.invoice ? (
-          <BoxInvoiceSection boxId={box.id} boxName={box.name} status={box.status} invoice={box.invoice} clientKey={clientKey} notice={notice} now={now} deliverySource={deliverySource} autoPay={autoPay} />
+          <BoxInvoiceSection boxId={box.id} boxName={box.name} status={box.status} invoice={box.invoice} clientKey={clientKey} notice={notice} now={now} deliverySource={deliverySource} />
         ) : (
           <BoxManagePanel key={`${box.status}-${box.applications.length}`} box={box} />
         )}
