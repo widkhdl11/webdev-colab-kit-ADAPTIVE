@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 ---
 # 선물함 결제 요청 현황 UX 명세 — `/admin/gift-box-invoices`
 

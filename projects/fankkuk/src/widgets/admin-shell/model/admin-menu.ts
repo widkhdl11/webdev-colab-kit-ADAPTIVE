@@ -26,6 +26,8 @@ export const ADMIN_MENU: readonly AdminMenuGroup[] = [
     name: "돈",
     items: [
       { href: "/admin/payments", label: "결제·환불" },
+      // revgift-box INV-GB28: 선물함 명세서(결제 요청) 현황 — 읽기만
+      { href: "/admin/gift-box-invoices", label: "선물함 결제 요청" },
       { href: "/admin/pricing", label: "요금표" },
     ],
   },
