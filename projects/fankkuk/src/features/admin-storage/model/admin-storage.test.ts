@@ -70,6 +70,13 @@ describe("INV-C13 운영자 확인 요청", () => {
     });
   });
 
+  it("INV-C13: 선반 없이 기록된 보류 상자(2026-12-14 선반 선택)도 목록에 나온다 — 선반은 null", async () => {
+    const f = fakeClient({ admin_storage_claims: { data: [{ ...CLAIM_ROW, shelf: null }], error: null } });
+    const reply = await adminStorageRequest(f.client, { kind: "claims" });
+    expect(reply.status).toBe(200);
+    expect((reply.body as { claims: { shelf: string | null }[] }).claims[0]?.shelf).toBeNull();
+  });
+
   it("INV-C13 (S13b): 입고 처리는 「송장번호·내용물 확인함」 표시와 함께만 — 확인 요청 id 하나를 넘긴다", async () => {
     const f = fakeClient({ admin_accept_storage_claim: { data: "linked", error: null } });
     expect(await adminStorageRequest(f.client, { kind: "accept", claimId: CLAIM, checked: true })).toEqual({ status: 200, body: { ok: true } });

@@ -41,7 +41,7 @@ const claimRows = z.array(
       order_no: z.string(),
       box_label: z.string(),
       tier: z.enum(PARCEL_TIERS),
-      shelf: z.string(),
+      shelf: z.string().nullable(),
       arrived_at: z.string(),
       look: z.string().nullable(),
     })
@@ -72,7 +72,7 @@ export type StorageClaim = {
   orderNo: string;
   boxLabel: string;
   tier: string;
-  shelf: string;
+  shelf: string | null;
   arrivedAt: string;
   look: string | null;
 };

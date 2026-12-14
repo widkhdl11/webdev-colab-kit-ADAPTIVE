@@ -15,7 +15,7 @@ import { charCount } from "@/shared/lib/validation/char-count";
 // - inbound: 원 송장 바코드 + 받는 주소 6자리(없으면 빈칸) → 입고 완료 + 라벨, 또는 보류.
 //     6자리는 대소문자를 가리지 않고 대문자로 바꾼다. 20자 밖 글자가 있으면 확인 문자를 보기 전에, 확인 문자가 틀리면 그 자리에서
 //     거부한다(400, 상태 변화 없음 — DB 를 부르지 않는다). DB 도 같은 검사를 한다(22023·P0046).
-//     보류인데 택배사·송장 「보내는 분」 이름·선반 번호가 없으면 DB 가 아무것도 바꾸지 않고 need_details 를 준다 — 화면이 그 칸을 받아 다시 보낸다.
+//     보류인데 택배사·송장 「보내는 분」 이름이 없으면(선반 번호는 선택, 2026-12-14) DB 가 아무것도 바꾸지 않고 need_details 를 준다 — 화면이 그 칸을 받아 다시 보낸다.
 //     보내는 분 이름은 DB 가 닉네임과 비교만 하고 저장하지 않는다(INV-C5·W7, 카드 d94). 보류 결과에 닉네임 일치면 그 닉네임이 온다(없으면 null).
 // - label: 라벨 QR 스캔 → 부착 확인(이 작업자가 직전에 출력한 라벨이어야 한다 — DB 가 본다)
 // 상태를 고르거나 주문번호를 넣는 칸은 없다(INV-W1·C4) — strict 라 그런 칸이 오면 400.
@@ -32,7 +32,7 @@ export const SENDER_NAME_MAX = 40;
 export const LOOK_MAX = 40;
 
 const MESSAGE_SCAN = "스캔한 값의 형식이 맞지 않아요. 다시 스캔해 주세요.";
-const MESSAGE_DETAILS = `택배사를 고르고, 송장의 보내는 분 이름은 ${SENDER_NAME_MAX}자까지, 보관 선반 번호는 1~${SHELF_MAX}자로 적어 주세요.`;
+const MESSAGE_DETAILS = `택배사를 고르고, 송장의 보내는 분 이름은 ${SENDER_NAME_MAX}자까지, 보관 선반 번호는 ${SHELF_MAX}자까지 적어 주세요.`;
 export const MESSAGE_CODE_FORMAT = "팬꾹 주소 끝 6자리에 쓰지 않는 글자가 있어요. 상자에 적힌 주소를 다시 보고 입력해 주세요.";
 export const MESSAGE_CODE_CHECK = "팬꾹 주소 끝 6자리가 맞지 않아요. 한 글자씩 다시 확인해 입력해 주세요.";
 export const MESSAGE_LOOK = `포장 모양은 ${LOOK_MAX}자까지 적어 주세요.`;

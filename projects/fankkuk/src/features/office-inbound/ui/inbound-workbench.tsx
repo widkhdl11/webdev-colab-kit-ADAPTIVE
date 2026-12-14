@@ -25,7 +25,7 @@ import { OptionalLink } from "@/shared/ui/optional-link";
 // 입고 작업 화면 (office-workflow INV-W1·W2·W5·W7, inbound-address-code INV-C1·C5, design-rules 8-1, 시안 admin/work-inbound.html).
 // 순서: 원 송장 바코드 스캔 → 받는 주소 끝 6자리 입력(대소문자 상관없음) → 입고 완료 + 라벨 1장, 또는 보류.
 //   6자리가 틀리면(20자 밖 글자·확인 문자 불일치) 서버가 거부하고 상태는 그대로다 — 6자리 칸을 비우고 그 자리에서 다시 입력받는다.
-//   6자리가 없거나 보류로 가야 하면 택배사·원 송장 「보내는 분」에 적힌 이름 그대로·선반 번호를 받아 보류로 기록한다.
+//   6자리가 없거나 보류로 가야 하면 택배사·원 송장 「보내는 분」에 적힌 이름 그대로·선반 번호(선택)를 받아 보류로 기록한다.
 //   그 이름은 서버가 팬꾹 닉네임과 비교만 하고 저장하지 않는다 — 결과 카드에 닉네임 일치(그 닉네임) 또는 닉네임 없음만 보인다(INV-C5·W7, 카드 d94).
 // 스캔 칸: 숫자 송장이면 새 상자, Q-번호면 라벨 부착 확인. 상태를 고르거나 주문번호를 넣는 칸은 없다.
 // 부착 대기 라벨 줄은 서버가 준 값(이 작업자의 대기 라벨)으로 시작하고, 스캔 결과로 바뀐다.
@@ -236,7 +236,7 @@ export function InboundWorkbench({ initialPending, operatorNickname, access, lis
     if (reply.result === "hold") {
       const savedShelf = details?.shelf.trim() ?? "";
       setCard({ kind: "hold_saved", reason: reply.reason, shelf: savedShelf, nickname: reply.nickname });
-      addRecent({ at: now, orderNo: "보류", kindText: "—", resultText: `보류 · ${savedShelf}` });
+      addRecent({ at: now, orderNo: "보류", kindText: "—", resultText: savedShelf ? `보류 · ${savedShelf}` : "보류" });
       return;
     }
     setPending(reply.labeled ? null : { qr: reply.qr, orderNo: reply.orderNo });
@@ -393,7 +393,7 @@ export function InboundWorkbench({ initialPending, operatorNickname, access, lis
                 </p>
               </div>
               <div className={a.field}>
-                <label htmlFor="h-shelf">보관 선반 번호</label>
+                <label htmlFor="h-shelf">보관 선반 번호 (선택)</label>
                 <input className={`${a.input} ${a.mono}`} id="h-shelf" maxLength={SHELF_MAX} placeholder="예: A-03" autoComplete="off" value={shelf} onChange={(e) => setShelf(e.target.value)} />
               </div>
               <div className={a.field}>
@@ -488,7 +488,12 @@ export function InboundWorkbench({ initialPending, operatorNickname, access, lis
           <div className={`${a.note} ${a.noteOk}`}>
             <InfoIcon />
             <p>
-              <strong>보류로 기록했어요.</strong> 사유: {HOLD_REASON_LABEL[card.reason]}. 보낸 사람: {card.nickname ? <strong>닉네임 일치 · {card.nickname}</strong> : "닉네임 없음"}. 상자는 선반 <span className={a.mono}>{card.shelf}</span>에 두세요. 출고 목록에는 나오지 않고, 7일 안에 입고되지 않으면 원래 송장 주소로 착불 반송해요.
+              <strong>보류로 기록했어요.</strong> 사유: {HOLD_REASON_LABEL[card.reason]}. 보낸 사람: {card.nickname ? <strong>닉네임 일치 · {card.nickname}</strong> : "닉네임 없음"}. {card.shelf ? (
+                <>
+                  상자는 선반 <span className={a.mono}>{card.shelf}</span>에 두세요.{" "}
+                </>
+              ) : null}
+              출고 목록에는 나오지 않고, 7일 안에 입고되지 않으면 원래 송장 주소로 착불 반송해요.
             </p>
           </div>
         )}

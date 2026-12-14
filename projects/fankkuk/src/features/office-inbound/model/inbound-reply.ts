@@ -6,7 +6,7 @@ import { QR_PATTERN } from "@/entities/parcel/model/scan-code";
 // 브라우저 쪽: 입고 스캔 응답을 다시 확인한다 (office-workflow INV-W1·W5, inbound-address-code INV-C5).
 // 꼴이 다르면 null — 라벨이 나간 것처럼 그리지 않는다.
 //   received·reprinted = 입고 완료(라벨 1장) · hold = 보류로 기록(닉네임 일치면 그 닉네임, 아니면 null — INV-C5) · hold_recorded = 이미 보류로 기록한 바코드
-//   · need_details = 보류로 넣어야 하는데 택배사·송장 「보내는 분」 이름·선반 번호가 없어 아무것도 바뀌지 않음
+//   · need_details = 보류로 넣어야 하는데 택배사·송장 「보내는 분」 이름이 없어(선반 번호는 선택) 아무것도 바뀌지 않음
 
 export type InboundScanReply =
   | { result: "received" | "reprinted"; qr: string; orderNo: string; parcel: ParcelDetail | null; labeled: boolean; labelFailed: boolean }

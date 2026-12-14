@@ -8,7 +8,7 @@ import a from "@/shared/ui/admin.module.css";
 import type { GiftBoxWrite } from "../model/scan-gift-box";
 
 // 선물함 입고·실측 작업 화면 (revgift-box INV-GB10·GB12·GB13·GB16·GB23).
-// ① 큰 상자 입고: 6자리 · 원 송장번호 · 착불 택배비 · 선반. 무효가 된 6자리면 보류로 들어간다(취소한 선물함이면 크리에이터에게 카드).
+// ① 큰 상자 입고: 6자리 · 원 송장번호 · 착불 택배비 · 선반(선택 — 선반이 아직 없어 비워도 된다, 2026-12-14). 무효가 된 6자리면 보류로 들어간다(취소한 선물함이면 크리에이터에게 카드).
 // ② 실측: 6자리로 선물함을 불러와 선물마다 바코드(신청 번호)를 스캔하거나 손글씨 닉네임을 넣고, 세 변 합·무게를 적는다.
 //    구간은 서버가 정한다. 맞지 않는 선물은 「확인 필요」로 남고 크리에이터가 팬을 고른다.
 // 상태를 고르는 칸은 없다(INV-GB1).
@@ -67,8 +67,8 @@ function ReceiveCard() {
           <input className={a.input} type="number" min={0} step={1} value={cod} required onChange={(e) => setCod(e.target.value)} />
         </label>
         <label className={a.field}>
-          <span>선반</span>
-          <input className={a.input} value={shelf} maxLength={20} required onChange={(e) => setShelf(e.target.value)} />
+          <span>선반 (선택)</span>
+          <input className={a.input} value={shelf} maxLength={20} placeholder="예: A-03" onChange={(e) => setShelf(e.target.value)} />
         </label>
       </div>
       <div className={a.btnRow}>

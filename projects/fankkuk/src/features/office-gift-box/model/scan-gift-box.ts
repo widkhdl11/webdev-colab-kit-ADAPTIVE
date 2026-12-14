@@ -7,7 +7,7 @@ import { MESSAGE_FORBIDDEN, MESSAGE_NOT_FOUND } from "@/shared/lib/http/pg-error
 import type { JsonReply } from "@/shared/lib/http/private-json";
 
 // 선물함 입고·실측 화면의 서버 쪽 (revgift-box INV-GB10·GB12·GB13·GB16·GB23).
-// - receive: 6자리로 큰 상자 하나 입고(착불 금액·원 송장번호·선반). 무효가 된 6자리면 보류(취소한 선물함이면 크리에이터 카드), 모르는 6자리면 unknown
+// - receive: 6자리로 큰 상자 하나 입고(착불 금액·원 송장번호·선반 — 선반은 비워도 된다, 2026-12-14). 무효가 된 6자리면 보류(취소한 선물함이면 크리에이터 카드), 모르는 6자리면 unknown
 // - lookup: 6자리로 선물함을 불러온다 — 선택된 신청의 닉네임·신청 번호·상태(손글씨 닉네임은 이 목록에서 찾는다)
 // - measure: 선물 하나 — 바코드(신청 번호) 또는 손글씨 닉네임, 세 변 합(cm)·무게(kg), 대형 초과면 우체국 실비. 구간은 DB 가 정한다(INV-GB12)
 // 운영자가 아니면 404. 금액·구간·상태를 고르는 칸은 없다.
@@ -36,7 +36,7 @@ const bodyShape = z.discriminatedUnion("kind", [
       code,
       waybillNo: z.string().regex(/^[0-9]{10,14}$/),
       codFeeKrw: z.number().int().min(0).max(COD_MAX_KRW),
-      shelf: z.string().trim().min(1).max(20),
+      shelf: z.string().trim().max(20).optional(),
     })
     .strict(),
   z.object({ kind: z.literal("lookup"), code }).strict(),
@@ -104,7 +104,7 @@ export async function scanGiftBox(client: Pick<SupabaseClient, "rpc">, body: unk
       p_code: input.code,
       p_waybill_no: input.waybillNo,
       p_cod_fee_krw: input.codFeeKrw,
-      p_shelf: input.shelf,
+      p_shelf: input.shelf ? input.shelf : null,
     });
     if (error) return errorReply(error.code, { badInput: GIFT_BOX_MESSAGE.cod });
     const r = receiveReply.safeParse(data);

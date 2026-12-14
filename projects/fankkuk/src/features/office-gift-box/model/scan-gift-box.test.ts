@@ -27,6 +27,19 @@ describe("선물함 입고 (INV-GB10 · GB13)", () => {
     expect(f.calls).toEqual([{ fn: "office_gift_box_receive", args: { p_code: "3479AC", p_waybill_no: "123456789012", p_cod_fee_krw: 6000, p_shelf: "A-1" } }]);
   });
 
+  it("INV-GB13: 선반은 선택 — 비우거나 빼면 null 로 넘기고, 21자면 부르지 않고 400 (2026-12-14)", async () => {
+    const data = { result: "received", box_id: "8b0c2f9e-1f7a-4c1e-9a55-3f0c1d2e4a10", box_name: "겨울" };
+    for (const shelf of ["", "   ", undefined]) {
+      const f = fakeClient({ data });
+      const r = await scanGiftBox(f.client, { kind: "receive", code: "3479AC", waybillNo: "123456789012", codFeeKrw: 0, ...(shelf === undefined ? {} : { shelf }) });
+      expect(r.status).toBe(200);
+      expect(f.calls).toEqual([{ fn: "office_gift_box_receive", args: { p_code: "3479AC", p_waybill_no: "123456789012", p_cod_fee_krw: 0, p_shelf: null } }]);
+    }
+    const g = fakeClient({ data });
+    expect((await scanGiftBox(g.client, { kind: "receive", code: "3479AC", waybillNo: "123456789012", codFeeKrw: 0, shelf: "가".repeat(21) })).status).toBe(400);
+    expect(g.calls).toEqual([]);
+  });
+
   it("INV-GB13 S13c: 착불 금액이 음수·소수·상한 초과면 부르지 않고 400", async () => {
     const f = fakeClient();
     for (const cod of [-1, 1.5, 100001]) {
