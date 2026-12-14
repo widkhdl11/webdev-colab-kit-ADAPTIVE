@@ -19,8 +19,8 @@ const HANEUL = "00000000-0000-4000-a000-000000000005"; // 하늘
 const ACCOUNTS = [FAN, OTHER_FAN, HARU, HANEUL].map((a) => `'${a}'`).join(",");
 const TEST_INQUIRY_PREFIX = "시험-수신설정-";
 
-/** 끌 수 없는 알림 일곱 가지의 스위치 키(스펙 용어 「끌 수 없는 알림」) */
-const LOCKED_KEYS = ["payment_done", "approval_request", "creator_check", "difference_due", "return_address", "revgift_offer", "box_missing"];
+/** 끌 수 없는 알림 여덟 가지의 스위치 키(스펙 용어 「끌 수 없는 알림」 — 2026-12-14 선물함 결제 요청, notifications INV-N27) */
+const LOCKED_KEYS = ["payment_done", "approval_request", "creator_check", "difference_due", "return_address", "revgift_offer", "box_missing", "revgift_box_invoice"];
 
 afterEach(() => {
   deleteTestOrders();
@@ -131,9 +131,9 @@ describe("알림 설정 저장 (INV-NP1)", () => {
     expect(rowsOf(FAN)).toBe("|");
   });
 
-  it("INV-NP1 (S1b, 실패경로): 끌 수 없는 일곱 가지를 끄는 요청은 하나하나 거부되고(42501), 같은 요청의 다른 값도 저장되지 않는다", async () => {
+  it("INV-NP1 (S1b, 실패경로): 끌 수 없는 여덟 가지를 끄는 요청은 하나하나 거부되고(42501), 같은 요청의 다른 값도 저장되지 않는다", async () => {
     for (const key of LOCKED_KEYS) {
-      const login = key === "approval_request" || key === "creator_check" ? "haru_creator" : "byeolbit_fan";
+      const login = key === "approval_request" || key === "creator_check" || key === "revgift_box_invoice" ? "haru_creator" : "byeolbit_fan";
       const r = await save(login, { request: "email" }, { [key]: false, shipped: false });
       expect([key, r.error?.code]).toEqual([key, "42501"]);
     }

@@ -848,3 +848,30 @@ https://fankkuk.com/creator/account
 궁금한 점은 1:1 문의로 남겨 주세요.
 https://fankkuk.com/support/inquiry
 ```
+
+### 선물함 결제 요청 `revgift_box_invoice` (꼭 가는 알림)
+
+- 제목: [팬꾹] 선물함 결제 요청
+
+```
+안녕하세요, 하루님.
+
+선물함 선물이 팬꾹에 도착해 실측을 마쳤습니다
+
+11월 20일까지 결제해 주세요.
+기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다.
+
+결제 금액: 48,600원
+
+지금 할 일 보기
+https://fankkuk.com/creator/actions
+
+선물의 자세한 내용은 메일에 포함하지 않습니다.
+로그인 후 위 링크에서 확인해 주세요.
+
+이메일 알림은 계정 설정에서 변경할 수 있습니다.
+https://fankkuk.com/creator/account
+
+궁금한 점은 1:1 문의로 남겨 주세요.
+https://fankkuk.com/support/inquiry
+```

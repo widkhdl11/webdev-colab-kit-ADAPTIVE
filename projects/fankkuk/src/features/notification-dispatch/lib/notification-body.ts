@@ -38,6 +38,8 @@ import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type 
 // payment_done · gift_approved · inquiry_reply · channel_verify (2026-12-09 알림 채널 정리, INV-N23~N26):
 //   결제 완료 — 주문번호와 선물 상세 링크뿐(금액·크리에이터 이름 없음). 승인함 — 승인한 크리에이터의 공개 이름(DB 가 꺼낸 줄의 sender_name)과 주문번호.
 //   문의 답변 — 문의 제목·내용·답변 내용 없이 고객센터 「내 문의」 링크뿐. 채널 인증 안내 — 받는 크리에이터 닉네임과 채널 인증 화면 링크뿐(메일만).
+// revgift_box_invoice: 선물함 명세서가 나오면 주인 크리에이터에게 명세서마다 한 번(INV-N27, 2026-12-14). 주문이 없다.
+//   결제 금액(저장된 명세서 금액)과 결제 기한 날짜가 들어간다 — 꺼낼 때 DB 가 정한 값 amount_krw · due_at. 선물함 이름·팬 닉네임·주소 칸은 없다.
 // 입고(arrived)·검수 끝(inspected)·상자 도착(box_arrived)·받았다고 확인(gift_received)은 2026-12-09 알림을 껐다 — 새 줄은 생기지 않고,
 //   그 전에 생긴 줄을 보내려고 본문은 남긴다(메일 문구 모음에서는 뺀다).
 // payment_canceled · difference_canceled: 「확인 필요」 결제를 대표가 전액 취소했을 때 보낸 팬에게 한 번(INV-N19, payment INV-M20, 2026-10-10).
@@ -96,9 +98,10 @@ export type NotificationBodyInput = {
   senderCount: number | null;
   /** 반송 주소 재알림(return_address_reminder)만 — 처분 예정 시각(반송 대기 + 720시간, INV-N22). DB 가 꺼낸 줄에 넣은 값이고, 다른 종류는 본문에 쓰지 않는다 */
   disposeDueAt: string | null;
-  /** 추가 결제 요청(difference_due)만 — 추가 금액(원). 꺼낼 때 DB 가 정한 값(INV-N18, 2026-12-09) */
+  /** 추가 결제 요청(difference_due)·선물함 결제 요청(revgift_box_invoice)만 — 추가 금액·명세서 금액(원). 꺼낼 때 DB 가 정한 값(INV-N18 · INV-N27) */
   amountKrw: number | null;
-  /** 추가 결제 요청(difference_due)만 — 결제 기한 시각(검수 완료 + 결제 기한). 꺼낼 때 DB 가 정한 값이고, 검수 완료 전이면 비어 있다 */
+  /** 추가 결제 요청(difference_due)만 — 결제 기한 시각(검수 완료 + 결제 기한). 꺼낼 때 DB 가 정한 값이고, 검수 완료 전이면 비어 있다.
+   *  선물함 결제 요청(revgift_box_invoice)은 명세서 발행 + 결제 기한(INV-N27). 결제 완료(payment_done)는 상자 보낼 기한 */
   dueAt: string | null;
   /** 꺼낸 줄의 꼭 가는 알림 표시(DB 판정, INV-N6) */
   mustDeliver: boolean;
@@ -106,8 +109,8 @@ export type NotificationBodyInput = {
   appOrigin: string;
 };
 
-/** 주문번호를 쓰지 않는 알림 — 묶음 알림 셋은 건수만 들어간다(notification-batching INV-NB3). 문의 답변·채널 인증 안내는 주문이 없다(INV-N25·N26) */
-export const ORDERLESS_KINDS = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify"] as const satisfies readonly NotificationKind[];
+/** 주문번호를 쓰지 않는 알림 — 묶음 알림 셋은 건수만 들어간다(notification-batching INV-NB3). 문의 답변·채널 인증 안내·선물함 결제 요청은 주문이 없다(INV-N25·N26·N27) */
+export const ORDERLESS_KINDS = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify", "revgift_box_invoice"] as const satisfies readonly NotificationKind[];
 
 function isOrderless(kind: NotificationKind): boolean {
   return (ORDERLESS_KINDS as readonly NotificationKind[]).includes(kind);
@@ -429,6 +432,23 @@ function draftOf(
         facts: [...facts, ...orderFact],
         buttonLabel: "추가 결제하기",
         path: `/gifts/${orderNo}`,
+      };
+    }
+    case "revgift_box_invoice": {
+      // 선물함 결제 요청(INV-N27, 2026-12-14). 금액·기한은 꺼낼 때 DB 가 정한 값이다 — 둘 중 하나라도 없으면 만들지 않는다(금액·기한 없는 결제 요청을 보내지 않는다).
+      // 「도착해 실측을 마쳤다」는 소식을 큰 제목으로 올리고(화면 문구 규칙 5) 설명에는 기한과 기한을 넘겼을 때의 결과만 둔다. 선물함 이름·팬 수는 링크로 여는 지금 할 일 카드에서 본다
+      if (amountKrw === null || !Number.isInteger(amountKrw) || amountKrw <= 0) throw new Error("선물함 결제 요청에 결제 금액이 없다");
+      if (!dueAt) throw new Error("선물함 결제 요청에 결제 기한이 없다");
+      const due = formatMonthDayKo(dueAt);
+      return {
+        subject: "[팬꾹] 선물함 결제 요청",
+        heading: "선물함 선물이 팬꾹에 도착해 실측을 마쳤습니다",
+        preheader: `${due}까지 결제해 주세요.`,
+        body: [`${due}까지 결제해 주세요.`, "기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다."],
+        // 기한 날짜는 설명 문장에 한 번만 둔다(정보 줄에 또 쓰지 않는다 — 화면 문구 규칙 5)
+        facts: [{ label: "결제 금액", value: won(amountKrw) }],
+        buttonLabel: "지금 할 일 보기",
+        path: CREATOR_ACTION_CENTER_HREF,
       };
     }
     case "payment_done":

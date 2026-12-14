@@ -44,6 +44,7 @@ const ITEM_COPY: Record<string, { fan?: Copy; creator?: Copy }> = {
   },
   creator_check: { creator: { name: "받을지 정하기 요청", desc: "검수에서 블루투스·전파 기기 등 받을지 정해야 하는 물건이 나오면 알려 드립니다" } },
   difference_due: { fan: { name: "추가 결제 요청", desc: "도착한 상자가 결제한 크기보다 커서 차액 결제가 필요하면 알려 드립니다" } },
+  revgift_box_invoice: { creator: { name: "선물함 결제 요청", desc: "선물함 선물이 팬꾹에 도착해 실측을 마치면 결제 금액과 기한을 알려 드립니다" } },
   return_address: {
     fan: { name: "반송 주소 확인", desc: "상자를 반송할 주소가 필요하면 알려 드립니다 · 기한 전에 한 번 더" },
     creator: { name: "반송 주소 확인", desc: "상자를 반송할 주소가 필요하면 알려 드립니다 · 기한 전에 한 번 더" },

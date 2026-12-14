@@ -35,6 +35,8 @@ export const NOTIFICATION_KINDS = [
   "gift_approved",
   "inquiry_reply",
   "channel_verify",
+  // 선물함 결제 요청(INV-N27, 2026-12-14) — 선물함 명세서가 나오면 주인 크리에이터에게
+  "revgift_box_invoice",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -99,6 +101,8 @@ export const NOTIFICATION_POLICY: Record<NotificationKind, Policy> = {
   revgift_offer: locked("revgift_offer", { label: "크리에이터가 보낸 선물 수락 요청", audience: "fan" }),
   // 결제 완료 — 상자 보내는 방법 안내(INV-N23, 2026-12-11)
   payment_done: locked("payment_done", { label: "결제 완료", audience: "fan" }),
+  // 선물함 결제 요청(INV-N27, 2026-12-14) — 결제 기한까지 결제하지 않으면 선물이 착불로 돌아간다
+  revgift_box_invoice: locked("revgift_box_invoice", { label: "선물함 결제 요청", audience: "creator" }),
   // ── 문제 발생 알림 ──
   // 상자 미도착은 끌 수 없다(30일이 지나면 그 상자가 닫히고 환불이 바뀐다)
   box_missing: { ...locked("box_missing", { label: "미도착 상자", audience: "fan" }), category: "trouble" },

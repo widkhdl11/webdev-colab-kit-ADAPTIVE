@@ -79,6 +79,8 @@ const KIND_LABEL: Record<NotificationKind, string> = {
   gift_approved: "크리에이터가 승인함",
   inquiry_reply: "1:1 문의 답변",
   channel_verify: "채널 인증 안내",
+  // 선물함 결제 요청(INV-N27, 2026-12-14) — 스펙 표의 종류 이름
+  revgift_box_invoice: "선물함 결제 요청",
 };
 
 function isKnownKind(kind: string): kind is NotificationKind {

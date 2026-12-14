@@ -34,8 +34,8 @@ function input(kind: NotificationBodyInput["kind"], over: Partial<NotificationBo
     senderName: kind === "revgift_offer" || kind === "gift_reply" || kind === "gift_approved" ? "모모" : approval ? "별빛" : null,
     senderCount: approval ? 1 : null,
     disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
-    amountKrw: kind === "difference_due" ? 12000 : null,
-    dueAt: kind === "difference_due" || kind === "payment_done" ? "2026-11-20T03:00:00Z" : null,
+    amountKrw: kind === "difference_due" ? 12000 : kind === "revgift_box_invoice" ? 48600 : null,
+    dueAt: kind === "difference_due" || kind === "payment_done" || kind === "revgift_box_invoice" ? "2026-11-20T03:00:00Z" : null,
     mustDeliver: isMustDeliver(kind),
     ...over,
   };

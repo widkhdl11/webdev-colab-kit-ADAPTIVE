@@ -29,7 +29,7 @@ function columnOf(kind: (typeof NOTIFICATION_KINDS)[number]): string {
   return p.always ? "항상" : p.offable ? "끌 수 있음" : "끌 수 없음";
 }
 
-const LOCKED = ["approval_request", "approval_reminder", "status_digest", "creator_check", "difference_due", "return_address", "return_address_reminder", "revgift_offer", "box_missing", "payment_done"];
+const LOCKED = ["approval_request", "approval_reminder", "status_digest", "creator_check", "difference_due", "return_address", "return_address_reminder", "revgift_offer", "box_missing", "payment_done", "revgift_box_invoice"];
 
 describe("알림 종류와 끌 수 있는지 (notification-preferences INV-NP2, notifications INV-N6)", () => {
   it("INV-NP2 · INV-N6 (S6f): 앱의 종류별 판정이 스펙 표와 같다 — 종류 수도 같다(2026-12-09 없앤 종류는 표 대신 「없앤 종류」 줄에 있다)", () => {
@@ -42,10 +42,10 @@ describe("알림 종류와 끌 수 있는지 (notification-preferences INV-NP2, 
     for (const kind of RETIRED_KINDS) expect([kind, retiredLine.includes(`(${kind}`)]).toEqual([kind, true]);
   });
 
-  it("INV-NP2: 끌 수 없는 알림은 화면의 일곱 줄(종류 코드 열) — 승인 요청(재알림·한 번에 받기 묶음)·받을지 정하기·추가 결제 요청·반송 주소 확인(재알림)·선물 수락 요청·상자 미도착·결제 완료", () => {
+  it("INV-NP2 · INV-N27: 끌 수 없는 알림은 화면의 여덟 줄(종류 코드 열) — 승인 요청(재알림·한 번에 받기 묶음)·받을지 정하기·추가 결제 요청·반송 주소 확인(재알림)·선물 수락 요청·상자 미도착·결제 완료·선물함 결제 요청", () => {
     const locked = NOTIFICATION_KINDS.filter((k) => !NOTIFICATION_POLICY[k].offable && !NOTIFICATION_POLICY[k].always);
     expect([...locked].sort()).toEqual([...LOCKED].sort());
-    expect(new Set(locked.map((k) => NOTIFICATION_POLICY[k].itemKey)).size).toBe(7);
+    expect(new Set(locked.map((k) => NOTIFICATION_POLICY[k].itemKey)).size).toBe(8);
     // 꼭 가는 알림(설정으로 막을 수 없음) = 끌 수 없음 + 항상
     expect([...MUST_DELIVER_KINDS].sort()).toEqual([...LOCKED, "inquiry_reply", "channel_verify"].sort());
   });
@@ -66,6 +66,6 @@ describe("알림 종류와 끌 수 있는지 (notification-preferences INV-NP2, 
 
   it("INV-NP4: 설정 화면의 끌 수 없는 알림 이름 — 받는 쪽마다, 같은 이름은 한 번(항상 가는 알림은 따로 안내한다)", () => {
     expect(mustDeliverLabels("fan")).toEqual(["미도착 상자", "추가 결제 요청", "크리에이터가 보낸 선물 수락 요청", "반송 주소 확인", "결제 완료"]);
-    expect(mustDeliverLabels("creator")).toEqual(["승인 요청", "선물 수령 여부 확인", "반송 주소 확인"]);
+    expect(mustDeliverLabels("creator")).toEqual(["승인 요청", "선물 수령 여부 확인", "반송 주소 확인", "선물함 결제 요청"]);
   });
 });

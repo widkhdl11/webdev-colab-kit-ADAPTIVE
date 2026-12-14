@@ -31,15 +31,15 @@ function inputFor(kind: NotificationBodyInput["kind"], round: 1 | 2 | 3 = 1): No
     // 반송 주소 재알림(INV-N22)만 처분 예정 시각(반송 대기 + 30일)을 받는다
     disposeDueAt: kind === "return_address_reminder" ? "2026-11-16T03:00:00Z" : null,
     // 추가 결제 요청(INV-N18, 2026-12-09)만 추가 금액과 결제 기한을 받는다 — 꺼낼 때 DB 가 정한 값
-    amountKrw: kind === "difference_due" ? 12000 : null,
-    dueAt: kind === "difference_due" ? "2026-11-20T03:00:00Z" : null,
+    amountKrw: kind === "difference_due" ? 12000 : kind === "revgift_box_invoice" ? 48600 : null,
+    dueAt: kind === "difference_due" || kind === "revgift_box_invoice" ? "2026-11-20T03:00:00Z" : null,
     mustDeliver: isMustDeliver(kind),
   };
 }
 
 const SENDABLE = NOTIFICATION_KINDS.filter((k) => k !== "in_transit" && k !== "delivered");
-/** 주문번호가 없는 알림 — 묶음 알림(notification-batching INV-NB3)은 건수만, 문의 답변·채널 인증 안내(INV-N25·N26)는 주문이 없다 */
-const ORDERLESS: readonly string[] = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify"];
+/** 주문번호가 없는 알림 — 묶음 알림(notification-batching INV-NB3)은 건수만, 문의 답변·채널 인증 안내·선물함 결제 요청(INV-N25·N26·N27)은 주문이 없다 */
+const ORDERLESS: readonly string[] = ["approval_request", "approval_reminder", "status_digest", "inquiry_reply", "channel_verify", "revgift_box_invoice"];
 /** 선물 이야기가 아닌 알림 — 「선물의 자세한 내용은 메일에 포함하지 않습니다」 안내를 붙이지 않는다 */
 const NOT_GIFT: readonly string[] = ["inquiry_reply", "channel_verify"];
 
@@ -279,12 +279,38 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("7일 안에 결제하지 않으면 보내신 주소로 반송됩니다.");
   });
 
-  it("INV-N1 · INV-N18 · INV-N23: 추가 금액 칸은 추가 결제 요청에만, 기한 칸은 추가 결제 요청·결제 완료(상자 보낼 기한)에만 들어간다", () => {
-    for (const kind of SENDABLE.filter((k) => k !== "difference_due")) {
+  it("INV-N1 · INV-N18 · INV-N23 · INV-N27: 금액 칸은 추가 결제 요청·선물함 결제 요청에만, 기한 칸은 그 둘과 결제 완료(상자 보낼 기한)에만 들어간다", () => {
+    for (const kind of SENDABLE.filter((k) => k !== "difference_due" && k !== "revgift_box_invoice")) {
       const b = buildNotificationBody({ ...inputFor(kind), amountKrw: 34567, dueAt: "2026-03-03T03:00:00Z" });
       const all = [b.subject, b.text].join("\n");
       expect([kind, /34,?567/.test(all), /3월 3일/.test(all)]).toEqual([kind, false, kind === "payment_done"]);
     }
+  });
+
+  it("INV-N27 (S27a): 선물함 결제 요청 — 도착·실측 소식, 결제 금액·결제 기한(서울 날짜), 지금 할 일 링크. 주문번호·선물함 이름 칸은 없다", () => {
+    const b = buildNotificationBody({
+      ...inputFor("revgift_box_invoice"),
+      amountKrw: 48600,
+      // 서울 11월 21일 00시 30분 — UTC 날짜(20일)가 아니라 서울 날짜로 쓴다
+      dueAt: "2026-11-20T15:30:00Z",
+      // @ts-expect-error 본문 틀에는 선물함 이름 칸이 없다
+      boxName: "생일 선물함",
+    });
+    expect(new URL(b.link).pathname).toBe("/creator/actions");
+    expect(b.subject).toBe("[팬꾹] 선물함 결제 요청");
+    expect(b.buttonLabel).toBe("지금 할 일 보기");
+    expect(b.text).toContain("선물함 선물이 팬꾹에 도착해 실측을 마쳤습니다");
+    expect(b.text).toContain("결제 금액: 48,600원");
+    expect(b.text).toContain("11월 21일까지 결제해 주세요.");
+    expect(b.text.match(/11월 21일/g)).toHaveLength(1); // 날짜는 한 번만(화면 문구 규칙 5)
+    expect(b.text).toContain("기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다.");
+    expect(isMustDeliver("revgift_box_invoice")).toBe(true); // 꼭 가는 알림(INV-N6)
+    for (const word of ["생일 선물함", "FC-7K3M9", "주문번호", "11월 20일"]) expect(b.text).not.toContain(word);
+  });
+
+  it("INV-N27 (실패경로): 결제 금액이 없거나 0 이하이거나, 결제 기한이 없으면 만들지 않는다", () => {
+    for (const amountKrw of [null, 0, -100, 1.5]) expect(() => buildNotificationBody({ ...inputFor("revgift_box_invoice"), amountKrw })).toThrow(/결제 금액/);
+    expect(() => buildNotificationBody({ ...inputFor("revgift_box_invoice"), dueAt: null })).toThrow(/결제 기한/);
   });
 
   it("INV-N19 (S19): 첫 결제 전액 취소 안내 — 선물 등록 링크, 취소·돌려받는 기간·다시 등록이라는 말뿐이고 금액은 없다", () => {

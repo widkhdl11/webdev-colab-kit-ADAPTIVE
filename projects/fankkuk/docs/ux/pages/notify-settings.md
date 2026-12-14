@@ -93,6 +93,7 @@ status: approved
 | 확인 요청 알림 | 승인 요청(3일째·6일째 다시 알림, 「한 번에 받기」 묶음 포함) | 크리에이터 | approval_request · approval_reminder · status_digest | **끌 수 없음** |
 | 확인 요청 알림 | 받을지 정하기 요청 | 크리에이터 | creator_check | **끌 수 없음** |
 | 확인 요청 알림 | 추가 결제 요청 | 팬 | difference_due | **끌 수 없음** |
+| 확인 요청 알림 | 선물함 결제 요청 | 크리에이터 | revgift_box_invoice | **끌 수 없음** |
 | 확인 요청 알림 | 반송 주소 확인(다시 알림 포함) | 팬 · 크리에이터 | return_address · return_address_reminder | **끌 수 없음** |
 | 확인 요청 알림 | 크리에이터 선물 수락 요청 | 팬 | revgift_offer | **끌 수 없음** |
 | 문제 발생 알림 | 검수 기준에 맞지 않는 상자 | 팬 | hold_fan | 끌 수 있음 |
