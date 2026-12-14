@@ -20,6 +20,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { boxId } = await params;
   const q = await searchParams;
   // 결제창에서 돌아온 결과(revgift-box INV-GB18) — 문구 고르기에만 쓴다. 결제 상태는 읽기 함수가 정한다
+  // 「지금 할 일」 명세서 카드의 「결제하기」는 ?pay=1 로 온다(INV-GB26) — 결제 수단 칸을 연 채로 그린다. 결제를 해도 되는지는 화면의 결제 가능 판정과 서버가 정한다
+  // 「지금 할 일」 명세서 카드의 「결제하기」는 ?pay=1 로 온다(INV-GB26) — 결제 수단 칸을 연 채로 그린다. 결제해도 되는지는 화면의 결제 가능 판정과 서버가 정한다
   const notice = q.paid === "1" ? "paid" : q.payment === "failed" ? "failed" : q.payment === "in_progress" ? "in_progress" : null;
   const { supabase, viewer } = await loadSession();
   if (viewer?.role === "fan") redirect(SIGNED_IN_HOME);
@@ -49,6 +51,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         officeAddress={officeAddress}
         senderName={viewer.nickname || undefined}
         step={q.step === "pick" ? "pick" : undefined}
+        autoPay={q.pay === "1"}
       />
       <SiteFooter />
     </>

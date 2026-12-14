@@ -273,7 +273,9 @@ export type HoldCard = {
   candidates: { applicationId: string; nickname: string }[];
 };
 export type CancelledArrivalCard = { kind: "cancelled_arrival"; id: string; boxId: string; boxName: string; createdAt: string; dueAt: string };
-export type BoxCard = HoldCard | CancelledArrivalCard;
+/** 명세서 결제 카드(INV-GB26) — 값은 이름·팬 수·명세서 금액·결제 기한뿐 */
+export type InvoiceCard = { kind: "invoice"; id: string; boxId: string; boxName: string; createdAt: string; dueAt: string; amountKrw: number; fanCount: number };
+export type BoxCard = HoldCard | CancelledArrivalCard | InvoiceCard;
 
 const cardRow = z.discriminatedUnion("kind", [
   z
@@ -289,30 +291,43 @@ const cardRow = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ kind: z.literal("cancelled_arrival"), id: uuid, box_id: uuid, box_name: z.string(), created_at: z.string(), due_at: z.string() }).strict(),
+  z
+    .object({
+      kind: z.literal("invoice"),
+      id: uuid,
+      box_id: uuid,
+      box_name: z.string(),
+      created_at: z.string(),
+      due_at: z.string(),
+      amount_krw: z.number().int().positive(),
+      fan_count: z.number().int().positive(),
+    })
+    .strict(),
 ]);
 
-/** 처리할 일 카드 — 확인 필요(INV-GB12)·취소한 선물함 상자(INV-GB23). 주인 본인 것만 */
+/** 처리할 일 카드 — 확인 필요(INV-GB12)·취소한 선물함 상자(INV-GB23)·명세서 결제(INV-GB26). 주인 본인 것만 */
 export async function readBoxCards(client: Rpc): Promise<BoxCard[]> {
   const { data, error } = await client.rpc("my_revgift_box_cards");
   if (error) throw new Error(`선물함 카드를 읽지 못했다: ${error.code}`);
   return z
     .array(cardRow)
     .parse(data)
-    .map(
-      (c): BoxCard =>
-        c.kind === "hold"
-          ? {
-              kind: "hold",
-              id: c.id,
-              boxId: c.box_id,
-              boxName: c.box_name,
-              writtenNickname: c.written_nickname,
-              createdAt: c.created_at,
-              dueAt: c.due_at,
-              candidates: c.candidates.map((x) => ({ applicationId: x.application_id, nickname: x.nickname })),
-            }
-          : { kind: "cancelled_arrival", id: c.id, boxId: c.box_id, boxName: c.box_name, createdAt: c.created_at, dueAt: c.due_at },
-    );
+    .map((c): BoxCard => {
+      if (c.kind === "hold")
+        return {
+          kind: "hold",
+          id: c.id,
+          boxId: c.box_id,
+          boxName: c.box_name,
+          writtenNickname: c.written_nickname,
+          createdAt: c.created_at,
+          dueAt: c.due_at,
+          candidates: c.candidates.map((x) => ({ applicationId: x.application_id, nickname: x.nickname })),
+        };
+      if (c.kind === "invoice")
+        return { kind: "invoice", id: c.id, boxId: c.box_id, boxName: c.box_name, createdAt: c.created_at, dueAt: c.due_at, amountKrw: c.amount_krw, fanCount: c.fan_count };
+      return { kind: "cancelled_arrival", id: c.id, boxId: c.box_id, boxName: c.box_name, createdAt: c.created_at, dueAt: c.due_at };
+    });
 }
 
 export type PriceTable = { fees: Record<ChosenTier, number>; serviceFeeKrw: number; earlyFeeKrw: number; earlyLeft: number };

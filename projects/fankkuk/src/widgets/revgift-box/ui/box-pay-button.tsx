@@ -1,19 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { postBox } from "@/features/revgift-box-manage/api/box-requests";
 import { PaymentStep } from "@/features/checkout/ui/payment-step";
 
 // 명세서 「결제하기」(revgift-box INV-GB18) — 누르면 서버가 결제 대기를 만들고(금액은 저장된 명세서 금액), 같은 자리에 결제창이 뜬다.
 // 결제가 끝나면 서버가 승인한 뒤 이 선물함 화면으로 돌려보낸다.
+// 「지금 할 일」 명세서 카드의 「결제하기」로 왔으면(autoStart, INV-GB26) 누르지 않아도 한 번 시작해 결제 수단 칸을 연 채로 보인다.
+// 시작한 뒤 주소의 pay=1 을 지운다 — 새로고침할 때마다 결제 대기가 새로 생기지 않게.
 
 const startReply = z.object({ tossOrderId: z.string(), amountKrw: z.number().int().positive() });
 
-export function BoxPayButton({ boxId, boxName, clientKey }: { boxId: string; boxName: string; clientKey: string }) {
+export function BoxPayButton({ boxId, boxName, clientKey, autoStart = false }: { boxId: string; boxName: string; clientKey: string; autoStart?: boolean }) {
   const [pending, setPending] = useState<{ orderId: string; amountKrw: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("pay");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    void start();
+    // start 는 이 화면이 그려질 때 한 번만 부른다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   async function start() {
     setBusy(true);

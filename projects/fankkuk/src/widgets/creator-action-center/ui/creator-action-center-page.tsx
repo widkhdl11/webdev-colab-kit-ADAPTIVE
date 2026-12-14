@@ -333,12 +333,12 @@ export function CreatorActionCenterPage({ items, now, candidates, address, seali
       <header className="page-head">
         <div className="ph-row">
           <h1 className="ph-title">
-            지금 할 일{items.length > 0 ? <span className="ph-count">{items.length}건</span> : null}
+            지금 할 일{items.length + boxCards.length > 0 ? <span className="ph-count">{items.length + boxCards.length}건</span> : null}
           </h1>
         </div>
       </header>
 
-      {/* 선물함 카드(revgift-box INV-GB12 확인 필요 · GB23 취소한 선물함 상자) — 처리할 일 읽기와 따로 읽어 맨 위에 둔다 */}
+      {/* 선물함 카드(revgift-box INV-GB12 확인 필요 · GB23 취소한 선물함 상자 · GB26 명세서 결제) — 처리할 일 읽기와 따로 읽어 맨 위에 둔다. 제목 건수와 사이드바 숫자는 둘을 더한 값 */}
       <BoxCards cards={boxCards} />
 
       {items.length === 0 && boxCards.length === 0 ? (
