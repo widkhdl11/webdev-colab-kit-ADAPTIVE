@@ -41,7 +41,7 @@ describe("INV-GB26: 명세서 결제 카드", () => {
     const text = host.textContent ?? "";
     expect(text).toContain("선물함 결제 요청");
     expect(text).toContain("「결제 시험 선물함」 선물이 팬꾹에 도착해 실측을 마쳤습니다.");
-    expect(text).toContain("팬 2명 · 11,100원 · 12월 21일까지");
+    expect(text).toContain("팬 2명 · 11,100원 · 12월 21일 오후 12시까지"); // 기한은 시각까지(2026-12-14)
     const link = host.querySelector("a");
     expect(link?.textContent).toBe("결제하기");
     expect(link?.getAttribute("href")).toBe(`/creator/revgift-boxes/${BOX}?pay=1#pay`);

@@ -265,7 +265,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.text).toContain("보내신 상자가 신청한 크기보다 커서 추가 결제가 필요합니다.");
     expect(b.text).toContain("추가 결제를 완료하면 크리에이터에게 발송합니다.");
     expect(b.text).toContain("추가 금액: 2,000원");
-    expect(b.text).toContain("결제 기한: 11월 21일");
+    expect(b.text).toContain("결제 기한: 11월 21일 오전 12시 30분"); // 기한은 시각까지(2026-12-14 INV-N1)
     expect(b.text).toContain("결제 기한까지 결제하지 않으면 보내신 주소로 반송됩니다."); // 날짜는 정보 줄에 한 번만(화면 문구 규칙 5)
     expect(isMustDeliver("difference_due")).toBe(true); // 꼭 가는 알림이다(INV-N6, 2026-10-12) — 메일 문구는 같다(2026-12-03)
     for (const word of ["중형", "medium", "소형", "대형", "11월 20일"]) expect(b.text).not.toContain(word);
@@ -287,11 +287,11 @@ describe("알림 링크 (INV-N9)", () => {
     }
   });
 
-  it("INV-N27 (S27a): 선물함 결제 요청 — 도착·실측 소식, 결제 금액·결제 기한(서울 날짜), 지금 할 일 링크. 주문번호·선물함 이름 칸은 없다", () => {
+  it("INV-N27 (S27a): 선물함 결제 요청 — 도착·실측 소식, 결제 금액·결제 기한(서울 시각), 지금 할 일 링크. 주문번호·선물함 이름 칸은 없다", () => {
     const b = buildNotificationBody({
       ...inputFor("revgift_box_invoice"),
       amountKrw: 48600,
-      // 서울 11월 21일 00시 30분 — UTC 날짜(20일)가 아니라 서울 날짜로 쓴다
+      // 서울 11월 21일 00시 30분 — UTC 날짜(20일)가 아니라 서울 시각으로 쓴다
       dueAt: "2026-11-20T15:30:00Z",
       // @ts-expect-error 본문 틀에는 선물함 이름 칸이 없다
       boxName: "생일 선물함",
@@ -301,7 +301,7 @@ describe("알림 링크 (INV-N9)", () => {
     expect(b.buttonLabel).toBe("지금 할 일 보기");
     expect(b.text).toContain("선물함 선물이 팬꾹에 도착해 실측을 마쳤습니다");
     expect(b.text).toContain("결제 금액: 48,600원");
-    expect(b.text).toContain("11월 21일까지 결제해 주세요.");
+    expect(b.text).toContain("11월 21일 오전 12시 30분까지 결제해 주세요."); // 기한은 시각까지(2026-12-14 INV-N1)
     expect(b.text.match(/11월 21일/g)).toHaveLength(1); // 날짜는 한 번만(화면 문구 규칙 5)
     expect(b.text).toContain("기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다.");
     expect(isMustDeliver("revgift_box_invoice")).toBe(true); // 꼭 가는 알림(INV-N6)

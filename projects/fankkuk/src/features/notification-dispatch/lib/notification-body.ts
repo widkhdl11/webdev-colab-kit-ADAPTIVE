@@ -6,7 +6,7 @@ import { CREATOR_CHANNEL_VERIFY_PATH } from "@/shared/config/creator-paths";
 import { CREATOR_CHECK_DAYS } from "@/entities/parcel/model/creator-check";
 import { approvalSenderLabel } from "@/entities/notification/model/sender-label";
 import { APPROVAL_DEADLINE_DAYS } from "@/entities/order/config/approval-deadline";
-import { formatMonthDayKo } from "@/shared/lib/format/datetime";
+import { formatDeadline, formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { mailFooterLines } from "@/shared/config/mail-footer";
 import { FACT_VALUE_MAX, renderMailHtml, renderMailText, type MailContent, type MailFact } from "@/shared/api/mail/layout";
 
@@ -419,7 +419,8 @@ function draftOf(
       // 기한은 검수 완료 스캔 뒤에만 정해진다(payment INV-M13) — 그 전이면 날짜 대신 「7일 안에」로 쓴다
       if (amountKrw === null || !Number.isInteger(amountKrw) || amountKrw <= 0) throw new Error("추가 결제 요청에 추가 금액이 없다");
       const facts: MailFact[] = [{ label: "추가 금액", value: won(amountKrw) }];
-      if (dueAt) facts.push({ label: "결제 기한", value: formatMonthDayKo(dueAt) });
+      // 결제 기한은 시각까지 쓴다 — 기한이 그날 중 어느 시각이라 날짜만 쓰면 그날 저녁엔 이미 늦다(2026-12-14 사용자 「추천으로」, INV-N1)
+      if (dueAt) facts.push({ label: "결제 기한", value: formatDeadline(dueAt) });
       return {
         subject: "[팬꾹] 상자 크기에 따른 추가 결제 안내",
         heading: "추가 결제를 진행해 주세요",
@@ -439,13 +440,14 @@ function draftOf(
       // 「도착해 실측을 마쳤다」는 소식을 큰 제목으로 올리고(화면 문구 규칙 5) 설명에는 기한과 기한을 넘겼을 때의 결과만 둔다. 선물함 이름·팬 수는 링크로 여는 지금 할 일 카드에서 본다
       if (amountKrw === null || !Number.isInteger(amountKrw) || amountKrw <= 0) throw new Error("선물함 결제 요청에 결제 금액이 없다");
       if (!dueAt) throw new Error("선물함 결제 요청에 결제 기한이 없다");
-      const due = formatMonthDayKo(dueAt);
+      // 결제 기한은 시각까지(2026-12-14 사용자 「추천으로」 — 날짜만 쓰면 그날 저녁엔 이미 늦다)
+      const due = formatDeadline(dueAt);
       return {
         subject: "[팬꾹] 선물함 결제 요청",
         heading: "선물함 선물이 팬꾹에 도착해 실측을 마쳤습니다",
         preheader: `${due}까지 결제해 주세요.`,
         body: [`${due}까지 결제해 주세요.`, "기한까지 결제하지 않으면 선물을 착불로 돌려보냅니다."],
-        // 기한 날짜는 설명 문장에 한 번만 둔다(정보 줄에 또 쓰지 않는다 — 화면 문구 규칙 5)
+        // 기한은 설명 문장에 한 번만 둔다(정보 줄에 또 쓰지 않는다 — 화면 문구 규칙 5)
         facts: [{ label: "결제 금액", value: won(amountKrw) }],
         buttonLabel: "지금 할 일 보기",
         path: CREATOR_ACTION_CENTER_HREF,

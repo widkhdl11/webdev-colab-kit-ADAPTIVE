@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { BoxCard, CancelledArrivalCard, HoldCard, InvoiceCard } from "@/entities/revgift-box/api/box-reads";
-import { formatMonthDayKo } from "@/shared/lib/format/datetime";
+import { formatDeadline, formatMonthDayKo } from "@/shared/lib/format/datetime";
 import { sendChooseCancelledArrival, sendResolveHold, type BoxOutcome } from "../api/box-requests";
 import s from "./box-manage.module.css";
 
@@ -99,7 +99,7 @@ function InvoiceCardView({ card }: { card: InvoiceCard }) {
       <p className={s.cardTitle}>선물함 결제 요청</p>
       <p>「{card.boxName}」 선물이 팬꾹에 도착해 실측을 마쳤습니다.</p>
       <p className={s.cardMeta}>
-        팬 {card.fanCount}명 · {card.amountKrw.toLocaleString("ko-KR")}원 · {formatMonthDayKo(card.dueAt)}까지 결제해 주세요.
+        팬 {card.fanCount}명 · {card.amountKrw.toLocaleString("ko-KR")}원 · {formatDeadline(card.dueAt)}까지 결제해 주세요.
       </p>
       <div className={s.cardPick}>
         <Link className="btn" href={boxPayHref(card.boxId)}>
