@@ -3,9 +3,10 @@ import { INVOICE_TIERS, SURCHARGE_REGIONS, type InvoiceTier, type SurchargeRegio
 
 // 운영자 선물함 결제 요청 현황 (revgift-box INV-GB28). DB 함수 office_gift_box_invoices 가 명세서마다 저장된 값을 그대로 준다 —
 // 금액·줄·큰 상자는 명세서를 만든 순간의 값이고(INV-GB13) 여기서 다시 계산하지 않는다. 팬은 닉네임까지만, 주소·연락처·6자리는 오지 않는다.
-// 꼴이 다른 답은 null — 부르는 쪽이 오류로 던진다.
+// 취소한 명세서(INV-GB29)는 voided — 취소 기록에 남긴 값 그대로. 멈춘 선물함의 가장 최근 취소 줄에만 paused 와 지금 큰 상자(착불을 고칠 대상)가 온다.
+// 취소 칸들은 그 칸이 없는 DB(마이그레이션 전)도 받는다. 꼴이 다른 답은 null — 부르는 쪽이 오류로 던진다.
 
-export const INVOICE_VIEW_STATUSES = ["requested", "confirming", "paid", "overdue", "cancelled"] as const;
+export const INVOICE_VIEW_STATUSES = ["requested", "confirming", "paid", "overdue", "cancelled", "voided"] as const;
 export type InvoiceViewStatus = (typeof INVOICE_VIEW_STATUSES)[number];
 
 export const INVOICE_VIEW_STATUS_NAME: Record<InvoiceViewStatus, string> = {
@@ -14,7 +15,11 @@ export const INVOICE_VIEW_STATUS_NAME: Record<InvoiceViewStatus, string> = {
   paid: "결제 완료",
   overdue: "기한 지남",
   cancelled: "취소",
+  voided: "결제 요청 취소",
 };
+
+/** INV-GB29 ①: 대표가 취소할 수 있는 상태 — 승인 중·완료는 DB 도 거부한다 */
+export const INVOICE_CANCELLABLE: readonly InvoiceViewStatus[] = ["requested", "overdue"];
 
 export type GiftBoxInvoiceLine = {
   lineNo: number;
@@ -29,6 +34,7 @@ export type GiftBoxInvoiceLine = {
 };
 
 export type GiftBoxInvoiceCarton = { receivedAt: string; waybillNo: string | null; codFeeKrw: number };
+export type GiftBoxCurrentCarton = GiftBoxInvoiceCarton & { id: string };
 
 export type GiftBoxInvoice = {
   id: string;
@@ -45,6 +51,10 @@ export type GiftBoxInvoice = {
   cartonCodKrw: number;
   lines: GiftBoxInvoiceLine[];
   cartons: GiftBoxInvoiceCarton[];
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  paused: boolean;
+  currentCartons: GiftBoxCurrentCarton[];
 };
 
 const won = z.number().int().nonnegative();
@@ -79,6 +89,12 @@ const rows = z.array(
           .strict(),
       ),
       cartons: z.array(z.object({ received_at: z.string(), waybill_no: z.string().nullable(), cod_fee_krw: won }).strict()),
+      cancelled_at: z.string().nullable().optional(),
+      cancel_reason: z.string().nullable().optional(),
+      paused: z.boolean().optional(),
+      current_cartons: z
+        .array(z.object({ id: z.string().uuid(), received_at: z.string(), waybill_no: z.string().nullable(), cod_fee_krw: won }).strict())
+        .optional(),
     })
     .strict(),
 );
@@ -111,5 +127,9 @@ export function giftBoxInvoicesFromRows(data: unknown): GiftBoxInvoice[] | null 
       amountKrw: l.amount_krw,
     })),
     cartons: r.cartons.map((c) => ({ receivedAt: c.received_at, waybillNo: c.waybill_no, codFeeKrw: c.cod_fee_krw })),
+    cancelledAt: r.cancelled_at ?? null,
+    cancelReason: r.cancel_reason ?? null,
+    paused: r.paused === true,
+    currentCartons: (r.current_cartons ?? []).map((c) => ({ id: c.id, receivedAt: c.received_at, waybillNo: c.waybill_no, codFeeKrw: c.cod_fee_krw })),
   }));
 }

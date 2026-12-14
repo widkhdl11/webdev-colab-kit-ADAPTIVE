@@ -19,6 +19,7 @@ type Lookup = {
   cartonCount: number | null;
   cartonsReceived: number;
   openHolds: number;
+  invoicePaused: boolean;
   applications: { label: string; nickname: string; status: ApplicationStatus; tier: InvoiceTier | null }[];
 };
 
@@ -152,6 +153,7 @@ function MeasureCard() {
         <>
           <p className={a.sub}>
             {box.name} · {BOX_STATUS_NAME[box.status]} · 도착한 상자 {box.cartonsReceived}/{box.cartonCount ?? 1} · 확인 필요 {box.openHolds}
+            {box.invoicePaused ? " · 결제 요청을 취소한 선물함 — 실측한 선물을 다시 잴 수 있어요" : ""}
           </p>
           <div className={a.tblWrap}>
             <table className={a.tbl}>

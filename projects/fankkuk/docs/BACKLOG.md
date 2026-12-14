@@ -595,6 +595,14 @@
 - [ ] **자동완성 목록 라우트(`/api/creators/suggest/directory`) 짧은 공유 캐시** (2026-12-12, code-reviewer 낮음) — 보는 사람과 상관없는 응답인데 `no-store` 라 초점마다(사람당 1분에 한 번) 찾기 목록 전체를 계산한다. `s-maxage` 를 주면 DB 일이 줄지만 정지·탈퇴 반영이 그만큼 늦다 · 되살릴 조건: 운영에서 이 라우트 호출이 DB 부하로 보일 때.
 - [ ] **상단 바 자동완성(`/api/creators/suggest`) 호출 횟수 제한** (2026-12-12) — 지금은 입력 지연 150ms · 받은 결과 1분 기억(INV-CQ10) · 검색칸 초점 때 목록 전체를 받아 두기(INV-CQ11, 초점마다 최대 1분에 한 번 `/api/creators/suggest/directory`) · 검색어 50자 자르기 · 결과 8개 상한뿐이라 같은 사람이 빠르게 많이 부르는 것을 막는 장치가 없다(로그인 전에도 열린 읽기, INV-CQ5·CQ6) · 되살릴 조건: 운영 로그에서 한 IP 의 과한 호출이 보이거나 다른 공개 읽기에 호출 제한을 넣을 때 같이.
 
+- [ ] **(2026-12-14 ux-reviewer 낮음, INV-GB29) 선물함 결제 요청 — 착불 「저장」이 성공해도 결과 표시가 없다** — 버튼이 흐려지는 것만으로 알아야 한다(principles 7). `src/features/office-gift-box/ui/invoice-actions.tsx` 착불 줄에 「저장했어요」 한 줄을 넣을지.
+- [ ] **(2026-12-14 ux-reviewer 낮음, INV-GB29) 취소 사유·착불 칸에 누가 보는지·어디에 쓰이는지 말이 없다** — 사유는 취소 기록(운영자만)에만 남고, 착불은 다시 보내기 금액에 들어간다. 라벨 옆 짧은 도움말을 넣을지(설명 문구 덧붙이기 금지 메모와 같이 판단). `invoice-actions.tsx`
+- [ ] **(2026-12-14 ux-reviewer 낮음, INV-GB29) 「취소한 때」가 명세 paused 의 보이는 요소에 없다** — 화면은 보이는데 명세 `docs/ux/pages/admin-gift-box-invoices.md` 요소 목록에 빠짐. 명세에 더한다.
+- [ ] **(2026-12-14 test-auditor 중간, INV-GB29 ②) 취소 뒤 초기 크리에이터 300원 건수(INV-GB15)가 풀리는지 시험이 없다** — 건수는 명세서 팬 줄에서 세고 취소가 그 줄을 지우므로 지금 구현에서는 저절로 풀린다. 시험하려면 하루에게 초기 순번을 꾸며야 한다. `tests/integration/revgift-box-invoice-cancel-db.integration.test.ts`
+- [ ] **(2026-12-14 test-auditor 낮음, INV-GB29) 「선물함 결제 요청」 화면의 대표 조건(page.tsx `access === "owner"`)을 붙드는 시험이 없다** — 직원에게 버튼이 보여도 DB 가 42501 로 막아 피해는 작다. `src/app/admin/(console)/gift-box-invoices/page.tsx:27`
+
+- [ ] **(2026-12-14 발견) 통합 시험 INV-M24 ⑤ 가 실패한다 — 주소 구분 칸을 읽는 공개 함수 목록에 `my_revgift_box` 가 더 잡힌다** — `tests/integration/surcharge-region-db.integration.test.ts:136` 기대는 셋(creator_surcharge_region·invoice_report_surcharge_region·revgift_box_try_invoice). `my_revgift_box` 는 12-08 「이전 단계」(20261208000200, 3f91f0bc)에서 다시 만들어졌다. 그 함수가 구분 칸을 실제로 읽는지(그러면 목록에 넣고 이유를 적는다) 아니면 이름만 걸리는지 보고 정한다. INV-GB29 작업과 무관(그 함수를 고치지 않았다).
+
 ## 닫힘
 
 - [x] **로그인 뒤 틀 시안이 넓어 보임 — 폭 토큰을 잘못 고름** (2026-12-09) — 홈에 --col-wide(1200)를 써서 사용자 「왜 width가 넓어보여?」. 지금 역할 홈과 같은 --col-list(880)로 고침 058feb43(design-prompt 2-23 위반, 새 규칙 없음) · 닫힘

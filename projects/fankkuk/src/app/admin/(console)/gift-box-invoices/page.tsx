@@ -12,9 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 선물함 결제 요청 현황 (revgift-box INV-GB28, docs/ux/pages/admin-gift-box-invoices.md). 운영자가 아니면 404.
-// 로그인한 운영자의 세션으로 읽는다 — 읽기만 하는 화면이라 대표·직원 화면이 같다.
+// 로그인한 운영자의 세션으로 읽는다. 결제 요청 취소·착불 고치기·다시 보내기(INV-GB29)는 대표에게만 그린다(DB 도 대표가 아니면 거부).
 export default async function Page() {
-  const { supabase } = await loadAdminSession();
+  const { supabase, access } = await loadAdminSession();
   const rows = await readGiftBoxInvoices(supabase);
   return (
     <>
@@ -24,7 +24,7 @@ export default async function Page() {
           <p>크리에이터에게 나간 선물함 명세서예요. 줄을 누르면 팬별 금액과 큰 상자 착불 금액이 보여요. 금액은 명세서를 만든 때의 요금으로 저장된 값이에요.</p>
         </div>
       </div>
-      <GiftBoxInvoices rows={rows} />
+      <GiftBoxInvoices rows={rows} canManage={access === "owner"} />
     </>
   );
 }

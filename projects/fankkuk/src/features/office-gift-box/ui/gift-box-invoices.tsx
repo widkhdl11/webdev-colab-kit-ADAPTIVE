@@ -4,11 +4,13 @@ import { Fragment, useState } from "react";
 import { REGION_NAME, TIER_NAME } from "@/entities/revgift-box/model/box-tiers";
 import { formatDateTime } from "@/shared/lib/format/datetime";
 import a from "@/shared/ui/admin.module.css";
-import { INVOICE_VIEW_STATUS_NAME, type GiftBoxInvoice, type InvoiceViewStatus } from "../model/gift-box-invoices";
+import { INVOICE_CANCELLABLE, INVOICE_VIEW_STATUS_NAME, type GiftBoxInvoice, type InvoiceViewStatus } from "../model/gift-box-invoices";
+import { CancelInvoiceButton, PausedInvoiceTools } from "./invoice-actions";
 
 // 선물함 결제 요청 현황 표 (revgift-box INV-GB28, docs/ux/pages/admin-gift-box-invoices.md).
 // 목록은 DB 가 정한 발행 최근 순. 줄의 「내역」을 누르면 그 줄 아래에 팬 줄 · 큰 상자 · 합계가 펼쳐진다(한 번에 하나).
-// 값은 모두 명세서에 저장된 값이다 — 요금표로 다시 계산하지 않는다(배송비 칸에서 착불 큰 상자를 빼 보이는 것만 한다). 읽기만 한다.
+// 값은 모두 명세서에 저장된 값이다 — 요금표로 다시 계산하지 않는다(배송비 칸에서 착불 큰 상자를 빼 보이는 것만 한다).
+// 대표에게만(canManage) 펼친 내역 아래 결제 요청 취소, 멈춘 선물함의 취소 줄에 착불 고치기·다시 보내기가 붙는다(INV-GB29).
 
 const STATUS_TAG: Record<InvoiceViewStatus, string> = {
   requested: a.tagBrand ?? "",
@@ -16,12 +18,13 @@ const STATUS_TAG: Record<InvoiceViewStatus, string> = {
   paid: "",
   overdue: a.tagDanger ?? "",
   cancelled: a.tagInk ?? "",
+  voided: a.tagInk ?? "",
 };
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 const COLS = 8;
 
-export function GiftBoxInvoices({ rows }: { rows: GiftBoxInvoice[] }) {
+export function GiftBoxInvoices({ rows, canManage = false }: { rows: GiftBoxInvoice[]; canManage?: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   if (rows.length === 0) {
     return (
@@ -83,7 +86,7 @@ export function GiftBoxInvoices({ rows }: { rows: GiftBoxInvoice[] }) {
                 {open ? (
                   <tr id={detailId}>
                     <td colSpan={COLS}>
-                      <InvoiceDetail invoice={r} />
+                      <InvoiceDetail invoice={r} canManage={canManage} />
                     </td>
                   </tr>
                 ) : null}
@@ -96,7 +99,7 @@ export function GiftBoxInvoices({ rows }: { rows: GiftBoxInvoice[] }) {
   );
 }
 
-function InvoiceDetail({ invoice: r }: { invoice: GiftBoxInvoice }) {
+function InvoiceDetail({ invoice: r, canManage }: { invoice: GiftBoxInvoice; canManage: boolean }) {
   return (
     <div className={a.stack}>
       <table className={a.tbl}>
@@ -174,7 +177,17 @@ function InvoiceDetail({ invoice: r }: { invoice: GiftBoxInvoice }) {
         <dd>{won(r.serviceFeeKrw)}</dd>
         <dt>결제 금액</dt>
         <dd>{won(r.amountKrw)}</dd>
+        {r.status === "voided" ? (
+          <>
+            <dt>취소한 때</dt>
+            <dd className={a.mono}>{r.cancelledAt ? formatDateTime(r.cancelledAt) : "—"}</dd>
+            <dt>취소 사유</dt>
+            <dd>{r.cancelReason ?? "—"}</dd>
+          </>
+        ) : null}
       </dl>
+      {canManage && INVOICE_CANCELLABLE.includes(r.status) ? <CancelInvoiceButton invoiceId={r.id} boxName={r.boxName} amountKrw={r.amountKrw} /> : null}
+      {canManage && r.status === "voided" && r.paused ? <PausedInvoiceTools boxId={r.boxId} cartons={r.currentCartons} /> : null}
     </div>
   );
 }

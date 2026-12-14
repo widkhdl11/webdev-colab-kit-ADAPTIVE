@@ -143,7 +143,7 @@ describe("INV-GB28: 운영자 선물함 결제 요청 현황 — 저장된 값 �
     for (const role of ["anon", "service_role"]) expect([role, psql(`select has_function_privilege('${role}', 'public.office_gift_box_invoices()', 'execute')`)]).toEqual([role, "f"]);
     const row = mine(await invoicesOf(operator), b.invoiceId)!;
     expect(Object.keys(row).sort()).toEqual(
-      ["amount_krw", "box_id", "box_name", "carton_cod_krw", "cartons", "created_at", "creator_name", "due_at", "fan_count", "id", "lines", "service_fee_krw", "shipping_fee_krw", "status"],
+      ["amount_krw", "box_id", "box_name", "cancel_reason", "cancelled_at", "carton_cod_krw", "cartons", "created_at", "creator_name", "current_cartons", "due_at", "fan_count", "id", "lines", "paused", "service_fee_krw", "shipping_fee_krw", "status"],
     );
     expect(Object.keys(row.lines[0]!).sort()).toEqual(["amount_krw", "early_rate", "line_no", "nickname", "service_fee_krw", "shipping_fee_krw", "surcharge_krw", "surcharge_region", "tier"]);
     expect(Object.keys(row.cartons[0]!).sort()).toEqual(["cod_fee_krw", "received_at", "waybill_no"]);

@@ -73,6 +73,8 @@ const lookupReply = z
     carton_count: z.number().int().nullable(),
     cartons_received: z.number().int(),
     open_holds: z.number().int(),
+    // INV-GB29: 결제 요청을 취소하고 다시 보내기 전(실측한 선물을 다시 잴 수 있다). 이 칸이 없는 DB(마이그레이션 전)도 받는다
+    invoice_paused: z.boolean().optional(),
     applications: z.array(z.object({ label: z.string(), nickname: z.string(), status: applicationStatusSchema, tier: z.enum(INVOICE_TIERS).nullable() }).strict()),
   })
   .strict();
@@ -121,7 +123,7 @@ export async function scanGiftBox(client: Pick<SupabaseClient, "rpc">, body: unk
     return {
       status: 200,
       body: {
-        box: { name: b.name, status: b.status, cartonCount: b.carton_count, cartonsReceived: b.cartons_received, openHolds: b.open_holds, applications: b.applications },
+        box: { name: b.name, status: b.status, cartonCount: b.carton_count, cartonsReceived: b.cartons_received, openHolds: b.open_holds, invoicePaused: b.invoice_paused === true, applications: b.applications },
       },
     };
   }
