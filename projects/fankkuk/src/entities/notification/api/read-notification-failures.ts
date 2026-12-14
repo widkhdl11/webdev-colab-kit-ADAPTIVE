@@ -103,6 +103,8 @@ const ERROR_LABEL: Record<string, string> = {
   no_contact_fallback: "알림톡도 이메일도 보낼 곳이 없어요",
   request_not_waiting: "보내기 전에 승인·거절·반려돼서 보내지 않았어요",
   no_waiting_requests: "보내기 전에 승인 대기가 모두 처리돼서 보내지 않았어요",
+  // 선물함 결제 요청(INV-N27, 2026-12-14): 보내기 직전 이미 결제했거나·결제 확인 중이거나·결제 기한이 지남
+  invoice_not_due: "보내기 전에 선물함 결제가 끝났거나 기한이 지나서 보내지 않았어요",
   // 2026-12-11 전에 건너뛴 옛 재알림 줄의 코드 — 지금은 생기지 않는다(notification-batching INV-NB2)
   approval_window_open: "10분 안에 승인 요청 알림이 이미 가서 보내지 않았어요",
   kind_not_ready: "아직 보낼 수 없는 종류예요(택배사 연결 전)",
